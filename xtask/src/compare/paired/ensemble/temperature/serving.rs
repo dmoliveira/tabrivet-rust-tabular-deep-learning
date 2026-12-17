@@ -1,6 +1,6 @@
 //! One excluded warm-up pair followed by six balanced Raw / Scaled pairs.
 //! The attempt ledger includes interrupted prefixes, not just the kept runs.
-use super::{Data, Record, Run, Timing, digest, sha256};
+use super::{Record, Run, Timing, digest, sha256};
 use crate::compare::{
     atlas::worker,
     calls::Guard,
@@ -38,7 +38,7 @@ struct Sample {
     report: Value,
 }
 
-fn log(dir: &Path, batch: usize, round: usize) -> PathBuf {
+pub(super) fn log(dir: &Path, batch: usize, round: usize) -> PathBuf {
     dir.join(format!("serve-{batch}-{round}.jsonl"))
 }
 
@@ -88,7 +88,8 @@ pub(super) fn measure(run: &Run, root: &Path, case: &Record, batch: usize) -> Re
 
 struct Reference<'a> {
     case: &'a Record,
-    data: &'a Data,
+    input: &'a str,
+    rows_per_pass: usize,
     batch: usize,
     sidecar: String,
     bytes: usize,
@@ -107,8 +108,8 @@ impl Reference<'_> {
     fn check(&self, sample: &Sample, serial: usize, scaled: bool) -> Result<()> {
         let report = &sample.report;
         let t = &report["timings"];
-        let rows = self.data.selected.len() * PASSES;
-        let batches = self.data.selected.len().div_ceil(self.batch) * PASSES;
+        let rows = self.rows_per_pass * PASSES;
+        let batches = self.rows_per_pass.div_ceil(self.batch) * PASSES;
         let (seconds, _) = costs::check_cost(
             &sample.process,
             &json!({
@@ -135,7 +136,7 @@ impl Reference<'_> {
         ensure!(
             sample.serial == serial
                 && sample.scaled == scaled
-                && self.data.inputs["validation"]["sha256"] == sample.input_sha256
+                && self.input == sample.input_sha256
                 && sample.model_sha256 == self.case.training.model_sha256
                 && sample.sidecar_sha256.as_ref() == scaled.then_some(&self.sidecar)
                 && *report == expected
@@ -160,14 +161,15 @@ impl Workload {
     pub fn verify(
         &self,
         case: &Record,
-        data: &Data,
+        selection: &Value,
         batch: usize,
         local: Option<&Path>,
     ) -> Result<Value> {
         let bytes = serde_json::to_vec_pretty(&case.temperature)?;
         let reference = Reference {
             case,
-            data,
+            input: selection["sha256"].as_str().context("selection digest")?,
+            rows_per_pass: serde_json::from_value(selection["rows"].clone())?,
             batch,
             sidecar: sha256(bytes.as_slice())?,
             bytes: bytes.len(),
@@ -239,7 +241,7 @@ impl Workload {
                 )
             });
         Ok(
-            json!({"dataset":case.dataset,"batch_size":batch,"seed":case.seed,"rows_per_pass":data.selected.len(),
+            json!({"dataset":case.dataset,"batch_size":batch,"seed":case.seed,"rows_per_pass":reference.rows_per_pass,
             "waits":waits,"discarded_commands":rejected,"measured_pairs":pairs.len(),
             "p50_us":timing("p50_us",false),"p95_us":timing("p95_us",false),"p99_us":p99,
             "rows_per_second":rate,"load_us":load,"wall_ms":wall,"peak_mib":peak,

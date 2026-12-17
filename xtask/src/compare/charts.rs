@@ -79,6 +79,7 @@ mod sections;
 mod selected_history;
 mod sentiment;
 mod shared;
+mod shared_temperature;
 mod shopper;
 mod shoppers;
 mod shuffles;
@@ -295,6 +296,7 @@ fn labeled_panel(
                 "Count" if group.bars[0].0 == "Count" => "trees",
                 "Votes" | "Scale" if group.bars[0].0 == "Count" => "dim",
                 "Raw" if title == "RMSE (dB)" => "trees",
+                "Raw" if group.bars.last().is_some_and(|bar| bar.0 == "Scaled") => "trees",
                 "Seed 42" if group.bars.last().is_some_and(|b| b.0 == "Mean") => "trees",
                 "Seed 42" if subtitle == "RankNet and XGBoost · scale 0–1" => "dim",
                 "Seed 7" | "Seed 123" if group.bars.last().is_some_and(|b| b.0 == "Mean") => "dim",
@@ -581,6 +583,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(piecewise::figures(data, write)?);
     figures.extend(ensemble::figures(data, write)?);
     figures.extend(shared::figures(data, write)?);
+    figures.extend(shared_temperature::figures(data, write)?);
     figures.extend(ensemble_csv::figures(data, write)?);
     figures.extend(weighted::figures(data, write)?);
     figures.extend(topics::figures(data, write)?);

@@ -31,6 +31,7 @@ classification	Read a classifier report · TabRivet	Read a confusion matrix, sho
 groups	Compare classifier scores by group · TabRivet	Score tabular or text predictions by topic, weekday or news section in Rust. Compare a single review queue with five and plot log loss by group.
 weighted-evaluation	Weighted model evaluation in Rust · TabRivet	Score a saved model or prediction CSV. Give each listener, wind-tunnel sweep or true class one vote and compare accuracy, error, time and peak RAM.
 confidence	Calibrate classifier probabilities in Rust · TabRivet	Adjust a temperature on a real test letter. Explore confidence bands, compare log loss and Brier score across three seeds and measure time and peak RAM.
+shared-temperature	Calibrate an ensemble in Rust · TabRivet	Adjust confidence on a misread digit. Compare three shared classifiers with scikit-learn on the same probabilities, then check p99 latency and peak RAM.
 decisions	Choose a binary alert threshold in Rust · TabRivet	Compare class weights on rare AI4I failures. Set costs for false alarms and missed events, save the decision rule and test it on new rows.
 ranking	Rank and recommend · TabRivet	Train RankNet on grouped CSV rows. Compare hit rate, precision, recall, NDCG and reciprocal rank for several shortlist lengths in one pass.
 sparse-reports	Evaluate sparse recommendations in Rust · TabRivet	Stream top scores in Rust. Follow a missing plate through recall and coverage, then compare time, heap use and peak RAM for ranking and discovery reports.

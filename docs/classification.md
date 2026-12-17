@@ -522,7 +522,8 @@ In a native CPU run with seed 42, **T = 0.25** sharpened the scores.
 Test log loss ↓ fell from **0.002293** to **0.00000274**. The model
 already classified all 203 notes correctly. Its first 20 review places
 still contained 20 of the 91 class-1 notes. On a harder dataset, sharpening
-a wrong prediction can be expensive.
+a wrong prediction can be expensive. [Try it on a 5 misread as a 9](shared-temperature.md#try-the-same-guess-twice)
+and compare the penalty with a correct guess.
 
 To fit from the CLI instead of the example, use `cargo tabrivet temperature runs/notes/best.safetensors examples/banknote/calibration.csv -o runs/notes/temperature.json`.
 Use a new output path. The JSON records version 2 for shared probabilities

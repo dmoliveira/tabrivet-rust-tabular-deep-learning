@@ -79,6 +79,11 @@ Ouvrez `before.svg` et `after.svg` dans `runs/probabilities/`. Pour chaque
 tranche, comparez la confiance moyenne (cercle) au taux de bonnes réponses
 (losange). [Lire le graphique de fiabilité](classification.md#plot-reliability).
 
+[Comparez deux chiffres manuscrits](shared-temperature.md#try-the-same-guess-twice).
+Avec la graine **42**, choisissez **Fitted**. Le modèle prédit un **9**
+aux lignes 6 et 10. Laquelle contient un **5** ? Pourquoi la perte
+logarithmique de cette ligne augmente-t-elle quand le modèle gagne en confiance ?
+
 ## 4. Recommander des livres avec YAML
 
 ```yaml

@@ -76,6 +76,11 @@ yang disisihkan khusus untuk pengujian. Makin kecil nilainya, makin baik.
 
 Buka `runs/probabilities/before.svg` dan `after.svg`, lalu bandingkan keyakinan rata-rata (lingkaran) dengan akurasi (wajik) pada setiap kelompok. [Pelajari grafik reliabilitas](classification.md#plot-reliability).
 
+[Bandingkan dua angka tulisan tangan](shared-temperature.md#try-the-same-guess-twice).
+Gunakan seed **42** lalu pilih **Fitted**. Model membaca angka **9** pada
+baris 6 dan 10. Baris mana yang sebenarnya berisi angka **5**? Mengapa
+log loss pada baris itu naik saat model makin yakin?
+
 ## 4. Rekomendasikan buku dengan YAML
 
 ```yaml

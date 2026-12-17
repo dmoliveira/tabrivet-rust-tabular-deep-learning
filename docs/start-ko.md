@@ -62,6 +62,11 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 
 `runs/probabilities/before.svg`와 `after.svg`를 열어 각 구간의 평균 신뢰도(원)와 정확도(마름모)를 비교해 보세요. [신뢰도 그래프 더 알아보기](classification.md#plot-reliability).
 
+[손으로 쓴 숫자 두 개를 비교해 보세요](shared-temperature.md#try-the-same-guess-twice).
+시드를 **42**로 두고 **Fitted**를 선택하세요. 모델은 6번째 행과 10번째 행을
+모두 **9**로 예측합니다. 실제로 **5**가 쓰인 행은 어느 쪽인가요?
+모델의 확신이 커질수록 그 행의 로그 손실이 커지는 이유는 무엇인가요?
+
 ## 4. YAML로 도서 추천 설정하기
 
 ```yaml

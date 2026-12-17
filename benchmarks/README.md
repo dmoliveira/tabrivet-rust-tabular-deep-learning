@@ -2986,9 +2986,122 @@ for the 1,050,000-row temporary-file check.
 
 ## Calibrate the shared mean
 
-Use the [frozen Spambase and Digits protocol](shared-temperature-protocol.md).
-Train three shared members for each of three seeds per dataset. Each fit
-uses separate training, epoch selection and calibration rows.
+[Frozen protocol](shared-temperature-protocol.md) ·
+[Native archive](results/shared-temperature.json.gz) ·
+[scikit-learn 1.8.0 results](results/shared-temperature-sklearn.json) ·
+[Try two digits and inspect every pair](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-temperature.html)
+
+**One temperature improved average test probabilities on both datasets.**
+It kept every native class rank and binary review order intact. **Raw**
+is the mean of three members of one shared model. **Scaled** raises each
+Raw probability to `1/T` and normalizes over all classes. We trained
+fresh models at seeds 42, 7 and 123. Each row below averages the three
+scores on the same test file. Smaller log loss, Brier and expected
+calibration error (ECE) are better.
+
+| Test · Raw → Scaled | Log loss ↓ | Relative drop | Seeds better | Brier ↓ | Accuracy ↑ | ECE ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Digits · 1,797 | 0.134352 → 0.127732 | 4.93% | 2/3 | 0.054714 → 0.054398 | 96.420% both | 1.277% → 1.140% |
+| Spambase · 855 | 0.198359 → 0.195615 | 1.38% | 3/3 | 0.057541 → 0.057153 | 92.281% both | 2.020% → 1.577% |
+
+Both cleared the 1% minimum drop, two-win, nonincreasing Brier and
+unchanged ranking requirements. The **planned serving seed 42** on
+Digits lost **2.29%** in test log loss (0.135040 → 0.138132) despite
+lower calibration loss (0.031359 → 0.031326). Its T of 0.96022 sharpened
+60 mistakes. The other two temperatures softened predictions. See
+[contributions by correct and incorrect guesses](../design/shared-temperature-parts.md),
+[all test scores](../design/shared-temperature-test.md) and
+[calibration scores](../design/shared-temperature-calibration.md).
+These previously studied test sets tell us about the fixed comparison.
+The [earlier storage study](shared-ensemble.md) used different selection
+rows and stands on its own.
+
+We kept the training and test files for UCI [Digits](../examples/README.md#handwritten-digits)
+and [Spambase](../examples/README.md#spambase) (CC BY 4.0). Split only
+validation, by SHA-256 of the input features. Digits used 3,054 training,
+364 selection and 405 calibration rows. Spambase used 2,871, 425 and
+450. Use the [exact buckets, input encoding and recipes](shared-temperature-protocol.md#four-disjoint-roles).
+All six selected checkpoints, calibration exports and temperatures
+were locked before any test export.
+
+The [Python reference](shared-temperature.py) fits scikit-learn’s
+`CalibratedClassifierCV(method="temperature")` on those same Raw
+probabilities with a frozen adapter. Mean test loss was **0.12773233**
+on Digits and **0.19561542** on Spambase. The [largest absolute
+test probability difference](../design/shared-temperature-reference.md)
+from native scaling was **1.407 × 10⁻⁷**. scikit-learn reconstructs
+the binary complement, takes `log(p + 1e-12)` and searches log inverse
+temperature in [−10, 10]. The native fit keeps both probabilities, preserves
+zeros and limits T to [0.25, 4]. This compares probability adjustments;
+all times and RAM below are native.
+
+**Serving costs.** One thread, seed 42, 32 passes over the selection
+file. Each workload used one excluded pair and six alternating pairs
+of fresh processes. All 28 attempts were accepted with zero waits.
+Across 48 measured processes we timed **312,960 batches** containing
+**605,952 rows**. Side values are medians of six processes. Paired
+changes use the median of Scaled minus Raw within each round, relative
+to the Raw median for percentages. These can differ from subtracting
+the displayed medians.
+
+| Dataset · batch | Batch p99 µs ↓ | Paired p99 | Rows/s ↑ | Paired rate | Exit peak MiB ↓ | Paired peak KiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Spambase · 1 | 9.082 → 9.735 | **+13.37%** | 171,413 → 167,004 | −2.13% | 17.025 → 16.842 | −188 |
+| Spambase · 32 | 251.106 → 252.764 | +2.12% | 190,356 → 185,297 | −2.55% | 17.102 → 17.168 | −154 |
+| Digits · 1 | 36.366 → 36.511 | +1.58% | 60,068 → 59,539 | −1.73% | 17.043 → 16.857 | −116 |
+| Digits · 32 | 781.652 → 750.051 | −5.46% | 64,197 → 63,717 | −0.66% | 17.248 → 17.195 | −122 |
+
+Only single-message Spambase crossed a cost limit: **+1.214 µs** p99,
+above 5%. Scaled had the lower p99 in two of six rounds there. None
+lost more than 5% throughput or added over 1 MiB of paired peak RSS.
+Batch latency covers encoded input through decoded predictions.
+Throughput includes CSV reading. Process wall and peak RSS run through
+exit. [All 28 cost comparisons](../design/shared-temperature-serving.md)
+include p50, p95, model load and wall time.
+
+[Training and fitting T](../design/shared-temperature-fits.md) were
+single observations per model. Fitting T took **2.795–2.865 ms** for
+Spambase and **6.775–6.972 ms** for Digits inside the process. Fit wall
+was **6.046–11.265 ms** and exit peak **16.812–17.598 MiB** across
+both. The score cache used 7,650 and 32,805 logical bytes respectively,
+with zero spill. The added JSON used **359–360 bytes**.
+
+**Replay without training** from the checkout:
+
+```sh
+cargo xtask shared-temperature --archive
+cargo xtask shared-temperature --archive --json > comparison.json
+cargo xtask charts
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --no-project --python 3.12.16 \
+  --with scikit-learn==1.8.0 --with scipy==1.18.1 --with numpy==2.5.5 \
+  python -B benchmarks/shared-temperature.py
+```
+
+Rust checks the compressed archive digest, original decimal probabilities,
+class IDs, full shortlist hashes, fit, quality scores and attempt ledger.
+`charts` also replays the archived Python temperatures, metrics and
+maximum probability differences. The last command refits the Python
+reference. Optimizer results may vary slightly across platforms.
+
+**First hosted collection:** [run 50103722846, attempt 1](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/50103722846)
+at `b002f302b265f88fecae51251816c0c02785d452`, Ubuntu 24.04 image
+`20261129.29.1`, Linux `7.0.0-1020-azure`, Xeon Platinum 8370C, four
+logical CPUs, `MemTotal` 16,366,484 KiB. Rust 1.100.1, locked native
+CPU release. Artifact 17141085508 held the models, all exports, host
+and executable manifest. The published gzip is the original 1,605,911
+bytes (3,625,273 uncompressed).
+
+```text
+8ea4b836f65cf2091b3c1ecd3ef4127e4ff3b034774e32a8f6811bff5c29913a  artifact.zip
+08b699d168dfee20b59043cee524b8b5f6861d572b217e4d40db06e4362d8101  target/release/tabrivet
+21bb18f6c47bbbf2e45de09e5f05fd3b142895d5d35788a7f460863e1d2269d6  target/debug/xtask
+06845fc7f1b976034e67d97dc3c34b87478714d6a6824fedfff0ade41675b269  selected.json
+4214d4a190dd47b4cf17099845722ce9ce3ad9d9f8f61f52f0409ce3f4b73277  shared-temperature.json.gz
+c5eeb87e768b74fb6a2fd22e7bc62a844d657e67ca763f8836f898c10b47a837  report.json
+898673a3d057a5c723dcbd3b35cd18c6a6f1ebcf75037c33ac8ee42fec0669c6  shared-temperature-sklearn.json
+```
+
+**Collect new fits**, initially with calibration only:
 
 ```sh
 cargo xtask shared-temperature
@@ -2998,7 +3111,9 @@ cargo xtask shared-temperature --archive runs/shared-temperature.YOUR_ID --json
 The first command writes a new folder in `runs/`. Replay checks every
 epoch choice, each head’s predictions, the exact ordered mean, both
 shortlists and the fitted probabilities. It checks the optimum by
-bisecting the derivative independently of the native solver. To compare
+bisecting the derivative independently of the native solver. A hosted
+folder also includes `report.json` and `workers.sha256`; keep both
+originals together. Save new replay output outside that folder. To compare
 with scikit-learn on those same unadjusted scores:
 
 ```sh

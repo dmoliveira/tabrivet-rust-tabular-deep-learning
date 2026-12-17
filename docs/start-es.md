@@ -77,6 +77,11 @@ Abre `before.svg` y `after.svg` en `runs/probabilities/`. En cada
 intervalo, compara la confianza media (círculo) con la proporción de
 aciertos (rombo). [Cómo leer el gráfico de fiabilidad](classification.md#plot-reliability).
 
+[Compara dos dígitos escritos a mano](shared-temperature.md#try-the-same-guess-twice).
+Con la semilla **42**, elige **Fitted**. El modelo predice un **9** en las
+filas 6 y 10. ¿En cuál hay un **5**? ¿Por qué aumenta la pérdida
+logarítmica de esa fila cuando el modelo gana confianza?
+
 ## 4. Recomienda libros con YAML
 
 ```yaml

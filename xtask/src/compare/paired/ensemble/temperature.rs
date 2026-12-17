@@ -1,9 +1,13 @@
 //! One calibration split per dataset, one temperature per trained mean.
 //! Lock all six fits before any process sees the held-out rows.
+mod directory;
 mod exports;
+mod reference;
 mod scores;
 mod serving;
 mod split;
+#[cfg(test)]
+mod tests;
 
 use super::{
     super::{Run, save, valid_hash},
@@ -27,7 +31,7 @@ use std::{
 
 const FILE: &str = "shared-temperature.json.gz";
 const PROTOCOL: &str = "9c43b6b9679468cb80eb3177380acde9e416ffc40597d76b7a1d18811544037b";
-const AUDITED: &str = "pending independent audit";
+const AUDITED: &str = "4214d4a190dd47b4cf17099845722ce9ce3ad9d9f8f61f52f0409ce3f4b73277";
 
 #[derive(clap::Args)]
 pub struct Args {
@@ -139,6 +143,22 @@ impl Record {
         )
     }
 
+    fn check_temperature(&self, calibration_sha256: &str, rows: usize) -> Result<()> {
+        let p = &self.temperature.parameters;
+        let mut bytes = b"tabrivet-temperature-v2\0".to_vec();
+        serde_json::to_writer(&mut bytes, p)?;
+        ensure!(
+            p.version == 2
+                && Some(&p.model_sha256) == self.training.content_sha256.as_ref()
+                && p.calibration_sha256 == calibration_sha256
+                && p.rows == rows
+                && (0.25..=4.).contains(&p.temperature)
+                && self.temperature.sha256 == sha256(&bytes[..])?,
+            "wrong temperature identity, bound or checksum"
+        );
+        Ok(())
+    }
+
     fn check(&self, data: &Data, seed: u64, local: Option<&Path>) -> Result<scores::Pair> {
         let d = data.dataset;
         let case = Case {
@@ -173,18 +193,8 @@ impl Record {
         self.training.check_loss(chosen)?;
         costs::check_cost(&self.process, &self.cost)?;
         ensure!(costs::without_cost(self.cost.clone())? == json!({}));
+        self.check_temperature(&data.calibration_sha256, data.labels.len())?;
         let p = &self.temperature.parameters;
-        let mut bytes = b"tabrivet-temperature-v2\0".to_vec();
-        serde_json::to_writer(&mut bytes, p)?;
-        ensure!(
-            p.version == 2
-                && Some(&p.model_sha256) == self.training.content_sha256.as_ref()
-                && p.calibration_sha256 == data.calibration_sha256
-                && p.rows == data.labels.len()
-                && (0.25..=4.).contains(&p.temperature)
-                && self.temperature.sha256 == sha256(&bytes[..])?,
-            "wrong temperature identity, bound or checksum"
-        );
         self.calibration.check_files(
             dir.as_deref(),
             "calibration",
@@ -288,6 +298,9 @@ impl Study {
             "wrong study binding or workload count"
         );
         let calibration = self.check_lock(data, local)?;
+        if let Some(root) = local {
+            directory::outputs(root, self)?;
+        }
         let mut cases = Vec::new();
         let mut decisions = Vec::new();
         let mut workloads = Vec::new();
@@ -328,7 +341,12 @@ impl Study {
             if self.measure {
                 for batch in serving::BATCHES {
                     let work = &self.workloads[workloads.len()];
-                    workloads.push(work.verify(&self.cases[i * 3], source, batch, local)?);
+                    workloads.push(work.verify(
+                        &self.cases[i * 3],
+                        &source.inputs["validation"],
+                        batch,
+                        local,
+                    )?);
                 }
             }
         }
@@ -407,7 +425,24 @@ pub(in crate::compare) fn verified(root: &Path) -> Result<Value> {
         local.is_some() || study.include_test && study.measure,
         "incomplete publication"
     );
-    study.verify(&data, local)
+    let report = study.verify(&data, local)?;
+    if let Some(dir) = local {
+        directory::hosted(dir, &report)?;
+    }
+    Ok(report)
+}
+
+// Keep the hosted native report independently reproducible. The comparison
+// uses the exact same locked scores and a separately fitted Python reference.
+pub(in crate::compare) fn comparison(root: &Path) -> Result<Value> {
+    let study: Study = builds::read_bounded(root, FILE, AUDITED, 8 << 20)?;
+    let data = [Data::new(Dataset::Spam)?, Data::new(Dataset::Digits)?];
+    ensure!(
+        study.include_test && study.measure,
+        "incomplete publication"
+    );
+    let report = study.verify(&data, None)?;
+    reference::compare(root, &study, &data, report)
 }
 
 pub fn run(args: Args) -> Result<()> {

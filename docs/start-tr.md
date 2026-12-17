@@ -75,6 +75,12 @@ ayar öncesi ve sonrası **log loss ↓** değerlerini karşılaştırın. Düş
 
 `runs/probabilities/before.svg` ve `after.svg` dosyalarını açıp her bantta ortalama güveni (daire) doğrulukla (baklava) karşılaştırın. [Güvenilirlik grafiği hakkında bilgi edinin](classification.md#plot-reliability).
 
+[Elle yazılmış iki rakamı karşılaştırın](shared-temperature.md#try-the-same-guess-twice).
+Başlangıç değeri **42** iken **Fitted** seçeneğini seçin. Model hem
+6. hem de 10. satırda **9** tahmininde bulunuyor. Hangi satırda
+aslında **5** yazıyor? Modelin güveni arttıkça o satırın logaritmik
+kaybı neden artıyor?
+
 ## 4. YAML ile kitap önerin
 
 ```yaml

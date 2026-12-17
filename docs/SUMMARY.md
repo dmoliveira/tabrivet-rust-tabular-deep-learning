@@ -58,6 +58,7 @@
 - [Set a spam review budget](spam.md)
 - [Follow later bank calls](bank.md)
 - [Calibrate class probabilities](confidence.md)
+- [Calibrate the average prediction](shared-temperature.md)
 - [Choose an alert threshold](decisions.md)
 - [Intervals and class sets](calibration.md)
 - [Rank and recommend](ranking.md)

@@ -78,6 +78,11 @@ Apri `before.svg` e `after.svg` in `runs/probabilities/`. Per ogni fascia,
 confronta la confidenza media (cerchio) con la percentuale di risposte
 corrette (rombo). [Come leggere il grafico di affidabilità](classification.md#plot-reliability).
 
+[Confronta due cifre scritte a mano](shared-temperature.md#try-the-same-guess-twice).
+Con il seme **42**, scegli **Fitted**. Il modello prevede **9** per le
+righe 6 e 10. Quale delle due mostra un **5**? Perché la perdita
+logaritmica di quella riga aumenta quando il modello è più sicuro?
+
 ## 4. Consiglia libri con YAML
 
 ```yaml

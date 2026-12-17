@@ -278,6 +278,12 @@ Every class rank stayed the same. Brier score worsened slightly on
 two seeds. The [single-row measurements](confidence.md#scoring-a-new-row)
 show about 0.10 MiB more peak RAM with scaling.
 
+For three members sharing one network, [calibrating the mean](shared-temperature.md)
+lowered three-seed test log loss ↓ **4.93% on Digits** and **1.38% on
+Spambase**. On Digits, seed 42 got worse. On individual messages,
+[paired p99 latency](shared-temperature.md#time-a-prediction) rose
+**1.214 µs** with peak RAM near **17 MiB**.
+
 ### Neighbor voting and search memory
 
 On [1,797 digits from new writers](digit-votes.md#does-it-work-on-new-writers),

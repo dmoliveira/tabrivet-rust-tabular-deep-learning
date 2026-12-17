@@ -1861,12 +1861,48 @@
     draw();
     root.hidden = false;
   }
-  // Test letter 12: use all 26 probabilities, including the ones off the list.
-  function thermostat(root, { probabilities, temperature }) {
-    if (location.pathname.endsWith("/print.html")) return;
+  // Preserve the fitted temperature at full precision, even when it lies
+  // between two slider ticks. A new seed has its own fitted value.
+  function temperatureDial(plot, fitted, adjust) {
     const buttons = element("div", undefined, "tr-cutoffs");
     buttons.setAttribute("role", "group");
     buttons.setAttribute("aria-label", "Temperature for this example");
+    const slider = element("input");
+    Object.assign(slider, { type: "range", min: "0.25", max: "4", step: "0.01" });
+    slider.setAttribute("aria-label", "Temperature");
+    slider.addEventListener("keydown", event => {
+      if (/^(Arrow.*|Home|End|PageUp|PageDown)$/.test(event.key)) event.stopPropagation();
+    });
+    const range = element("div", undefined, "tr-temperature");
+    range.append(element("span", "0.25 · sharper"), slider, element("span", "4 · softer"));
+    plot.before(buttons, range);
+    let preset = 1;
+    const presets = [["0.5", 0.5], ["1 · original", 1], ["Fitted", null], ["2", 2], ["4", 4]];
+    function draw() {
+      const t = preset === null ? fitted() : preset;
+      slider.valueAsNumber = t;
+      for (const [i, b] of Array.from(buttons.children).entries()) {
+        b.setAttribute("aria-pressed", String(preset === presets[i][1]));
+      }
+      const value = preset === null ? number(t, 4) : String(t);
+      slider.setAttribute("aria-valuetext", preset === null ? `${value} fitted` : value);
+      adjust(t, value);
+    }
+    slider.addEventListener("input", () => { preset = slider.valueAsNumber; draw(); });
+    for (const [label, t] of presets) {
+      buttons.append(action(label, () => { preset = t; draw(); }));
+    }
+    return draw;
+  }
+  function scaleProbabilities(probabilities, t) {
+    if (t === 1) return probabilities;
+    const weights = probabilities.map(p => p ** (1 / t));
+    const total = weights.reduce((a, b) => a + b);
+    return weights.map(w => w / total);
+  }
+  // Test letter 12: use all 26 probabilities, including the ones off the list.
+  function thermostat(root, { probabilities, temperature }) {
+    if (location.pathname.endsWith("/print.html")) return;
     const plot = element("div", undefined, "tr-plot");
     plot.setAttribute("aria-live", "polite");
     plot.setAttribute("aria-atomic", "true");
@@ -1880,23 +1916,10 @@
     const rest = bar(plot, "others", "Other 23 together");
     const note = element("p");
     plot.append(note);
-    const slider = element("input");
-    Object.assign(slider, { type: "range", min: "0.25", max: "4", step: "0.01" });
-    slider.setAttribute("aria-label", "Temperature");
-    const range = element("div", undefined, "tr-temperature");
-    range.append(element("span", "0.25 · sharper"), slider, element("span", "4 · softer"));
-    root.append(buttons, range, plot);
-    const presets = [["0.5", 0.5], ["1 · original", 1], ["Fitted", temperature], ["2", 2], ["4", 4]];
-    function adjust(t) {
-      for (const [i, b] of Array.from(buttons.children).entries()) {
-        b.setAttribute("aria-pressed", String(t === presets[i][1]));
-      }
-      const weights = probabilities.map(p => p ** (1 / t));
-      const total = weights.reduce((a, b) => a + b);
-      const p = weights.map(w => w / total);
+    root.append(plot);
+    const draw = temperatureDial(plot, () => temperature, (t, value) => {
+      const p = scaleProbabilities(probabilities, t);
       const other = p.reduce((s, v, i) => [13, 20, 3].includes(i) ? s : s + v, 0);
-      const value = t === temperature ? number(t, 4) : String(t);
-      slider.setAttribute("aria-valuetext", t === temperature ? `${value} fitted` : value);
       title.textContent = `T = ${value}`;
       loss.textContent = `Row log loss ↓ ${number(-Math.log(p[20]), 3)}`;
       for (const [update, v] of [[first, p[13]], [actual, p[20]], [third, p[3]], [rest, other]]) {
@@ -1905,18 +1928,88 @@
       const kind = t === 1 ? "Original probabilities" : t === temperature ? "Fitted on 2,963 separate letters" :
         t < 1 ? "Sharper example" : "Softer example";
       note.textContent = `${kind}. N still ranks first and U second. The last bar combines 23 classes.`;
+    });
+    draw();
+    root.hidden = false;
+  }
+  function digitTemperature(root, fits) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, () => draw());
+    const seed = choose("Seed", fits.map(f => [f.seed, f.seed]));
+    const example = choose("Test example", [[0, "First mistake"], [1, "Same guess, correct"]]);
+    const preview = element("div", undefined, "tr-digit-example");
+    const grid = element("div", undefined, "tr-pixels");
+    grid.setAttribute("aria-hidden", "true");
+    const pixels = Array.from({ length: 64 }, () => element("span"));
+    grid.append(...pixels);
+    const details = element("div"), row = element("strong"), answer = element("p"), penalty = element("p");
+    details.append(row, answer, penalty);
+    preview.append(grid, details);
+    plot.append(preview);
+    const first = bar(plot, "guess"), next = bar(plot, "match"), rest = bar(plot, "rest", "Other 8 together");
+    const note = element("p");
+    plot.append(note);
+    const percent = p => p > 0 && p < 5e-9 ? "<0.000001%" :
+      p < 1 && p >= 1 - 5e-9 ? ">99.999999%" : `${number(100 * p, 6)}%`;
+    const loss = p => number(Math.max(0, -Math.log(Math.max(p, 1e-15))), 9);
+    const fit = () => fits[seed.selectedIndex];
+    const draw = temperatureDial(plot, () => fit().temperature, (t, value) => {
+      const { raw, scaled, actual, winner, pixels: ink, row: index } = fit().examples[example.selectedIndex];
+      const p = t === fit().temperature ? scaled : scaleProbabilities(raw, t);
+      const correct = winner === actual;
+      const other = correct ? raw.indexOf(Math.max(...raw.filter((_, i) => i !== winner))) : actual;
+      const remaining = p.reduce((sum, v, i) => i === winner || i === other ? sum : sum + v, 0);
+      pixels.forEach((pixel, i) => { pixel.style.opacity = ink[i] / 16; });
+      row.textContent = `Test row ${index} · T = ${value}`;
+      answer.textContent = `True digit ${actual} · guessed ${winner} · ${correct ? "correct" : "miss"}`;
+      penalty.textContent = `Row log loss ↓ ${loss(raw[actual])} → ${loss(p[actual])}`;
+      first(p[winner], percent(p[winner]), `${winner} · first guess`, correct ? "match" : "guess");
+      next(p[other], percent(p[other]), `${other} · ${correct ? "runner-up" : "true digit"}`, correct ? "third" : "match");
+      rest(remaining, percent(remaining));
+      const source = t === fit().temperature ? "Fitted on 405 other digits" :
+        t === 1 ? "Original mean of three members" : "Illustration only";
+      note.textContent = `${source}. Probability of ${actual}: ${percent(raw[actual])} → ${percent(p[actual])}. ` +
+        "Each bar runs from 0% to 100%.";
+    });
+    draw();
+    root.hidden = false;
+  }
+  function temperatureQuality(root, rows) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const data = choose("Dataset", [["Digits", "Digits"], ["Spambase", "Spambase"]]);
+    const split = choose("Score on", [["test", "Test"], ["calibration", "Calibration"]]);
+    const seed = choose("Seed", [[3, "Mean"], [0, "42"], [1, "7"], [2, "123"]]);
+    const metric = choose("Measure", [["log_loss", "Log loss"], ["brier_score", "Brier score"],
+      ["accuracy", "Accuracy"], ["ece", "ECE"]]);
+    const heading = element("div", undefined, "tr-plot-heading"), title = element("strong"), direction = element("span");
+    heading.append(title, direction);
+    const note = element("p", undefined, "tr-meaning");
+    plot.append(heading, note);
+    const modes = [["raw", "Raw"], ["scaled", "Scaled"], ["sklearn", "scikit-learn"]];
+    const bars = modes.map(([id, label]) => [id, bar(plot, id, label)]);
+    const delta = element("strong", undefined, "tr-size"), scale = element("p");
+    plot.append(delta, scale);
+    function draw() {
+      const both = rows.filter(s => s.name === data.value);
+      const s = both.find(r => r.split === split.value);
+      const i = Number(seed.value), v = s.scores[i], key = metric.value;
+      const higher = key === "accuracy", pct = higher || key === "ece";
+      const format = x => pct ? `${number(x * 100, 6)}%` : number(x, 11);
+      const max = higher ? 1 : Math.max(...both.flatMap(r => r.scores.flatMap(q => modes.map(([id]) => q[id][key]))));
+      title.textContent = `${s.name} · ${metric.selectedOptions[0].text}`;
+      direction.textContent = higher ? "↑ Higher is better" : "↓ Lower is better";
+      note.textContent = `${number(s.rows)} ${s.split} rows · ` + (i === 3 ? "mean of three scores" :
+        `seed ${seed.selectedOptions[0].text} · native T = ${number(s.temperatures[i], 5)}`);
+      for (const [id, update] of bars) update(v[id][key] / max, format(v[id][key]));
+      const change = v.scaled[key] - v.raw[key];
+      delta.textContent = change === 0 ? "Raw and Scaled agree." :
+        `Scaled is ${pct ? `${number(100 * Math.abs(change), 6)} percentage points` :
+          `${number(100 * Math.abs(change) / v.raw[key], 2)}%`} ${change < 0 ? "lower" : "higher"} than Raw.`;
+      scale.textContent = `Scale: 0 to ${format(max)} across both splits and all seeds for this dataset. ` +
+        (s.split === "test" ? "All temperatures were fixed before testing." : "Both calibrators fitted on these rows.");
     }
-    slider.addEventListener("input", () => adjust(slider.valueAsNumber));
-    for (const [label, t] of presets) {
-      const button = element("button", label);
-      button.type = "button";
-      button.addEventListener("click", () => {
-        slider.valueAsNumber = t;
-        adjust(t); // Keep the full fitted value, independent of the slider step.
-      });
-      buttons.append(button);
-    }
-    buttons.children[1].click();
+    draw();
     root.hidden = false;
   }
   // A matching index in each per_shuffle vector uses the same donor rows.
@@ -5793,6 +5886,18 @@
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));
     if (root.hasAttribute("data-scaling")) return scaling(root, JSON.parse(source));
     if (root.hasAttribute("data-thermostat")) return thermostat(root, JSON.parse(source));
+    if (root.hasAttribute("data-digit-temperature")) return digitTemperature(root, JSON.parse(source));
+    if (root.hasAttribute("data-temperature-quality")) return temperatureQuality(root, JSON.parse(source));
+    if (root.hasAttribute("data-temperature-serving")) return pairedProcesses(root, JSON.parse(source), {
+      task: "Dataset and batch", control: "Raw", after: "Scaled",
+      name: s => `${s.dataset === "digits" ? "Digits" : "Spambase"} · batch ${s.batch_size}`,
+      size: s => `${s.rows_per_pass} selection rows × 32 passes`,
+      measures: {
+        p99_us: ["Batch p99", "µs", 3], p95_us: ["Batch p95", "µs", 3], p50_us: ["Batch p50", "µs", 3],
+        rows_per_second: ["Throughput", "rows/s", 1, true], load_us: ["Load", "µs", 3],
+        wall_ms: ["Process wall", "ms", 3], peak_mib: ["Peak RAM", "MiB", 3],
+      },
+    });
     if (root.hasAttribute("data-shuffles")) return shuffles(root, JSON.parse(source));
     if (root.hasAttribute("data-query-reuse")) return queryReuse(root, JSON.parse(source));
     if (root.hasAttribute("data-reliability")) return reliability(root, JSON.parse(source));

@@ -767,6 +767,13 @@ fits. Test mistakes ↓ fell from **64 to 60**, but log loss ↓ rose
 six workloads met our [speedup rule](benchmarks/shared-ensemble.md).
 Replay with `cargo xtask shared-ensemble --archive`.
 
+Can we improve a shared model’s probabilities? In a [separate three-seed
+study](benchmarks/README.md#calibrate-the-shared-mean), one temperature
+lowered mean test log loss ↓ **4.93% on Digits** and **1.38% on Spambase**.
+The rankings stayed identical. [See why seed 42 got worse on Digits](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-temperature.html#try-the-same-guess-twice).
+Serving individual messages cost an extra **1.214 µs** at p99, with
+peak RAM near **17 MiB**. Replay with `cargo xtask shared-temperature --archive`.
+
 ## What if the visits have no order?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html"><img src="docs/assets/msweb.webp" width="100%" alt="Support and search point to a missing visit to the knowledge base"></a>

@@ -11,6 +11,11 @@ the right digit almost no chance. Test log loss (↓ lower is better)
 rose **8.70%**. We had agreed to accept at most a **1%** rise for a
 smaller file.
 
+If you already use Shared, can you improve its probabilities?
+In a [separate experiment](shared-temperature.md#does-the-gain-carry-over)
+we reserved calibration rows and fitted one temperature per model.
+The mean test loss improved, but seed 42 got worse.
+
 Compare three ways to predict the same row:
 
 - **Single (S)** trains one network with seed 42.

@@ -60,6 +60,11 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 
 `runs/probabilities/before.svg` と `after.svg` を開き、各帯で平均信頼度（円）と正解率（ひし形）を比べてみましょう。[信頼度プロットについて詳しく見る](classification.md#plot-reliability)。
 
+[2 つの手書き数字を比べてみましょう](shared-temperature.md#try-the-same-guess-twice)。
+シード **42** で **Fitted** を選びます。モデルは 6 行目も 10 行目も **9** と予測します。
+実際に **5** が書かれているのはどちらですか？ 予測の確信度が上がると、
+その行の対数損失が大きくなるのはなぜでしょうか？
+
 ## 4. YAML で本の推薦を設定する
 
 ```yaml

@@ -15,6 +15,9 @@ and saves five charts and `comparison.csv`. Start with `before.svg` and
 `after.svg` to compare confidence with accuracy. To see the three-seed
 results without fitting anything, run `cargo xtask confidence --archive`.
 
+For a model with several members, [adjust the average prediction](shared-temperature.md)
+and compare the result with scikit-learn on exactly the same scores.
+
 ## Try a temperature
 
 Pick **Fitted**, then slide toward **0.5**. Watch the probability of the true

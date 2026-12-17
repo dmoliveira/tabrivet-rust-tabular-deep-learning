@@ -361,12 +361,12 @@ body, .menu-title, .sidebar, .content {
 .tr-response[data-formats] li.pooled { color: var(--tr-copper); }
 .tr-response[data-formats] [data-model="raw"] { background: var(--tr-copper); }
 .tr-response[data-formats] [data-model="encoded"] { background: var(--tr-accent); }
-.tr-response:is([data-thermostat],[data-reliability]) .tr-plot { margin-bottom: 0; }
-.tr-response:is([data-thermostat],[data-reliability]) [data-model="guess"] { background: var(--tr-copper); }
-.tr-response[data-thermostat] [data-model="third"] { background: var(--tr-blue); }
-.tr-response[data-thermostat] .tr-cutoffs { grid-template-columns: 1fr 1.5fr 1.3fr 1fr 1fr; margin: 0; }
-.tr-response[data-thermostat] button { min-height: 44px; border: 1px solid var(--tr-rule); }
-.tr-response[data-thermostat] button[aria-pressed="false"]:not(:hover) { background: var(--bg); }
+.tr-response:is([data-thermostat],[data-digit-temperature],[data-temperature-quality],[data-reliability]) .tr-plot { margin-bottom: 0; }
+.tr-response:is([data-thermostat],[data-digit-temperature],[data-reliability]) [data-model="guess"] { background: var(--tr-copper); }
+.tr-response:is([data-thermostat],[data-digit-temperature]) [data-model="third"] { background: var(--tr-blue); }
+.tr-response:is([data-thermostat],[data-digit-temperature]) .tr-cutoffs { grid-template-columns: 1fr 1.5fr 1.3fr 1fr 1fr; margin: 0; }
+.tr-response:is([data-thermostat],[data-digit-temperature]) button { min-height: 44px; border: 1px solid var(--tr-rule); }
+.tr-response:is([data-thermostat],[data-digit-temperature]) button[aria-pressed="false"]:not(:hover) { background: var(--bg); }
 .tr-temperature {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center;
   gap: 10px; margin-top: 12px; font-size: 13px; font-weight: 620; color: var(--tr-muted);
@@ -376,7 +376,37 @@ body, .menu-title, .sidebar, .content {
   cursor: pointer; accent-color: var(--tr-accent);
 }
 .tr-temperature input:focus-visible { outline: 2px solid var(--tr-accent); outline-offset: 2px; }
-.tr-response[data-thermostat] .tr-plot { margin-top: 12px; }
+.tr-response:is([data-thermostat],[data-digit-temperature]) .tr-plot { margin-top: 12px; }
+.tr-response[data-digit-temperature] .tr-controls { grid-template-columns: 1fr 2fr; margin-bottom: 16px; }
+.tr-digit-example { display: grid; grid-template-columns: 98px 1fr; gap: 16px; align-items: center; }
+.tr-digit-example .tr-pixels { justify-self: center; }
+.tr-response .tr-digit-example p { font-size: 15px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.tr-response[data-temperature-quality] .tr-controls { grid-template-columns: 1.15fr 1.15fr .8fr 1.2fr; }
+.tr-response:is([data-digit-temperature],[data-temperature-quality]) .tr-controls label { grid-column: auto; }
+.tr-response[data-temperature-quality] [data-model="raw"] { background: var(--tr-copper); }
+.tr-response[data-temperature-quality] [data-model="scaled"] { background: var(--tr-accent); }
+.tr-response[data-temperature-quality] [data-model="sklearn"] { background: var(--tr-blue); }
+@container (min-width: 601px) {
+  .tr-response[data-temperature-quality] .tr-bar { grid-template-columns: 105px minmax(0, 1fr) 132px; }
+}
+@container (max-width: 620px) {
+  .tr-response[data-temperature-quality] .tr-controls { grid-template-columns: 1fr 1fr; }
+}
+@container (max-width: 390px) {
+  .tr-digit-example { grid-template-columns: 1fr; gap: 4px; text-align: center; }
+  .tr-response[data-digit-temperature] .tr-controls { grid-template-columns: 1fr; }
+}
+@container (max-width: 308px) {
+  .tr-response[data-temperature-quality] .tr-controls { grid-template-columns: 1fr; }
+  .tr-response[data-temperature-quality] .tr-bar { font-size: 13px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tr-response[data-digit-temperature] .tr-track span { transition: width .12s ease-out; }
+  .tr-response[data-temperature-quality] .tr-track span { transition: width .24s ease-out; }
+}
+@media print {
+  .tr-response:is([data-digit-temperature],[data-temperature-quality]) { display: none; }
+}
 .tr-response[data-bells] .tr-controls { grid-template-columns: 1fr 2fr; }
 .tr-response[data-bells] .tr-controls label { grid-column: auto; }
 .tr-response[data-bells] .tr-temperature { margin-top: 0; }
@@ -419,9 +449,9 @@ body, .menu-title, .sidebar, .content {
   .tr-response[data-reliability] .tr-controls { grid-template-columns: .8fr 1fr 1.2fr; }
 }
 @container (max-width: 420px) {
-  .tr-response[data-thermostat] .tr-cutoffs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .tr-response[data-thermostat] button { grid-column: span 2; }
-  .tr-response[data-thermostat] button:nth-last-child(-n+2) { grid-column: span 3; }
+  .tr-response:is([data-thermostat],[data-digit-temperature]) .tr-cutoffs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tr-response:is([data-thermostat],[data-digit-temperature]) button { grid-column: span 2; }
+  .tr-response:is([data-thermostat],[data-digit-temperature]) button:nth-last-child(-n+2) { grid-column: span 3; }
   .tr-response[data-reliability] .tr-controls { grid-template-columns: 1fr; }
 }
 @container (max-width: 510px) {

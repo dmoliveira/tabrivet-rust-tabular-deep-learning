@@ -64,6 +64,8 @@ Use `--weight-column` to apply your own weights to summary metrics.
 three votes mixed with the network made fewer mistakes than the tree
 reference. The trees had lower log loss. Check both the winning label
 and how much probability went to the true one.
+Even with identical guesses, [log loss can rise as calibration error falls](shared-temperature.md#does-the-gain-carry-over).
+Try Digits, seed 42, on the test split.
 
 ## Rankings and uncertainty
 

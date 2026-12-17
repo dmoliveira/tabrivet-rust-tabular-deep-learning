@@ -238,6 +238,12 @@ pub(super) fn check_inputs(root: &Path, f: &Fit, base: &Value, inputs: &Value) -
         .as_u64()
         .context("selection rows")?;
     let epochs = f.validation_loss.len() as u64;
+    let patience = c.settings()["patience"].as_u64().context("patience")?;
+    let status = if epochs == f.selected as u64 + patience {
+        "early_stopped"
+    } else {
+        "completed"
+    };
     ensure!(
         config["version"] == 1
             && config["training"] == f.settings
@@ -249,6 +255,8 @@ pub(super) fn check_inputs(root: &Path, f: &Fit, base: &Value, inputs: &Value) -
             && start["device"] == "cpu"
             && start["warm_start"] == false
             && stop["event"] == "stop"
+            && stop["status"] == status
+            && stop["rows_in_epoch"] == 0
             && stop["epoch"] == epochs
             && stop["rows_processed"] == rows * epochs
             && stop["updates"] == updates * epochs

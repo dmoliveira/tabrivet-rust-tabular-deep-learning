@@ -49,7 +49,7 @@ pub(super) fn decision(seeds: [Pair; 3]) -> Value {
         "improves":improves})
 }
 
-fn same(a: &Value, b: &Value) -> bool {
+pub(super) fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Object(a), Value::Object(b)) => {
             a.len() == b.len() && a.iter().all(|(k, x)| b.get(k).is_some_and(|y| same(x, y)))
@@ -318,6 +318,39 @@ pub(super) fn verify(
         );
     }
     Ok(pair)
+}
+
+// scikit-learn 1.8 reconstructs p0 from the binary positive response
+// and shifts each probability by epsilon before taking logs.
+pub(super) fn reference(output: &Output, y: &[usize], k: usize, t: f64) -> Result<(Scores, f64)> {
+    let mut rows = predictions::predictions(output.raw.as_bytes(), y.len(), k)?;
+    let scaled = predictions::predictions(output.scaled.as_bytes(), y.len(), k)?;
+    let mut delta = 0.0_f64;
+    for (r, native) in rows.chunks_exact_mut(k + 1).zip(scaled.chunks_exact(k + 1)) {
+        let p = &mut r[1..];
+        if k == 2 {
+            p[0] = 1. - p[1];
+        }
+        for x in p.iter_mut() {
+            *x = (*x + 1e-12).ln() / t;
+        }
+        let peak = p.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let mut total = 0.;
+        for x in p.iter_mut() {
+            *x = (*x - peak).exp();
+            total += *x;
+        }
+        let mut best = 0;
+        for i in 0..k {
+            p[i] /= total;
+            if p[i] > p[best] {
+                best = i;
+            }
+            delta = delta.max((p[i] - native[1 + i]).abs());
+        }
+        r[0] = best as f64;
+    }
+    Ok((score(y, k, &rows, &rows)?.scores, delta))
 }
 
 #[cfg(test)]

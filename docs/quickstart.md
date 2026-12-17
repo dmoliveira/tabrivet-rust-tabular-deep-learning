@@ -98,6 +98,11 @@ the circle (mean confidence) with the diamond (accuracy). With seed 42,
 test log loss fell from **0.1328 to 0.1288** and accuracy stayed at
 **95.85%**. [Try the dial on one mistake](confidence.md#try-a-temperature).
 
+[Compare two handwritten digits](shared-temperature.md#try-the-same-guess-twice).
+With seed **42**, choose **Fitted**. The model guesses **9** for both
+rows 6 and 10. Which row actually shows a **5**? Why does its log loss
+rise when the model becomes more confident?
+
 ## Recommend two books per reader
 
 The YAML recipe learns readers’ preferences from earlier visits and scores

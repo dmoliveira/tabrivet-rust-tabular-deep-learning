@@ -76,6 +76,11 @@ Kalibrierung auf den separaten Testdaten in `test.csv`. Je kleiner, desto besser
 
 Öffne `runs/probabilities/before.svg` und `after.svg` und vergleiche für jedes Band die mittlere Konfidenz (Kreis) mit der Genauigkeit (Raute). [Mehr zum Zuverlässigkeitsdiagramm](classification.md#plot-reliability).
 
+[Vergleiche zwei handgeschriebene Ziffern](shared-temperature.md#try-the-same-guess-twice).
+Wähle bei Seed **42** die Einstellung **Fitted**. Das Modell sagt für
+die Zeilen 6 und 10 jeweils eine **9** voraus. Wo steht tatsächlich eine **5**?
+Warum steigt der Log Loss für diese Zeile, wenn das Modell sicherer wird?
+
 ## 4. Bücher mit YAML empfehlen
 
 ```yaml

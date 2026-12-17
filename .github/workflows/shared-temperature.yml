@@ -52,9 +52,11 @@ jobs:
       - name: Check the saved models, scores, sidecars and every serving attempt
         run: |
           dir=$(realpath runs/shared-temperature.*)
-          target/debug/xtask shared-temperature --archive "$dir" --json > "$dir/report.json"
+          target/debug/xtask shared-temperature --archive "$dir" --json > "$RUNNER_TEMP/report.json"
           sha256sum --check runs/inputs.sha256
           sha256sum target/release/tabrivet > "$dir/workers.sha256"
+          mv "$RUNNER_TEMP/report.json" "$dir/report.json"
+          target/debug/xtask shared-temperature --archive "$dir"
           diff -u <(jq -er '.worker_sha256' "$dir/report.json") <(cut -d' ' -f1 "$dir/workers.sha256")
           if [[ "$INCLUDE_TEST" == true ]]; then
             sha256sum examples/{spam,digits}/test.csv >> runs/inputs.sha256

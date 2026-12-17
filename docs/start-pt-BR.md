@@ -74,6 +74,11 @@ para avaliação. Quanto menor, melhor.
 
 Abra `runs/probabilities/before.svg` e `after.svg` e compare, em cada faixa, a confiança média (círculo) com a acurácia (losango). [Saiba mais sobre o gráfico de confiabilidade](classification.md#plot-reliability).
 
+[Compare dois dígitos escritos à mão](shared-temperature.md#try-the-same-guess-twice).
+Com a semente **42**, escolha **Fitted**. O modelo prevê **9** nas
+linhas 6 e 10. Qual delas mostra um **5**? Por que a perda logarítmica
+dessa linha aumenta quando o modelo fica mais confiante?
+
 ## 4. Recomende livros com YAML
 
 ```yaml
