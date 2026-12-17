@@ -16,7 +16,7 @@ pub use search::SparseSearch;
 
 type Cell = (u32, f32);
 
-pub(super) fn validate_row(row: &[Cell], width: usize) -> Result<()> {
+pub(crate) fn validate_row(row: &[Cell], width: usize) -> Result<()> {
     let mut previous = None;
     for &(item, weight) in row {
         ensure!(
@@ -50,7 +50,7 @@ fn keep_positive(row: &mut Vec<Cell>, k: usize) {
     }
 }
 
-fn length(row: &[Cell]) -> f64 {
+pub(crate) fn length(row: &[Cell]) -> f64 {
     row.iter()
         .map(|&(_, x)| f64::from(x).powi(2))
         .sum::<f64>()

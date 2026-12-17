@@ -397,6 +397,27 @@ impl Snapshot<'_> {
         &self.history
     }
 
+    /// Take the shopper IDs and purchase-day counts without copying either
+    /// buffer. Row `i` belongs to `shoppers[i]`. Use this after any label,
+    /// age or graph operations: consuming the snapshot releases those
+    /// extra buffers and the result no longer borrows the purchase log.
+    ///
+    /// ```
+    /// use tabrivet::{baskets::PurchaseLog, matrix::DenseMatrix};
+    /// let (shoppers, history) = {
+    ///     let items = DenseMatrix::from_flat(1, vec![1.; 3])?;
+    ///     let events = [(1, 9, 2), (1, 5, 1), (2, 9, 2), (3, 7, 0)];
+    ///     let log = PurchaseLog::new(items, events)?;
+    ///     log.before(3)?.into_history()
+    /// };
+    /// assert_eq!(shoppers, [5, 9]);
+    /// assert_eq!(history.row(1)?, [(2, 2.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn into_history(self) -> (Vec<u64>, CsrMatrix) {
+        (self.shoppers, self.history)
+    }
+
     /// Days since the last purchase of each item in `history().row(row)`,
     /// in the same order. Only previously purchased items appear. The slice
     /// borrows the snapshot; reading a row doesn't allocate.
@@ -635,10 +656,20 @@ mod tests {
         let snapshot = log.before(40)?;
         assert_eq!(snapshot.shoppers(), &[7, 99]);
         assert_eq!(snapshot.history().get(0, 0)?, 2.);
+        let buffers = |shoppers: &[u64], history: &CsrMatrix| {
+            let (offsets, cells) = history.csr_parts();
+            (shoppers.as_ptr(), offsets.as_ptr(), cells.as_ptr())
+        };
+        let original = buffers(snapshot.shoppers(), snapshot.history());
+        let (ids, counts) = snapshot.into_history();
+        assert_eq!(buffers(&ids, &counts), original);
+        let prefix = past.before(40)?;
+        assert_eq!(ids, prefix.shoppers());
+        assert_eq!(&counts, prefix.history());
         let serving = dir.path().join("unlabeled.csv");
         let test = dir.path().join("eval.csv");
         let train = dir.path().join("train.csv");
-        past.before(40)?.candidates_csv(&serving)?;
+        prefix.candidates_csv(&serving)?;
         let window = 40..50;
         let scores = log.write_csv(&test, std::slice::from_ref(&window), Split::Evaluate)?;
         log.write_csv(&train, std::slice::from_ref(&window), Split::Train)?;

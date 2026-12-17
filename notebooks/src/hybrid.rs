@@ -196,12 +196,15 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
 
     // ## 🗂️ 8 · Reuse the index
     // If the catalog and buyer graph stay fixed, build them once. `HybridIndex` combines the two searches one shopper at a time. Try one and four threads on **the same August histories**. Each must reproduce the hybrid pool from step 3, down to the scores.
+    //
+    // `into_history` moves out the shopper IDs and counts together. This saves copying 2,920 IDs and 30,946 shopper–product entries, plus the offsets that mark each row.
 
     use tabrivet::matrix::HybridIndex;
-    let (queries, shopper_ids) = {
-        let past = log.before(243)?;
-        (past.history().clone(), past.shoppers().to_vec())
-    };
+    let (shopper_ids, queries) = log.before(243)?.into_history();
+    assert_eq!(
+        (shopper_ids.len(), queries.summary().nonzero),
+        (2920, 30946)
+    );
     let graph = queries.presence_neighbors(links, 1, budget)?;
     let serial =
         HybridIndex::new(text.clone(), graph.clone(), budget)?.with_fusion(weights, constant)?;

@@ -157,6 +157,25 @@ orders by shopper once. Each cutoff reads earlier purchases and builds
 its own snapshot. You can visit dates in any order.
 [Compare the time and memory for one cutoff or four](#reuse-one-log).
 
+Need just the shopper IDs and counts for serving? Move them out of
+the snapshot together, without copying them. The two buffers can
+outlive the log. This is how [lesson 12](hybrid.md) reuses the same
+histories across searches.
+
+```rust,ignore
+use anyhow::Context;
+
+let (shoppers, history) = log.before(243)?.into_history();
+let row = shoppers.binary_search(&shopper_id).ok().context("no history")?;
+let purchased = history.row(row)?;
+```
+
+Take any labels or ages you need first. `into_history` consumes the
+snapshot and drops its other buffers, including cached neighbor data.
+On the bundled August cutoff, this avoids copying **294,296 logical
+bytes** on 64-bit hosts: 2,920 shopper IDs, 2,921 row offsets and
+30,946 product–count pairs at eight bytes each.
+
 ## Build the six inputs
 
 `catalog.csv` holds the 128 products with the most distinct early buyers.

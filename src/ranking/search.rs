@@ -73,16 +73,21 @@ impl Candidates<'_> {
     }
 }
 
+pub(super) fn validate_ids(ids: &[usize], rows: usize) -> Result<()> {
+    ensure!(
+        ids.last().is_none_or(|&id| id < rows) && ids.is_sorted_by(|a, b| a < b),
+        "expected unique, sorted eligible catalog IDs in bounds"
+    );
+    Ok(())
+}
+
 impl CosineIndex {
     pub(super) fn catalog(&self) -> Candidates<'_> {
         Candidates::Span(0..self.norms.len())
     }
 
     pub(super) fn candidates<'a>(&self, ids: &'a [usize]) -> Result<Candidates<'a>> {
-        ensure!(
-            ids.last().is_none_or(|&id| id < self.norms.len()) && ids.is_sorted_by(|a, b| a < b),
-            "expected unique, sorted eligible catalog IDs in bounds"
-        );
+        validate_ids(ids, self.norms.len())?;
         if let Some((&first, &last)) = ids.first().zip(ids.last())
             && last - first + 1 == ids.len()
         {

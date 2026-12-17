@@ -10,6 +10,20 @@ const LANES: usize = 8;
 type Column = [f64; LANES];
 type Hit = (usize, f64);
 
+// Dense and CSR callers retain the same IDs and f64 scores. Account for
+// one Vec header even when no eligible items can be returned.
+pub(super) fn reserve_lists(rows: usize, hits: usize, max_bytes: usize) -> Result<Vec<Vec<Hit>>> {
+    debug_assert!(hits <= 65_536);
+    let bytes = size_of::<Vec<Hit>>() + hits * size_of::<Hit>();
+    ensure!(
+        rows <= max_bytes / bytes,
+        "neighbor lists exceed {max_bytes} bytes"
+    );
+    let mut output = Vec::new();
+    output.try_reserve_exact(rows)?;
+    Ok(output)
+}
+
 // Accumulate independent queries side by side, not partial sums of one
 // query. Even where the compiler vectorizes this loop, each lane sees the
 // same sequence of float64 operations as the single-query iterator sum.
@@ -162,14 +176,7 @@ impl CosineIndex {
         max_bytes: usize,
     ) -> Result<Vec<Vec<Hit>>> {
         self.check_queries(queries, k)?;
-        let bytes = size_of::<Vec<Hit>>() + k.min(candidates.len()) * size_of::<Hit>();
-        let rows = queries.shape().0;
-        ensure!(
-            rows <= max_bytes / bytes,
-            "neighbor lists exceed {max_bytes} bytes"
-        );
-        let mut output = Vec::new();
-        output.try_reserve_exact(rows)?;
+        let mut output = reserve_lists(queries.shape().0, k.min(candidates.len()), max_bytes)?;
         self.visit(Some(queries), None, candidates, k, |_, hits| {
             output.push(hits.to_vec());
             Ok(())

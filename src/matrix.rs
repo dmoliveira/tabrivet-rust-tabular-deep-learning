@@ -35,6 +35,7 @@ mod presence;
 mod sparse_product;
 pub use builder::CsrBuilder;
 pub use sparse_product::{HybridIndex, HybridQuery, HybridSession, SparseSearch};
+pub(crate) use sparse_product::{length as sparse_norm, validate_row};
 
 /// Contiguous row-major float32 vectors. Also exported as [`crate::Embeddings`].
 #[derive(Debug, Clone, PartialEq)]

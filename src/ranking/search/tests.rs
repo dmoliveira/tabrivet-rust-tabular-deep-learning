@@ -8,6 +8,59 @@ fn bits(hits: &[Hit]) -> Vec<(usize, u64)> {
     hits.iter().map(|&(id, s)| (id, s.to_bits())).collect()
 }
 
+#[test]
+#[ignore = "requires the pinned Lean toolchain"]
+fn lean_dense_shortlists_keep_zero_negative_and_tied_scores() -> Result<()> {
+    use crate::{matrix::CsrMatrix, ranking::SparseCosineIndex};
+    let out = std::process::Command::new("lean")
+        .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("proofs"))
+        .args(["--run", "Within.lean", "dense"])
+        .output()?;
+    ensure!(out.status.success(), "{out:?}");
+    let text = std::str::from_utf8(&out.stdout)?;
+    assert_eq!(text.lines().count(), 128 * 4);
+    let directions = [[-1., 0.], [-1., 1.], [0., 1.], [1., 1.], [1., 0.]];
+    let query = [1., 0.];
+    for line in text.lines() {
+        let v = line
+            .split_ascii_whitespace()
+            .map(str::parse::<usize>)
+            .collect::<Result<Vec<_>, _>>()?;
+        let k = v[0];
+        let (keys, v) = v[2..].split_at(v[1]);
+        let (ids, v) = v[1..].split_at(v[0]);
+        let (after, v) = v[1..].split_at(v[0]);
+        let (within, rest) = v[1..].split_at(v[0]);
+        assert!(rest.is_empty());
+        let rows = keys.iter().map(|&i| directions[i]);
+        let items = CsrMatrix::from_sorted_rows(
+            2,
+            rows.clone()
+                .map(|row| row.into_iter().enumerate().filter(|&(_, x)| x != 0.)),
+        )?;
+        for (index, sparse) in [
+            (
+                CosineIndex::new(rows.clone())?,
+                SparseCosineIndex::new(items.clone())?,
+            ),
+            (
+                CosineIndex::quantized(rows)?,
+                SparseCosineIndex::quantized(&items)?,
+            ),
+        ] {
+            let mut post = index.search(&query, k)?;
+            post.retain(|(id, _)| ids.contains(id));
+            let hits = index.search_within(&query, ids, k)?;
+            assert!(post.iter().map(|p| p.0).eq(after.iter().copied()));
+            assert!(hits.iter().map(|p| p.0).eq(within.iter().copied()));
+            assert!(bits(&hits).starts_with(&bits(&post)));
+            let mut session = sparse.session(k, 1024)?;
+            assert_eq!(bits(session.search_within(&[(0, 1.)], ids)?), bits(&hits));
+        }
+    }
+    Ok(())
+}
+
 // Filter the *entire* ranking, never a truncated global top k. Include the
 // bit patterns because a tiny change in cosine can change a boundary tie.
 fn compare(index: &CosineIndex, queries: &Embeddings, ids: &[usize], k: usize) -> Result<()> {

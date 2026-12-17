@@ -18,8 +18,14 @@ pub(super) fn dot(a: &[i8], b: &[i8]) -> f64 {
     f64::from(sum)
 }
 
-/// Append one row and return its *quantized* norm. Widen before multiplying
-/// or dividing so even subnormals and ±f32::MAX have usable scales.
+/// Both dense and sparse rows widen before multiplying or dividing so
+/// even subnormals and ±f32::MAX have usable scales.
+#[inline]
+pub(super) fn code(x: f32, max: f32) -> i8 {
+    (f64::from(x) * 127. / f64::from(max)).round() as i8
+}
+
+/// Append one row and return its *quantized* norm.
 pub(super) fn append(row: &[f32], codes: &mut Vec<i8>) -> Result<f64> {
     debug_assert!(row.len() <= MAX_WIDTH);
     let mut max = 0_f32;
@@ -30,10 +36,7 @@ pub(super) fn append(row: &[f32], codes: &mut Vec<i8>) -> Result<f64> {
     ensure!(max > 0., "expected a finite, nonzero embedding");
     let start = codes.len();
     codes.try_reserve(row.len())?;
-    codes.extend(
-        row.iter()
-            .map(|&x| (f64::from(x) * 127. / f64::from(max)).round() as i8),
-    );
+    codes.extend(row.iter().map(|&x| code(x, max)));
     let packed = &codes[start..];
     Ok(dot(packed, packed).sqrt())
 }

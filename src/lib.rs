@@ -87,6 +87,11 @@
 //! - [`matrix::HybridSession`] serves individual histories with reusable buffers.
 //! - [`matrix::HybridIndex::search_within`] limits both lists to available
 //!   items before they vote, without changing any shopper's history.
+//! - [`ranking::SparseCosineIndex`] keeps catalog rows sparse and reuses
+//!   a [bounded workspace](ranking::SparseCosineIndex::session) for each
+//!   caller. [Stream queries](ranking::SparseCosineSession::search_each_within)
+//!   at the same precision as dense search, including zero and negative matches.
+//!   [Explain one score](ranking::SparseCosineSession::explain) by shared feature.
 //! - [`ranking::sample_unseen`] draws reproducible training alternatives for a query.
 //! - [`ranking::ranknet_pairs`] shows which pair weights the current scores produce.
 //! - [`Predictor::rank_session`] scores one complete query at a time and
@@ -108,6 +113,8 @@
 //! - [`ranking::report_shortlists_by_query`] returns the scores of individual buyers.
 //! - [`ranking::Diversifier`] spreads similar items apart using features or embeddings.
 //! - [`baskets::PurchaseLog::before_with_decay`] discounts older purchase days.
+//! - [`baskets::Snapshot::into_history`] takes shopper IDs and sparse counts
+//!   out of a snapshot without copying either buffer.
 //! - [`baskets::Snapshot::rerank`] scores retrieved products directly in memory.
 //! - [`Predictor`] reuses a trained model for individual rows, batches or CSV.
 //! - [`Predictor::transform_batch`] extracts fitted values, missing flags

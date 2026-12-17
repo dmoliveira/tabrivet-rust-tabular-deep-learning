@@ -1,0 +1,339 @@
+//! Exhaustive cosine search without expanding a sparse catalog or query batch.
+use super::{Entry, IndexPrecision, TopK, check_k, quantized, search::validate_ids, similarity};
+use crate::matrix::{CsrMatrix, sparse_norm, validate_row};
+use anyhow::{Context, Result, ensure};
+
+mod batch;
+mod explain;
+pub use explain::CosineTerm;
+#[cfg(test)]
+mod tests;
+
+type Cell = (u32, f32);
+type Hit = (usize, f64);
+
+// Int8 width is capped at 65,536, so the largest column ID fits in u16.
+struct Packed {
+    offsets: Vec<usize>,
+    cells: Vec<(u16, i8)>,
+}
+
+impl Packed {
+    fn row(&self, id: usize) -> &[(u16, i8)] {
+        &self.cells[self.offsets[id]..self.offsets[id + 1]]
+    }
+}
+
+enum Catalog {
+    F32(CsrMatrix),
+    Int8(Packed),
+}
+
+/// Cosine search over an **item × feature** CSR matrix. Keep one shared
+/// index and create a [`session`](Self::session) for each caller. Only
+/// the current query needs a dense scratch row.
+///
+/// Use this when you want [`super::CosineIndex`] scores on sparse data,
+/// including negative and zero cosines. For a positive-only f32 product
+/// over a transposed index, see [`CsrMatrix::search_session`].
+///
+/// ```
+/// use tabrivet::{matrix::CsrMatrix, ranking::SparseCosineIndex};
+/// let items = CsrMatrix::from_sorted_rows(4, [
+///     vec![(0, 3.)], vec![(2, 1.)], vec![(0, -2.)],
+/// ])?;
+/// let index = SparseCosineIndex::new(items)?;
+/// let mut shopper = index.session(2, 1024)?;
+/// let query = [(0, 1.)];
+/// assert_eq!(shopper.search(&query)?, [(0, 1.), (1, 0.)]);
+/// assert_eq!(shopper.search_within(&query, &[1, 2])?, [(1, 0.), (2, -1.)]);
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub struct SparseCosineIndex {
+    width: usize,
+    norms: Vec<f64>,
+    catalog: Catalog,
+}
+
+// A validated, nonempty CSR row has a strictly positive maximum. Use
+// the same i32 bound as dense Int8, even when no code rounds to zero.
+fn pack(row: &[Cell], mut store: impl FnMut(u16, i8)) -> f64 {
+    let max = row.iter().fold(0f32, |m, &(_, x)| m.max(x.abs()));
+    let mut squared = 0i32;
+    for &(j, x) in row {
+        let code = quantized::code(x, max);
+        if code != 0 {
+            store(j as u16, code);
+            squared += i32::from(code).pow(2);
+        }
+    }
+    f64::from(squared).sqrt()
+}
+
+impl SparseCosineIndex {
+    /// Take ownership of the original CSR buffers. Every product must
+    /// have at least one nonzero coordinate. Norms and scores use f64.
+    pub fn new(items: CsrMatrix) -> Result<Self> {
+        let (rows, width) = items.shape();
+        let mut norms = Vec::new();
+        norms.try_reserve_exact(rows)?;
+        for i in 0..rows {
+            let row = items.row(i)?;
+            ensure!(!row.is_empty(), "empty catalog row {i}");
+            norms.push(sparse_norm(row));
+        }
+        Ok(Self {
+            width,
+            norms,
+            catalog: Catalog::F32(items),
+        })
+    }
+
+    /// Round products and queries independently as in
+    /// [`super::CosineIndex::quantized`]. Omit codes that round to zero.
+    /// Requires nonempty rows of width at most 65,536. The returned
+    /// index owns its codes and does not borrow `items`.
+    ///
+    /// ```
+    /// use tabrivet::{matrix::CsrMatrix, ranking::SparseCosineIndex};
+    /// let items = CsrMatrix::from_sorted_rows(2, [vec![(0, 1.), (1, 0.001)], vec![(0, 1.)]])?;
+    /// let index = SparseCosineIndex::quantized(&items)?;
+    /// let mut search = index.session(1, index.session_bytes(1)?)?;
+    /// // Both products become [127, 0], so the smaller ID wins.
+    /// assert_eq!(search.search(&[(0, 1.)])?, [(0, 1.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn quantized(items: &CsrMatrix) -> Result<Self> {
+        let (rows, width) = items.shape();
+        IndexPrecision::Int8.row_bytes(width)?;
+        let mut norms = Vec::new();
+        norms.try_reserve_exact(rows)?;
+        let mut offsets = Vec::new();
+        offsets.try_reserve_exact(rows + 1)?;
+        let mut cells = Vec::new();
+        offsets.push(0);
+        for i in 0..rows {
+            let row = items.row(i)?;
+            ensure!(!row.is_empty(), "empty catalog row {i}");
+            cells.try_reserve(row.len())?;
+            norms.push(pack(row, |j, x| cells.push((j, x))));
+            offsets.push(cells.len());
+        }
+        cells.shrink_to_fit();
+        Ok(Self {
+            width,
+            norms,
+            catalog: Catalog::Int8(Packed { offsets, cells }),
+        })
+    }
+
+    /// Catalog row count and number of feature columns, including omitted zeros.
+    pub fn shape(&self) -> (usize, usize) {
+        (self.norms.len(), self.width)
+    }
+
+    /// Coordinate encoding for both item and query vectors.
+    pub fn precision(&self) -> IndexPrecision {
+        match self.catalog {
+            Catalog::F32(_) => IndexPrecision::F32,
+            Catalog::Int8(_) => IndexPrecision::Int8,
+        }
+    }
+
+    /// Logical bytes for row offsets, stored column/value pairs (including
+    /// padding) and f64 norms. Excludes spare capacity and caller buffers.
+    pub fn storage_bytes(&self) -> usize {
+        let rows = match &self.catalog {
+            Catalog::F32(items) => items.summary().sparse_bytes,
+            Catalog::Int8(items) => {
+                size_of_val(items.offsets.as_slice()) + size_of_val(items.cells.as_slice())
+            }
+        };
+        rows + size_of_val(self.norms.as_slice())
+    }
+
+    /// Required logical budget for one session: one query, plus heap
+    /// and result slots for `min(k, catalog_rows)` hits. No catalog mask.
+    pub fn session_bytes(&self, k: usize) -> Result<usize> {
+        check_k(k)?;
+        let per_cell = match self.catalog {
+            Catalog::F32(_) => size_of::<f32>(),
+            Catalog::Int8(_) => size_of::<i8>(),
+        };
+        let selections = k.min(self.norms.len()) * (size_of::<Entry<usize>>() + size_of::<Hit>());
+        self.width
+            .checked_mul(per_cell)
+            .filter(|&n| n <= isize::MAX as usize)
+            .and_then(|n| n.checked_add(selections))
+            .context("sparse cosine session size overflow")
+    }
+
+    /// Reserve a workspace for repeated top-`k` requests (`1..=65_536`).
+    /// Check [`Self::session_bytes`] against `max_bytes` before allocating.
+    /// This bounds logical buffers, separate from the index, caller inputs,
+    /// allocator overhead and stack.
+    pub fn session(&self, k: usize, max_bytes: usize) -> Result<SparseCosineSession<'_>> {
+        let bytes = self.session_bytes(k)?;
+        ensure!(
+            bytes <= max_bytes,
+            "sparse cosine session needs {bytes} bytes, budget is {max_bytes}"
+        );
+        let k = k.min(self.norms.len());
+        let scan = match &self.catalog {
+            Catalog::F32(items) => Scan::F32(items, scratch(self.width)?),
+            Catalog::Int8(items) => Scan::Int8(items, scratch(self.width)?),
+        };
+        let mut hits = Vec::new();
+        hits.try_reserve_exact(k)?;
+        Ok(SparseCosineSession {
+            scan,
+            norms: &self.norms,
+            top: TopK::reserved(k)?,
+            hits,
+        })
+    }
+}
+
+fn scratch<T: Default + Clone>(width: usize) -> Result<Vec<T>> {
+    let mut values = Vec::new();
+    values.try_reserve_exact(width)?;
+    values.resize(width, T::default());
+    Ok(values)
+}
+
+enum Scan<'a> {
+    F32(&'a CsrMatrix, Vec<f32>),
+    Int8(&'a Packed, Vec<i8>),
+}
+
+fn expand(query: &[Cell], q: &mut [f32]) -> (f64, usize) {
+    q.fill(0.);
+    let mut negatives = 0;
+    for &(j, x) in query {
+        q[j as usize] = x;
+        negatives += usize::from(x < 0.);
+    }
+    (sparse_norm(query), negatives)
+}
+
+fn expand_codes(query: &[Cell], q: &mut [i8]) -> f64 {
+    q.fill(0);
+    pack(query, |j, x| q[j as usize] = x)
+}
+
+#[inline]
+fn dot(item: &[Cell], q: &[f32], negatives: usize) -> f64 {
+    // Dense sum starts at -0. If any omitted product coordinate multiplies
+    // a nonnegative query value, the sum of otherwise all -0 terms becomes
+    // +0. A nonzero product makes the initial sign irrelevant.
+    let mut value = if item.len() + negatives < q.len() {
+        0.
+    } else {
+        -0.
+    };
+    for &(j, x) in item {
+        value += f64::from(x) * f64::from(q[j as usize]);
+    }
+    value
+}
+
+#[inline]
+fn dot_codes(item: &[(u16, i8)], q: &[i8]) -> f64 {
+    let value: i32 = item
+        .iter()
+        .map(|&(j, x)| i32::from(x) * i32::from(q[j as usize]))
+        .sum();
+    f64::from(value)
+}
+
+/// One caller's reusable buffers. Create with [`SparseCosineIndex::session`].
+/// Results borrow the session until the next mutable access. A failed
+/// validation leaves the caller free to retry.
+pub struct SparseCosineSession<'a> {
+    scan: Scan<'a>,
+    norms: &'a [f64],
+    top: TopK<usize>,
+    hits: Vec<Hit>,
+}
+
+impl SparseCosineSession<'_> {
+    fn width(&self) -> usize {
+        match &self.scan {
+            Scan::F32(_, q) => q.len(),
+            Scan::Int8(_, q) => q.len(),
+        }
+    }
+
+    /// Retained capacity in bytes for the query, top-k heap and output.
+    pub fn buffer_bytes(&self) -> usize {
+        let query = match &self.scan {
+            Scan::F32(_, q) => q.capacity() * size_of::<f32>(),
+            Scan::Int8(_, q) => q.capacity() * size_of::<i8>(),
+        };
+        query + self.top.buffer_bytes() + self.hits.capacity() * size_of::<Hit>()
+    }
+
+    /// Search all items for a nonempty [`CsrMatrix::row`]. Supply sorted,
+    /// unique, in-range feature IDs and finite nonzero weights. Omitted
+    /// values mean positive zero. Higher cosine wins, then smaller item ID.
+    pub fn search(&mut self, query: &[Cell]) -> Result<&[Hit]> {
+        self.check_query(query)?;
+        self.select_validated(query, 0..self.norms.len())
+    }
+
+    /// Search only the given catalog rows. Use ascending, unique original
+    /// IDs as in [`super::CosineIndex::search_within`]. Returns exactly
+    /// `min(k, eligible.len())` hits, including zero and negative scores.
+    /// An empty list still needs a valid query.
+    pub fn search_within(&mut self, query: &[Cell], eligible: &[usize]) -> Result<&[Hit]> {
+        validate_ids(eligible, self.norms.len())?;
+        self.check_query(query)?;
+        self.select_validated(query, eligible.iter().copied())
+    }
+
+    fn check_query(&self, query: &[Cell]) -> Result<()> {
+        ensure!(!query.is_empty(), "empty cosine query");
+        validate_row(query, self.width())
+    }
+
+    // The single-row entry points check raw slices. Batch callers already
+    // have canonical CSR rows and check the common ID list once.
+    fn select_validated(
+        &mut self,
+        query: &[Cell],
+        ids: impl ExactSizeIterator<Item = usize>,
+    ) -> Result<&[Hit]> {
+        if ids.len() == 0 {
+            return Ok(&[]);
+        }
+        let Self {
+            scan,
+            norms,
+            top,
+            hits,
+        } = self;
+        top.clear();
+        match scan {
+            Scan::F32(items, q) => {
+                let (scale, negatives) = expand(query, q);
+                let (offsets, cells) = items.csr_parts();
+                for id in ids {
+                    let item = &cells[offsets[id]..offsets[id + 1]];
+                    top.add(similarity(dot(item, q, negatives), scale, norms[id]), id)?;
+                }
+            }
+            Scan::Int8(items, q) => {
+                let scale = expand_codes(query, q);
+                for id in ids {
+                    top.add(
+                        similarity(dot_codes(items.row(id), q), scale, norms[id]),
+                        id,
+                    )?;
+                }
+            }
+        }
+        hits.clear();
+        top.with_sorted(|entries| hits.extend(entries.iter().map(|e| (e.value, e.score))));
+        Ok(hits)
+    }
+}

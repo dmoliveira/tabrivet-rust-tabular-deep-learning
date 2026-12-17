@@ -13,6 +13,7 @@ mod report;
 mod sampling;
 mod scores;
 mod search;
+mod sparse_cosine;
 mod swap;
 pub use discovery::{DiscoveryAtK, DiscoveryReport, report_discovery, report_discovery_by_query};
 pub use diversity::{Diversifier, Overlap};
@@ -25,6 +26,7 @@ pub use report::{
 };
 pub use sampling::sample_unseen;
 pub use scores::{RankingCsv, RankingCsvReport, RankingScores};
+pub use sparse_cosine::{CosineTerm, SparseCosineIndex, SparseCosineSession};
 #[cfg(feature = "train")]
 pub(crate) use swap::swap_gradient;
 pub use swap::{RankNetPair, RankNetQuery, ranknet_pairs};
@@ -168,7 +170,7 @@ impl<T> TopK<T> {
     /// the first query happens to be shorter than the next one.
     pub(crate) fn reserved(k: usize) -> Result<Self> {
         let mut top = Self::new(k)?;
-        top.heap.reserve_exact(k);
+        top.heap.try_reserve_exact(k)?;
         Ok(top)
     }
 
@@ -330,6 +332,7 @@ enum Coordinates {
 /// [`Self::quantized`] opts into approximate scores. Both precompute norms
 /// once and use bounded top-k heaps. By default they scan every row.
 /// Use [`Self::search_within`] to score only eligible catalog IDs.
+/// For an item × feature CSR catalog, see [`SparseCosineIndex`].
 /// For many queries use [`Self::search_batch`] or [`Self::search_each`].
 /// For item-to-item recommendations use [`Self::related_each`] to skip self.
 /// For a one-off search over a stream, use [`neighbors`] instead.
