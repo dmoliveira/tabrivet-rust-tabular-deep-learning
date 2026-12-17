@@ -161,6 +161,9 @@ saves 20 trials under `runs/related.*/study.json`.
 
 ## When you only need history
 
+For counts or the products sold in a date range, [index the events
+alone](retail.md#work-from-events-alone). You can skip the product vectors.
+
 `PurchaseLog::window` returns the history and future labels without
 building a dense graph. On 2,877 products that change saved **31.62 MiB**
 of process peak RAM. Shopper IDs, counts and labels matched exactly.

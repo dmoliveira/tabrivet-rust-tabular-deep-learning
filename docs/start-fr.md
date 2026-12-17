@@ -219,6 +219,9 @@ Pourquoi `1,3976,,` apparaît-il entre deux copies des achats du client 0 ?
 {{#include ../design/start.txt:counts}}
 ```
 
+Ajoutez `--products 128` pour [lire uniquement les achats](retail.md#work-from-events-alone).
+Obtenez-vous le même CSV sans les noms des produits ?
+
 [Créez une liste par requête](live-profiles.md#move-the-date).
 Remplacez `--before 304` par `--before 365`. Pourquoi le produit 116
 arrive-t-il maintenant en tête de liste pour le client 3976 ?

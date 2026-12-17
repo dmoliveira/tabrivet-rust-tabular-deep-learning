@@ -2623,6 +2623,7 @@
     const before = choose("Before day", days.map(({ day }) => [day,
       `${day} · ${date.format(Date.UTC(2010, 11, day + 1))}`]));
     const precision = choose("Index", [["f32", "Float32"], ["int8", "Int8"]]);
+    const layout = choose("Search by", [["rows", "Product rows"], ["postings", "Word lists"]]);
     const budget = choose("Caller budget", [["exact", "Exact fit"], ["short", "1 byte short"]]);
     const { slider, count } = rangeControl(root, "Places", "maximum results per shopper", draw,
       { min: 1, max: 10, value: 5 }, [["First only", 1], ["Top 4", 4], ["Top 5", 5], ["Top 10", 10]]);
@@ -2639,7 +2640,9 @@
     function draw() {
       const s = days[before.selectedIndex], id = ids[row.selectedIndex], i = ids.indexOf(id);
       const k = +slider.value, short = budget.value === "short";
-      const search = 233 * (precision.value === "f32" ? 4 : 1) + k * 40;
+      const inverted = layout.value === "postings", float = precision.value === "f32";
+      const scratch = inverted ? 128 * (float ? 8 : 4) : 233 * (float ? 4 : 1);
+      const search = scratch + k * 40;
       const bytes = 1536 + 1864 + s.active * 8 + search;
       const hits = short ? [] : s[precision.value][i].slice(0, k);
       count.textContent = k;
@@ -2647,7 +2650,7 @@
         : !s.seen[i] ? "no_profile · No purchases before this day."
         : !hits.length ? "no_candidates · No eligible products."
         : `ok · ${hits.length} ${hits.length === 1 ? "suggestion" : "suggestions"}`);
-      scope.textContent = `${s.seen[i]} bought before · ${s.active} active · ${s.eligible[i]} active and unseen`;
+      scope.textContent = `${s.seen[i]} bought before · ${s.active} active · ${s.eligible[i]} active and unseen · ${number(bytes)} caller bytes needed`;
       list.hidden = unit.hidden = !hits.length;
       list.replaceChildren(...hits.map(([item, score], rank) => {
         const card = element("li");
@@ -2660,8 +2663,10 @@
         card.append(element("b", rank + 1), title, element("strong", value));
         return card;
       }));
-      space.textContent = `${number(bytes)} bytes needed: 1,536 history + 1,864 profile + ${number(s.active * 8)} IDs + ${number(search)} search.`;
-      flags.textContent = `--before ${s.day} --shopper ${ids.join(",")} --precision ${precision.value} --top-k ${k} --max-bytes ${bytes - Number(short)}`;
+      space.textContent = `${number(bytes)} bytes needed: 1,536 history + 1,864 profile + ${number(s.active * 8)} IDs + ${number(search)} search. ` +
+        `Search uses ${number(scratch)} bytes for ${inverted ? "128 product sums" : "233 word weights"} and ${k * 40} for the top ${k}.`;
+      flags.textContent = `--before ${s.day} --shopper ${ids.join(",")} --precision ${precision.value}` +
+        `${inverted ? " --inverted" : ""} --top-k ${k} --max-bytes ${bytes - Number(short)}`;
     }
     draw();
     root.hidden = false;

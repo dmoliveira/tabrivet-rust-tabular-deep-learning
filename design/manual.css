@@ -1284,6 +1284,7 @@ body, .menu-title, .sidebar, .content {
 .tr-response:is([data-live-list], [data-posting-lists]) { font-variant-numeric: tabular-nums; }
 .tr-response:is([data-live-list], [data-posting-lists]) .tr-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tr-response:is([data-live-list], [data-posting-lists]) label:has(select) { grid-column: auto; }
+.tr-response[data-live-list] .tr-controls label:nth-child(5) { grid-column: 1 / -1; }
 .tr-response:is([data-live-list], [data-posting-lists]) label:has(input) { grid-column: 1 / -1; }
 .tr-response:is([data-live-list], [data-posting-lists]) label b { font-size: 16px; color: var(--tr-accent); }
 .tr-response:is([data-live-list], [data-posting-lists]) input {

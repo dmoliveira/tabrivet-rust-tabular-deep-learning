@@ -221,6 +221,49 @@ on macOS 26.4.1, Apple M5 Pro, Rust 1.100.1. Heap requests include
 reallocations, and allocated bytes include positive growth. These
 totals measure traffic across many calls, not peak process memory.
 
+### Measure history index construction
+
+The [constructor probe](native/event_history.rs) uses one process per
+catalog, with all events in file order. The first command works offline
+after fetching dependencies. For the second, prepare the full extract
+with `cargo xtask retail --all-items`.
+
+```sh
+RAYON_NUM_THREADS=1 cargo run --quiet --locked --release --no-default-features --example event_history
+RAYON_NUM_THREADS=1 cargo run --quiet --locked --release --no-default-features --example event_history -- \
+  --data data/shopping/retail-full
+```
+
+Read `probes` in order: Fit, Clone, Events. The worker checks the
+[four CSV hashes](selected-history-anchors.json), prepares the original
+matrix and runs a quiet control and an allocating control before counting.
+`build.allocated_bytes` includes positive growth. Subtract
+`build.freed_bytes` to get the bytes still held. A separate counter
+around destruction must release exactly this amount. The answer checks
+between construction and destruction are outside both counters.
+
+On day 121, 120 and 1,548 products sold in the preceding week; on
+day 304, 126 and 1,551. Each `windows` digest covers the sorted,
+distinct product IDs as little-endian `u32` values. `counts_sha256`
+follows the [history reference order](selected-history-protocol.md#freeze-the-rows).
+`cargo xtask charts` checks both saved records and regenerates the
+[comparison](README.md#index-purchases-without-product-vectors) in memory.
+
+Kept the first valid [128-product](results/event-history-128.json) and
+[2,877-product](results/event-history-2877.json) records. Apple M5 Pro,
+macOS 26.4.1, Rust 1.100.1, `stats_alloc` 0.1.10. The first build factored
+the event CSV reader out of the shared input loader. Restoring the
+earlier study’s pinned loader, outside the measured constructors,
+reproduced both records byte for byte.
+
+```text
+b1e306ebd3ee1db0feccfd0951b137f08cb9a86bc55b59fad240105d03d1e49e  event-history-protocol.md
+8673041f876484d5560df9a6e95d2897835849fb7c79258cee0ab97f8055e63d  event_history (collection)
+f698bad74118d44600a46093fde66e470941bcaa7c86bee54ab93ea71781ce0c  event_history (verification)
+d8d1aada98d438509dfe629d9fd41ea03d4b4d16d9f14bd1dc3a21484d0fcf45  event-history-128.json
+6c0357bc5eac1aded36b42b13803cc14045b70fbda2be178888198a3f59319ef  event-history-2877.json
+```
+
 ### Include the cost of building a profile
 
 Test the live path on the bundled catalog without collecting clocks:

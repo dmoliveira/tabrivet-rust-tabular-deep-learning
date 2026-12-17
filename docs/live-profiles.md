@@ -104,11 +104,26 @@ few matches, compare [an owned sparse product](features.md#choose-a-matrix).
 
 ## Reserve space once
 
-Share the purchase log, the active products and the search index.
-For Float32, `index.float_items()` lets you borrow the original CSR
-word weights. For Int8 it returns `None`. Keep the original matrix
-alongside the codes, as in the [catalog helper](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/retail/online.rs).
-Both searches build the same Float32 profile.
+Share the [event index](retail.md#work-from-events-alone), the active
+products and the search index. Build the list of active products once
+for the entire window:
+
+```rust,ignore
+{{#include ../examples/live_shoppers.rs:events}}
+```
+
+All four combinations of layout and precision build the same Float32
+profile. The [example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/live_shoppers.rs)
+keeps one original matrix for this step:
+
+* For Float32 rows, `index.float_items()` borrows the product weights.
+* When converting Float32 rows into [word lists](inverted-cosine.md#borrow-the-lists-in-rust),
+  `index.into_inverted_with_items(limit)?` returns the word index and
+  `Some(items)`. It moves the original rows back to you without copying.
+* For Int8, both methods return `None` for the original weights. Keep
+  the matrix passed to `SparseCosineIndex::quantized(&items)?`.
+
+With either layout, check the total before reserving caller buffers:
 
 ```rust,ignore
 {{#include ../examples/live_shoppers.rs:reserve}}
@@ -122,11 +137,22 @@ The profile has 233 possible words.
 | Purchase counts and result slots · 128 × 12 | 1,536 | 1,536 |
 | Profile · 233 × 8 | 1,864 | 1,864 |
 | Eligible IDs · room for all 126 | 1,008 | 1,008 |
-| Query · 233 coordinates | 932 | 233 |
 | Search heap and results · 5 × 40 | 200 | 200 |
-| **Total** | **5,540** | **4,841** |
+| Product rows · 233 query coordinates | 932 | 233 |
+| **Total with product rows** | **5,540** | **4,841** |
+| Word lists · 128 sums instead of query coordinates | 1,024 | 512 |
+| **Total with word lists** | **5,632** | **5,120** |
 
-Try `--max-bytes 5539` with the first command. The example reports
+In the [preview](#move-the-date), change **Search by** from **Product
+rows** to **Word lists**. The rankings stay the same, but the caller
+needs more room. Try the exact Float32 budget:
+
+```sh
+cargo run --quiet --locked --no-default-features --example live_shoppers -- \
+  --before 304 --shopper 0,3976,0 --top-k 5 --inverted --max-bytes 5632
+```
+
+Try `--max-bytes 5631` with this command. The example reports
 the shortfall before writing any CSV. The limit covers these buffers,
 excluding the shared data, request IDs, CSV writer, stack and allocator
 overhead. A different day can change the active list. For a changing
@@ -159,6 +185,10 @@ Both paths start with an ID and rank up to 50 active, unseen products.
 the sessions above. Both reuse the eligible IDs buffer and the search
 session. Neither caches a shopper’s profile. All **695,030** ranked
 IDs and scores matched bit for bit across the four comparisons.
+These timings used product rows and a full `PurchaseLog`. The current
+example also saves [a copy of the product matrix](retail.md#how-much-memory-does-the-index-keep)
+when it loads the events. The separate [word list timings](inverted-cosine.md)
+start with a ready-made profile.
 
 ### Where did the bytes go?
 

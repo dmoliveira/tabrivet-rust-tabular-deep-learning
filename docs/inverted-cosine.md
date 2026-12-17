@@ -209,8 +209,11 @@ overhead. On the large Float32 catalog the paired increase was
 Both large workloads met the speed and memory limits. Both small
 indexes grew by more than the planned 10%. Rows stays the default.
 It is also a good starting point for a very short candidate list:
-Postings still walks whole lists. If you [build profiles on demand](live-profiles.md),
-keep the original product matrix for projection as well.
+Postings still walks whole lists. If you [build profiles on demand](live-profiles.md#reserve-space-once),
+use `rows.into_inverted_with_items(index_bytes)?` to get the Float32
+matrix back alongside the word index. With Int8, keep the separate
+matrix you used to build the codes. Try `live_shoppers --inverted`
+to start with an ID instead of a finished query.
 
 <details>
 <summary>All medians, paired changes and win counts</summary>

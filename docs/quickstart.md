@@ -400,6 +400,9 @@ Why does `1,3976,,` appear between two copies of shopper 0’s purchases?
 {{#include ../design/start.txt:counts}}
 ```
 
+Add `--products 128` to [read just the events](retail.md#work-from-events-alone).
+Do you get the same CSV without the product names?
+
 [Build one list per request](live-profiles.md#move-the-date). Change
 `--before 304` to `--before 365`. Why does shopper 3976 now get
 product 116 first? Try day 372. How does `no_candidates` differ from

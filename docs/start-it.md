@@ -205,6 +205,9 @@ Perché `1,3976,,` compare tra due copie degli acquisti del cliente 0?
 {{#include ../design/start.txt:counts}}
 ```
 
+Aggiungi `--products 128` per [leggere solo gli acquisti](retail.md#work-from-events-alone).
+Ottieni lo stesso CSV senza i nomi dei prodotti?
+
 [Genera una lista per ogni richiesta](live-profiles.md#move-the-date).
 Sostituisci `--before 304` con `--before 365`. Perché ora il prodotto 116
 è in cima alla lista del cliente 3976? Prova il giorno 372.

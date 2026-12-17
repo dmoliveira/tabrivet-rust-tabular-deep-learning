@@ -737,6 +737,12 @@ before the cutoff counts once per product. The CSV preserves both
 copies of shopper 0 and prints `1,3976,,` for the empty row. The
 summary on standard error gives the logical size of the count matrix.
 
+If you already know the catalog size, add `--products 128` to read
+only `events.csv`. Use `--data` for a folder containing your own
+`day,shopper,item` CSV and set `--products` to the full width, including
+unsold items. The [event index](../docs/retail.md#work-from-events-alone)
+accepts unsorted purchases and counts same-day duplicates once.
+
 If you can consume each row immediately, replace `--max-bytes 416`
 with `--session-bytes 1536`. A [history session](../docs/retail.md#borrow-one-history-row-at-a-time)
 reuses one row and its counters for the same CSV output. Budget 12
@@ -889,6 +895,18 @@ the shared log, catalog and index, request IDs and CSV output. Try
 `--max-bytes 5539` to see the check before any CSV is written, or
 add `--precision int8` to reduce the total to **4,841 bytes**.
 Int8 packs the search. The [profile still uses the original word weights](retail/online.rs).
+
+Alternatively, use the word lists from `active_products` for a whole
+stream of requests:
+
+```sh
+cargo run --quiet --locked --no-default-features --example live_shoppers -- \
+  --before 304 --shopper 0,3976,0 --top-k 5 --inverted --max-bytes 5632
+```
+
+The CSV matches the first command. The caller uses a sum per product
+instead of one coordinate per word. Try `--precision int8` with
+`--max-bytes 5120`. [Explore both budgets](../docs/live-profiles.md#reserve-space-once).
 
 [Move the cutoff](../docs/live-profiles.md#move-the-date) to day 372
 to see `no_candidates`. The earlier purchases still count, but no

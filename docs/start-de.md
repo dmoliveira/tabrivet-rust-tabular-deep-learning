@@ -208,6 +208,9 @@ Warum steht `1,3976,,` zwischen zwei identischen Listen der Einkäufe von Kunde 
 {{#include ../design/start.txt:counts}}
 ```
 
+Füge `--products 128` hinzu, um [nur die Käufe einzulesen](retail.md#work-from-events-alone).
+Erhältst du ohne die Produktnamen dieselbe CSV-Datei?
+
 [Erstelle für jede Anfrage eine Liste](live-profiles.md#move-the-date).
 Ersetze `--before 304` durch `--before 365`. Warum steht Produkt 116
 jetzt bei Kunde 3976 an erster Stelle? Probiere Tag 372 aus.

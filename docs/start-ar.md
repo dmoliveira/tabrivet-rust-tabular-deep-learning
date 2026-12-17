@@ -154,6 +154,9 @@
 {{#include ../design/start.txt:counts}}
 ```
 
+أضف <span dir="ltr">`--products 128`</span> [لقراءة سجلّ المشتريات فقط](retail.md#work-from-events-alone).
+هل تحصل على ملف <span dir="ltr">CSV</span> نفسه من دون أسماء المنتجات؟
+
 [أنشئ قائمة توصيات لكل طلب](live-profiles.md#move-the-date).
 غيّر <span dir="ltr">`--before 304`</span> إلى <span dir="ltr">`--before 365`</span>.
 لماذا يتصدّر المنتج ١١٦ الآن قائمة العميل ٣٩٧٦؟ جرّب اليوم ٣٧٢.

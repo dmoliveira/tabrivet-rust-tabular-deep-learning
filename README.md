@@ -550,6 +550,12 @@ and empty histories. Shopper 0 bought **24 products** before 1 October.
 Shopper 3976 first appears later, so the CSV keeps `1,3976,,` between
 the two copies. [Try the example and compare lookup costs](docs/retail.md#look-up-one-shopper).
 
+Have just `events.csv`? Add `--products 128` for this extract. In Rust,
+`PurchaseHistory::new(product_count, events)?` indexes distinct purchase
+days without a product matrix. For 2,877 products it [kept 125,136
+fewer heap bytes](benchmarks/README.md#index-purchases-without-product-vectors)
+than copying the matrix into a full log (−8.53%).
+
 For a stream of IDs, replace `--max-bytes 416` with `--session-bytes 1536`.
 The CSV is identical. A [reusable history session](docs/retail.md#borrow-one-history-row-at-a-time)
 made **zero heap requests** during 11,099 lookups across two catalogs.
@@ -570,6 +576,8 @@ cargo xtask live-profiles --archive
 to day 365. The middle request now returns a zinc candle holder first.
 The [Rust example](examples/live_shoppers.rs) borrows one history,
 projects it into word weights and searches only active, unseen products.
+To [search by word](docs/live-profiles.md#reserve-space-once) instead,
+add `--inverted` and change the day-304 budget to `--max-bytes 5632`.
 
 Across 13,906 measured requests after setup, reusing those buffers
 cut heap requests ↓ from **182,322 to zero** with identical rankings.

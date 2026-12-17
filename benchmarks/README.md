@@ -4878,6 +4878,59 @@ allocations and reallocations**. All bytes were released. Borrowed
 made **no allocations, reallocations or frees** after reserving
 1,536 bytes for 128 products or 34,524 bytes for 2,877.
 
+### Index purchases without product vectors
+
+[Frozen design](event-history-protocol.md) · [Constructor probe](native/event_history.rs) ·
+[Run and verify](retail-runner.md#measure-history-index-construction) ·
+[Exact bytes](../design/event-history.md) · [Rust and charts](../docs/retail.md#work-from-events-alone)
+
+How much memory does a shared history index keep **between** requests?
+Use the complete [Online Retail extracts](decay-protocol.md#data-and-clock)
+from D. Chen, [UCI](https://doi.org/10.24432/C5BW33), CC BY 4.0.
+**Fit** learns TF-IDF from the frozen product names with a 16,384-term
+limit and moves the result into a `PurchaseLog`. **Clone** copies an
+existing CSR matrix into the log. **Events** builds `PurchaseHistory`
+from the same purchases and catalog width. All three use the same
+shopper index and count distinct days. Use a full log if you also need
+product features, snapshots or labels.
+
+| Products | Build | Heap requests ↓ | Allocated MiB ↓ | Retained KiB ↓ |
+| ---: | --- | ---: | ---: | ---: |
+| 128 | Fit | 1,380 | 2.287 | 383.18 |
+| 128 | Clone | 16 | 2.212 | 378.73 |
+| 128 | Events | 14 | 2.206 | 373.18 |
+| 2,877 | Fit | 28,891 | 9.369 | 1,470.09 |
+| 2,877 | Clone | 17 | 8.358 | 1,432.29 |
+| 2,877 | Events | 15 | 8.238 | 1,310.09 |
+
+**Use Events for counts.** On the primary 2,877-product catalog,
+Clone → Events saved **125,136 retained bytes (8.53%)**. This equals
+the logical CSR size: 2,878 offsets and 12,764 word–weight pairs,
+each eight bytes. Requested bytes also fell by 125,136 (1.43%) and
+heap requests by two. All three limits passed. On 128 products, the
+same change saved 5,680 retained bytes (1.46%). Fit held spare matrix
+capacity too, so skipping Fit saved 163,840 and 10,240 bytes respectively.
+The event index itself held 62,640 and 1,904 bytes of spare capacity.
+
+![Retained heap in KiB ↓. On 2,877 products: Fit 1,470.09, Clone 1,432.29, Events 1,310.09.](../docs/assets/benchmark-event-history-retained.svg)
+![Cumulative allocated MiB ↓. On 2,877 products: Fit 9.369, Clone 8.358, Events 8.238.](../docs/assets/benchmark-event-history-allocated.svg)
+
+Each build matched the [12 ordered requests](selected-history-anchors.json)
+in both owned and borrowed form: 11,099 rows, 297,807 stored counts,
+12 empty rows. The four active sets also matched independent scans.
+The separate release comparison checked 264 CLI invocations including
+exact and one-byte-short budgets. At day 304 the previous and current
+`live_shoppers` CSVs matched byte for byte for all earlier shoppers.
+So did the new `--inverted` output at the same precision. All four
+[ranking digests](native/csr_cosine/design.rs) matched, covering
+695,030 ranked product IDs and exact cosine bits.
+
+These figures cover constructor heap activity. The original matrix,
+input data, verification and caller buffers are outside the counters.
+Each constructor copies the input events once from an iterator. Passing
+an owned vector can avoid that copy. The probes measure neither peak
+RSS nor elapsed time.
+
 ### Build a profile on request
 
 [Interactive example and round explorer](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/live-profiles.html) ·

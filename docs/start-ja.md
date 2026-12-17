@@ -148,6 +148,9 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 {{#include ../design/start.txt:counts}}
 ```
 
+`--products 128` を追加して[購入記録だけを読み込みます](retail.md#work-from-events-alone)。
+商品名がなくても同じ CSV が得られますか。
+
 [リクエストごとにおすすめの一覧を作ります](live-profiles.md#move-the-date)。
 `--before 304` を `--before 365` に変えると、購入者 3976 の一覧で
 商品 116 が先頭に来ます。なぜでしょうか。日付を 372 に変えてみましょう。

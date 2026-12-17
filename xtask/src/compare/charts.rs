@@ -27,6 +27,7 @@ mod embedding_reuse;
 mod energy;
 mod ensemble;
 mod ensemble_csv;
+mod event_history;
 mod folds;
 mod group_costs;
 mod history_speed;
@@ -235,6 +236,8 @@ fn labeled_panel(
         for &(label, value) in &group.bars {
             y += 26;
             let paint = match label {
+                "Fit" if subtitle.starts_with("History index ·") => "dim",
+                "Clone" if subtitle.starts_with("History index ·") => "trees",
                 "Prior" if subtitle.starts_with("News ·") => "dim",
                 "ReLU 32" if subtitle.starts_with("News ·") || subtitle.contains(" · scale 0–") => {
                     "dim"

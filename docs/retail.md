@@ -180,6 +180,35 @@ On the bundled August cutoff, this avoids copying **294,296 logical
 bytes** on 64-bit hosts: 2,920 shopper IDs, 2,921 row offsets and
 30,946 product–count pairs at eight bytes each.
 
+### Work from events alone
+
+If you need purchase counts or a list of products that sold last week,
+give `PurchaseHistory` the catalog size and the events. You don’t need
+names or a feature matrix. The three fields are **day, shopper ID,
+product ID**:
+
+```rust,ignore
+use tabrivet::baskets::PurchaseHistory;
+
+let events = [(2, 7, 1), (2, 7, 1), (4, 7, 1), (5, 8, 0)];
+let log = PurchaseHistory::new(3, events)?;
+let counts = log.history_for(5, &[7, 8], 64)?;
+assert_eq!(counts.row(0)?, [(1, 2.)]); // two days, not three orders
+assert!(counts.row(1)?.is_empty());    // day 5 is excluded
+assert_eq!(log.purchased_items(4..6)?, [0, 1]);
+```
+
+Use the full width, including products with no sales. Product IDs
+start at zero. The index accepts 2–4,096 products and arbitrary `u64`
+shopper IDs. `purchased_items` includes the first day and excludes
+the last. It returns sorted, distinct IDs for [candidate search](live-profiles.md#reserve-space-once).
+
+Already built a `PurchaseLog`? Borrow its event index with
+`log.purchases()`. When you’re done with product features, use
+`log.into_purchases()` to release the vectors and keep the same events.
+Both types support `history_for` and `history_session`. Use the full
+log for [snapshots and future labels](#follow-one-shopper-across-windows).
+
 ### Look up one shopper
 
 If you have a log and just need one profile, call `history_for`.
@@ -193,6 +222,10 @@ It looks up the shopper by ID and counts distinct purchase days
 The CSV starts with `row,shopper,item,days`. Find `1,3976,,`.
 Shopper 3976 first appears on day 364. Both copies of shopper 0
 have the same 24 products, with row numbers 0 and 2.
+
+Add `--products 128` to read just `events.csv`. For your own folder
+use `--data path/to/folder` and supply its actual width. Without
+`--products`, the example reads `catalog.csv` to get the width.
 
 ```rust,ignore
 let counts = log.history_for(304, &[0, 3976, 0], 416)?;
@@ -297,6 +330,36 @@ checks the same IDs and rows before and after measuring.
 To turn that slice into recommendations, [pass it to a reusable
 projection](live-profiles.md#pass-the-slices-along). Move the date
 from day 364 to 365 and see what shopper 3976 gets first.
+
+### How much memory does the index keep?
+
+On 2,877 products, the event index kept **125,136 fewer bytes
+(8.53%)** than copying the product matrix into a log. That saving
+applies once per shared log. The [caller’s buffer](#borrow-one-history-row-at-a-time)
+still needs 12 bytes per product.
+
+* **Fit** learns the words in the product names and builds a full log.
+* **Clone** copies an existing matrix into a full log. This is the
+  comparison to use if another part of your app already has the vectors.
+* **Events** uses `PurchaseHistory::new` with the same purchases.
+
+<div class="tr-figures">
+<img src="assets/benchmark-event-history-retained.svg" loading="lazy" alt="Retained heap ↓ in KiB on 2,877 products: Fit 1,470.09, Clone 1,432.29, Events 1,310.09.">
+<img src="assets/benchmark-event-history-allocated.svg" loading="lazy" alt="Cumulative allocated MiB ↓ during construction on 2,877 products: Fit 9.369, Clone 8.358, Events 8.238.">
+</div>
+
+**Logical bytes** count the stored entries, IDs and offsets.
+`log.storage_bytes()` reports this for `PurchaseHistory`. **Retained
+bytes** include unused capacity. **Allocated bytes** also count
+temporary work, including a copy of the input events in each run.
+Heap requests include growth. None of these measures is peak process RAM.
+
+{{#include ../design/event-history.md}}
+
+All three builds matched the counts for **11,099 requests** and the
+products sold in the seven days before each cutoff.
+[Run the allocation probes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md#measure-history-index-construction)
+on either catalog.
 
 ## Build the six inputs
 

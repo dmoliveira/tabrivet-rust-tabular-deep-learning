@@ -150,6 +150,9 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 {{#include ../design/start.txt:counts}}
 ```
 
+`--products 128`을 추가해 [구매 기록만 읽어 보세요](retail.md#work-from-events-alone).
+상품 이름이 없어도 같은 CSV가 나오나요?
+
 [요청마다 추천 목록을 만들어 보세요](live-profiles.md#move-the-date).
 `--before 304`를 `--before 365`로 바꾸면 왜 구매자 3976의 추천 목록에서
 상품 116이 첫 번째로 나올까요? 날짜를 372로 바꿔 보세요.

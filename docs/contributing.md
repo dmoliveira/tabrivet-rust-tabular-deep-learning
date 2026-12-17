@@ -21,9 +21,10 @@ checks, Clippy, unit tests, properties and process-level CLI tests.
 `cargo xtask guide` runs the CLI commands shared by the translated quickstarts.
 It compares [owned and streamed purchase counts](retail.md#look-up-one-shopper)
 with the bundled events, including the duplicate shopper and empty row.
-It also replays [live shopper lists](live-profiles.md#move-the-date)
-at five cutoffs with Float32 and Int8, including the difference between
-no history and no eligible products.
+It also tries an events-only directory and a width that excludes a sold product.
+It replays [live shopper lists](live-profiles.md#move-the-date)
+at five cutoffs with Float32 and Int8. Both layouts must return the same
+CSV at their exact budgets, including empty profiles and empty candidate lists.
 It reconstructs [shopper 9’s posting lists](inverted-cosine.md#follow-one-word)
 from the original names and events, then checks the 101 visits, all 50
 places at each precision and the first zero score at rank 37.
@@ -71,6 +72,7 @@ For a single component:
 | [Identical ranked lists, timing and allocations](csr-cosine.md) | `cargo xtask csr-cosine --archive` |
 | [Product rows and posting lists](inverted-cosine.md#replay-offline) | `cargo xtask inverted-cosine --archive` |
 | [Ordered histories, timing and allocations](retail.md#one-request-or-every-shopper) | `cargo xtask selected-history --archive` |
+| [Build from events alone](retail.md#how-much-memory-does-the-index-keep) · bundled | `RAYON_NUM_THREADS=1 cargo run --locked --release --no-default-features --example event_history` |
 | [One shopper ID to a ranked list](live-profiles.md#replay-offline) | `cargo xtask live-profiles --archive` |
 | Optional LibTorch | `cargo xtask install-torch` then `cargo xtask test-torch` |
 | Apple MPS | `cargo test --locked --features torch --test cli mps_restart -- --ignored` |

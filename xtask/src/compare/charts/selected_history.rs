@@ -139,6 +139,7 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
     example_days(write)?;
     let report = selected_history::replay(dir, false)?;
     session_table(dir, &report["plan"], write)?;
+    let builds = super::event_history::figures(dir, &report["plan"], write)?;
     let mut table = shopper::table("Products · request", "Snapshot", "Direct");
     let (mut warm, mut peak, mut viewer) = (vec![], vec![], vec![]);
     let rows = list(&report["workloads"])?;
@@ -220,5 +221,6 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
             panel("Peak RAM (MiB)", subtitle, false, 3, &peak[range])?,
         ));
     }
+    figures.extend(builds);
     Ok(figures)
 }
