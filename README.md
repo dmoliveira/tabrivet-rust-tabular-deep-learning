@@ -1134,6 +1134,8 @@ from **530.2 to 492.7 ms**. Peak RAM stayed near **14.5 MiB**.
 `evaluate --reliability bands.svg` prints the same report and saves a
 [confidence vs accuracy chart](docs/classification.md#plot-reliability) in one pass.
 Use `predict --top-k 3` for a [ranked list of likely labels](docs/classification.md#shortlist-three-letters).
+In Rust, [request a shortlist from cached inputs](docs/classification.md#choose-a-shortlist-by-input)
+with `top_classes_transformed` for dense rows or `top_classes_sparse` for CSR.
 To [adjust probabilities without changing class order](docs/classification.md#adjust-the-probabilities),
 fit `temperature` on separate labeled rows. Use the saved JSON with
 `predict --temperature`, `evaluate --temperature` or `benchmark --temperature`.

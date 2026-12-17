@@ -305,6 +305,13 @@ ensure identical fitted preprocessing, including feature order, scales,
 ramp edges and category IDs. When caching inputs, save `model_content_sha256` alongside them
 and compare it with `model.content_sha256()` before reuse.
 
+For a classifier, use `model.top_classes_transformed(&inputs, 2)?`
+to return just two guesses per row. Each probability still covers the
+full set of classes. This works with a single network or a shared one.
+Choose the [shortlist method for your input](classification.md#choose-a-shortlist-by-input):
+`transform_batch` gives inputs to the **first** layer, whereas
+`embed_batch` gives inputs to the **last** layer.
+
 Try step 5 of `cargo notebooks regression` to see the missing horsepower
 flag. The [regression loss study](robust.md#time-and-peak-ram) uses
 these same inputs for neural networks and boosted trees.
@@ -332,14 +339,11 @@ let scores = model.predict_embeddings(&vectors)?;
 Use a [Bookshelf ranker](ranking.md#recommend-books) for this example.
 For a short list instead of all scores, [start a ranking session](ranking.md#serve-one-list-at-a-time)
 and call `session.rank_sparse(&x)?`.
-For scores alone use `model.predict_sparse(&x)?`. Classifiers offer
-`model.top_classes_sparse(&x, 3)?` or, if you already have the vectors,
-`model.top_classes_embeddings(&vectors, 3)?`. Both routes work with a
-[temperature-scaled classifier](classification.md#adjust-the-probabilities).
-Embeddings are dense in either case. For a cached dense input matrix
-use `predict_transformed` and `embed_transformed`. A shared classifier
-supports `scaled.predict_transformed(&dense)?`, `scaled.predict_sparse(&x)?`
-and `scaled.top_classes_sparse(&x, 2)?`. Embedding methods require a single network.
+For scores alone use `model.predict_sparse(&x)?`. For the top three
+classes use `model.top_classes_sparse(&x, 3)?`. Both calls also work
+on a [temperature-scaled classifier](classification.md#adjust-the-probabilities).
+If you already have the hidden vectors of a single network, use
+`model.top_classes_embeddings(&vectors, 3)?` to run just the last layer.
 
 **A missing value and a zero are different.** Omitted CSR entries are
 zeros *after* preprocessing. A missing number sets its flag. A scalar

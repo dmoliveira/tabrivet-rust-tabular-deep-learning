@@ -103,7 +103,10 @@ For just the winning label and its probability, use one of these calls:
 
 The example checks each winning probability against the full answer,
 bit for bit. In an application, pick one route. Keep the model and
-temperature loaded between calls. Scratch reuse is automatic.
+temperature loaded between calls. Scratch reuse is automatic. The
+[dense shortlist method](classification.md#choose-a-shortlist-by-input)
+arrived after the two measured builds, so the 55 comparisons above
+include dense inputs only for full predictions.
 
 ## What did the process use?
 

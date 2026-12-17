@@ -76,6 +76,7 @@ fn shared_members_restore_factors_and_average_probabilities_before_selection() -
         Prediction::Classification { prediction: 0, .. }
     ));
     let top = model.top_classes_batch(&rows, 1)?;
+    assert_eq!(top, model.top_classes_transformed(&dense, 1)?);
     assert_eq!(top, model.top_classes_sparse(&sparse, 1)?);
     assert_eq!(top[0], model.top_classes(rows[0], 1)?);
     assert_eq!(top[0][0].class, 0);
@@ -182,6 +183,7 @@ fn temperature_fits_the_served_mean_and_keeps_binary_review_order() -> Result<()
     assert_eq!(adjusted, scaled.predict_transformed(&dense)?);
     assert_eq!(adjusted, scaled.predict_sparse(&sparse)?);
     let top = scaled.top_classes_batch(&rows, 2)?;
+    assert_eq!(top, scaled.top_classes_transformed(&dense, 2)?);
     assert_eq!(top, scaled.top_classes_sparse(&sparse, 2)?);
     let mut expected = tabrivet::GroupedClassificationScores::new(2)?.with_review(&[25, 50])?;
     for (i, original) in model.predict_batch(&raw)?.into_iter().enumerate() {
@@ -267,6 +269,15 @@ fn shared_multiclass_keeps_raw_top_k_when_scaling_erases_the_tail() -> Result<()
         [2, 3, 1, 0]
     );
     assert_eq!([top[2].probability, top[3].probability], [0., 0.]);
+    let dense = model.transform_batch(&[row; 65])?;
+    let parallel = Predictor::load(&path, Backend::Cpu)?.with_threads(2)?;
+    for predictor in [&model, &parallel] {
+        let lists = predictor
+            .temperature_scaled(&t)?
+            .top_classes_transformed(&dense, 3)?;
+        assert_eq!(lists.len(), 65);
+        assert!(lists.iter().all(|list| list == &top[..3]));
+    }
     let report = scaled.classification_report(&test, 1)?;
     assert_eq!(report.metrics.score(), -1e-15_f64.ln());
     assert_eq!(report.top_k_accuracy[2].hits, 1);

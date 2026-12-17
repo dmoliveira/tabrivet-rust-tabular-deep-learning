@@ -146,6 +146,9 @@ checks every probability against the ordered mean and verifies both CSVs
 with the inference-only SDK. `predict_member_csv` exports one member;
 `predict_csv`, `predict_transformed` and `predict_sparse` return the mean.
 Use `predict --top-k` for the most likely classes after averaging.
+In Rust, [request the same shortlist](classification.md#choose-a-shortlist-by-input)
+from fitted dense inputs with `top_classes_transformed`, or from CSR
+with `top_classes_sparse`.
 To adjust the probabilities, [fit one temperature on the mean](classification.md#adjust-a-shared-classifier)
 using a separate calibration file. Use `--temperature` when predicting
 with all the members together. `--member` always shows the original head.

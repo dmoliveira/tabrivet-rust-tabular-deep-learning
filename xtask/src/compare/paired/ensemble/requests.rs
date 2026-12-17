@@ -1,5 +1,5 @@
 //! One order for both allocation and latency studies. A numeric regression
-//! has no temperature or shortlist; fitted dense rows have no top-k API.
+//! has no temperature or shortlist; the measured builds predate dense top-k.
 use super::Dataset;
 
 impl Dataset {

@@ -1097,6 +1097,20 @@ fn transformed_batches_enforce_input_and_scoring_limits() -> Result<()> {
         assert!(model.predict_sparse(&invalid).is_err());
         assert!(model.embed_sparse(&invalid).is_err());
     }
+    let inputs = model.transform_batch(&[Row::new(&[Some(3.)], &[])])?;
+    assert!(model.top_classes_transformed(&inputs, 1).is_err());
+    let classifier = dir.path().join("binary.safetensors");
+    binary_fixture(&classifier)?;
+    let binary = Predictor::load(&classifier, Backend::Cpu)?;
+    for invalid in [&wrong_width, &oversized] {
+        assert_eq!(
+            binary
+                .top_classes_transformed(invalid, 1)
+                .unwrap_err()
+                .to_string(),
+            binary.predict_transformed(invalid).unwrap_err().to_string()
+        );
+    }
     Ok(())
 }
 

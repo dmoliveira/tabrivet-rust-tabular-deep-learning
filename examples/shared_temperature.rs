@@ -72,7 +72,8 @@ fn main() -> Result<()> {
     // ANCHOR_END: inputs
 
     // ANCHOR: shortlist
-    let winners = scaled.top_classes_sparse(&sparse, 1)?;
+    let winners = scaled.top_classes_transformed(&dense, 1)?;
+    ensure!(winners == scaled.top_classes_sparse(&sparse, 1)?);
     ensure!(winners == scaled.top_classes_batch(&rows, 1)?);
     ensure!(winners[0] == scaled.top_classes(rows[0], 1)?);
     // ANCHOR_END: shortlist

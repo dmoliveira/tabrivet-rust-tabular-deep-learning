@@ -81,7 +81,9 @@ mean probabilities using 189 calibration notes. It writes a new
 `temperature.json` in the run folder. Compare test log loss ↓, Brier ↓
 and the review queue, then [use the same JSON with the CLI](../docs/classification.md#adjust-a-shared-classifier).
 It also checks the top label and its probability against the full result
-on four notes. [Compare heap use for direct, batch, dense and sparse calls](../docs/shared-scratch.md).
+on four notes, using raw rows, fitted dense inputs and CSR.
+[Choose a shortlist method](../docs/classification.md#choose-a-shortlist-by-input)
+or [compare heap use](../docs/shared-scratch.md).
 
 To compare three CPU input formats, [score the first two Abalone
 validation rows](score_rows.rs) without training support in the application:

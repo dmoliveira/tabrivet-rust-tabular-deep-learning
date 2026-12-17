@@ -2575,6 +2575,10 @@ fn iris_models_predict_normalized_probabilities_on_unlabeled_rows() -> Result<()
         assert_eq!(batch.len(), 2);
         let row_views = rows.each_ref().map(|x| tabrivet::Row::new(x, &[]));
         let lists = model.top_classes_batch(&row_views, 2)?;
+        let dense = model.transform_batch(&row_views)?;
+        assert_eq!(model.top_classes_transformed(&dense, 2)?, lists);
+        assert!(model.top_classes_transformed(&dense, 0).is_err());
+        assert!(model.top_classes_transformed(&dense, k + 1).is_err());
         let vectors = model.embed_batch(&row_views)?;
         assert_eq!(model.predict_embeddings(&vectors)?, batch);
         assert_eq!(model.top_classes_embeddings(&vectors, 2)?, lists);
@@ -2872,6 +2876,7 @@ fn check_temperature(recipe: &str, version: u32) -> Result<()> {
         )?;
     }
     let dense = classifier.transform_batch(&[row])?;
+    assert_eq!(scaled.top_classes_transformed(&dense, 2)?[0], adjusted[..2]);
     let from_dense = scaled.predict_transformed(&dense)?;
     let Prediction::Classification {
         probabilities: fitted,

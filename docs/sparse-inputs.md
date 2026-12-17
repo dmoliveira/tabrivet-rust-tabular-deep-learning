@@ -74,6 +74,9 @@ all probabilities. The [32 learned features](embeddings.md) are dense.
 The two calls reuse the inputs but each runs the network. To get both
 outputs faster, [extract the vectors first](embedding-reuse.md) and
 call `model.top_classes_embeddings(&vectors, 3)?`.
+Already have [dense inputs](predict.md#export-and-reuse-network-inputs)
+from `transform_batch`? Call `model.top_classes_transformed(&dense, 3)?`
+directly; there is no need to build a CSR copy.
 
 ## Choose a batch
 

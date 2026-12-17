@@ -266,6 +266,16 @@ impl TemperatureScaled<'_> {
         self.model.top_classes_batch_at(rows, k, self.scale)
     }
 
+    /// As in [`Predictor::top_classes_transformed`], with adjusted probabilities
+    /// and the original class order. Use the model's fitted dense inputs.
+    pub fn top_classes_transformed(
+        &self,
+        inputs: &DenseMatrix,
+        k: usize,
+    ) -> Result<Vec<Vec<ClassScore>>> {
+        self.model.top_classes_transformed_at(inputs, k, self.scale)
+    }
+
     /// CPU class shortlists from fitted CSR inputs with adjusted probabilities.
     pub fn top_classes_sparse(&self, inputs: &CsrMatrix, k: usize) -> Result<Vec<Vec<ClassScore>>> {
         self.model.top_classes_sparse_at(inputs, k, self.scale)

@@ -102,7 +102,25 @@ fn main() -> anyhow::Result<()> {
 }
 ```
 
-Use `top_classes_batch` for several rows or `top_classes_csv` for a file.
+### Choose a shortlist by input
+
+Use the data you already have. For a three-letter shortlist, each entry
+contains a zero-based class ID and its share of the full distribution.
+With fewer than three classes, reduce `k` to the class count or less.
+
+| Starting point | Rust call |
+| --- | --- |
+| One raw row | `model.top_classes(row, 3)?` |
+| Several raw rows | `model.top_classes_batch(&rows, 3)?` |
+| [Fitted dense inputs](predict.md#export-and-reuse-network-inputs) | `model.top_classes_transformed(&dense, 3)?` |
+| [Fitted CSR inputs](sparse-inputs.md#reuse-the-encoded-rows) on CPU | `model.top_classes_sparse(&csr, 3)?` |
+| [Last hidden layer](embedding-reuse.md) of a single network | `model.top_classes_embeddings(&vectors, 3)?` |
+| A CSV file, 512 rows per batch | `model.top_classes_csv(input, output, 512, 3)?` |
+
+To use [adjusted probabilities](#adjust-the-probabilities), replace
+`model` with `scaled` in the table. Build the input matrix with the
+original model. Scaling preserves class order, even when two small
+probabilities round to zero. [Run a four-row check](shared-scratch.md#check-the-answers-in-rust).
 
 ## Score another classifier
 

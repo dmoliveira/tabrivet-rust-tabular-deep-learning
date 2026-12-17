@@ -8,7 +8,7 @@ use super::{
 };
 #[cfg(not(feature = "torch"))]
 use crate::config::MAX_CLASSES;
-use crate::matrix::CsrMatrix;
+use crate::matrix::{CsrMatrix, DenseMatrix};
 use anyhow::{Result, ensure};
 use serde::Serialize;
 use std::path::Path;
@@ -185,6 +185,44 @@ impl Predictor {
         Ok(self.shortlists(&logits, k, scale))
     }
 
+    /// Rank classes for dense rows already encoded by [`Self::transform_batch`].
+    /// The same fitted layout and batch limits as [`Self::predict_transformed`]
+    /// apply. Each row returns exactly `k` entries, with probabilities from
+    /// the full distribution. Ties favor smaller class IDs.
+    ///
+    /// ```no_run
+    /// # fn example(model: &tabrivet::Predictor, rows: &[tabrivet::Row<'_>]) -> anyhow::Result<()> {
+    /// let inputs = model.transform_batch(rows)?;
+    /// let guesses = model.top_classes_transformed(&inputs, 2)?;
+    /// for list in guesses {
+    ///     println!("winner: {} ({:.1}%)", list[0].class, list[0].probability * 100.);
+    /// }
+    /// # Ok(()) }
+    /// ```
+    pub fn top_classes_transformed(
+        &self,
+        inputs: &DenseMatrix,
+        k: usize,
+    ) -> Result<Vec<Vec<ClassScore>>> {
+        self.top_classes_transformed_at(inputs, k, 1.)
+    }
+
+    pub(super) fn top_classes_transformed_at(
+        &self,
+        inputs: &DenseMatrix,
+        k: usize,
+        scale: f64,
+    ) -> Result<Vec<Vec<ClassScore>>> {
+        self.check_classes(k)?;
+        let rows = self.check_transformed(inputs)?;
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            return self.shared_fitted_lists(Inputs::Dense(inputs.as_flat()), k, scale);
+        }
+        let logits = self.net.score(inputs.as_flat(), rows)?;
+        Ok(self.shortlists(&logits, k, scale))
+    }
+
     /// Class shortlists for a fitted CSR batch on CPU. Keep probabilities
     /// from the full distribution. The input layout
     /// and limits are the same as [`Self::predict_sparse`].
@@ -201,17 +239,32 @@ impl Predictor {
         self.check_classes(k)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
-            if self.net.pool_for(inputs.shape().0).is_none() {
-                self.check_sparse(inputs)?;
-                return Scorer::new(&self.net, &self.profile).fitted(
-                    Inputs::Sparse(inputs),
-                    shared_top(self.profile.schema.classes.unwrap_or(2), k, scale),
-                );
-            }
-            return Ok(Self::mean_lists(self.predict_sparse(inputs)?, k, scale));
+            self.check_sparse(inputs)?;
+            return self.shared_fitted_lists(Inputs::Sparse(inputs), k, scale);
         }
         let logits = self.run_sparse(inputs, false)?;
         Ok(self.shortlists(&logits, k, scale))
+    }
+
+    #[cfg(not(feature = "torch"))]
+    fn shared_fitted_lists(
+        &self,
+        inputs: Inputs<'_>,
+        k: usize,
+        scale: f64,
+    ) -> Result<Vec<Vec<ClassScore>>> {
+        if self
+            .net
+            .pool_for(inputs.rows(self.profile.inputs()))
+            .is_none()
+        {
+            return Scorer::new(&self.net, &self.profile).fitted(
+                inputs,
+                shared_top(self.profile.schema.classes.unwrap_or(2), k, scale),
+            );
+        }
+        // Select on unscaled means even if calibration rounds two entries to zero.
+        Ok(Self::mean_lists(self.shared_means(inputs, 1.)?, k, scale))
     }
 
     /// Rank classes from unmodified embeddings, with the same input contract
