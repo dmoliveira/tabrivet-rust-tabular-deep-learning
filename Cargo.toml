@@ -68,6 +68,10 @@ name = "positive_cosine"
 path = "benchmarks/native/positive_cosine.rs"
 
 [[example]]
+name = "tiled_cosine"
+path = "benchmarks/native/tiled_cosine.rs"
+
+[[example]]
 name = "history_speed"
 path = "benchmarks/native/history_speed.rs"
 

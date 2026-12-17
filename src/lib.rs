@@ -94,7 +94,8 @@
 //!   [Explain one score](ranking::SparseCosineSession::explain) by shared feature.
 //!   [Invert the index](ranking::SparseCosineIndex::into_inverted) to visit
 //!   [posting lists](ranking::InvertedCosineIndex::posting_lists) for query
-//!   features with the same search and explanation API.
+//!   features with the same search and explanation API. [Tile the products](ranking::InvertedCosineIndex::tiled_session)
+//!   to cap per-caller sums and [inspect the work](ranking::InvertedCosineIndex::posting_tiles_within).
 //! - [`ranking::sample_unseen`] draws reproducible training alternatives for a query.
 //! - [`ranking::ranknet_pairs`] shows which pair weights the current scores produce.
 //! - [`Predictor::rank_session`] scores one complete query at a time and

@@ -115,11 +115,13 @@ fn compare(items: &CsrMatrix, queries: &CsrMatrix) -> Result<()> {
             assert!(words.session(k, budget - 1).is_err());
             let mut postings = words.session(k, budget)?;
             assert_eq!(postings.buffer_bytes(), budget);
+            let tiled_bytes = words.tiled_session_bytes(k, 3)?;
+            let mut tiled = words.tiled_session(k, 3, tiled_bytes)?;
             for (i, q) in profiles.rows().enumerate() {
                 let row = queries.row(i)?;
                 let all = dense.search(q, n)?;
                 let expected = &all[..n.min(k)];
-                for s in [&mut session, &mut postings] {
+                for s in [&mut session, &mut postings, &mut tiled] {
                     same(s.search(row)?, expected);
                     s.set_positive_only(true);
                     same(s.search(row)?, positive(expected));
@@ -127,8 +129,11 @@ fn compare(items: &CsrMatrix, queries: &CsrMatrix) -> Result<()> {
                 if k == 1 {
                     // Explain any product, including those outside the top k.
                     for &(id, score) in &all {
-                        let mut terms = [vec![], vec![]];
-                        for (s, out) in [&mut session, &mut postings].into_iter().zip(&mut terms) {
+                        let mut terms = [vec![], vec![], vec![]];
+                        for (s, out) in [&mut session, &mut postings, &mut tiled]
+                            .into_iter()
+                            .zip(&mut terms)
+                        {
                             let explained = s.explain(row, id, |term| {
                                 out.push(term);
                                 Ok(())
@@ -136,6 +141,7 @@ fn compare(items: &CsrMatrix, queries: &CsrMatrix) -> Result<()> {
                             assert_eq!(explained.to_bits(), score.to_bits());
                         }
                         assert_eq!(terms[0], terms[1]);
+                        assert_eq!(terms[0], terms[2]);
                     }
                 }
                 for divisor in [1, 2, 5] {
@@ -148,7 +154,7 @@ fn compare(items: &CsrMatrix, queries: &CsrMatrix) -> Result<()> {
                         .filter(|h| ids.contains(&h.0))
                         .take(k)
                         .collect::<Vec<_>>();
-                    for s in [&mut session, &mut postings] {
+                    for s in [&mut session, &mut postings, &mut tiled] {
                         s.set_positive_only(true);
                         same(s.search_within(row, &ids)?, positive(&expected));
                         s.set_positive_only(false);
@@ -158,6 +164,7 @@ fn compare(items: &CsrMatrix, queries: &CsrMatrix) -> Result<()> {
             }
             assert_eq!(session.buffer_bytes(), bytes);
             assert_eq!(postings.buffer_bytes(), budget);
+            assert_eq!(tiled.buffer_bytes(), tiled_bytes);
         }
     }
     Ok(())
@@ -240,9 +247,52 @@ fn posting_work_counts_each_shared_coordinate_after_rowwise_rounding() -> Result
     assert_eq!(lists, [(1, &[0, 2][..]), (2, &[0]), (3, &[])]);
     for index in [float, codes] {
         assert_eq!(index.posting_counts(&[(0, -1.)])?, (1, 0));
+        assert_eq!(index.posting_tiles_within(&q, &[], 1)?.count(), 0);
+        assert!(index.posting_tiles_within(&q, &[], 0).is_err());
+        for invalid in [&[0, 0], &[2, 1], &[0, 3]] {
+            assert!(index.posting_tiles_within(&q, invalid, 2).is_err());
+        }
+        let parts = index
+            .posting_tiles_within(&q, &[0, 2], 2)?
+            .collect::<Vec<_>>();
+        let (lists, visits) = index.posting_counts(&q)?;
+        let (first, last) = if index.precision() == IndexPrecision::F32 {
+            (3, 1)
+        } else {
+            (2, 1)
+        };
+        assert_eq!(
+            parts,
+            [
+                PostingTile {
+                    span: 0..1,
+                    eligible: 1,
+                    lists,
+                    visits: first
+                },
+                PostingTile {
+                    span: 2..3,
+                    eligible: 1,
+                    lists,
+                    visits: last
+                },
+            ]
+        );
+        assert_eq!(
+            index
+                .posting_tiles_within(&q, &[1], usize::MAX)?
+                .collect::<Vec<_>>(),
+            [PostingTile {
+                span: 0..3,
+                eligible: 1,
+                lists,
+                visits
+            }]
+        );
         for bad in [&[][..], &[(3, 0.)], &[(6, 1.)], &[(2, -1.), (2, 1.)]] {
             assert!(index.posting_lists(bad).is_err());
             assert!(index.posting_counts(bad).is_err());
+            assert!(index.posting_tiles_within(bad, &[], 1).is_err());
         }
         let mut s = index.session(3, 1024)?;
         let error = s.explain(&q, 0, |t| {
@@ -306,7 +356,11 @@ fn positive_prefix_tests_the_encoded_dot_after_cancellation() -> Result<()> {
         SparseCosineIndex::quantized(&items)?,
     ] {
         let words = inverted(&items, rows.precision())?;
-        for mut s in [rows.session(5, 512)?, words.session(5, 512)?] {
+        for mut s in [
+            rows.session(5, 512)?,
+            words.session(5, 512)?,
+            words.tiled_session(5, 1, 512)?,
+        ] {
             s.set_positive_only(true);
             let hits = s.search(&q)?;
             assert_eq!(hits[0].0, 1);
@@ -400,6 +454,61 @@ fn wide_catalog_checks_the_workspace_budget_before_expanding_a_query() -> Result
         let index = SparseCosineIndex::new(items)?;
         assert!(index.session_bytes(1).is_err());
         assert!(index.session(1, usize::MAX).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn product_tiles_handle_long_gaps_nonzero_origins_and_cross_tile_ties() -> Result<()> {
+    // The last two tied winners straddle a boundary. A gap inside the
+    // first tile contains another winner, which is not eligible.
+    let items = CsrMatrix::from_sorted_rows(
+        3,
+        (0..1025).map(|id| match id {
+            2 | 4 | 1024 => [(1, -1.)],
+            3 | 8 | 11 | 1023 => [(0, -1.)],
+            _ => [(0, 1.)],
+        }),
+    )?;
+    let ids = [2, 4, 8, 11, 1023, 1024];
+    let q = [(0, -1.), (2, -1.)];
+    for (precision, slot) in [(IndexPrecision::F32, 8), (IndexPrecision::Int8, 4)] {
+        let index = inverted(&items, precision)?;
+        assert!(index.tiled_session_bytes(3, 0).is_err());
+        assert!(index.tiled_session(3, 0, usize::MAX).is_err());
+        for k in [0, 65_537] {
+            assert!(index.tiled_session(k, 1, usize::MAX).is_err());
+        }
+        let mut whole = index.session(5, 16_384)?;
+        let reference = whole.search_within(&q, &ids)?;
+        let zero: f64 = if precision == IndexPrecision::F32 {
+            -0.
+        } else {
+            0.
+        };
+        assert_eq!(
+            reference.iter().map(|h| h.0).collect::<Vec<_>>(),
+            [8, 11, 1023, 2, 4]
+        );
+        assert_eq!(reference[4].1.to_bits(), zero.to_bits());
+        for width in [1, 2, 3, 6, 7, 9, 10, 513, 1024, 1025, usize::MAX] {
+            let bytes = index.tiled_session_bytes(5, width)?;
+            assert_eq!(
+                bytes,
+                5 * (size_of::<Entry<usize>>() + size_of::<Hit>()) + width.min(1025) * slot
+            );
+            assert!(index.tiled_session(5, width, bytes - 1).is_err());
+            let mut s = index.tiled_session(5, width, bytes)?;
+            assert!(s.search_within(&q, &[4, 8, 2]).is_err());
+            assert!(s.search_within(&q, &[1025]).is_err());
+            assert!(s.search_within(&[], &[]).is_err());
+            same(s.search_within(&q, &ids)?, reference);
+            assert!(s.search_within(&q, &[])?.is_empty());
+            same(s.search_within(&q, &[1024])?, &[(1024, zero)]);
+            s.set_positive_only(true);
+            same(s.search_within(&q, &ids)?, positive(reference));
+            assert_eq!(s.buffer_bytes(), bytes);
+        }
     }
     Ok(())
 }
@@ -537,6 +646,7 @@ fn csr_batches_match_dense_scores_at_the_exact_output_budget() -> Result<()> {
         for mut search in [
             sparse.session(k, sparse.session_bytes(k)?)?,
             inverted.session(k, inverted.session_bytes(k)?)?,
+            inverted.tiled_session(k, 2, inverted.tiled_session_bytes(k, 2)?)?,
         ] {
             let workspace = search.buffer_bytes();
             let full = budget(5);
@@ -600,7 +710,11 @@ fn csr_stream_preflights_every_row_and_stops_on_the_first_callback_error() -> Re
     let queries = CsrMatrix::from_sorted_rows(3, [[(0, 1.)], [(1, 1.)], [(2, 1.)]])?;
     let index = SparseCosineIndex::new(queries.clone())?;
     let inverted = inverted(&queries, IndexPrecision::F32)?;
-    for mut search in [index.session(2, 1024)?, inverted.session(2, 1024)?] {
+    for mut search in [
+        index.session(2, 1024)?,
+        inverted.session(2, 1024)?,
+        inverted.tiled_session(2, 1, 1024)?,
+    ] {
         for invalid in [
             CsrMatrix::from_sorted_rows(4, [[(0, 1.)]])?,
             CsrMatrix::from_sorted_rows(3, [vec![(1, 1.)], vec![(0, 1.)], vec![]])?,

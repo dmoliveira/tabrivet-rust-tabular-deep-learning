@@ -7,7 +7,7 @@ mod batch;
 mod explain;
 mod inverted;
 pub use explain::CosineTerm;
-pub use inverted::InvertedCosineIndex;
+pub use inverted::{InvertedCosineIndex, PostingTile};
 #[cfg(test)]
 mod tests;
 
@@ -365,8 +365,9 @@ impl<'a> SparseCosineSession<'a> {
     /// `min(k, eligible.len())` hits, including zero and negative scores.
     /// [`Self::set_positive_only`] can shorten that list.
     /// An empty list still needs a valid query. A row index reads only
-    /// eligible rows. An inverted index walks full posting lists but
-    /// considers only eligible IDs for selection.
+    /// eligible rows. An inverted session accumulates whole posting
+    /// lists or [bounded spans](InvertedCosineIndex::tiled_session) of
+    /// them, but considers only eligible IDs for selection.
     pub fn search_within(&mut self, query: &[Cell], eligible: &[usize]) -> Result<&[Hit]> {
         validate_ids(eligible, self.norms.len())?;
         self.check_query(query)?;
@@ -382,7 +383,7 @@ impl<'a> SparseCosineSession<'a> {
     fn select_validated(
         &mut self,
         query: &[Cell],
-        ids: impl ExactSizeIterator<Item = usize>,
+        ids: impl ExactSizeIterator<Item = usize> + Clone,
     ) -> Result<&[Hit]> {
         if ids.len() == 0 {
             return Ok(&[]);
@@ -403,7 +404,7 @@ impl<'a> SparseCosineSession<'a> {
     fn select<const POSITIVE: bool>(
         &mut self,
         query: &[Cell],
-        ids: impl Iterator<Item = usize>,
+        ids: impl ExactSizeIterator<Item = usize> + Clone,
     ) -> Result<()> {
         self.top.clear();
         let mut consider = |id: usize, product: f64, scale: f64| {
@@ -429,7 +430,9 @@ impl<'a> SparseCosineSession<'a> {
                     consider(id, dot_codes(items.row(id), q), scale)?;
                 }
             }
-            Scan::Inverted(work) => work.visit(query, ids, !POSITIVE, consider)?,
+            Scan::Inverted(work) => {
+                work.visit(query, ids, self.norms.len(), !POSITIVE, consider)?
+            }
         }
         Ok(())
     }

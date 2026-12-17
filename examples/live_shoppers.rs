@@ -41,6 +41,9 @@ struct Args {
     /// Accumulate scores by word instead of scanning eligible product rows.
     #[arg(long)]
     inverted: bool,
+    /// Reuse at most N product sums at a time. Smaller tiles repeat more list lookups.
+    #[arg(long, requires = "inverted", value_name = "N")]
+    tile_products: Option<usize>,
     /// Stop at the last strictly positive cosine, even if fewer than top-k remain.
     #[arg(long)]
     positive_only: bool,
@@ -51,40 +54,41 @@ struct Args {
 
 enum Catalog {
     Rows(Products),
-    Postings(InvertedCosineIndex, CsrMatrix),
+    Postings(InvertedCosineIndex, CsrMatrix, usize),
 }
 
 impl Catalog {
-    fn new(text: CsrMatrix, precision: IndexPrecision, inverted: bool) -> Result<Self> {
-        let products = Products::new(text, precision)?;
-        if !inverted {
+    fn new(text: CsrMatrix, args: &Args) -> Result<Self> {
+        let products = Products::new(text, args.precision)?;
+        if !args.inverted {
             return Ok(Self::Rows(products));
         }
         let (words, rows) = products.index.into_inverted_with_items(64 << 20)?;
         let items = rows
             .or(products.original)
             .context("missing projection matrix")?;
-        Ok(Self::Postings(words, items))
+        let tile = args.tile_products.unwrap_or(words.shape().0);
+        Ok(Self::Postings(words, items, tile))
     }
 
     fn vectors(&self) -> &CsrMatrix {
         match self {
             Self::Rows(products) => products.vectors(),
-            Self::Postings(_, items) => items,
+            Self::Postings(_, items, _) => items,
         }
     }
 
     fn session_bytes(&self, k: usize) -> Result<usize> {
         match self {
             Self::Rows(products) => products.index.session_bytes(k),
-            Self::Postings(words, _) => words.session_bytes(k),
+            Self::Postings(words, _, tile) => words.tiled_session_bytes(k, *tile),
         }
     }
 
     fn session(&self, k: usize, limit: usize) -> Result<SparseCosineSession<'_>> {
         match self {
             Self::Rows(products) => products.index.session(k, limit),
-            Self::Postings(words, _) => words.session(k, limit),
+            Self::Postings(words, _, tile) => words.tiled_session(k, *tile, limit),
         }
     }
 }
@@ -97,7 +101,7 @@ fn main() -> Result<()> {
     let active = log.purchased_items(args.before.saturating_sub(7)..args.before)?;
     // ANCHOR_END: events
     let text = Tfidf::fit(&names, 16_384)?.transform(&names)?;
-    let index = Catalog::new(text, args.precision, args.inverted)?;
+    let index = Catalog::new(text, &args)?;
     let items = index.vectors();
 
     // ANCHOR: reserve
