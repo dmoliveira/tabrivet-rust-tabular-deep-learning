@@ -11,6 +11,7 @@ For categorical IDs, [compare session buffers and peak RAM](rank-inputs.md#compa
 At the default width of 32, [compare single rows and short batches](row-projection.md#compare-request-and-row-rates).
 For three models, [measure the cost of encoding raw inputs](ensemble-inputs.md#compare-the-same-request).
 For three members in one model, [compare calls/s with rows/s](shared-speed.md#compare-one-call-with-a-batch).
+For a list of likely classes, [compare owned and borrowed results](class-speed.md#time-the-same-list).
 For a wide classifier, [compare dense and sparse inputs](sparse-inputs.md#choose-a-batch)
 on the same rows with one or four scoring threads.
 When you also need embeddings, [time both outputs together](embedding-reuse.md#time-both-outputs).

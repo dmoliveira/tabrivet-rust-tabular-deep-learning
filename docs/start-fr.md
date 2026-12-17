@@ -54,6 +54,10 @@ Pour le visiteur 13 du jeu de validation, comparez **Seed 42**, **Seed 7** et **
 Quelle rubrique n’apparaît que lorsque vous faites la moyenne des trois probabilités par rubrique ?
 Le lecteur l’a-t-il choisie ?
 
+[Mesurez le temps nécessaire pour proposer les trois mêmes rubriques](class-speed.md#time-the-same-list).
+Avec **MSNBC · Mean**, choisissez **Dense · 512**, puis divisez **Rows/s** par **Calls/s**.
+Pourquoi le résultat est-il inférieur à 512 ?
+
 ### Trois prédictions en un seul entraînement
 
 ```sh

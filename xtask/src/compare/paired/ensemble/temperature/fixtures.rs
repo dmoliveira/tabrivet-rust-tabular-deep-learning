@@ -44,6 +44,12 @@ fn airfoil(run: &Run, base: &Path) -> Result<Fit> {
 }
 
 impl Fits {
+    pub fn classifier_files(&self) -> impl Iterator<Item = (&'static str, &str)> {
+        self.classifiers
+            .iter()
+            .map(|r| (r.dataset.key(), r.training.model_sha256.as_str()))
+    }
+
     pub fn selection(&self, d: Dataset) -> &str {
         &self.classifiers[usize::from(d == Dataset::Digits)].selection
     }

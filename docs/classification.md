@@ -123,8 +123,9 @@ An ensemble shares fitted inputs across models. Each model computes its
 own hidden layer, so there is no common embedding to pass in.
 
 Scoring one list at a time? [Reuse a class session](class-session.md#choose-a-session-input)
-to borrow the guesses from a CPU workspace. You can also visit a whole
-matrix without keeping every list.
+to borrow the guesses from a CPU workspace. You can also
+[score a dense or CSR batch](class-speed.md#try-a-bounded-batch-in-rust)
+without keeping every list.
 
 To use [adjusted probabilities](#adjust-the-probabilities), replace
 `model` with `scaled` in the table. Build the input matrix with the

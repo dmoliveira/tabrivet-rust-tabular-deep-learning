@@ -1,5 +1,6 @@
 //! Same executable, model and request on both sides. Record all untimed
 //! answers before the first clock and check each worker against that lock.
+mod published;
 mod references;
 #[cfg(test)]
 mod tests;
@@ -22,6 +23,7 @@ use std::{
 use training::Training;
 
 const FILE: &str = "class-speed.json.gz";
+const BUILD: &str = "d54364752ca64964052ced8d93853bba8e6f9f4534affcb45d0e6d1f70f243e5";
 const PROTOCOL: &str = "a361e44df7b0e02e13e923511d0fec1d5adb8ac43ebedc2541ce3a750b36d63b";
 const SOURCE: &str = "6d1de10146f52189b9f2e32313a184f524fd55d5e226ba6fbeacb05897e843b7";
 const INPUTS: &str = "6171ba7cdbca65e1f3a58798437c299947bd30cdb56a3fdae80b9427adff7f5b";
@@ -370,6 +372,17 @@ impl Study {
     }
 }
 
+pub(in crate::compare) fn verified(dir: &Path) -> Result<Value> {
+    if dir != Path::new(RESULTS) {
+        let study: Study = builds::read_bounded(dir, FILE, "", 256 << 20)?;
+        return study.analyze(Some(dir));
+    }
+    let (study, build) = published::load(dir)?;
+    let report = study.analyze(None)?;
+    published::check(dir, &build, &study, &report)?;
+    Ok(report)
+}
+
 pub fn run(args: Args) -> Result<()> {
     let dir = match args.archive {
         Some(path) => path,
@@ -387,8 +400,7 @@ pub fn run(args: Args) -> Result<()> {
             root
         }
     };
-    let study: Study = builds::read_bounded(&dir, FILE, "", 256 << 20)?;
-    let report = study.analyze(Some(&dir))?;
+    let report = verified(&dir)?;
     if args.json {
         println!("{}", serde_json::to_string_pretty(&report)?);
         return Ok(());

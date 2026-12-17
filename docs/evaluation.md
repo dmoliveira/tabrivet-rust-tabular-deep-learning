@@ -93,6 +93,13 @@ The same three networks returned identical predictions. Median paired
 peak RAM ↓ fell **160 KiB**, while scoring time ↓ changed only **−0.16%**.
 None of the 16 workloads met the speedup rule.
 
+**Class suggestions · [Borrow one list](class-speed.md#time-the-same-list).**
+For a single MSNBC reader, serving three suggestions took **3.4213 →
+2.6588 µs** per warm call ↓. Paired p99 ↓ fell **23.16%** and peak
+RAM ↓ fell **450 KiB**. Only 27 of 80 requests met the speed rule.
+[Check the Spambase batch](class-speed.md#check-all-80-decisions)
+where p99 increased **13.12%**.
+
 **Three members · [Share hidden weights](shared-ensemble.md).** On
 Digits, replacing three independent fits with one shared network reduced
 deployed bytes ↓ from **398,880 to 142,680** and mistakes ↓ from **64

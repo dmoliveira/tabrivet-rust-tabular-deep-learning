@@ -153,6 +153,27 @@ pub(super) fn mean_predictions(classes: usize, members: &[impl AsRef<[f64]>; 3])
     mean
 }
 
+pub(super) fn check_mean(
+    classes: usize,
+    members: &[impl AsRef<[f64]>; 3],
+    actual: &[f64],
+) -> Result<()> {
+    ensure!(
+        actual.len().is_multiple_of(classes + 1)
+            && members.iter().all(|m| m.as_ref().len() == actual.len()),
+        "different prediction lengths"
+    );
+    let expected = mean_predictions(classes, members);
+    ensure!(
+        expected
+            .iter()
+            .map(|v| v.to_bits())
+            .eq(actual.iter().map(|v| v.to_bits())),
+        "prediction differs from ordered member mean"
+    );
+    Ok(())
+}
+
 pub(super) fn write<'a>(
     file: &Path,
     outputs: impl Iterator<Item = (PathBuf, &'a str)>,

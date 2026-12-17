@@ -34,6 +34,56 @@ fn keep_the_short_batch_and_match_capacities_to_the_original_allocation_study() 
 }
 
 #[test]
+fn unchanged_answers_cannot_hide_a_different_request_or_a_rebound_worker() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(RESULTS);
+    let (study, build) = published::load(&root)?;
+    assert_eq!(build["files"][FILE], digest(&root.join(FILE))?);
+    let probes = &study.lock.probes;
+    let i = 50; // MSNBC Mean: Direct 1 and Rows 1 have identical answers.
+    let direct = &probes[i];
+    let rows = &probes[i + 1];
+    assert_eq!(direct[1]["output"]["input"], rows[1]["output"]["input"]);
+    let plan = &study.lock.plan;
+    let run = &study.runs[i];
+    run.check_binding(plan, &study.binding, direct, None)?;
+    assert!(run.check_binding(plan, &study.binding, rows, None).is_err());
+    let mut wrong = direct.clone();
+    wrong[0]["full_sha256"] = probes[0][0]["full_sha256"].clone();
+    assert!(
+        run.check_binding(plan, &study.binding, &wrong, None)
+            .is_err()
+    );
+
+    // Even with a new, internally consistent binding, every timed
+    // process has to name the exact models, matrix and response from preflight.
+    let request = &schedule()[i];
+    let attempts = serde_json::to_value(&run.attempts)?;
+    for edit in 0..4 {
+        let mut changed = attempts.clone();
+        let output = &mut changed[0]["samples"][0]["output"];
+        match edit {
+            0 => output["input"]["model_sha256"]
+                .as_array_mut()
+                .unwrap()
+                .swap(0, 1),
+            1 => output["fitted_sha256"] = probes[0][0]["output"]["fitted_sha256"].clone(),
+            2 => output["route"] = "rows".into(),
+            _ => output["worker_sha256"] = study.lock.fits.scaled.cli_sha256.clone().into(),
+        }
+        let ledger: Ledger = serde_json::from_value(changed)?;
+        let rebound = ledger.bind(plan, &study.binding, direct)?;
+        rebound.check_binding(plan, &study.binding, direct, None)?;
+        assert!(
+            request.replay(&rebound, direct).is_err(),
+            "accepted edit {edit}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn no_owned_setup_and_never_infer_a_missing_peak_or_a_zero_tick_percentage() -> Result<()> {
     let w = &schedule()[79]; // Scaled Digits has only 364 rows at a cap of 512.
     let probes = SIDES.map(|api| json!({"output":{"api":api,"top_sha256":"same"}}));

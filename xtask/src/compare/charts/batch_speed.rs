@@ -1,16 +1,54 @@
-//! Compare one complete public call at a time. The two builds share the
-//! same short final batch, so report actual rows/s as well as calls/s.
-use super::{Group, generated, list, number, panel};
+//! Compare complete public calls. Both sides keep the short final batch,
+//! so report actual rows/s as well as calls/s.
+mod classes;
+use super::{Group, generated, grouped, list, number, panel};
 use crate::compare::paired::ensemble::speed;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{fmt::Write, path::Path};
 
-const DATA: [(&str, &str); 3] = [
-    ("airfoil", "Airfoil"),
-    ("spam", "Spambase"),
-    ("digits", "Digits"),
-];
+#[derive(Clone, Copy, PartialEq)]
+enum Study {
+    Shared,
+    Classes,
+}
+
+impl Study {
+    fn labels(self) -> [&'static str; 2] {
+        match self {
+            Study::Shared => ["Before", "Reuse"],
+            Study::Classes => ["Owned", "Session"],
+        }
+    }
+
+    fn group(self, title: &'static str, row: &Value, key: &str, factor: f64) -> Result<Group> {
+        let v = &row["metrics"][key];
+        let [a, b] = self.labels();
+        Ok(Group {
+            title,
+            bars: vec![
+                (a, number(&v["previous"])? * factor),
+                (b, number(&v["current"])? * factor),
+            ],
+        })
+    }
+
+    fn output(self, w: &Value) -> Result<String> {
+        if w["dataset"] == "airfoil" {
+            return Ok("Value".into());
+        }
+        let mode = match self {
+            Study::Shared if w["scaled"] == true => "Scaled",
+            Study::Shared => "Raw",
+            Study::Classes => super::class_session::model(w)?,
+        };
+        Ok(if w["k"] == 0 {
+            format!("{mode} · full")
+        } else {
+            format!("{mode} · top {}", w["k"])
+        })
+    }
+}
 
 // Use the protocol's integer tests, before rounding values for display.
 fn outcome(w: &Value) -> Result<String> {
@@ -54,35 +92,41 @@ fn pair(m: &Value, key: &str, factor: f64, digits: usize) -> Result<String> {
     ))
 }
 
-fn tables(rows: &[Value], write: bool) -> Result<()> {
+fn tables(rows: &[Value], study: Study, write: bool) -> Result<()> {
+    let (stem, datasets, count) = match study {
+        Study::Shared => (
+            "shared-speed",
+            [
+                ("airfoil", "Airfoil"),
+                ("spam", "Spambase"),
+                ("digits", "Digits"),
+            ],
+            55,
+        ),
+        Study::Classes => (
+            "class-speed",
+            [
+                ("msnbc", "MSNBC"),
+                ("spam", "Spambase"),
+                ("digits", "Digits"),
+            ],
+            80,
+        ),
+    };
     let mut viewer = Vec::with_capacity(rows.len());
     let mut decisions = String::new();
     let mut details = String::new();
-    for (id, name) in DATA {
+    for (id, name) in datasets {
         writeln!(decisions, "**{name}**\n")?;
         decisions.push_str("| Output | Input · batch | Warm wins ↑ | Warm Δ ↓ | p99 Δ ↓ | Peak Δ MiB ↓ | Speed rule |\n| --- | --- | ---: | ---: | ---: | ---: | --- |\n");
         let mut rates = String::new();
         let mut latency = String::new();
         let mut process = String::new();
+        let mut setup = String::new();
         for w in rows.iter().filter(|w| w["dataset"] == id) {
             let m = &w["metrics"];
-            let route = match w["route"].as_str() {
-                Some("row") => "Direct",
-                Some("rows") => "Rows",
-                Some("dense") => "Dense",
-                Some("csr") => "CSR",
-                _ => anyhow::bail!("missing request type"),
-            };
-            let output = if id == "airfoil" {
-                "Value".to_owned()
-            } else {
-                let mode = if w["scaled"] == true { "Scaled" } else { "Raw" };
-                if w["k"] == 0 {
-                    format!("{mode} · full")
-                } else {
-                    format!("{mode} · top {}", w["k"])
-                }
-            };
+            let route = super::class_session::route(w)?;
+            let output = study.output(w)?;
             let start = format!("| {output} | {route} · {} |", w["batch"]);
             let result = outcome(w)?;
             let p99 = m["p99_change_percent"]
@@ -121,8 +165,25 @@ fn tables(rows: &[Value], write: bool) -> Result<()> {
                 pair(m, "peak_mib", 1., 3)?
             )?;
             let mut data = m.clone();
-            for key in ["k", "scaled", "route", "batch", "rows", "passes"] {
+            for key in ["k", "route", "batch", "rows", "passes"] {
                 data[key] = w[key].clone();
+            }
+            match study {
+                Study::Shared => data["scaled"] = w["scaled"].clone(),
+                Study::Classes => {
+                    let count = |key: &str| w[key].as_u64().map(grouped).context("missing count");
+                    writeln!(
+                        setup,
+                        "{start} {} | {} | {:.4} | {} |",
+                        count("rows")?,
+                        count("calls_per_pass")?,
+                        number(&m["session_setup_ns"]["median"])? / 1000.,
+                        count("buffer_bytes")?
+                    )?;
+                    data["mode"] = super::class_session::model(w)?.into();
+                    data["buffer_bytes"] = w["buffer_bytes"].clone();
+                    data["calls_per_pass"] = w["calls_per_pass"].clone();
+                }
             }
             data["dataset"] = name.into();
             data["result"] = result.into();
@@ -138,61 +199,50 @@ fn tables(rows: &[Value], write: bool) -> Result<()> {
         writeln!(details, "**{name} · preparation and process costs**\n")?;
         details.push_str("| Output | Input · batch | Load and prep ms ↓ | First call µs ↓ | Wall ms ↓ | Peak MiB ↓ |\n| --- | --- | ---: | ---: | ---: | ---: |\n");
         writeln!(details, "{process}")?;
+        if !setup.is_empty() {
+            writeln!(details, "**{name} · one Session per process**\n")?;
+            details.push_str("| Output | Input · batch | Rows/pass | Calls/pass | Setup µs ↓ | Buffer bytes ↓ |\n| --- | --- | ---: | ---: | ---: | ---: |\n");
+            writeln!(details, "{setup}")?;
+        }
     }
-    ensure!(viewer.len() == 55);
+    ensure!(viewer.len() == count && rows.len() == count);
     decisions.pop();
     details.pop();
-    generated("design/shared-speed-decisions.md", &decisions, write)?;
-    generated("design/shared-speed-costs.md", &details, write)?;
+    generated(&format!("design/{stem}-decisions.md"), &decisions, write)?;
+    generated(&format!("design/{stem}-costs.md"), &details, write)?;
     generated(
-        "design/shared-speed.json",
+        &format!("design/{stem}.json"),
         &format!("{}\n", json!(viewer)),
         write,
     )
 }
 
-fn group(title: &'static str, row: &Value, key: &str, factor: f64) -> Result<Group> {
-    let v = &row["metrics"][key];
-    Ok(Group {
-        title,
-        bars: vec![
-            ("Before", number(&v["previous"])? * factor),
-            ("Reuse", number(&v["current"])? * factor),
-        ],
-    })
-}
-
-// Show all six rounds of the largest warm regression. Neither the
-// median nor the separately timed p99 shows how far the calls spread.
-fn rounds(row: &Value, key: &str, title: &str) -> Result<String> {
+// Neither the median nor the separately timed p99 shows the spread
+// between processes. Keep the original round order on both clocks.
+fn rounds(study: Study, row: &Value, key: &str, title: &str, subtitle: &str) -> Result<String> {
     let labels = [
         "Round 1", "Round 2", "Round 3", "Round 4", "Round 5", "Round 6",
     ];
     let pairs = list(&row["metrics"][key]["pairs"])?;
     ensure!(pairs.len() == labels.len());
+    let [a, b] = study.labels();
     let mut groups = Vec::new();
     for (title, pair) in labels.into_iter().zip(pairs) {
         groups.push(Group {
             title,
             bars: vec![
-                ("Before", number(&pair[0])? / 1000.),
-                ("Reuse", number(&pair[1])? / 1000.),
+                (a, number(&pair[0])? / 1000.),
+                (b, number(&pair[1])? / 1000.),
             ],
         });
     }
-    panel(
-        title,
-        "Spambase · Scaled · top 1 · Rows 32",
-        false,
-        3,
-        &groups,
-    )
+    panel(title, subtitle, false, 3, &groups)
 }
 
-pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
+fn shared(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let report = speed::verified(dir)?;
     let rows = list(&report["workloads"])?;
-    tables(rows, write)?;
+    tables(rows, Study::Shared, write)?;
     let full = |id: &str, route: &str, batch: u64| {
         rows.iter()
             .find(|w| {
@@ -212,18 +262,18 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
         ("dense", "Dense"),
         ("csr", "CSR"),
     ] {
-        warm.push(group(name, full("spam", id, 1)?, "warm_ns", 0.001)?);
+        warm.push(Study::Shared.group(name, full("spam", id, 1)?, "warm_ns", 0.001)?);
     }
     let mut latency = Vec::new();
     for (key, title) in [("p50_ns", "p50"), ("p95_ns", "p95"), ("p99_ns", "p99")] {
-        latency.push(group(title, primary, key, 0.001)?);
+        latency.push(Study::Shared.group(title, primary, key, 0.001)?);
     }
     let mut throughput = Vec::new();
     let mut peaks = Vec::new();
     for (title, batch) in [("Dense · 1", 1), ("Dense · up to 32", 32)] {
         let w = full("spam", "dense", batch)?;
-        throughput.push(group(title, w, "rows_per_second", 1.)?);
-        peaks.push(group(title, w, "peak_mib", 1.)?);
+        throughput.push(Study::Shared.group(title, w, "rows_per_second", 1.)?);
+        peaks.push(Study::Shared.group(title, w, "peak_mib", 1.)?);
     }
     let one = "Spambase · Scaled · full · one message";
     let dense = "Spambase · Scaled · full · Dense";
@@ -238,6 +288,15 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
                 && w["metrics"]["flags"]["warm"] == true
         })
         .context("missing flagged Spambase shortlist")?;
+    let flagged_rounds = |key, title| {
+        rounds(
+            Study::Shared,
+            flagged,
+            key,
+            title,
+            "Spambase · Scaled · top 1 · Rows 32",
+        )
+    };
     Ok(vec![
         (
             "shared-speed-warm",
@@ -263,8 +322,14 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
         ),
         (
             "shared-speed-rounds",
-            rounds(flagged, "warm_ns", "Warm call (µs)")?,
+            flagged_rounds("warm_ns", "Warm call (µs)")?,
         ),
-        ("shared-speed-p99", rounds(flagged, "p99_ns", "p99 (µs)")?),
+        ("shared-speed-p99", flagged_rounds("p99_ns", "p99 (µs)")?),
     ])
+}
+
+pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
+    let mut graphs = shared(dir, write)?;
+    graphs.extend(classes::figures(dir, write)?);
+    Ok(graphs)
 }

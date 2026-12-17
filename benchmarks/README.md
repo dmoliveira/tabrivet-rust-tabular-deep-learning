@@ -27,8 +27,8 @@ Validation inputs must match the archived SHA-256.
 Already have predictions? [Rescore 15 saved runs](#rescore-saved-folds)
 with the inference build. The examples include both whole-group folds
 and forecasts that start partway through the original table.
-For class recommendations, [replay three networks and XGBoost](#class-shortlist-sessions)
-and compare heap use for owned and borrowed results.
+For class recommendations, [replay three networks and XGBoost](#class-shortlist-sessions),
+then [compare time and RAM for owned and borrowed results](#class-shortlist-latency).
 
 ### Export paired timings as JSON
 
@@ -42,6 +42,7 @@ cargo xtask row-projection --archive --json > rows.json
 cargo xtask rank-inputs --archive --json > ranking.json
 cargo xtask rank-projection --archive --json > queries.json
 cargo xtask rank-session --archive --json > sessions.json
+cargo xtask class-speed --archive --json > class-speed.json
 ```
 
 In `inputs.json`, find the entry in `workloads` with `primary: true`.
@@ -3541,7 +3542,8 @@ only; the published replay also reads the historical validation scores.
 [Frozen timing protocol](class-speed-protocol.md) ·
 [Hosted workflow](../.github/workflows/class-speed.yml) ·
 [Rust worker](../examples/class_calls.rs) ·
-[Collector and replay](../xtask/src/compare/paired/ensemble/class_speed.rs)
+[Collector and replay](../xtask/src/compare/paired/ensemble/class_speed.rs) ·
+[Compare every round](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/class-speed.html#time-the-same-list)
 
 How long does a caller wait for the same list? **Owned** returns a
 fresh list. **Session** lends a list until the next request. Both
@@ -3549,6 +3551,61 @@ callers consume every suggestion immediately. Measure warm time per
 call ↓, p99 ↓, rows/s ↑ and peak RAM through exit ↓ separately from
 the [allocation counts](#class-shortlist-sessions). The primary
 comparison is one MSNBC reader, three networks and three suggestions.
+
+```sh
+cargo xtask class-speed --archive
+cargo xtask class-speed --archive --json > class-speed.json
+```
+
+**MSNBC Mean · Direct 1 passed.** Session won all six warm pairs. Its
+median setup took **1.538 µs** for **876 bytes** of reusable heap
+capacity. The first call took **18.985 µs** after setup, versus
+**24.5255 µs** with Owned. Warm medians exclude both costs.
+
+| Request | Warm µs ↓ · Owned → Session | Paired Δ ↓ | p99 µs ↓ · Owned → Session | Paired Δ ↓ | Peak MiB ↓ · Owned → Session |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| MSNBC Mean · Direct 1 | 3.4213 → 2.6588 | −22.18% | 3.8270 → 2.9450 | −23.16% | 17.363 → 16.934 |
+| MSNBC Mean · Rows 512 | 1,521.1061 → 1,343.4345 | −11.72% | 1,596.0215 → 1,420.3130 | −11.08% | 16.910 → 16.943 |
+| MSNBC Mean · CSR 512 | 1,253.1213 → 1,214.9802 | −3.04% | 1,320.4870 → 1,290.2010 | −1.81% | 17.379 → 17.428 |
+| Spambase Solo · Dense 512 | 436.3034 → 426.9093 | −2.18% | 524.1995 → 592.9535 | +13.12% | 17.088 → 17.252 |
+
+The [rule set before measurement](class-speed-protocol.md#decision)
+passed for **20/32** one-row workloads, **5/24** with up to 32 rows
+and **2/24** with up to 512. The last line above is the only p99 rise
+over 5%. Ten warm times rose, none by more than 1.93%. No peak was
+missing or rose by more than 1 MiB in pairs. Primary paired peak fell
+**450 KiB**. Compare medians of within-round differences, divided by
+the Owned median for percentages. See [all 80 decisions](../design/class-speed-decisions.md)
+and [all 11 measures](../design/class-speed-costs.md).
+
+### What the archive verifies
+
+[Run 50148444307](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/50148444307)
+used one Ubuntu 24.04 runner, AMD EPYC 7763, Rust 1.100.1 and one CPU
+thread per prediction process. The [build receipt](results/class-speed/build.json)
+identifies attempt 1, its original GitHub artifact, workflow, input
+and binary manifests and exact report digest. The [timing archive](results/class-speed.json.gz)
+includes all 160 verification outputs, the selection and training
+records, 16 reference CSVs and 80 ledgers. The guard accepted all
+1,120 pairs without waits or retries: 320 excluded warm-up and 1,920
+measured processes. Each clock covered **10,442,880 calls** and
+**90,735,984 rows** across both APIs. No zero ticks were recorded.
+
+| Fixture | Validation rows | Epochs · seeds 42, 7, 123 | Scaled selection rows | Scaled epoch · seed 42 | Temperature |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Spambase | 875 | 11, 12, 13 | 425 | 17 | 1.139912 |
+| Digits | 769 | 8, 14, 9 | 364 | 18 | 0.960221 |
+| MSNBC | 37,053 | 16, 16, 15 | — | — | — |
+
+The [protocol](class-speed-protocol.md#freeze-the-library-and-data)
+links dataset sources, extraction, splits, calibration roles and model
+settings. **Solo** uses the first seed. The exported answers cover
+78,183 rows and 230,199 ranked scores across eight fixtures. Replay
+restores 12 [member CSVs](results/class-speed/members.json.gz) from
+first-seen lines and row indices, checks the original byte digests
+and recomputes the ordered `f64` means. Repeated rows keep their original
+positions. Separate checks verify the scaled outputs. Every timed
+process must match its verified worker, model, fitted inputs and list.
 
 ### Verify the answers without timing
 

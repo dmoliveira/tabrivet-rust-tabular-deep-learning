@@ -53,6 +53,10 @@ Vergleiche für Besucher 13 aus den Validierungsdaten die Ergebnisse von **Seed 
 Welches Ressort erscheint erst, wenn du die drei Wahrscheinlichkeiten je Ressort mittelst?
 Hat der Leser dieses Ressort gewählt?
 
+[Miss, wie lange es dauert, dieselben drei Ressorts vorzuschlagen](class-speed.md#time-the-same-list).
+Wähle bei **MSNBC · Mean** die Einstellung **Dense · 512** und teile **Rows/s** durch **Calls/s**.
+Warum liegt das Ergebnis unter 512?
+
 ### Drei Vorhersagen aus einem Trainingslauf
 
 ```sh

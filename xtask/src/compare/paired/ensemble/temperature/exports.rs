@@ -121,14 +121,8 @@ impl Output {
             super::scores::check_raw(head, classes)?;
         }
         let raw = predictions::predictions(self.raw.as_bytes(), rows, classes)?;
-        let mean = predictions::mean_predictions(classes, &heads);
-        ensure!(
-            mean.iter()
-                .zip(raw)
-                .all(|(a, b)| a.to_bits() == b.to_bits()),
-            "{name} means differ from individual heads"
-        );
-        Ok(())
+        predictions::check_mean(classes, &heads, &raw)
+            .with_context(|| format!("{name} means differ from individual heads"))
     }
 }
 

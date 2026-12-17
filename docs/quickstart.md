@@ -71,6 +71,10 @@ For validation visitor 13, compare **Seed 42**, **Seed 7** and **Seed 123**
 with **Mean**. Which section appears only after averaging the three
 scores for each section? Did the reader choose it?
 
+[Time the same three suggestions](class-speed.md#time-the-same-list).
+With **MSNBC · Mean**, choose **Dense · 512** and divide **Rows/s** by **Calls/s**.
+Why does the result fall short of 512?
+
 ## Compare three predictions from one fit
 
 ```sh

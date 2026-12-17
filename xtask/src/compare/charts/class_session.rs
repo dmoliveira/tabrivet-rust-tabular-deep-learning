@@ -94,6 +94,25 @@ fn readers(report: &Report, write: bool) -> Result<[String; 2]> {
     ])
 }
 
+pub(super) fn model(input: &Value) -> Result<&'static str> {
+    Ok(match input["mode"].as_str() {
+        Some("solo") => "Solo",
+        Some("mean") => "Mean",
+        Some("scaled") => "Scaled",
+        _ => anyhow::bail!("unknown classifier"),
+    })
+}
+
+pub(super) fn route(input: &Value) -> Result<&'static str> {
+    Ok(match input["route"].as_str() {
+        Some("row") => "Direct",
+        Some("rows") => "Rows",
+        Some("dense") => "Dense",
+        Some("csr") => "CSR",
+        _ => anyhow::bail!("unknown input"),
+    })
+}
+
 fn heap(rows: &[Value], inputs: &[Value], write: bool) -> Result<[String; 2]> {
     let mut table = String::new();
     let mut viewer = Vec::new();
@@ -114,12 +133,7 @@ fn heap(rows: &[Value], inputs: &[Value], write: bool) -> Result<[String; 2]> {
         };
         for fixture in inputs.iter().filter(|v| v["input"]["dataset"] == name) {
             let input = &fixture["input"];
-            let model = match input["mode"].as_str() {
-                Some("solo") => "Solo",
-                Some("mean") => "Mean",
-                Some("scaled") => "Scaled",
-                _ => anyhow::bail!("unknown classifier"),
-            };
+            let model = model(input)?;
             let bytes = number(&fixture["buffer_bytes"])?;
             let mib = number(&fixture["peak_rss_bytes"])? / 1_048_576.;
             capacity.bars.push((model, bytes));
@@ -141,13 +155,7 @@ fn heap(rows: &[Value], inputs: &[Value], write: bool) -> Result<[String; 2]> {
                 .iter()
                 .filter(|c| c["dataset"] == name && c["mode"] == input["mode"])
             {
-                let route = match c["route"].as_str() {
-                    Some("row") => "Direct",
-                    Some("rows") => "Rows",
-                    Some("dense") => "Dense",
-                    Some("csr") => "CSR",
-                    _ => anyhow::bail!("unknown input"),
-                };
+                let route = route(c)?;
                 let pair = |field: &str| -> Result<String> {
                     let count =
                         |i: usize| c[field][i].as_u64().map(grouped).context("missing cost");

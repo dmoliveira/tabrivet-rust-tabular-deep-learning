@@ -2221,12 +2221,36 @@
     draw();
     root.hidden = false;
   }
-  function sharedSpeed(root, rows) {
+  function classRequest(choose, rows) {
+    // All eight fixtures have the same ten routes. Keep the current
+    // input and batch when switching from one classifier to another.
+    const fixtures = new Map();
+    for (const row of rows) {
+      const key = `${row.dataset}-${row.mode}`;
+      if (!fixtures.has(key)) fixtures.set(key, []);
+      fixtures.get(key).push(row);
+    }
+    const model = choose("Data and model", Array.from(fixtures, ([key, [s]]) =>
+      [key, `${s.dataset} · ${s.mode}`]));
+    model.value = "MSNBC-Mean";
+    const request = choose("Input and batch", fixtures.get(model.value).map(s =>
+      [`${s.route}-${s.batch}`, `${sharedRoutes[s.route]} · ${s.batch}`]));
+    return () => fixtures.get(model.value)[request.selectedIndex];
+  }
+  function batchSpeed(root, rows) {
+    const classes = root.hasAttribute("data-class-speed");
     const percent = x => x == null ? "unavailable" : `${x > 0 ? "+" : ""}${number(x, 2)}%`;
     return pairedProcesses(root, rows, {
-      pick: sharedRequest, after: "Reuse",
-      name: s => `${s.dataset} · ${sharedRoutes[s.route]} · ${s.batch === 1 ? "one row" : "up to 32 rows"}`,
-      size: s => `${number(s.rows * s.passes)} rows in ${number(s.calls)} warm calls per process`,
+      pick: classes ? classRequest : sharedRequest,
+      control: classes ? "Owned" : "Before", after: classes ? "Session" : "Reuse",
+      name: s => `${s.dataset}${classes ? ` · ${s.mode} · top ${s.k}` : ""} · ${sharedRoutes[s.route]} · ` +
+        (s.batch === 1 ? "one row" : `up to ${s.batch} rows`),
+      size: s => {
+        const total = `${number(s.rows * s.passes)} rows in ${number(s.calls)} warm calls per process`;
+        if (!classes) return total;
+        const last = s.rows - (s.calls_per_pass - 1) * s.batch;
+        return total + (last < s.batch ? ` · ${last} ${last === 1 ? "row" : "rows"} in the last call of each pass` : "");
+      },
       verdict: s => {
         const peak = s.peak_mib?.paired_delta;
         const memory = peak == null ? "unavailable" : `${peak > 0 ? "+" : ""}${number(peak, 3)} MiB`;
@@ -2242,6 +2266,7 @@
         p99_ns: ["p99", "µs", 4, false, .001],
         peak_mib: ["Peak RAM", "MiB", 3],
         load_us: ["Load and prep", "ms", 4, false, .001],
+        ...(classes ? { session_setup_ns: ["Session setup", "µs", 4, false, .001] } : {}),
         first_ns: ["First call", "µs", 4, false, .001],
         wall_ms: ["Wall time", "ms", 3],
       },
@@ -3869,7 +3894,7 @@
   function pairedProcesses(root, studies, { task, pick, control = "Before", after, name, size, measures, verdict }) {
     if (location.pathname.endsWith("/print.html")) return;
     root.classList.add("tr-paired");
-    const { choose, plot } = panel(root, draw);
+    const { choose, plot } = choicePanel(root, draw);
     function singleMenu() {
       const workload = choose(task, studies.map((s, i) => [i, name(s)]));
       workload.selectedIndex = Math.max(0, studies.findIndex(s => s.primary));
@@ -3894,8 +3919,9 @@
       const [label, unit, digits, higher, scale = 1] = measures[id], m = s[id];
       title.textContent = label.toLowerCase() === unit ? label : `${label} (${unit})`;
       direction.textContent = higher ? "↑ Higher is better" : "↓ Lower is better";
+      const median = s.session_setup_ns ? "median of six processes per API" : "median of six processes per version";
       note.textContent = `${name(s)} · ${size(s)} · ` +
-        (r ? `round ${r}, ${r % 2 ? control : after} ran first` : "median of six processes per version");
+        (r ? `round ${r}, ${r % 2 ? control : after} ran first` : median);
       for (const row of plot.querySelectorAll(".tr-bar")) row.hidden = !m;
       if (!m) {
         if (id === "peak_mib") {
@@ -3910,6 +3936,16 @@
         }
         delta.textContent = "Too few calls for p99.9.";
         explanation.textContent = "We require 10,000 calls per process. Try p99 or a smaller batch.";
+        return;
+      }
+      if (id === "session_setup_ns") {
+        // Owned has no construction step. Never draw a zero for it.
+        plot.querySelector(".tr-bar").hidden = true;
+        const max = Math.max(...m.samples), ns = r ? m.samples[r - 1] : m.median;
+        candidate(ns / max, number(ns * scale, digits));
+        delta.textContent = `One setup per session · ${number(s.buffer_bytes)} bytes of reusable heap buffers.`;
+        explanation.textContent = `Owned needs no session. Setup is separate from the first and warm calls. ` +
+          `Scale: zero to ${number(max * scale, digits)} ${unit} across six rounds.`;
         return;
       }
       const [a, b] = r ? m.pairs[r - 1] : [m.previous, m.current];
@@ -6129,7 +6165,7 @@
     if (root.hasAttribute("data-digit-temperature")) return digitTemperature(root, JSON.parse(source));
     if (root.hasAttribute("data-temperature-quality")) return temperatureQuality(root, JSON.parse(source));
     if (root.hasAttribute("data-shared-scratch")) return sharedScratch(root, JSON.parse(source));
-    if (root.hasAttribute("data-shared-speed")) return sharedSpeed(root, JSON.parse(source));
+    if (root.matches("[data-shared-speed],[data-class-speed]")) return batchSpeed(root, JSON.parse(source));
     if (root.hasAttribute("data-temperature-serving")) return pairedProcesses(root, JSON.parse(source), {
       task: "Dataset and batch", control: "Raw", after: "Scaled",
       name: s => `${s.dataset === "digits" ? "Digits" : "Spambase"} · batch ${s.batch_size}`,

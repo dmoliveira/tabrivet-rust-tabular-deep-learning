@@ -9,6 +9,7 @@ use std::{fmt::Write, fs, path::Path};
 
 mod airfoil;
 mod atlas;
+mod batch_speed;
 mod buckets;
 mod bundles;
 mod buyer_bm25;
@@ -81,7 +82,6 @@ mod selected_history;
 mod sentiment;
 mod shared;
 mod shared_scratch;
-mod shared_speed;
 mod shared_temperature;
 mod shopper;
 mod shoppers;
@@ -599,7 +599,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(shared::figures(data, write)?);
     figures.extend(shared_temperature::figures(data, write)?);
     figures.extend(shared_scratch::figures(data, write)?);
-    figures.extend(shared_speed::figures(data, write)?);
+    figures.extend(batch_speed::figures(data, write)?);
     figures.extend(ensemble_csv::figures(data, write)?);
     figures.extend(weighted::figures(data, write)?);
     figures.extend(topics::figures(data, write)?);

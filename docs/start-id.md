@@ -53,6 +53,10 @@ Untuk pengunjung 13 pada data validasi, bandingkan **Seed 42**, **Seed 7**, dan 
 Rubrik mana yang baru muncul setelah Anda menghitung rata-rata tiga peluang untuk tiap rubrik?
 Apakah pembaca memilih rubrik itu?
 
+[Ukur waktu yang diperlukan untuk menyarankan tiga rubrik yang sama](class-speed.md#time-the-same-list).
+Pada **MSNBC · Mean**, pilih **Dense · 512**, lalu bagi nilai **Rows/s** dengan nilai **Calls/s**.
+Mengapa hasilnya kurang dari 512?
+
 ### Tiga prediksi dari satu kali pelatihan
 
 ```sh

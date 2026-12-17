@@ -51,6 +51,10 @@ Para o visitante 13 do conjunto de validação, compare **Seed 42**, **Seed 7** 
 Qual seção só aparece quando você calcula a média das três probabilidades de cada seção?
 O leitor escolheu essa seção?
 
+[Meça quanto tempo leva para sugerir as mesmas três seções](class-speed.md#time-the-same-list).
+Com **MSNBC · Mean**, escolha **Dense · 512** e divida **Rows/s** por **Calls/s**.
+Por que o resultado fica abaixo de 512?
+
 ### Três previsões com um único treinamento
 
 ```sh

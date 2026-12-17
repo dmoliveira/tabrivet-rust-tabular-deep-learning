@@ -687,6 +687,12 @@ With sparse inputs on one CPU thread, median time to produce both the
 vectors and predictions fell from **21.91 to 14.40 ms**. Peak RAM was
 **8.07 vs 8.03 MiB**. Inspect all six pairs with `cargo xtask embedding-reuse --archive`.
 
+**How long does one reader wait?** Three networks suggested three sections
+in **2.6588 µs** per warm call with a borrowed list, versus **3.4213 µs**
+with an owned list. Paired p99 ↓ fell **23.16%** and peak RAM ↓ fell
+**450 KiB** on one CPU thread. [Try the 80 requests](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/class-speed.html#time-the-same-list)
+or replay them offline with `cargo xtask class-speed --archive`.
+
 ## Does training make better neighbors?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/letter-neighbors.html#follow-a-letter"><img src="docs/assets/letter-neighbors.webp" width="100%" alt="An H beside a D, with a matching D under a magnifying glass"></a>

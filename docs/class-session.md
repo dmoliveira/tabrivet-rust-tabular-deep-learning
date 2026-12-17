@@ -227,8 +227,9 @@ falls from 14 to one. The 425 individual lists still need storage.
 after transformation. Scaled uses separate selection files: **425**
 messages and **364** digit images. Compare Owned and Session on the
 same input. Each of the 80 comparisons used fewer requests and bytes
-over a full pass with Session, including its setup. The study measured
-allocator work. It did not measure latency.
+over a full pass with Session, including its setup.
+[Time the same requests](class-speed.md#time-the-same-list) on a
+separate host, with each API in its own process.
 
 <details>
 <summary>All 80 comparisons · Owned → Session</summary>

@@ -82,6 +82,7 @@ ensemble	Average three predictions in Rust · TabRivet	Use three saved models in
 shared-ensemble	Three predictions from one file in Rust · TabRivet	Compare single, independent and shared networks. Find out why a smaller model made fewer mistakes on digits but had higher log loss. Check time and peak RAM.
 ensemble-review	Combine three spam scores in Rust · TabRivet	Average three classifiers. Try one review queue or 81, check the last message selected and compare heap requests, time and peak RAM on two datasets.
 class-session	Suggest three news sections in Rust · TabRivet	See how a fourth choice becomes a hit. Compare three networks and XGBoost on the same readers, then reuse a Rust class shortlist and check heap requests.
+class-speed	Time a borrowed shortlist in Rust · TabRivet	Compare warm time, p99, throughput and peak RAM for 80 owned and borrowed class requests. Try small batches and see when a session helps.
 ensemble-inputs	Share one input across three models · TabRivet	Score bank contacts in Rust. See how encoding once affects request time, rows per second, p99 latency, allocations and peak RAM across three datasets.
 shared-scratch	What does a prediction allocate in Rust? · TabRivet	Find out why batching 425 messages cuts heap requests but keeps more bytes at once. Compare dense and sparse inputs, full answers, shortlists and peak RAM.
 shared-speed	Time a prediction in Rust · TabRivet	Check warm time, p99 latency, throughput and peak RAM for 55 matched requests. See why a batch of 32 can finish with only nine messages.

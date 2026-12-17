@@ -52,6 +52,10 @@ Para el visitante 13 del conjunto de validación, compara **Seed 42**, **Seed 7*
 ¿Qué sección aparece solo al calcular la media de las tres probabilidades de cada sección?
 ¿La eligió el lector?
 
+[Mide cuánto se tarda en sugerir las mismas tres secciones](class-speed.md#time-the-same-list).
+Con **MSNBC · Mean**, elige **Dense · 512** y divide **Rows/s** entre **Calls/s**.
+¿Por qué el resultado no llega a 512?
+
 ### Tres predicciones en un solo entrenamiento
 
 ```sh

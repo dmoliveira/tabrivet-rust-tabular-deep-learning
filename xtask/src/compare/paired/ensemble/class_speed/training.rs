@@ -250,6 +250,15 @@ impl Training {
         })
     }
 
+    pub fn independent_files(&self) -> impl Iterator<Item = (&str, u64, &str)> {
+        self.independent.iter().flat_map(|series| {
+            series
+                .networks
+                .iter()
+                .map(move |n| (series.dataset.as_str(), n.seed, n.file_sha256.as_str()))
+        })
+    }
+
     pub fn check(&self, local: Option<&Path>) -> Result<Value> {
         if let Some(root) = local {
             ensure!(

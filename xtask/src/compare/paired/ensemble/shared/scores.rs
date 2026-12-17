@@ -6,20 +6,9 @@ use super::{
 };
 use crate::compare::paired::{fit::Plan, fixtures};
 use anyhow::{Context, Result, ensure};
+use exports::check_mean;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-
-fn check_mean(classes: usize, members: &[impl AsRef<[f64]>; 3], actual: &[f64]) -> Result<()> {
-    let expected = exports::mean_predictions(classes, members);
-    ensure!(
-        expected
-            .iter()
-            .map(|v| v.to_bits())
-            .eq(actual.iter().map(|v| v.to_bits())),
-        "prediction differs from ordered member mean"
-    );
-    Ok(())
-}
 
 // Exact integer comparison: a reduction of precisely 40% qualifies.
 fn storage(before: u64, after: u64) -> bool {

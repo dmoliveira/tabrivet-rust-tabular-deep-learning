@@ -1,0 +1,25 @@
+{
+  "revision": "be4b9c821ed81355d80a7869f9adf6119fe75c1f",
+  "workflow": ".github/workflows/class-speed.yml",
+  "workflow_sha256": "f18eae20bdc231d8f4a4fd8d22e14acf2fd1b1f1f1b8e2ddd1cdecf4dd49a77b",
+  "run": 50148444307,
+  "attempt": 1,
+  "url": "https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/50148444307",
+  "started": "2026-12-17T20:18:45Z",
+  "artifact_id": 17162312345,
+  "artifact_bytes": 37803825,
+  "artifact_sha256": "4ae554461f8f3c5efa3219b31b5112c41b75df1f6be5910d2dc064305598b159",
+  "files": {
+    "class-speed.json.gz": "c86419659648057a3a5a131a4ca76e3be547db98538ef8db186cac8fcb60eb40",
+    "common.sha256": "d9037922710b0fb855cd9b0ae3efaca79d23aa53dc9b95b25cb905edb565f39f",
+    "host.txt": "f075876a4573c4b7f75698226c6b7a00f2fd806d135a1048d5ffbf0c2e9807ab",
+    "inputs.sha256": "59c3a534644d87172e175a2035f33f5d2c981cd3702928e4bb13ade9633394cb",
+    "members.json.gz": "2465d456264faba3bacd3cc445c4b94815a6abad4406fbae982f4e5de479b16f",
+    "members.sha256": "6a3ed9eed88ee1442e5dade59e49c8586d81773bba9f5060c240527b75827502",
+    "sources.txt": "469b87d90b3e377890720e01eca55ab1f21ad82c466c2e64801a0a41175655cd",
+    "workers.sha256": "b7a4be325035e83a6f8dffc1d711f28f6cff5c6df2dede7b32f60396ff2fefaa"
+  },
+  "binding": "9f5cb8c55380edb7d6644d89990412082a41e2c2975cc02c0d6634f8a0edfb74",
+  "verification_sha256": "c26e33142b32b098dda745f4433adf5758ab16028cfd47e230a2c21a3c0b65af",
+  "report_sha256": "79903e4c1bbc2d0ec6febeb76a41f461e016288b124ce9999c8a2983377e0f1f"
+}

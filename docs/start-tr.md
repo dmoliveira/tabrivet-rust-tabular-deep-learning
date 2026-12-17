@@ -52,6 +52,10 @@ Doğrulama kümesindeki 13 numaralı ziyaretçi için **Seed 42**, **Seed 7** ve
 Hangi kategori yalnızca her kategori için üç olasılığın ortalamasını aldığınızda görünüyor?
 Okur bu kategoriyi seçti mi?
 
+[Aynı üç haber kategorisini önermenin ne kadar sürdüğünü ölçün](class-speed.md#time-the-same-list).
+**MSNBC · Mean** için **Dense · 512** seçeneğini belirleyin, ardından **Rows/s** değerini **Calls/s** değerine bölün.
+Sonuç neden 512’nin altında kalıyor?
+
 ### Tek eğitimle üç tahmin alın
 
 ```sh
