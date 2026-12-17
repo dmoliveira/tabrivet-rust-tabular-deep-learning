@@ -1,19 +1,15 @@
 //! Bind report costs to the exact scores, visitors and discovery metrics.
-#[path = "../../../../../benchmarks/native/event_history/report_checks.rs"]
-mod checks;
-
 use super::{Group, Probe, WindowStudy, generated, grouped, panel};
-use crate::compare::calls::json_digest;
+use crate::compare::{
+    calls::json_digest,
+    retail::{SPARSE_REPORTS, report_checks},
+};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{fmt::Write, path::Path};
 
-const AUDITED: [&str; 2] = [
-    "9578984d5a93f093029d6770afdb895e6be5e5717b0a9b5c2adb08faa70af65d",
-    "25d80d91767dda74b0687fb455d0e8763700fc797090497036dcec32d5562f50",
-];
 // SHA-256 of the 16 binary visit digests from an independent reconstruction,
 // in protocol order. A visitor records six little-endian u64s per callback.
 const VISITS: &str = "2ad922c5d44c2ddc0402058a403d49d8119c64a3616970442a457c8b9d52dd7a";
@@ -96,7 +92,7 @@ pub(super) fn figures(
     let mut trace = Sha256::new();
     let (mut allocated, mut requests) = (vec![], vec![]);
     for (i, products) in [128, 2877].into_iter().enumerate() {
-        let cases = WindowStudy::<Case>::read(dir, plan, "sparse-reports", i, AUDITED[i])?;
+        let cases = WindowStudy::<Case>::read(dir, plan, "sparse-reports", i, SPARSE_REPORTS[i])?;
         for (j, (case, reference)) in cases.iter().enumerate() {
             let start = case.days[0];
             ensure!(
@@ -114,7 +110,7 @@ pub(super) fn figures(
                     "changed {name} graph or score matrix"
                 );
                 let [study, sweep] = &graph.pairs;
-                checks::verify(
+                report_checks::verify(
                     &study.report,
                     &sweep.report,
                     &expected["report"],

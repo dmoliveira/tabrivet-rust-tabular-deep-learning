@@ -96,6 +96,14 @@ name = "event_history"
 path = "benchmarks/native/event_history.rs"
 
 [[example]]
+name = "prefix_reports"
+path = "benchmarks/native/prefix_reports.rs"
+
+[[example]]
+name = "prefix_reports_alloc"
+path = "benchmarks/native/prefix_reports_alloc.rs"
+
+[[example]]
 name = "live_profiles"
 path = "benchmarks/native/live_profiles.rs"
 

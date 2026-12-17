@@ -1,4 +1,7 @@
 //! Command-line and input checks shared by the guarded Retail comparisons.
+pub(super) mod paired;
+#[path = "../../../benchmarks/native/event_history/report_checks.rs"]
+pub(super) mod report_checks;
 pub(super) mod search;
 
 use super::digest;
@@ -8,8 +11,13 @@ use std::path::{Path, PathBuf};
 
 pub(super) const RESULTS: &str = "benchmarks/results";
 pub(super) const FLAGS: [&str; 2] = ["--release", "--no-default-features"];
+pub(super) const HOST: &str = "436049ccb2fd6ba54e0be3bb125d6938c529539ca28291b709ea2b09ba9cb117";
 pub(super) const ISOLATION: &str =
     "2b0fea4a093d012e741542c11f587d25f94279d9dd9cef3169f81ccaba9a847d";
+pub(super) const SPARSE_REPORTS: [&str; 2] = [
+    "9578984d5a93f093029d6770afdb895e6be5e5717b0a9b5c2adb08faa70af65d",
+    "25d80d91767dda74b0687fb455d0e8763700fc797090497036dcec32d5562f50",
+];
 
 #[derive(clap::Args)]
 pub(crate) struct Args {

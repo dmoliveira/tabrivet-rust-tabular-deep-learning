@@ -40,6 +40,8 @@ impl Guard {
                 | "graph_sweep"
                 | "hybrid_age"
                 | "hybrid_stock"
+                | "prefix_reports"
+                | "prefix_reports_alloc"
                 | "dense_filter"
                 | "csr_cosine"
                 | "csr_cosine_alloc"
@@ -55,6 +57,7 @@ impl Guard {
                 | "csr_cosine_allo"
                 | "selected_histor"
                 | "live_profiles_a"
+                | "prefix_reports_"
                 | "story-engines"
         )
     }
@@ -204,6 +207,7 @@ mod tests {
             "selected_history",
             "selected_history_alloc",
             "live_profiles_alloc",
+            "prefix_reports_alloc",
         ] {
             let comm = &worker[..15];
             let ps = format!("1 0 init\n2 1 xtask\n3 1 {comm}\n4 1 {worker}");

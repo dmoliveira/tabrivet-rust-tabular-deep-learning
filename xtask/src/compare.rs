@@ -29,6 +29,7 @@ pub(crate) mod neighbor_votes;
 pub(crate) mod packed_training;
 pub(crate) mod paired;
 pub(crate) mod pools;
+pub(crate) mod prefix_reports;
 mod purchases;
 pub(crate) mod quartiles;
 pub(crate) mod rank_pairs;

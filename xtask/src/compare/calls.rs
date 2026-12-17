@@ -28,6 +28,35 @@ pub(in crate::compare) struct Events {
     pub(in crate::compare) freed_bytes: u64,
 }
 
+/// `heap_probe` counts construction, pauses for verification, then counts drop.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(in crate::compare) struct Probe {
+    pub method: String,
+    pub build: Events,
+    pub drop: Events,
+    pub retained_bytes: u64,
+    pub answers: Value,
+}
+
+impl Probe {
+    pub fn requests(&self) -> u64 {
+        self.build.allocations + self.build.reallocations
+    }
+
+    pub fn balanced(&self) -> bool {
+        let build = self.build;
+        let drop = self.drop;
+        drop.allocations == 0
+            && drop.reallocations == 0
+            && drop.allocated_bytes == 0
+            && build.allocations.checked_add(build.reallocations).is_some()
+            && Some(build.allocations) == build.frees.checked_add(drop.frees)
+            && Some(build.allocated_bytes) == build.freed_bytes.checked_add(drop.freed_bytes)
+            && drop.freed_bytes == self.retained_bytes
+    }
+}
+
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::compare) struct Timing {

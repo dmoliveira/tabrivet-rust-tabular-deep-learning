@@ -120,13 +120,13 @@ fn decision(rounds: &[[calls::Reading; 2]; 6], [owned, borrowed]: [usize; 2]) ->
 }
 
 pub(super) fn replay(dir: &Path, details: bool) -> Result<Value> {
-    let study = Study::<[Probe; 2]>::read(dir, NAME, AUDITED, plan()?)?;
+    let study = Study::<[Probe; 2]>::read(dir, NAME, AUDITED, plan()?, 4)?;
     let history = &study.plan["history"];
     study.check_probes(|i, pair| check_probes(i, history, pair))?;
     let mut rows = Vec::new();
     for (i, run) in study.runs.iter().enumerate() {
         let w = job(i, history);
-        let (stats, guard) = study.verify(i, dir, &MODES, &w)?;
+        let (stats, guard) = study.verify(i, dir, &MODES, &w.workload(i), &w.outputs)?;
         let probes = study.probes[i].each_ref();
         let requests = probes.map(|p| p.events.allocations + p.events.reallocations);
         let allocated = probes.map(|p| p.events.allocated_bytes);
@@ -142,7 +142,7 @@ pub(super) fn replay(dir: &Path, details: bool) -> Result<Value> {
         }
         rows.push(row);
     }
-    Ok(study.report(rows))
+    Ok(study.report(rows, PRIMARY))
 }
 
 pub fn run(args: Args) -> Result<()> {

@@ -149,13 +149,13 @@ fn decision(rounds: &[[calls::Reading; 2]; 6], [dense, csr]: [usize; 2]) -> Valu
 }
 
 pub(super) fn replay(dir: &Path, details: bool) -> Result<Value> {
-    let study = Study::<Probe>::read(dir, NAME, AUDITED, plan()?)?;
+    let study = Study::<Probe>::read(dir, NAME, AUDITED, plan()?, 4)?;
     study.check_probes(|i, probe| Workload::new(i).check_probe(probe))?;
     let mut rows = Vec::new();
     for (i, run) in study.runs.iter().enumerate() {
         let w = Workload::new(i);
         let job = w.job();
-        let (stats, guard) = study.verify(i, dir, &MODES, &job)?;
+        let (stats, guard) = study.verify(i, dir, &MODES, &job.workload(i), &job.outputs)?;
         let [dense, csr] = w.resident();
         let mut row = json!({
             "items":w.case.items,"precision":w.precision,"outputs":job.outputs,"guard":guard,
@@ -170,7 +170,7 @@ pub(super) fn replay(dir: &Path, details: bool) -> Result<Value> {
         }
         rows.push(row);
     }
-    Ok(study.report(rows))
+    Ok(study.report(rows, PRIMARY))
 }
 
 pub fn run(args: Args) -> Result<()> {

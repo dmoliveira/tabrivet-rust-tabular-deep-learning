@@ -4,7 +4,7 @@ use serde_json::Value;
 
 // Keep counts and structure exact. Allow only the declared absolute error
 // for JSON floating-point scores in the earlier study.
-fn matches_archive(actual: &Value, expected: &Value) -> bool {
+pub fn matches_archive(actual: &Value, expected: &Value) -> bool {
     match (actual, expected) {
         (Value::Object(a), Value::Object(b)) => {
             a.len() == b.len()

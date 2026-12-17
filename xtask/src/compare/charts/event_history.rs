@@ -4,7 +4,7 @@ mod reference;
 mod reports;
 mod window;
 use super::{Group, document, generated, grouped, list, panel};
-use crate::compare::{calls::Events, digest};
+use crate::compare::{calls::Probe, digest};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -82,33 +82,6 @@ impl<T: DeserializeOwned> WindowStudy<T> {
         let [august, october] = study.cases;
         let [early, late] = reference::all(products)?;
         Ok([(august, early), (october, late)])
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Probe {
-    method: String,
-    build: Events,
-    drop: Events,
-    retained_bytes: u64,
-    answers: Value,
-}
-
-impl Probe {
-    fn requests(&self) -> u64 {
-        self.build.allocations + self.build.reallocations
-    }
-
-    fn balanced(&self) -> bool {
-        let build = self.build;
-        let drop = self.drop;
-        drop.allocations == 0
-            && drop.reallocations == 0
-            && drop.allocated_bytes == 0
-            && build.allocations == build.frees + drop.frees
-            && build.allocated_bytes == build.freed_bytes + drop.freed_bytes
-            && drop.freed_bytes == self.retained_bytes
     }
 }
 

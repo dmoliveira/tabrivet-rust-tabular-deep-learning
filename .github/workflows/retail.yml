@@ -23,13 +23,17 @@ on:
         description: Sparse cosine by product row or feature posting list
         type: boolean
         default: false
+      prefixes:
+        description: Top-ten reports from short and uncapped sparse scores
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   collect:
-    if: github.ref == 'refs/heads/main' && (inputs.history || inputs.cosine || inputs.filter || inputs.live || inputs.postings)
+    if: github.ref == 'refs/heads/main' && (inputs.history || inputs.cosine || inputs.filter || inputs.live || inputs.postings || inputs.prefixes)
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -64,6 +68,7 @@ jobs:
           FILTER: ${{ inputs.filter }}
           LIVE: ${{ inputs.live }}
           POSTINGS: ${{ inputs.postings }}
+          PREFIXES: ${{ inputs.prefixes }}
         run: |
           collect() {
             local study=$1 worker="target/release/examples/${1//-/_}"
@@ -88,6 +93,7 @@ jobs:
           if [[ "$FILTER" == true ]]; then collect dense-filter; fi
           if [[ "$LIVE" == true ]]; then collect live-profiles; fi
           if [[ "$POSTINGS" == true ]]; then collect inverted-cosine; fi
+          if [[ "$PREFIXES" == true ]]; then collect prefix-reports; fi
       - name: Retain raw attempts even on a failed collection
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
