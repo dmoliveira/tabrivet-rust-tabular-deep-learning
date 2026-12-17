@@ -20,6 +20,7 @@ pub(crate) mod hybrid_age;
 pub(crate) mod hybrid_stock;
 pub(crate) mod letter_neighbors;
 pub(crate) mod links;
+pub(crate) mod live_profiles;
 pub(crate) mod neighbor_votes;
 pub(crate) mod packed_training;
 pub(crate) mod paired;

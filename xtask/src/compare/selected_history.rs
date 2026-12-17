@@ -15,7 +15,7 @@ use std::{
 };
 
 const PROTOCOL: &str = "d2154fe08a7f592a5cb7460cc0e3edf3d378565735062d0c70656fe83e9dccb6";
-const ANCHORS: &str = "e175ab4dea7309ce15d847271b3686a6c2f5ab268b950d240864409002102fca";
+pub(super) const ANCHORS: &str = "e175ab4dea7309ce15d847271b3686a6c2f5ab268b950d240864409002102fca";
 const FILE: &str = "selected-history.json.gz";
 const AUDITED: &str = "7b531872c8fcbdd92db7e4b270f252e4f9fc72f9cfb41533afeff4e0d53d52e0";
 const SIDES: [&str; 2] = ["snapshot", "direct"];

@@ -43,9 +43,13 @@ impl Guard {
                 | "selected_history"
                 | "selected_history_alloc"
                 | "history_session"
+                | "live_profiles"
+                | "live_profiles_alloc"
+                | "live_shoppers"
                 // Linux ps can report only the first 15 bytes of comm.
                 | "csr_cosine_allo"
                 | "selected_histor"
+                | "live_profiles_a"
                 | "story-engines"
         )
     }
@@ -183,6 +187,7 @@ mod tests {
             "csr_cosine_alloc",
             "selected_history",
             "selected_history_alloc",
+            "live_profiles_alloc",
         ] {
             let comm = &worker[..15];
             let ps = format!("1 0 init\n2 1 xtask\n3 1 {comm}\n4 1 {worker}");

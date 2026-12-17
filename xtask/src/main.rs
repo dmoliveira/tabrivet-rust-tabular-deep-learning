@@ -216,6 +216,8 @@ enum Reports {
     CsrCosine(compare::retail::Args),
     /// Compare fresh snapshots with direct purchase counts for selected shopper IDs.
     SelectedHistory(compare::retail::Args),
+    /// Build and search a shopper profile on demand, with owned or borrowed rows.
+    LiveProfiles(compare::retail::Args),
     /// Compare two release builds preparing identical purchase histories and labels.
     HistorySpeed(compare::history_speed::Args),
     /// Compare separate and shared RankNet scoring of three overlapping pools.
@@ -533,6 +535,7 @@ fn report(command: Reports) -> Result<()> {
         Reports::DenseFilter(args) => compare::dense_filter::run(args),
         Reports::CsrCosine(args) => compare::csr_cosine::run(args),
         Reports::SelectedHistory(args) => compare::selected_history::run(args),
+        Reports::LiveProfiles(args) => compare::live_profiles::run(args),
         Reports::HistorySpeed(args) => compare::history_speed::run(args),
         Reports::PoolReuse(args) => compare::pools::run(args),
         Reports::Diversity(args) => compare::diversity::run(args),

@@ -6,22 +6,26 @@ on:
       history:
         description: Ordered shopper histories
         type: boolean
-        default: true
+        default: false
       cosine:
         description: Dense and CSR serving
         type: boolean
-        default: true
+        default: false
       filter:
         description: Filtering before and after cosine search
         type: boolean
-        default: true
+        default: false
+      live:
+        description: On-demand shopper profiles and ranked results
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   collect:
-    if: github.ref == 'refs/heads/main' && (inputs.history || inputs.cosine || inputs.filter)
+    if: github.ref == 'refs/heads/main' && (inputs.history || inputs.cosine || inputs.filter || inputs.live)
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -54,6 +58,7 @@ jobs:
           HISTORY: ${{ inputs.history }}
           COSINE: ${{ inputs.cosine }}
           FILTER: ${{ inputs.filter }}
+          LIVE: ${{ inputs.live }}
         run: |
           collect() {
             local study=$1 worker="target/release/examples/${1//-/_}"
@@ -76,6 +81,7 @@ jobs:
           if [[ "$HISTORY" == true ]]; then collect selected-history; fi
           if [[ "$COSINE" == true ]]; then collect csr-cosine; fi
           if [[ "$FILTER" == true ]]; then collect dense-filter; fi
+          if [[ "$LIVE" == true ]]; then collect live-profiles; fi
       - name: Retain raw attempts even on a failed collection
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

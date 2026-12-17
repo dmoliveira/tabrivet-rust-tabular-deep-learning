@@ -72,6 +72,14 @@ name = "history_session"
 path = "benchmarks/native/history_session.rs"
 
 [[example]]
+name = "live_profiles"
+path = "benchmarks/native/live_profiles.rs"
+
+[[example]]
+name = "live_profiles_alloc"
+path = "benchmarks/native/live_profiles_alloc.rs"
+
+[[example]]
 name = "hash_inputs"
 path = "benchmarks/native/hash_inputs.rs"
 

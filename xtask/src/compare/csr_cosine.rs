@@ -1,40 +1,24 @@
 //! Matched dense and CSR cosine searches. Replay needs no executable or CSV.
-#[path = "../../../benchmarks/native/csr_cosine/design.rs"]
-mod design;
-
 use super::{
-    calls::{self, BoundLedger, Events, Guard, builds, json_digest},
-    digest, requests,
-    retail::{Args, FLAGS, ISOLATION, RESULTS, check_csv},
-    valid_hash,
+    calls::{self, Events},
+    digest, invoke, requests,
+    retail::{
+        Args, FLAGS, ISOLATION, RESULTS,
+        search::{self, Job, PRIMARY, Study, design},
+    },
 };
-use crate::{artifact, output_dir};
 use anyhow::{Context, Result, ensure};
 use design::{BUDGET, CASES, CUTOFF, Case, K, PRECISIONS};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
-};
+use std::path::{Path, PathBuf};
 
-const FILE: &str = "csr-cosine.json.gz";
-const PROTOCOL: &str = "45282ee2e177943cbef11638174c44cab56eedbaffec34a4a494aa64726cbb8f";
+const NAME: &str = "csr-cosine";
+pub(super) const PROTOCOL: &str =
+    "45282ee2e177943cbef11638174c44cab56eedbaffec34a4a494aa64726cbb8f";
 const REQUESTS: &str = "79bd27f5d712b4ca86dc0df184cef17e133589b55ca23f1097eff177528582f2";
 const AUDITED: &str = "55581b4355910776aeac553d687c7458c869c8630b50999d5dcc3856874ab224";
 const MODES: [&str; 2] = ["dense", "csr"];
-const PRIMARY: usize = 2;
-
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Study {
-    plan: Value,
-    worker_sha256: String,
-    probe_sha256: String,
-    probes: [Probe; 4],
-    probe_binding: String,
-    runs: [BoundLedger; 4],
-}
 
 // Verify a second pass in a separate process, with the allocation counter
 // installed only in that executable. This has no effect on either clock.
@@ -99,13 +83,6 @@ impl Workload {
         }
     }
 
-    fn log(&self, dir: &Path) -> PathBuf {
-        dir.join(format!(
-            "{}-{}-builds.jsonl",
-            self.case.items, self.precision
-        ))
-    }
-
     fn outputs(&self) -> [Value; 2] {
         [0, 1].map(|side| {
             json!({
@@ -134,12 +111,11 @@ impl Workload {
         Ok(())
     }
 
-    fn verify(&self, run: &BoundLedger) -> Result<(calls::Summary, Value)> {
-        run.attempts.verify(
-            &MODES,
-            self.case.passes * self.case.shoppers,
-            [Some(self.ids), Some(self.ids + self.session)],
-        )
+    fn job(&self) -> Job {
+        Job {
+            outputs: self.outputs(),
+            buffers: [self.ids, self.ids + self.session],
+        }
     }
 
     fn resident(&self) -> [usize; 2] {
@@ -147,94 +123,19 @@ impl Workload {
     }
 }
 
-fn collect(plan: &Value, full: &Path) -> Result<PathBuf> {
-    ensure!(
-        cfg!(all(unix, target_pointer_width = "64")),
-        "collection requires 64-bit Unix with ps"
-    );
-    let dirs = [Path::new("examples/retail"), full];
-    let check = || -> Result<()> {
-        for (i, dir) in dirs.iter().enumerate() {
-            check_csv(dir, &plan["csv_sha256"][i])?;
-        }
-        Ok(())
-    };
-    check()?;
-    let worker = artifact("csr_cosine", &FLAGS)?;
-    let allocator = artifact("csr_cosine_alloc", &FLAGS)?;
-    let worker_sha256 = digest(&worker)?;
-    let probe_sha256 = digest(&allocator)?;
-    ensure!(
-        worker_sha256 != probe_sha256,
-        "expected a separate allocation probe"
-    );
-    let out = output_dir("csr-cosine.")?;
-    println!(
-        "Saving matched CSR and dense measurements in {}",
-        out.display()
-    );
-    let probe = |i| -> Result<Probe> {
-        let w = Workload::new(i);
-        let result = Command::new(&allocator)
-            .env("RAYON_NUM_THREADS", "1")
-            .arg(dirs[i / 2])
-            .arg(w.precision)
-            .stderr(Stdio::inherit())
-            .output()?;
-        ensure!(result.status.success(), "CSR allocation probe failed");
-        let probe = serde_json::from_slice(&result.stdout)?;
-        w.check_probe(&probe)?;
-        Ok(probe)
-    };
-    let probes = [probe(0)?, probe(1)?, probe(2)?, probe(3)?];
-    let probe_binding = json_digest(&(plan, &probe_sha256, &probes))?;
-    ensure!(
-        digest(&allocator)? == probe_sha256,
-        "allocation probe changed"
-    );
-    check()?;
-    let measure = |i| -> Result<BoundLedger> {
-        let w = Workload::new(i);
-        let log = w.log(&out);
-        let outputs = w.outputs();
-        println!(
-            "{} products · {} · throughput then latency",
-            w.case.items, w.precision
-        );
-        let clocks = calls::measure_by_side(
-            |_| {
-                let mut cmd = Command::new(&worker);
-                cmd.env("RAYON_NUM_THREADS", "1")
-                    .arg(dirs[i / 2])
-                    .arg(w.precision);
-                cmd
-            },
-            &MODES,
-            MODES,
-            w.case.passes,
-            outputs.each_ref(),
-            Some(Guard::new(&log)?),
-        )?;
-        check()?;
-        ensure!(
-            digest(&worker)? == worker_sha256,
-            "worker changed during collection"
-        );
-        let run = BoundLedger::capture(plan, &worker_sha256, &outputs, &log, &clocks)?;
-        w.verify(&run)?;
-        Ok(run)
-    };
-    let runs = [measure(0)?, measure(1)?, measure(2)?, measure(3)?];
-    let study = Study {
-        plan: plan.clone(),
-        worker_sha256,
-        probe_sha256,
-        probes,
-        probe_binding,
-        runs,
-    };
-    builds::save(&out.join(FILE), &study)?;
-    Ok(out)
+fn collect(full: &Path) -> Result<PathBuf> {
+    search::collect(
+        NAME,
+        plan()?,
+        full,
+        &MODES,
+        |i| Workload::new(i).job(),
+        |i, command| {
+            let probe = serde_json::from_value(invoke(&mut command())?)?;
+            Workload::new(i).check_probe(&probe)?;
+            Ok(probe)
+        },
+    )
 }
 
 fn decision(rounds: &[[calls::Reading; 2]; 6], [dense, csr]: [usize; 2]) -> Value {
@@ -248,33 +149,16 @@ fn decision(rounds: &[[calls::Reading; 2]; 6], [dense, csr]: [usize; 2]) -> Valu
 }
 
 pub(super) fn replay(dir: &Path, details: bool) -> Result<Value> {
-    let study: Study = builds::read(dir, FILE, AUDITED)?;
-    ensure!(
-        study.plan == plan()?
-            && valid_hash(&study.worker_sha256)
-            && valid_hash(&study.probe_sha256)
-            && !study
-                .worker_sha256
-                .eq_ignore_ascii_case(&study.probe_sha256),
-        "wrong design or binary digests"
-    );
-    for (i, probe) in study.probes.iter().enumerate() {
-        Workload::new(i).check_probe(probe)?;
-    }
-    ensure!(
-        study.probe_binding == json_digest(&(&study.plan, &study.probe_sha256, &study.probes))?,
-        "changed CSR probe binding"
-    );
+    let study = Study::<Probe>::read(dir, NAME, AUDITED, plan()?)?;
+    study.check_probes(|i, probe| Workload::new(i).check_probe(probe))?;
     let mut rows = Vec::new();
     for (i, run) in study.runs.iter().enumerate() {
         let w = Workload::new(i);
-        let outputs = w.outputs();
-        let local = (dir != Path::new(RESULTS)).then(|| w.log(dir));
-        run.check_binding(&study.plan, &study.worker_sha256, &outputs, local)?;
-        let (stats, guard) = w.verify(run)?;
+        let job = w.job();
+        let (stats, guard) = study.verify(i, dir, &MODES, &job)?;
         let [dense, csr] = w.resident();
         let mut row = json!({
-            "items":w.case.items,"precision":w.precision,"outputs":outputs,"guard":guard,
+            "items":w.case.items,"precision":w.precision,"outputs":job.outputs,"guard":guard,
             "binding":run.binding,"primary":i==PRIMARY,
             "index_and_profiles_bytes":[dense,csr],
             "storage_saved_percent":100. * (dense as f64 - csr as f64) / dense as f64,
@@ -294,7 +178,7 @@ pub(super) fn replay(dir: &Path, details: bool) -> Result<Value> {
 }
 
 pub fn run(args: Args) -> Result<()> {
-    let Some(report) = args.report(|full| collect(&plan()?, full), replay)? else {
+    let Some(report) = args.report(collect, replay)? else {
         return Ok(());
     };
     for i in 0..4 {

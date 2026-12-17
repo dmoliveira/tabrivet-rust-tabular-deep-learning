@@ -82,12 +82,13 @@ a2f9f7bf6160dcefdc711acc8b952b8682cf558e02eb8fb2b970c8444d3c4195  csr-cosine --a
 Use Rust 1.100.1 on 64-bit Linux or macOS, with `ps` available. Run
 the preparation once. Each comparison then builds its release workers
 with the locked dependencies and `--no-default-features`. You can run
-any one of the last three commands.
+any one of the last four commands.
 
 ```sh
 cargo xtask retail --all-items
 cargo xtask selected-history --full data/shopping/retail-full
 cargo xtask csr-cosine --full data/shopping/retail-full
+cargo xtask live-profiles --full data/shopping/retail-full
 cargo xtask dense-filter --full data/shopping/retail-full
 ```
 
@@ -95,6 +96,7 @@ cargo xtask dense-filter --full data/shopping/retail-full
 | --- | --- | --- | ---: |
 | `selected-history` | One complete list of shopper IDs | [Snapshot or Direct](selected-history-protocol.md) | 24 warm-ups + 144 measured |
 | `csr-cosine` | One shopper, identical ranked products and cosine bits | [Dense or CSR](csr-cosine-protocol.md) | 16 warm-ups + 96 measured |
+| `live-profiles` | One ID through history lookup, projection and sparse search | [Owned or Borrowed](live-profiles-protocol.md) | 16 warm-ups + 96 measured |
 | `dense-filter` | One shopper, two different selection policies | [After or Within](dense-filter-protocol.md) | 8 warm-ups + 48 measured |
 
 To generate just the rankings from the CSVs, add `--quality-only`
@@ -134,10 +136,29 @@ on macOS 26.4.1, Apple M5 Pro, Rust 1.100.1. Heap requests include
 reallocations, and allocated bytes include positive growth. These
 totals measure traffic across many calls, not peak process memory.
 
+### Include the cost of building a profile
+
+Test the live path on the bundled catalog without collecting clocks:
+
+```sh
+cargo run --quiet --locked --release --no-default-features --example live_profiles_alloc -- examples/retail f32 owned
+cargo run --quiet --locked --release --no-default-features --example live_profiles_alloc -- examples/retail f32 borrowed
+```
+
+Both commands visit 3,351 shopper IDs. Compare `history_sha256`,
+`profiles_sha256`, `eligible_sha256` and `answers_sha256` inside `output`.
+The four strings must match across methods. `events` counts one full
+pass after setup. `buffer_bytes` counts the caller’s retained capacity.
+Try `int8` in place of `f32` or use `data/shopping/retail-full` after
+extraction. The [live protocol](live-profiles-protocol.md) specifies all
+eight probes and the separate two-clock comparison.
+
 ## Use a fresh GitHub-hosted runner
 
 Under **Actions → Measure Retail recommendations → Run workflow**,
-choose `main` and the studies to collect. The [manual workflow](../.github/workflows/retail.yml)
+choose `main` and select each outstanding study. All boxes start
+unchecked. For `live-profiles` alone, select **On-demand shopper profiles
+and ranked results**. The [manual workflow](../.github/workflows/retail.yml)
 uses one Ubuntu 24.04 runner. It rebuilds the full extract, runs the
 chosen studies one at a time and checks the digests of the inputs,
 supervisor and workers. Each timing uses one CPU caller. A hosted VM
@@ -171,7 +192,7 @@ cargo xtask selected-history --archive runs/selected-history.YOUR_ID
 cargo xtask selected-history --archive runs/selected-history.YOUR_ID --json > replay.json
 ```
 
-Substitute `csr-cosine` or `dense-filter` in both the command and the
+Substitute `csr-cosine`, `live-profiles` or `dense-filter` in both the command and the
 directory name for the other studies. Keep the files together. The
 replay checks the logs against the compressed attempts and the frozen
 inputs and answers. Each side reports the **median of six processes**.

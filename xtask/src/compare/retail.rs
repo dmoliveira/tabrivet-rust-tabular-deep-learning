@@ -1,4 +1,6 @@
 //! Command-line and input checks shared by the guarded Retail comparisons.
+pub(super) mod search;
+
 use super::digest;
 use anyhow::{Context, Result, ensure};
 use serde_json::Value;

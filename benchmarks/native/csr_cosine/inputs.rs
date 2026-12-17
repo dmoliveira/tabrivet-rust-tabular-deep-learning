@@ -1,46 +1,21 @@
 //! Both paths start from the same CSR matrices, checked one row at a time.
-#[path = "../../../examples/retail/active.rs"]
-mod active;
-#[path = "design.rs"]
-mod design;
+#[path = "catalog.rs"]
+mod catalog;
 #[path = "../retail_rank.rs"]
 mod rank;
-#[path = "../../../examples/retail/mod.rs"]
-mod retail;
 
-use anyhow::{Context, Result, ensure};
-pub use design::{BUDGET, K};
-use design::{CASES, CUTOFF, Case, PRECISIONS};
+use anyhow::{Result, ensure};
+pub use catalog::design::{BUDGET, K};
+use catalog::{
+    active,
+    design::{CUTOFF, Case, PRECISIONS},
+};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use tabrivet::{
-    IndexPrecision, baskets::PurchaseLog, features::Tfidf, matrix::CsrMatrix,
-    ranking::SparseCosineIndex,
+    IndexPrecision, baskets::PurchaseLog, matrix::CsrMatrix, ranking::SparseCosineIndex,
 };
-
-fn check_matrix(matrix: &CsrMatrix, nonzero: usize, expected: &str) -> Result<()> {
-    let info = matrix.summary();
-    ensure!(
-        info.nonzero == nonzero && info.sparse_bytes <= BUDGET,
-        "unexpected CSR size"
-    );
-    let mut bytes = vec![0; matrix.shape().1 * 4];
-    let mut hash = Sha256::new();
-    for i in 0..matrix.shape().0 {
-        bytes.fill(0);
-        for &(j, x) in matrix.row(i)? {
-            let start = j as usize * 4;
-            bytes[start..start + 4].copy_from_slice(&x.to_le_bytes());
-        }
-        hash.update(&bytes);
-    }
-    ensure!(
-        hex::encode(hash.finalize()) == expected,
-        "different input vectors"
-    );
-    Ok(())
-}
 
 pub struct Requests<'a> {
     pub case: &'static Case,
@@ -54,18 +29,12 @@ pub fn with_inputs(
     precision: IndexPrecision,
     run: impl FnOnce(Requests<'_>, CsrMatrix, CsrMatrix) -> Result<()>,
 ) -> Result<()> {
-    let retail::Retail { names, mut events } = retail::load(data)?;
-    let case = CASES
-        .iter()
-        .find(|c| c.items == names.len())
-        .context("unknown catalog")?;
-    events.retain(|e| e.0 < CUTOFF);
-    let active = active::recent(&events, CUTOFF);
-    ensure!(active.len() == case.active && active.capacity() == case.active);
-    let products = Tfidf::fit(&names, 16_384)?.transform(&names)?;
-    drop(names);
-    ensure!(products.shape() == (case.items, case.width));
-    check_matrix(&products, case.product_nnz, case.products_sha256)?;
+    let catalog::Data {
+        case,
+        active,
+        products,
+        events,
+    } = catalog::load(data)?;
     let log = PurchaseLog::from_sparse(products.clone(), events)?;
     let (shoppers, history) = log.before(CUTOFF)?.into_history();
     drop(log);
@@ -95,7 +64,7 @@ pub fn with_inputs(
     let mut profiles = history.mul_sparse(&products, BUDGET)?;
     profiles.normalize_rows();
     ensure!(profiles.shape() == (case.shoppers, case.width));
-    check_matrix(&profiles, case.profile_nnz, case.profiles_sha256)?;
+    catalog::check_matrix(&profiles, case.profile_nnz, case.profiles_sha256)?;
     run(requests, products, profiles)
 }
 
