@@ -1,12 +1,12 @@
-//! Benchmarks that share the CLI executable on Windows. Flattening this
-//! group keeps command names stable and bounds clap's debug stack frame.
+//! Benchmarks sharing the CLI executable on Windows. Keep each group a
+//! sibling in `Action` so the debug parser releases one frame before the next.
 use crate::compare::{self, paired};
 use anyhow::Result;
 use clap::Subcommand;
 use std::path::PathBuf;
 
 #[derive(Subcommand)]
-pub(crate) enum Study {
+pub(crate) enum Retrieval {
     /// Compare exact neighbors in standardized and learned Letter Recognition features.
     LetterNeighbors(compare::letter_neighbors::Args),
     /// Compare network, full and selective voting on letters and writer-held-out digits.
@@ -47,6 +47,10 @@ pub(crate) enum Study {
     Shoppers(compare::shoppers::Args),
     /// Time two release rerankers with the same similar-shopper model.
     ShopperSpeed(compare::shoppers::speed::Args),
+}
+
+#[derive(Subcommand)]
+pub(crate) enum Validation {
     /// Profile labeled splits, fit bundled recipes and measure their scores, time and RAM.
     Atlas(compare::atlas::Args),
     /// Compare three paired seeds on appliance forecasts and phone activities.
@@ -81,6 +85,10 @@ pub(crate) enum Study {
     HashBuckets(paired::buckets::Args),
     /// Test training-quantile ramps against scalars and equal-width controls on three UCI splits.
     Piecewise(paired::piecewise::Args),
+}
+
+#[derive(Subcommand)]
+pub(crate) enum Ensembles {
     /// Compare a single fit and a three-seed prediction mean, including RAM and CSV times.
     Ensemble(paired::ensemble::Args),
     /// Compare one network, three independent fits and three jointly trained members.
@@ -108,6 +116,10 @@ pub(crate) enum Study {
     ReportSpeed(compare::group_costs::speed::Args),
     /// Compare CSV scans and detailed reports on identical inputs in two builds.
     CsvSpeed(compare::group_costs::speed::Args),
+}
+
+#[derive(Subcommand)]
+pub(crate) enum Applications {
     /// Compare sparse headline classifiers on chronological UCI News windows.
     Topics(compare::topics::Args),
     /// Compare words and character triples on product, film and restaurant reviews.
@@ -158,7 +170,7 @@ pub(crate) enum Study {
     Votes(compare::votes::Args),
 }
 
-impl Study {
+impl Retrieval {
     pub fn run(self) -> Result<()> {
         match self {
             Self::LetterNeighbors(args) => compare::letter_neighbors::run(args),
@@ -181,6 +193,13 @@ impl Study {
             Self::Dining(args) => compare::dining::run(args),
             Self::Shoppers(args) => compare::shoppers::run(args),
             Self::ShopperSpeed(args) => compare::shoppers::speed::run(args),
+        }
+    }
+}
+
+impl Validation {
+    pub fn run(self) -> Result<()> {
+        match self {
             Self::Atlas(args) => compare::atlas::run(args),
             Self::Signals(args) => paired::run(args, paired::SIGNALS),
             Self::Folds(args) => paired::folds::run(args),
@@ -198,6 +217,13 @@ impl Study {
             Self::Sections(args) => paired::sections::run(args),
             Self::HashBuckets(args) => paired::buckets::run(args),
             Self::Piecewise(args) => paired::piecewise::run(args),
+        }
+    }
+}
+
+impl Ensembles {
+    pub fn run(self) -> Result<()> {
+        match self {
             Self::Ensemble(args) => paired::ensemble::run(args),
             Self::SharedEnsemble(args) => paired::ensemble::shared::run(args),
             Self::SharedTemperature(args) => paired::ensemble::temperature::run(args),
@@ -212,6 +238,13 @@ impl Study {
             Self::GroupCosts(args) => compare::group_costs::run(args),
             Self::ReportSpeed(args) => compare::group_costs::speed::run(args),
             Self::CsvSpeed(args) => compare::group_costs::speed::csv::run(args),
+        }
+    }
+}
+
+impl Applications {
+    pub fn run(self) -> Result<()> {
+        match self {
             Self::Topics(args) => compare::topics::run(args),
             Self::Sentiment(args) => compare::sentiment::run(args),
             Self::TextSpeed(args) => compare::text_speed::run(args),

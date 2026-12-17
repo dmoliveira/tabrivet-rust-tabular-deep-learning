@@ -45,13 +45,19 @@ enum Action {
     #[command(flatten)]
     Experiment(Experiment),
     #[command(flatten)]
-    Study(studies::Study),
+    Retrieval(studies::Retrieval),
+    #[command(flatten)]
+    Validation(studies::Validation),
+    #[command(flatten)]
+    Ensembles(studies::Ensembles),
+    #[command(flatten)]
+    Applications(studies::Applications),
     #[command(flatten)]
     Reports(Reports),
 }
 
-// Sibling groups have independent stack frames. A nested Study inside
-// Experiment would still keep both clap builders live while parsing.
+// Sibling groups have independent stack frames. Nesting would keep
+// multiple clap builders live while parsing.
 #[derive(Subcommand)]
 enum Prepare {
     /// Prepare the verified UCI Bike Sharing splits and training recipes.
@@ -452,7 +458,11 @@ fn main() -> Result<()> {
     ) || cfg!(windows)
         && matches!(
             action,
-            Action::Experiment(Experiment::Replay(_) | Experiment::Scan { .. }) | Action::Study(_)
+            Action::Experiment(Experiment::Replay(_) | Experiment::Scan { .. })
+                | Action::Retrieval(_)
+                | Action::Validation(_)
+                | Action::Ensembles(_)
+                | Action::Applications(_)
         );
     let _guard = shares_cli.then(cli_lock).transpose()?;
     match action {
@@ -469,7 +479,10 @@ fn main() -> Result<()> {
         Action::Guide => manual::guide(),
         Action::Prepare(command) => prepare(command),
         Action::Experiment(command) => experiment(command),
-        Action::Study(study) => study.run(),
+        Action::Retrieval(study) => study.run(),
+        Action::Validation(study) => study.run(),
+        Action::Ensembles(study) => study.run(),
+        Action::Applications(study) => study.run(),
         Action::Reports(command) => report(command),
     }
 }
@@ -675,7 +688,15 @@ fn parse_studies_on_a_bounded_stack() {
     std::thread::Builder::new()
         .stack_size(768 * 1024)
         .spawn(|| {
-            Args::try_parse_from(["xtask", "ensemble-inputs", "--archive"]).unwrap();
+            Args::try_parse_from(["xtask", "check"]).unwrap();
+            for name in [
+                "ensemble-inputs",
+                "backtest",
+                "class-session",
+                "story-filter",
+            ] {
+                Args::try_parse_from(["xtask", name, "--archive"]).unwrap();
+            }
         })
         .unwrap()
         .join()
