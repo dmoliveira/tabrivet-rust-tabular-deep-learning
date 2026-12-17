@@ -18,6 +18,8 @@
 //! lets each source use different item weights. For one query at a time,
 //! keep a [`HybridSession`] per caller.
 //! Stream the best scores in each row with [`CsrMatrix::rank_each`].
+//! To keep results for repeated inputs, score each distinct row once with
+//! [`DenseMatrix::map_unique_rows`] or [`CsrMatrix::map_unique_rows`].
 //! Evaluate a score matrix with [`CsrMatrix::report_recommendations`] or
 //! split hits into repeats and discoveries with [`CsrMatrix::report_discovery`].
 //! To learn from sparse rows directly, use [`classifier`].
@@ -38,9 +40,11 @@ use anyhow::{Context, Result, ensure};
 mod bm25;
 mod builder;
 pub mod classifier;
+mod groups;
 mod presence;
 mod sparse_product;
 pub use builder::CsrBuilder;
+pub use groups::{GroupedRows, RowGroups};
 pub use sparse_product::{HybridIndex, HybridQuery, HybridSession, ProductSession, SparseSearch};
 pub(crate) use sparse_product::{length as sparse_norm, validate_row};
 

@@ -78,6 +78,38 @@ Already have [dense inputs](predict.md#export-and-reuse-network-inputs)
 from `transform_batch`? Call `model.top_classes_transformed(&dense, 3)?`
 directly; there is no need to build a CSR copy.
 
+## Score repeated inputs once
+
+<img class="tr-cover" src="assets/press.webp" width="1200" height="400" alt="A printing press makes three matching sailboat cards from one block.">
+
+MSNBC validation has **37,053 readers** but only **8,002 distinct
+histories**. Readers 14 and 25 both visited **frontpage** five times.
+One went to **opinion** next; the other stayed on **frontpage**.
+Reuse the suggestions, then check each reader against their own answer.
+
+For a batch `x` of fitted CSR inputs, use `map_unique_rows` when you
+need to keep the lists and the scorer depends only on each input row.
+
+```rust,ignore
+let lists = x.map_unique_rows(8 << 20, |batch| model.top_classes_sparse(batch, 3))?;
+println!("Stored {} lists for {} readers", lists.unique().len(), lists.iter().len());
+for (i, guesses) in lists.iter().enumerate() {
+    println!("Reader {}: {guesses:?}", i + 1);
+}
+```
+
+`get(i)` borrows a result by original row index. `iter()` visits all
+rows in order. For Dense, use `model.top_classes_transformed(batch, 3)`
+inside the closure. Dense compares exact bits, including the sign of
+zero. CSR compares stored column IDs and values.
+
+The 8 MiB limit covers the two index arrays and the selected matrix.
+The temporary hash table, original input, model and predictions are
+separate. If every row differs, the scorer gets the original matrix
+after the grouping check. Grouping still costs work. The [comparison
+plan](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/row-groups-protocol.md)
+defines how to measure that cost. The timings below score every row.
+
 ## Choose a batch
 
 **Challenge:** finish prediction in under **7 ms** with less than
