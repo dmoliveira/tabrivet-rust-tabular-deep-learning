@@ -1,8 +1,11 @@
 //! Train: `cargo tabrivet tune examples/msnbc/next.yaml --grid examples/ensemble.yaml --run runs/newsstand`
 //! Replay: `cargo run --locked --release --no-default-features --example class_session -- runs/newsstand/trial-001 13`
+#[path = "msnbc/newsstand.rs"]
+mod newsstand;
+
 use anyhow::{Context, Result, ensure};
 use std::path::Path;
-use tabrivet::{ClassScore, Ensemble, Row, Task};
+use tabrivet::{ClassScore, Row};
 
 fn count(hits: &mut [usize; 2], guesses: &[ClassScore], actual: usize) {
     hits[0] += usize::from(guesses[0].class == actual);
@@ -21,33 +24,7 @@ fn main() -> Result<()> {
         reader > 0 && args.next().is_none(),
         "expected TRIAL [VISITOR], counting from 1"
     );
-    let paths = [42, 7, 123].map(|s| Path::new(&trial).join(format!("seed-{s}/best.safetensors")));
-    let models = Ensemble::load(&paths)?;
-    let schema = &models.profile().schema;
-    let mut file = csv::Reader::from_path("examples/msnbc/validation.csv")?;
-    let inputs = [
-        "lag5",
-        "lag4",
-        "lag3",
-        "lag2",
-        "lag1",
-        "distinct",
-        "switches",
-        "streak",
-        "last_count",
-    ];
-    ensure!(
-        schema.task == Task::Multiclass
-            && schema.classes == Some(17)
-            && schema.target == "next"
-            && schema.categorical == inputs[..5]
-            && schema.features == inputs[5..]
-            && file
-                .headers()?
-                .iter()
-                .eq(inputs.into_iter().chain(["next"])),
-        "expected the MSNBC next-section recipe and validation columns"
-    );
+    let (models, mut file) = newsstand::open(Path::new(&trial))?;
     let mut names = Vec::new();
     for record in csv::Reader::from_path("examples/msnbc/sections.csv")?.deserialize() {
         let (id, name): (usize, String) = record?;

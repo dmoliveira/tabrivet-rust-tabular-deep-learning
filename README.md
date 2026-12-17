@@ -1151,6 +1151,17 @@ On 37,053 MSNBC validation visitors, the three-network session made **9 heap
 requests** at setup and zero while scoring. Owned lists used **407,583**
 requests over the same pass. [Replay all 80 comparisons](benchmarks/README.md#class-shortlist-sessions).
 
+With the [three newsstand models](docs/class-session.md#reuse-one-list-in-rust),
+count correct suggestions [one batch at a time](examples/class_batches.rs).
+Replace `csr` with `rows` or `dense` to compare the same 37,053 readers.
+All three routes kept **32,322 top-three hits**. At 512 readers per
+batch, the largest fitted input used **40,968 bytes** in CSR versus
+**210,944 bytes** dense, excluding spare capacity and model memory.
+
+```sh
+cargo run --locked --release --no-default-features --example class_batches -- runs/newsstand/trial-001 csr 512
+```
+
 To [adjust probabilities without changing class order](docs/classification.md#adjust-the-probabilities),
 fit `temperature` on separate labeled rows. Use the saved JSON with
 `predict --temperature`, `evaluate --temperature` or `benchmark --temperature`.
