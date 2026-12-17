@@ -529,6 +529,13 @@ On one Ubuntu CPU caller, warm time ↓ fell **2,275.14 → 27.09 µs**
 per shopper and peak RAM ↓ fell **54.22 → 16.67 MiB**.
 Replay the matched processes with `cargo xtask csr-cosine --archive`.
 
+For the same 2,877 products, try `--inverted` instead of `--sparse`
+to [follow product lists by word](benchmarks/README.md#search-by-product-or-by-word).
+On a fresh Ubuntu host, Float32 **Rows → Postings** took **20.18 → 15.20 µs**
+per warm shopper ↓ with identical rankings. The paired reduction was
+**24.93%**. Peak RAM ↓ was **16.38 → 16.49 MiB**. Budget 15,784 more
+bytes per caller. Replay with `cargo xtask inverted-cosine --archive`.
+
 ### Can I get just one shopper’s history?
 
 ```sh

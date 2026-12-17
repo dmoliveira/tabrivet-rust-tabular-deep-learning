@@ -118,6 +118,48 @@ f5367f88504e4e310d0a378cea5c47a8af1aee92f8a781607e6d37a49e13c602  live-profiles 
 
 </details>
 
+## Check the inverted cosine comparison
+
+```sh
+cargo xtask inverted-cosine --archive
+cargo xtask inverted-cosine --archive --json > inverted-cosine.json
+```
+
+The first complete [Rows and Postings comparison](README.md#search-by-product-or-by-word)
+was [run 50004282506, attempt 1](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/50004282506),
+revision [`a8eab24`](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/commit/a8eab243e7bc15a68cf6845189d36031f6d80f73).
+Only `postings` was selected. Both layouts used one CPU caller and
+`RAYON_NUM_THREADS=1` on Ubuntu 24.04 (image `20261129.29.1`, Linux
+`7.0.0-1020-azure`, AMD EPYC 9V45, 4 logical CPUs, 16,367,500 KiB RAM),
+Rust and Cargo 1.100.1. Compare methods within each pair: the
+earlier Dense and CSR measurements used a different machine.
+
+All 56 pairs passed the guard on their first attempt: **16 warm-up
+and 96 measured processes**, no deferrals or discards. All peaks were
+present. The eight allocation and overlap records matched the macOS
+probes. Local replay reproduced the 638,478-byte report byte for byte.
+An independent Python audit checked the inputs, answer fingerprints,
+probe and clock bindings, raw attempt logs, histograms, measurements
+and decisions. Separate checks rejected 127 altered records and
+confirmed the decision fails with a missing primary peak.
+
+<details>
+<summary>SHA-256 checks for the inverted study</summary>
+
+The [four CSV digests](selected-history-anchors.json) matched locally
+and on the host. The host hashed each executable separately.
+
+```text
+0b31fcada22e1ef1bb7563bb9b03eb6e7ff142bd51b037beb3ec3cbdc169fb25  Cargo.lock
+a3c05d59e30685cee2f06a7cbe19a2e84c6e4145b0d482b8d1293fa34f43993c  target/debug/xtask
+e6c02a68370be7f157c0885445b6f6cdb8f7011a0112afd830c035c3076c6c79  inverted_cosine
+62fd1f3e49c1daaf0aaf66cc5fbb5067612b478ff538f1e70748d0f6666f7928  inverted_cosine_alloc
+d0759eb89e0ca47cbf1e4d1ac4acf4506fd8d720eb72f3ed04fd7d8fbe7b3331  inverted-cosine.json.gz
+ea0b810e3aa3e0a6391bd27dbe73577b1662673ca37d0b7601c16822c7eb5673  inverted-cosine --archive --json
+```
+
+</details>
+
 ## Measure on a quiet machine
 
 Use Rust 1.100.1 on 64-bit Linux or macOS, with `ps` available. Run

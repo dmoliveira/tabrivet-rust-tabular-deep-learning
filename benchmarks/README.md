@@ -4647,6 +4647,84 @@ Use the directory printed by the second command. Keep the four
 against the archived attempts as well as verifying the schedule, input
 and output bindings, allocation counters and byte counts.
 
+### Search by product or by word
+
+[Protocol frozen at `aa96733`](inverted-cosine-protocol.md) ·
+[Worker](native/inverted_cosine.rs) · [Shared clocks](native/csr_cosine/clock.rs) ·
+[Allocation and overlap checks](native/inverted_cosine_alloc.rs) ·
+[Replay](../xtask/src/compare/inverted_cosine.rs) ·
+[Host and digests](retail-runner.md#check-the-inverted-cosine-comparison)
+
+**Use Postings for the 2,877-product Float32 workload.** The median
+paired warm time fell **24.93%** and p99 fell **16.91%**. The index
+grew by **2,956 bytes** and each caller needed **15,784 extra bytes**.
+Peak RAM rose by **0.146 MiB** in the paired comparison. Both layouts
+returned the same products in exactly the same order, down to the last
+bit of all **695,030** scores across catalogs and precisions.
+
+```sh
+cargo xtask inverted-cosine --archive
+cargo xtask inverted-cosine --archive --json > inverted-cosine.json
+```
+
+**Inputs.** Use the [same four workloads and reference answers](#keep-cosine-rankings-in-csr)
+on the overlapping [UCI Online Retail](https://doi.org/10.24432/C5BW33)
+extracts (D. Chen, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+The [extraction](../examples/README.md#retrieve-candidates-from-a-larger-catalog)
+fixes the descriptions before April 2011. Fit TF-IDF on those names.
+Before 1 October, build 3,351 and 3,602 normalized shopper profiles
+from 61,152 and 227,050 distinct shopper–product–day events. Recommend
+up to 50 products sold in the previous seven days but never bought by
+that shopper. Recent activity is a proxy for availability. We compare
+the cost of serving fixed answers, with no new purchase-quality test.
+
+**Work.** Rows expands each query once and reads eligible CSR rows.
+Postings clears a sum per product and walks the full list for each
+nonzero query word, including ineligible products. Both then rank only
+eligible IDs. On the full Float32 catalog, **11,087,929** posting visits
+give **3,140,031** distinct eligible shopper–product overlaps. Of the
+**2,307,684** eligible pairs with no overlap, **838** still make the
+top 50 with score zero. Int8 removes 191 query coordinates, 955 visits
+and 20 overlaps. No product coordinate rounds to zero.
+
+Eight separate calibrated probes observed zero allocations, growth or
+frees over 13,906 requests **per layout**. They verified all ranked
+answers before and after counting, then searched to full eligible depth
+to check the [overlap fingerprints](inverted-cosine-protocol.md#fix-the-requests-and-the-work-counts).
+Caller bytes include one private eligible-ID vector. The active list
+and original Float32 query matrix are shared. Setup includes conversion
+from Rows for Postings.
+
+**Measurements.** One CPU caller, locked release inference build,
+both layouts timed afresh. Use four passes per process on 128 products
+and one on 2,877. Measure the merge, access to the precomputed query,
+validation, scoring, selection and result consumption. For each clock,
+exclude a warm-up pair and keep six alternating pairs. Use nearest-rank
+p99 in separate latency processes. Take peak RSS through exit from the
+throughput processes. Each side is a median. Paired Δ is the median of
+the six Postings minus Rows differences; percentages use the Rows median.
+
+| Products · precision | Warm µs/shopper ↓ Rows → Postings | Paired warm Δ | p99 µs ↓ Rows → Postings | Peak MiB ↓ Rows → Postings | Paired peak Δ MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128 · Float32 | 3.7188 → 3.3285 | −10.14% | 4.5865 → 4.3765 | 16.379 → 16.459 | +0.107 |
+| 128 · Int8 | 3.7304 → 3.4345 | −8.02% | 4.9970 → 4.9075 | 16.398 → 16.299 | −0.057 |
+| 2,877 · Float32 | 20.1797 → 15.2021 | −24.93% | 27.6915 → 22.3485 | 16.377 → 16.488 | +0.146 |
+| 2,877 · Int8 | 20.9269 → 15.6200 | −25.80% | 26.4445 → 23.0045 | 16.555 → 16.670 | +0.078 |
+
+**Decision.** Postings won every warm pair. Three workloads met the
+speed rule: ≥5/6 warm wins, ≥10% paired warm reduction, paired p99
+increase ≤5%, complete paired peak increase ≤1 MiB. The small Int8
+case missed the 10% threshold. No regression flag fired. Only the two
+large workloads also fit the 16 KiB extra caller and 10% extra index
+limits. With 128 products the index grew by 20.17% for Float32 and
+32.44% for Int8. Rows remains the default, especially for short candidate
+lists where following whole posting lists can be wasteful.
+
+The [raw archive](results/inverted-cosine.json.gz) includes the
+attempts, bins and probes. To [measure again on a quiet host](retail-runner.md#measure-on-a-quiet-machine),
+use `cargo xtask retail --all-items` and then
+`cargo xtask inverted-cosine --full data/shopping/retail-full`.
+
 ### Look up selected shoppers
 
 [Reproduce on Linux or macOS](retail-runner.md) ·

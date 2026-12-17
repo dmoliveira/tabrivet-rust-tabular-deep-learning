@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 const NAME: &str = "inverted-cosine";
 const PROTOCOL: &str = "cd0e56ca6533baabb84f851f615f01ff50324886646ed8e9fa32ffdb6ebdce57";
-const AUDITED: &str = "";
+const AUDITED: &str = "d0759eb89e0ca47cbf1e4d1ac4acf4506fd8d720eb72f3ed04fd7d8fbe7b3331";
 const MODES: [&str; 2] = ["rows", "postings"];
 
 #[derive(Serialize, Deserialize)]
