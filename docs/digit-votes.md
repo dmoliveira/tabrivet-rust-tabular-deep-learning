@@ -10,8 +10,9 @@ cargo notebooks digits
 ```
 
 [Lesson 20](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/digits.ipynb)
-trains a classifier and draws four figures. [One CPU run](notebooks.md#time-and-memory)
-took **0.46 s** and peaked at **11.88 MiB** after compilation.
+trains a classifier and draws four figures.
+
+{{#include ../design/lesson-costs.md:digits}}
 
 ## Follow a digit
 

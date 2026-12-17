@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>40</b> Rust notebooks</a>
+<a href="notebooks.html"><b>41</b> Rust notebooks</a>
 <a href="atlas.html"><b>20</b> Bundled datasets</a>
 <a href="recipes.html#try-every-task"><b>26</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>

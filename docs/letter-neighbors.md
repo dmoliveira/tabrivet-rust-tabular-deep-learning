@@ -12,9 +12,9 @@ cargo notebooks similar
 ```
 
 [Lesson 19](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/similar.ipynb)
-trains a classifier, runs two searches and draws three charts. In
-[one CPU run](notebooks.md#time-and-memory) that took **1.40 s**
-and **17.84 MiB** peak RAM, excluding compilation.
+trains a classifier, runs two searches and draws three charts.
+
+{{#include ../design/lesson-costs.md:similar}}
 
 ## Follow a letter
 

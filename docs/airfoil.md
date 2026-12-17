@@ -47,9 +47,10 @@ cargo notebooks airfoil
 ```
 
 [Lesson 28](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/airfoil.ipynb)
-fits both networks in **3.41 s · 7.06 MiB** in the [recorded lesson run](notebooks.md#time-and-memory).
-Open `sweep.svg` or change `sweep` in step 5. You can explore all
+fits both networks. Open `sweep.svg` or change `sweep` in step 5. You can explore all
 21 validation sweeps without retraining.
+
+{{#include ../design/lesson-costs.md:airfoil}}
 
 Can [three fits of the logged recipe](ensemble.md#try-one-reading) help
 on sweep 12? Try row 171 in lesson 33. Its absolute error falls from

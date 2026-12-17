@@ -7980,26 +7980,43 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-spool.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-kettle.csv)
 
-The 40 lessons run sequentially in fresh processes. Training uses each
+The 41 lessons run sequentially in fresh processes. Training uses each
 recipe’s thread count. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **113 fits** (110 best neural models and
-three logistic classifiers) and **112 lesson SVGs**.
+On the Apple M5 Pro we counted **115 fits** (112 best neural models and
+three logistic classifiers) and **115 lesson SVGs**.
 The history table in lesson 21 and two search indexes in lesson 37
 are separate from the model count.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
 matched the child reports. `cargo xtask charts` checks the archived
-counts and memory units, then verifies the manual’s table and figures.
+counts and memory units. The [same renderer](../xtask/src/compare/charts/lessons.rs)
+verifies the table, figures and time and RAM values quoted in the chapters.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 40 lessons took **110.476 s**. [Spool](../notebooks/spool.ipynb)
+- The 41 lessons took **130.794 s**. [Kettle](../notebooks/kettle.ipynb)
+  took **881.108 ms** with **9,666,560 bytes (9.22 MiB)** peak RSS.
+  It fits the two native histories for fold 0, seed 42. The selected
+  epochs (7 and 3), decoded models and all **2,016 forecasts** matched
+  the [five-week archive](#five-later-weeks-of-electricity-readings).
+  A separate calculation from the original training rows and archive
+  verified the six split CSVs, both label boundaries, every forecast
+  and the ten chart values. Evcxr 0.23.0 ran all 11 code cells and five
+  edits to `gap` and `offset`. The nine CSVs and three SVGs matched
+  the standalone and suite runs byte for byte. All three charts
+  returned the same values in plain text.
+  Across the first 40 lessons, all 89 CSVs and 334 decoded tensor files
+  matched the previous suite. Only `candidates/elapsed.svg` and
+  `hybrid/reuse.svg` changed among the 112 earlier charts. We used the
+  first complete run; an earlier attempt stopped at the notebook-source
+  check for Kettle and contributed no measurements.
+- The [40 lessons through Spool](results/notebooks-spool.csv) took **110.476 s**. [Spool](../notebooks/spool.ipynb)
   took **36.439 ms** with **7,897,088 bytes (7.53 MiB)** peak RSS.
   All 87 earlier CSVs matched byte for byte and all 334 earlier tensor
   files matched in decoded headers and exact payloads. Only the Candidates

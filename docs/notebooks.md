@@ -8,7 +8,7 @@ data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 40. Each prints settings, timings and
+Run `cargo notebooks` for all 41. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -372,7 +372,21 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks spool</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/spool.ipynb">Open spool ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/time-folds.webp" width="1200" height="400" loading="lazy" alt="Steam from a kettle crosses three views of the same home.">
+<div class="tr-eyebrow">41 / Energy · First week · Seed 42</div>
+<h3>Can you use the 15:40 reading?</h3>
+<p>Make a forecast at 15:30. Compare all available history with four weeks. Which has the lower RMSE ↓?</p>
+<div class="tr-reading"><span>Expanding <b>100.34 Wh</b></span><span>Rolling <b>99.88 Wh</b></span></div>
+<code>cargo notebooks kettle</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/kettle.ipynb">Open kettle ↗</a>
+</article>
 </div>
+
+In [lesson 41](time-folds.md#move-the-clock), change `gap` to `5` in
+step 2. In step 6, compare `offset = 0` with `offset = 6`. When can
+you first use the answer to the earlier forecast? Look for it in
+`forecasts.csv`. Check whether the lower weekly RMSE also means lower MAE.
 
 In [lesson 40](inverted-cosine.md#follow-one-word), inspect `visits.csv`
 after step 4. In step 5, change `rank` from `37` to `15`. Which words
@@ -523,17 +537,14 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-spool.csv)
-on an Apple M5 Pro, the 40 lessons took **110.48 s** in total.
-**Spool** took **36.44 ms** and peaked at **7.53 MiB** while
-comparing the two searches and writing three charts and two CSVs.
-**Hash buckets** had the highest peak RAM at **21.94 MiB**.
-**Robust regression** took the longest: **14.81 s** for 24 fits.
-Other work was running on this machine.
+{{#include ../design/lesson-costs.md:overview}}
+
+Other work was running on this machine. Use the times to plan a lesson.
+The table gives exact counts and the measurements for each chart below.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson ↓. Spool took 0.04 s and Robust regression 14.81 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM ↓. Spool used 7.53 MiB and Hash buckets 21.94 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Elapsed seconds per lesson ↓ on a common scale. The table lists each time beside its number of fits and charts.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak RAM per lesson in MiB ↓, measured in a fresh process for each lesson. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -542,13 +553,14 @@ Other work was running on this machine.
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation and checks. Peak RAM covers the process
 up to that point. Both text editors export their states after measurement.
-The **113 fits** include three logistic models in lessons 29 and 30.
+The fit count includes three logistic models in lessons 29 and 30.
 Lesson 21 also saves a separate count table. Lesson 37 builds two
 search indexes and counts zero fits. Lesson 38 reuses one of its
 three separate fits as the baseline and trains one shared network.
 Lesson 39 compares dense and sparse retrieval without fitting a network.
 Lesson 40 follows posting lists and checks all the Float32 results
-against a row scan. The **112 charts** exclude the two summary plots.
+against a row scan. Lesson 41 trains two networks for the same
+evaluation week. The chart count excludes the two summary plots.
 For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 

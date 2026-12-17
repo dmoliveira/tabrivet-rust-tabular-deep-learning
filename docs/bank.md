@@ -170,8 +170,9 @@ changed much less.
 
 ## Time and peak RAM
 
-[Lesson 26](notebooks.md#time-and-memory) took **0.76 s** with **7.34 MiB**
-peak RAM including the baseline, fit, validation predictions and four
+{{#include ../design/lesson-costs.md:bank}}
+
+The lesson includes the baseline, fit, validation predictions and four
 SVGs. The separate paired run below used one CPU thread.
 
 {{#include ../design/bank-costs.md}}

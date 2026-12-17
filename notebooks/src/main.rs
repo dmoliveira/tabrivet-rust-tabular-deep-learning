@@ -27,6 +27,7 @@ mod harbor;
 mod headlines;
 mod hybrid;
 mod intervals;
+mod kettle;
 mod links;
 mod listeners;
 mod motion;
@@ -109,6 +110,7 @@ lessons!(
     petals,
     trolley,
     spool,
+    kettle,
 );
 
 #[derive(Parser)]

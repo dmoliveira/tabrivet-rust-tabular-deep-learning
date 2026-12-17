@@ -45,6 +45,11 @@ This scans the recipe’s **training CSV** in file order. Read `windows[0]`
 in the JSON. Row numbers start at zero, skip the header and exclude the
 right endpoint. For example, `0..6611` ends at row 6610.
 
+Try `--gap 4`. The error names **data row 6618**, counting from one.
+It’s the first selection row (index 6617) in that shorter-gap plan.
+The planner stops there because the 15:00 label on 4 March wasn’t
+available at 14:50. It catches this before training starts.
+
 | Purpose | Fold 0 | Fold 4 |
 | --- | --- | --- |
 | Expanding: fit on all earlier rows | `0..6611` | `0..10643` |
@@ -128,6 +133,29 @@ Run `cargo doc --no-deps --lib --open` for `data::TimeWindow`,
 `data::TimeSummary` and the `CsvTimeFolds::from_csv` alternative.
 
 ## Which history worked better?
+
+```sh
+cargo notebooks kettle
+```
+
+[Lesson 41](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/kettle.ipynb)
+trains both networks for **fold 0, seed 42**. Open
+`expanding/model/metrics.jsonl` and `rolling/model/metrics.jsonl`.
+The lowest selection RMSE picks the epoch in each run. Compare that
+score with what the chosen model did the following week. All readings
+and errors are in watt-hours (Wh).
+
+| History | Training mean | Epoch | Selection RMSE ↓ | Evaluation RMSE ↓ | Evaluation MAE ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Expanding | 95.45 | 7 | 89.02 | 100.34 | 53.27 |
+| Rolling | 96.94 | 3 | 88.79 | 99.88 | 53.57 |
+
+Here Rolling lowers RMSE but raises MAE. In `forecasts.csv`, look
+at offset 394. At 09:10, both networks predict
+less than 190 Wh for 10:10. The meter actually reads **860 Wh**.
+Even repeating the last value, 290 Wh, comes closer on that row.
+
+{{#include ../design/lesson-costs.md:kettle}}
 
 **Keep the expanding history for this recipe.** In the last week alone,
 Rolling had lower native RMSE averaged across seeds, **89.15 vs 90.18 Wh**.

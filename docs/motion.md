@@ -182,9 +182,9 @@ over five other activities. [Check confidence by probability band](classificatio
 
 ## Time and peak RAM
 
-The validation lesson took **0.35 s** with **8.61 MiB** peak RAM in
-[one notebook run](notebooks.md#time-and-memory), including the
-confusion counts, four charts and `predictions.csv`.
+{{#include ../design/lesson-costs.md:motion}}
+
+The validation lesson includes the confusion counts, four charts and `predictions.csv`.
 
 <details>
 <summary>Separate three-seed study · Apple M5 Pro · one CPU thread</summary>

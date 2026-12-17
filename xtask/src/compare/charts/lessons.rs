@@ -1,6 +1,6 @@
 //! Present per-lesson measurements from one complete native notebook run.
 use super::{Group, check_mib, panel};
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::{fmt::Write, path::Path};
 
@@ -56,13 +56,41 @@ const LESSONS: &[(&str, &str, &str, usize, usize)] = &[
     ("petals", "38 Petals", "🌺 Petals", 4, 3),
     ("trolley", "39 Trolley", "🛒 Trolley", 0, 2),
     ("spool", "40 Spool", "🧵 Spool", 0, 3),
+    ("kettle", "41 Kettle", "🫖 Kettle", 2, 3),
 ];
 
+const ARCHIVE: &str = "notebooks-kettle.csv";
+
+fn overview(rows: &[Lesson]) -> Result<String> {
+    let largest = |value: fn(&Lesson) -> f64| {
+        rows.iter()
+            .enumerate()
+            .max_by(|(_, a), (_, b)| value(a).total_cmp(&value(b)))
+            .map(|(i, row)| (LESSONS[i].2, value(row)))
+            .context("empty notebook run")
+    };
+    let (slowest, seconds) = largest(|r| r.elapsed_seconds)?;
+    let (highest, mib) = largest(|r| r.peak_rss_mib)?;
+    let total = rows.iter().map(|r| r.elapsed_seconds).sum::<f64>();
+    let count = rows.len();
+    let fits = rows.iter().map(|r| r.fits).sum::<usize>();
+    let charts = rows.iter().map(|r| r.charts).sum::<usize>();
+    Ok(format!(
+        "<!-- ANCHOR: overview -->
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/{ARCHIVE})
+on an Apple M5 Pro, the **{count} lessons** took **{total:.2} s** in total
+for **{fits} fits** and **{charts} lesson charts**.
+**{slowest}** took the longest at **{seconds:.2} s**.
+**{highest}** had the highest peak RAM at **{mib:.2} MiB**.
+<!-- ANCHOR_END: overview -->\n"
+    ))
+}
+
 pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
-    let path = data.join("notebooks-spool.csv");
+    let path = data.join(ARCHIVE);
     ensure!(
         crate::compare::digest(&path)?
-            == "8c77f6c4a68234a506af1aab87820139c3d13246db8d05c51c101ffb73c1ca22",
+            == "826aa421656cf9ff4fa4fd7d1d1f0dbacdfdec8f4dc254f3af9cd50e81bdab54",
         "notebook measurements differ from the verified suite"
     );
     let rows = csv::Reader::from_path(path)?
@@ -72,7 +100,9 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
     let mut table = String::from(
         "| Lesson | Fits | Charts | Seconds ↓ | Peak RAM ↓ |\n| --- | ---: | ---: | ---: | ---: |\n",
     );
-    for (row, &(name, _, label, fits, charts)) in rows.iter().zip(LESSONS) {
+    // The individual chapters quote the same run as the complete table.
+    let mut costs = overview(&rows)?;
+    for (i, (row, &(name, _, label, fits, charts))) in rows.iter().zip(LESSONS).enumerate() {
         let seconds = row.elapsed_seconds;
         ensure!(
             row.lesson == name
@@ -88,8 +118,15 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
             "| {label} | {fits} | {charts} | {seconds:.2} | {:.2} MiB |",
             row.peak_rss_mib
         )?;
+        writeln!(
+            costs,
+            "<!-- ANCHOR: {name} -->\n[Lesson {}](notebooks.md#time-and-memory) · **{seconds:.2} s** elapsed · **{:.2} MiB** peak RAM · Apple M5 Pro, excluding compilation.\n<!-- ANCHOR_END: {name} -->",
+            i + 1,
+            row.peak_rss_mib
+        )?;
     }
     super::generated("design/lesson-times.md", &table, write)?;
+    super::generated("design/lesson-costs.md", &costs, write)?;
     let groups = |value: fn(&Lesson) -> f64| {
         [
             ("Foundations · 14 fits", 0..6),
@@ -115,6 +152,7 @@ pub(super) fn figures(data: &Path, write: bool) -> Result<Vec<(&'static str, Str
             ("Headline search · 2 indexes, 0 fits", 36..37),
             ("Shared and separate models · 4 fits", 37..38),
             ("Eligible products · 0 fits", 38..40),
+            ("Weekly forecasts · 2 fits", 40..41),
         ]
         .map(|(title, range)| Group {
             title,

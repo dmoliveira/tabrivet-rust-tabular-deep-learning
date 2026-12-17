@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-40 with `cargo notebooks`. Each uses included data, prints settings
+41 with `cargo notebooks`. Each uses included data, prints settings
 and charts, and saves its outputs and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -50,6 +50,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [38 · Petals](petals.ipynb) | Can [three members sharing one network](../docs/shared-ensemble.md) correct a mistake on flower 13? | `petals` |
 | [39 · Trolley](trolley.ipynb) | Does [searching only eligible products](../docs/dense-filter.md) leave room for a lunch bag? | `trolley` |
 | [40 · Spool](spool.ipynb) | Why does a doormat [with no shared words](../docs/inverted-cosine.md#follow-one-word) make the top 50? | `spool` |
+| [41 · Kettle](kettle.ipynb) | Which readings were [available at 15:30](../docs/time-folds.md#move-the-clock) to pick a model for 16:30? | `kettle` |
 
 ## Read the output
 
@@ -182,6 +183,13 @@ in step 5. Compare the word contributions with each cosine in
 against a row scan. `zeros.svg` counts the places awarded to products
 with no shared words. Compare `space.svg` with the [caller budgets](../docs/inverted-cosine.md#budget-the-shared-index-and-each-caller)
 for the larger catalog.
+
+In [Kettle](kettle.ipynb), set `gap = 5` in step 2. Why does that
+one extra row make a forecast possible? In step 6, change `offset`
+from `394` to `0`, then `6`. Check the clocks and `last_wh` against
+`forecasts.csv`. Compare `rmse.svg` with `mae.svg`, then choose
+**Fold 0** and seed **42** in the [weekly comparison](../docs/time-folds.md#move-the-clock).
+Switch to the mean of three seeds. Which history now has lower RMSE?
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

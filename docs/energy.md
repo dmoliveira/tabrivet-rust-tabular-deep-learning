@@ -149,9 +149,9 @@ temperature from this comparison, or infer how a different home behaves.
 
 ## Time and peak RAM
 
-The full validation lesson took **0.37 s** and peaked at **8.77 MiB**
-in [one notebook run](notebooks.md#time-and-memory), including four
-charts and the prediction and slice CSVs.
+{{#include ../design/lesson-costs.md:energy}}
+
+The validation lesson includes four charts and the prediction and slice CSVs.
 
 <details>
 <summary>Separate three-seed study · Apple M5 Pro · one CPU thread</summary>
