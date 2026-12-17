@@ -45,7 +45,10 @@ pub use describe::{
     CategoryBucket, CategoryChange, CategoryCounts, CategoryShift, CategorySummary, ColumnSummary,
     Correlation, Description, NumericSummary, RowShift, TargetSummary, describe, describe_csv,
 };
-pub use folds::{CsvFolds, FoldSize, FoldSummary, GroupFolds};
+pub use folds::{
+    CsvFolds, CsvTimeFolds, FoldSize, FoldSummary, GroupFolds, TimeAxis, TimeOrder, TimeSplit,
+    TimeSummary, TimeWindow,
+};
 pub(crate) use groups::{GroupBatch, GroupIndex, grouped_batches};
 pub use order::BatchPreview;
 pub use piecewise::{NumericInput, PiecewiseEdges};

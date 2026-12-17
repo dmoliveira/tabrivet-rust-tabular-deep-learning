@@ -48,6 +48,9 @@
 //!   Use [`data::GroupFolds`] for your own group IDs and row counts.
 //!   With `train`, `FoldOptions::run_with` can export every held-out
 //!   prediction in source order for scoring with `RankingCsv` or `PredictionCsv`.
+//! - [`data::TimeSplit`] plans expanding or rolling training windows.
+//!   [`data::CsvTimeFolds`] checks forecast origins against earlier labels
+//!   and writes separate training, checkpoint-selection and evaluation files.
 //! - [`data::inspect`] validates both inputs and fits a training profile.
 //!   With the default `train` feature, training runs this scan automatically.
 //!   Set [`config::Training::weight_column`] to weight the training loss

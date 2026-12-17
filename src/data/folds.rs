@@ -1,8 +1,8 @@
-//! Deterministic whole-group validation. Only group frequencies decide
-//! placement; a row's position, features and target play no part.
+//! Deterministic splits by exact group IDs or by time.
 mod file;
 #[cfg(test)]
 mod tests;
+mod time;
 
 use anyhow::{Context, Result, ensure};
 pub use file::{CsvFolds, FoldSummary};
@@ -12,6 +12,7 @@ use std::{
     cmp::Reverse,
     collections::{BTreeMap, BinaryHeap},
 };
+pub use time::{CsvTimeFolds, TimeAxis, TimeOrder, TimeSplit, TimeSummary, TimeWindow};
 
 /// Validation size when this fold is held out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]

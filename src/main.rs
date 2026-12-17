@@ -2,6 +2,7 @@ mod ensemble_cli;
 mod history_cli;
 mod report_cli;
 mod text_cli;
+mod time_cli;
 mod wizard;
 use anyhow::{Context, Result, ensure};
 use clap::{Args, Parser, Subcommand};
@@ -287,6 +288,8 @@ enum Command {
 
 #[derive(Subcommand)]
 enum Preparation {
+    /// Plan chronological splits or write one window with optional checkpoint selection.
+    TimeFolds(time_cli::Args),
     /// Plan whole-group validation folds or write one training/validation split.
     GroupFolds {
         /// YAML or TOML recipe. Only its training file is split.
@@ -723,6 +726,7 @@ fn main() -> Result<()> {
 
 fn prepare(command: Preparation) -> Result<()> {
     match command {
+        Preparation::TimeFolds(args) => args.run(),
         Preparation::GroupFolds {
             config,
             input,

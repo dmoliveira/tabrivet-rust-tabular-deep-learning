@@ -109,8 +109,43 @@ impl Rows {
     }
 }
 
-fn write_row(out: &mut Writer<impl Write>, fields: Fields<'_>) -> Result<()> {
+pub(super) fn write_row(out: &mut Writer<impl Write>, fields: Fields<'_>) -> Result<()> {
     out.write_record((0..fields.len()).map(|i| fields.raw_field(i)))?;
+    Ok(())
+}
+
+// Both partitioners validate the new files before exposing the directory.
+// Fit preprocessing on the routed training subset only.
+pub(super) fn publish(
+    output: &Path,
+    holdout: usize,
+    config: Option<&Config>,
+    write: impl FnOnce(&Path) -> Result<()>,
+) -> Result<()> {
+    ensure!(
+        !output.try_exists()?,
+        "{} exists, choose a new directory",
+        output.display()
+    );
+    let parent = output
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    fs::create_dir_all(parent)?;
+    let stage = tempfile::Builder::new()
+        .prefix(".fold-")
+        .tempdir_in(parent)?;
+    write(stage.path())?;
+    if let Some(config) = config {
+        let mut recipe = config.clone();
+        recipe.data.train = "train.csv".into();
+        recipe.data.validation = "validation.csv".into();
+        let path = stage.path().join("config.yaml");
+        recipe.write_new(&path)?;
+        inspect(&Config::load(&path)?).with_context(|| format!("checking fold {holdout}"))?;
+    }
+    ensure!(!output.try_exists()?, "output directory already exists");
+    fs::rename(stage.path(), output)?;
     Ok(())
 }
 
@@ -241,36 +276,15 @@ impl CsvFolds {
             holdout < self.plan.sizes().len(),
             "holdout fold out of range"
         );
-        ensure!(
-            !output.try_exists()?,
-            "{} exists, choose a new directory",
-            output.display()
-        );
-        let parent = output
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .unwrap_or(Path::new("."));
-        fs::create_dir_all(parent)?;
-        let stage = tempfile::Builder::new()
-            .prefix(".fold-")
-            .tempdir_in(parent)?;
-        let mut train = Writer::from_path(stage.path().join("train.csv"))?;
-        let mut validation = Writer::from_path(stage.path().join("validation.csv"))?;
-        self.route(holdout, &mut train, &mut validation, || Ok(()))?;
-        for out in [train, validation] {
-            out.into_inner()?.sync_all()?;
-        }
-        if let Some(config) = &self.config {
-            let mut recipe = config.clone();
-            recipe.data.train = "train.csv".into();
-            recipe.data.validation = "validation.csv".into();
-            let path = stage.path().join("config.yaml");
-            recipe.write_new(&path)?;
-            inspect(&Config::load(&path)?).with_context(|| format!("checking fold {holdout}"))?;
-        }
-        ensure!(!output.try_exists()?, "output directory already exists");
-        fs::rename(stage.path(), output)?;
-        Ok(())
+        publish(output, holdout, self.config.as_ref(), |dir| {
+            let mut train = Writer::from_path(dir.join("train.csv"))?;
+            let mut validation = Writer::from_path(dir.join("validation.csv"))?;
+            self.route(holdout, &mut train, &mut validation, || Ok(()))?;
+            for out in [train, validation] {
+                out.into_inner()?.sync_all()?;
+            }
+            Ok(())
+        })
     }
 
     fn route<W: Write>(
