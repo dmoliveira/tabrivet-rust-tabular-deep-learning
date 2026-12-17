@@ -173,8 +173,9 @@ across groups stay tied in the overall queue.
 **Charts.** Choose one new file: `--group-chart` compares groups,
 `--reliability` plots overall confidence and accuracy, and
 `--review-chart` plots overall precision and recall. You can combine
-grouping with `--temperature` for a single tabular network on data
-separate from calibration.
+grouping with `--temperature` for a single tabular network or a
+[shared classifier](classification.md#adjust-a-shared-classifier).
+Evaluate on data separate from calibration.
 Run `--threshold`, `--calibration` and ranking cutoffs separately.
 
 **IDs.** Rows may arrive in any order. Each ID must be 1–256 UTF-8

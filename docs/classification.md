@@ -361,8 +361,9 @@ Use increasing whole percentages from 1 through 100. With just
 Omit `--review-chart` for JSON alone. One pass and one
 score sort cover every budget, ROC AUC and average precision.
 [Temporary files](groups.md#when-does-a-report-need-disk) let the sort
-handle larger inputs. For one network, a positive [temperature](confidence.md)
-leaves the order and review results unchanged.
+handle larger inputs. [Temperature scaling](#adjust-the-probabilities)
+keeps the original queue. It ranks the raw logit for one network or
+the unadjusted class-1 probability for shared members.
 
 ```rust
 let report = model.classification_report_with_review(
@@ -458,7 +459,7 @@ cargo tabrivet predict runs/letters/best.safetensors examples/letters/test.csv -
   rows over `0.25 ≤ T ≤ 4`. It requires at least two different labels.
 - Check **test log loss ↓**, **Brier score ↓** and **calibration error ↓**.
   They can move in different directions. Accuracy and top-k hits stay
-  the same for the same logits. The fit’s own before/after values describe
+  the same for the same model scores. The fit’s own before/after values describe
   only the calibration rows.
 - Use **one** saved adjustment per command. For different binary actions,
   use an [alert threshold](decisions.md). For a set of plausible labels
@@ -489,10 +490,49 @@ copies of those files. `best.safetensors` may lack those hashes. Keep
 splits separate yourself: a hash cannot detect partial overlap or reordered
 rows.
 
-The fitter reads the CSV once and reuses the raw scores. Each row takes
-5 bytes for binary classification or `1 + 4 × classes` bytes for multiclass.
-Above 8 MiB it moves the entire score cache to a temporary file. Check
+The fitter reads the CSV once and caches the scores. For one network,
+each row takes 5 bytes for binary classification or `1 + 4 × classes`
+bytes for multiclass. For a shared classifier it takes `1 + 8 × classes`
+bytes (17 for binary). Above 8 MiB the cache moves to a temporary file. Check
 `fit.spill_bytes`, `elapsed_seconds` and `peak_rss_mib` in the output.
+
+### Adjust a shared classifier
+
+Suppose three members give class 1 probabilities of 60%, 90% and 90%.
+Their mean is **80%**. At **T = 2** the odds change from 4:1 to 2:1,
+so the model serves **66.67%**. TabRivet fits one temperature **after**
+[averaging](ensemble.md#what-is-shared). For each class it raises the
+mean probability to `1/T` and divides by the sum across all classes,
+even when requesting just the first two. A zero stays zero.
+
+Try it on [Banknote Authentication](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/README.md#four-way-calibration-splits)
+with the native CPU build. The [recipe](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/banknote/shared.yaml)
+trains on 829 notes and selects the epoch on 151 more. The
+[Rust example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/shared_temperature.rs)
+fits T on another 189, saves `temperature.json`, reloads it, then checks
+decisions and a 10% review queue on all 203 test notes.
+
+```sh
+cargo tabrivet train examples/banknote/shared.yaml --run runs/notes
+cargo run --locked --no-default-features --example shared_temperature -- runs/notes
+cargo tabrivet evaluate runs/notes/best.safetensors examples/banknote/test.csv --temperature runs/notes/temperature.json --review-percent 10 --reliability runs/notes/after.svg
+```
+
+In a native CPU run with seed 42, **T = 0.25** sharpened the scores.
+Test log loss ↓ fell from **0.002293** to **0.00000274**. The model
+already classified all 203 notes correctly. Its first 20 review places
+still contained 20 of the 91 class-1 notes. On a harder dataset, sharpening
+a wrong prediction can be expensive.
+
+To fit from the CLI instead of the example, use `cargo tabrivet temperature runs/notes/best.safetensors examples/banknote/calibration.csv -o runs/notes/temperature.json`.
+Use a new output path. The JSON records version 2 for shared probabilities
+and version 1 for single-network logits.
+
+The fit ignores labels with zero probability when finding T: no
+temperature can recover them. Reported log loss counts them using the
+same `1e-15` floor as other shared predictions. If the adjustment fails
+to lower calibration log loss, the model keeps **T = 1**. Compare the
+test scores before deciding whether to serve the adjustment.
 
 ## Use the report in Rust
 

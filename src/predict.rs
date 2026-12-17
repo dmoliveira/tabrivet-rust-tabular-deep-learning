@@ -505,9 +505,6 @@ impl Predictor {
         scale: f64,
         calibration_sha256: Option<&str>,
     ) -> Result<metrics::GroupedClassificationReport> {
-        if calibration_sha256.is_some() {
-            self.require_single()?;
-        }
         let schema = &self.profile.schema;
         ensure!(
             schema.task.is_classification(),
@@ -850,8 +847,7 @@ impl Predictor {
     ) -> Result<u64> {
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
-            ensure!(scale == 1., "temperature scaling requires a single network");
-            return self.shared_csv(input, output, batch_size, None);
+            return self.shared_csv(input, output, batch_size, None, scale);
         }
         storage::atomic(output, false, |file| {
             let mut writer = numeric::NumericWriter::new(file, &self.profile.schema)?;

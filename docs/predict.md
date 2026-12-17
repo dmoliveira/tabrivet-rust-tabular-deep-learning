@@ -20,6 +20,8 @@ Have **one file** trained with [`shared_members: 3`](ensemble.md#train-three-mem
 `predict` averages the three members. Add `--member 0` to inspect the
 first one. Use a separate output file for each member. The selector
 works with plain prediction only. `--top-k` ranks the combined probabilities.
+Use [`--temperature`](classification.md#adjust-a-shared-classifier)
+to adjust confidence after averaging. `--top-k` still ranks the original mean.
 
 Have several fits of one recipe? Use [`ensemble`](ensemble.md#use-your-own-models)
 to average regression predictions or class probabilities. Repeat
@@ -333,7 +335,9 @@ For scores alone use `model.predict_sparse(&x)?`. Classifiers offer
 `model.top_classes_embeddings(&vectors, 3)?`. Both routes work with a
 [temperature-scaled classifier](classification.md#adjust-the-probabilities).
 Embeddings are dense in either case. For a cached dense input matrix
-use `predict_transformed` and `embed_transformed`.
+use `predict_transformed` and `embed_transformed`. A shared classifier
+supports `scaled.predict_transformed(&dense)?`, `scaled.predict_sparse(&x)?`
+and `scaled.top_classes_sparse(&x, 2)?`. Embedding methods require a single network.
 
 **A missing value and a zero are different.** Omitted CSR entries are
 zeros *after* preprocessing. A missing number sets its flag. A scalar

@@ -489,7 +489,7 @@ enum Assessment {
     FitHistory(history_cli::Fit),
     /// Predict next events from saved counts, optionally mixed with a network.
     PredictHistory(history_cli::Predict),
-    /// Fit a classifier temperature on a separate labeled calibration CSV.
+    /// Fit a temperature on a separate labeled CSV. Shared classifiers scale the mean.
     Temperature {
         #[command(flatten)]
         scoring: Scoring,

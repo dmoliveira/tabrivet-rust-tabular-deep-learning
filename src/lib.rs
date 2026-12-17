@@ -76,6 +76,8 @@
 //!   weight. Use [`WeightedScores`] for individual predictions or
 //!   [`PredictionCsv`] for exported values, including class probabilities.
 //! - [`Predictor::fit_temperature`] adjusts classifier confidence on a separate split.
+//!   [`TemperatureScaled`] scores raw rows, fitted dense or CSR batches and CSVs.
+//!   With shared members it adjusts the mean probabilities after averaging.
 //! - [`artifact::inspect`] verifies a tabular bundle and returns its identity.
 //!   [`text::inspect`] checks a text model without retaining its weights.
 //! - [`text::Session`] reuses encoding and prediction buffers across messages.

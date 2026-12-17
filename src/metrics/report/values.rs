@@ -10,6 +10,9 @@ pub(super) enum Values<'a> {
     Probabilities(&'a [f32]),
     // A one-member ensemble has a logit order as well as decoded scores.
     Probabilities64(&'a [f64], Option<&'a [f32]>),
+    // Keep the original mean for ranking, even at saturation.
+    #[cfg(not(feature = "torch"))]
+    ScaledMean(&'a [f64], f64),
 }
 
 pub(super) struct Binary {
@@ -33,6 +36,8 @@ impl<'a> Values<'a> {
             Self::Logits(..) => Input::Logits,
             Self::Probabilities(_) => Input::Probabilities,
             Self::Probabilities64(..) => Input::Probabilities64,
+            #[cfg(not(feature = "torch"))]
+            Self::ScaledMean(..) => Input::Probabilities64,
         }
     }
 
@@ -41,6 +46,8 @@ impl<'a> Values<'a> {
             Self::Logits(z, _) => validate_logits(classes, z),
             Self::Probabilities(p) => validate_probabilities(classes, p),
             Self::Probabilities64(p, _) => validate_probabilities(classes, p),
+            #[cfg(not(feature = "torch"))]
+            Self::ScaledMean(p, _) => validate_probabilities(classes, p),
         }
     }
 
@@ -77,6 +84,13 @@ impl<'a> Values<'a> {
                 scores.push_probability(p[1], actual, id)?;
                 probabilities([p[0], p[1]], logits.map_or(p[1] > p[0], |z| z[0] > 0.))
             }
+            #[cfg(not(feature = "torch"))]
+            Self::ScaledMean(p, scale) => {
+                scores.push_probability(p[1], actual, id)?;
+                let mut scaled = [p[0], p[1]];
+                crate::predict::shared::scale_mean(&mut scaled, scale);
+                probabilities(scaled, p[1] > p[0])
+            }
         })
     }
 
@@ -99,13 +113,23 @@ impl<'a> Values<'a> {
                 scratch.as_slice()
             }
             Self::Probabilities64(p, _) => p,
+            #[cfg(not(feature = "torch"))]
+            Self::ScaledMean(p, scale) => {
+                scratch.clear();
+                scratch.extend_from_slice(p);
+                crate::predict::shared::scale_mean(scratch, scale);
+                scratch.as_slice()
+            }
         };
-        let (best, rank) = if let Self::Probabilities64(_, Some(z)) = self {
-            let best = best_class(z);
-            (best, class_rank(z, best, actual))
-        } else {
-            let best = best_class(weights);
-            (best, class_rank(weights, best, actual))
+        fn position(scores: &[impl PartialOrd], actual: usize) -> (usize, usize) {
+            let best = best_class(scores);
+            (best, class_rank(scores, best, actual))
+        }
+        let (best, rank) = match self {
+            Self::Probabilities64(_, Some(z)) => position(z, actual),
+            #[cfg(not(feature = "torch"))]
+            Self::ScaledMean(p, _) => position(p, actual),
+            _ => position(weights, actual),
         };
         Multiclass {
             best,

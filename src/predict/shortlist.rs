@@ -22,11 +22,12 @@ struct Shortlist {
 
 impl Shortlist {
     #[cfg(not(feature = "torch"))]
-    fn mean(&mut self, value: &metrics::Prediction, k: usize) -> &[ClassScore] {
+    fn mean(&mut self, value: &mut metrics::Prediction, k: usize, scale: f64) -> &[ClassScore] {
         let metrics::Prediction::Classification { probabilities, .. } = value else {
             unreachable!("checked classification task")
         };
         self.rank(probabilities, k);
+        super::shared::scale_mean(probabilities, scale);
         self.result.clear();
         self.result
             .extend(self.order[..k].iter().map(|&class| ClassScore {
@@ -101,8 +102,8 @@ impl Predictor {
         self.check_classes(k)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
-            let mean = self.predict_at(row, scale)?;
-            return Ok(Shortlist::default().mean(&mean, k).to_vec());
+            let mut mean = self.predict_at(row, 1.)?;
+            return Ok(Shortlist::default().mean(&mut mean, k, scale).to_vec());
         }
         let inputs = self.encode_batch(std::iter::once(row))?;
         let logits = self.net.score(&inputs, 1)?;
@@ -126,7 +127,7 @@ impl Predictor {
         self.check_classes(k)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
-            return Ok(Self::mean_lists(self.predict_batch_at(rows, scale)?, k));
+            return Ok(Self::mean_lists(self.predict_mixed_batch(rows)?, k, scale));
         }
         let inputs = self.encode_batch(rows.iter().copied())?;
         let logits = self.net.score(&inputs, rows.len())?;
@@ -149,7 +150,7 @@ impl Predictor {
         self.check_classes(k)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
-            return Ok(Self::mean_lists(self.predict_sparse_at(inputs, scale)?, k));
+            return Ok(Self::mean_lists(self.predict_sparse(inputs)?, k, scale));
         }
         let logits = self.run_sparse(inputs, false)?;
         Ok(self.shortlists(&logits, k, scale))
@@ -185,11 +186,11 @@ impl Predictor {
     }
 
     #[cfg(not(feature = "torch"))]
-    fn mean_lists(means: Vec<metrics::Prediction>, k: usize) -> Vec<Vec<ClassScore>> {
+    fn mean_lists(means: Vec<metrics::Prediction>, k: usize, scale: f64) -> Vec<Vec<ClassScore>> {
         let mut list = Shortlist::default();
         means
             .into_iter()
-            .map(|value| list.mean(&value, k).to_vec())
+            .map(|mut value| list.mean(&mut value, k, scale).to_vec())
             .collect()
     }
 
@@ -225,8 +226,8 @@ impl Predictor {
             let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
                 #[cfg(not(feature = "torch"))]
                 if self.profile.model.shared_members > 1 {
-                    for mean in self.shared_means(super::row::Inputs::Dense(&batch.x), scale)? {
-                        writer.serialize(list.mean(&mean, k))?;
+                    for mut mean in self.shared_means(super::row::Inputs::Dense(&batch.x), 1.)? {
+                        writer.serialize(list.mean(&mut mean, k, scale))?;
                     }
                     return Ok(());
                 }

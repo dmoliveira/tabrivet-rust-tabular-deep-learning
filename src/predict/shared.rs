@@ -49,10 +49,36 @@ pub(crate) fn predictions(
     Ok(sums)
 }
 
+// Only adjust the final mean. Keep the winner, shortlist order and binary
+// ranking keys from before this step: a power can round distinct values
+// to the same probability. At least one class has positive mass.
+pub(crate) fn scale_mean(p: &mut [f64], scale: f64) {
+    if scale == 1. {
+        return;
+    }
+    let max = p[metrics::best_class(p)].ln();
+    let mut sum = 0.;
+    for x in &mut *p {
+        *x = ((x.ln() - max) * scale).exp();
+        sum += *x;
+    }
+    for x in p {
+        *x /= sum;
+    }
+}
+
 impl Predictor {
     pub(super) fn shared_means(&self, inputs: Inputs<'_>, scale: f64) -> Result<Vec<Prediction>> {
-        ensure!(scale == 1., "temperature scaling requires a single network");
-        predictions(&self.net, &self.profile, inputs, None)
+        let mut values = predictions(&self.net, &self.profile, inputs, None)?;
+        if scale != 1. {
+            for value in &mut values {
+                let Prediction::Classification { probabilities, .. } = value else {
+                    unreachable!("temperature requires a classifier")
+                };
+                scale_mean(probabilities, scale);
+            }
+        }
+        Ok(values)
     }
 
     pub(super) fn shared_rows<'a>(
@@ -103,7 +129,7 @@ impl Predictor {
         batch_size: usize,
     ) -> Result<u64> {
         self.check_member(member)?;
-        self.shared_csv(input, output, batch_size, Some(member))
+        self.shared_csv(input, output, batch_size, Some(member), 1.)
     }
 
     pub(super) fn shared_csv(
@@ -112,12 +138,16 @@ impl Predictor {
         output: &Path,
         size: usize,
         member: Option<usize>,
+        scale: f64,
     ) -> Result<u64> {
         storage::atomic(output, false, |file| {
             let mut writer = numeric::NumericWriter::new(file, &self.profile.schema)?;
             let rows = data::batches(input, &self.profile, false, size, |batch| {
-                let values =
-                    predictions(&self.net, &self.profile, Inputs::Dense(&batch.x), member)?;
+                let inputs = Inputs::Dense(&batch.x);
+                let values = match member {
+                    Some(_) => predictions(&self.net, &self.profile, inputs, member)?,
+                    None => self.shared_means(inputs, scale)?,
+                };
                 for value in &values {
                     writer.prediction(value)?;
                 }

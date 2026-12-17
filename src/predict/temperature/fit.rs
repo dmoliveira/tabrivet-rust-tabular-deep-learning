@@ -1,6 +1,6 @@
-//! Convex optimization in inverse temperature. Cache only the label and raw
-//! float32 outputs, so each trial sees exactly the same scores in CSV order.
-use super::{MAX, MIN, TemperatureFit, metrics};
+//! Convex optimization in inverse temperature. Cache the label and either
+//! raw f32 logits or logs of f64 mean probabilities, always in CSV order.
+use super::{MAX, MIN, TemperatureFit};
 use anyhow::{Result, ensure};
 use std::io::{BufWriter, Read, Seek, Write};
 use tempfile::SpooledTempFile;
@@ -11,6 +11,8 @@ pub(super) struct Scores {
     file: BufWriter<SpooledTempFile>,
     outputs: usize,
     labels: [bool; 256],
+    // For shared models, keep the exact unscaled loss before taking logs.
+    mean_loss: Option<f64>,
 }
 
 impl Scores {
@@ -19,15 +21,42 @@ impl Scores {
             file: BufWriter::with_capacity(BLOCK, tempfile::spooled_tempfile(limit)),
             outputs,
             labels: [false; 256],
+            mean_loss: None,
         }
     }
 
-    pub(super) fn push(&mut self, label: u8, logits: &[f32]) -> Result<()> {
-        debug_assert_eq!(logits.len(), self.outputs);
+    #[cfg(not(feature = "torch"))]
+    pub(super) fn means(classes: usize, limit: usize) -> Self {
+        Self {
+            mean_loss: Some(0.),
+            ..Self::new(classes, limit)
+        }
+    }
+
+    fn label(&mut self, label: u8) -> Result<()> {
         self.labels[usize::from(label)] = true;
         self.file.write_all(&[label])?;
+        Ok(())
+    }
+
+    pub(super) fn push(&mut self, label: u8, logits: &[f32]) -> Result<()> {
+        debug_assert!(self.mean_loss.is_none());
+        debug_assert_eq!(logits.len(), self.outputs);
+        self.label(label)?;
         for &z in logits {
             self.file.write_all(&z.to_ne_bytes())?;
+        }
+        Ok(())
+    }
+
+    #[cfg(not(feature = "torch"))]
+    pub(super) fn push_mean(&mut self, label: u8, p: &[f64]) -> Result<()> {
+        debug_assert_eq!(p.len(), self.outputs);
+        self.label(label)?;
+        *self.mean_loss.as_mut().expect("mean score cache") -=
+            p[usize::from(label)].max(1e-15).ln();
+        for x in p {
+            self.file.write_all(&x.ln().to_ne_bytes())?;
         }
         Ok(())
     }
@@ -38,7 +67,8 @@ impl Scores {
             "temperature calibration needs at least two distinct labels"
         );
         let mut file = self.file.into_inner().map_err(|e| e.into_error())?;
-        let width = 1 + 4 * self.outputs;
+        let shared = self.mean_loss.is_some();
+        let width = 1 + (if shared { 8 } else { 4 }) * self.outputs;
         let bytes = file.stream_position()?;
         ensure!(
             rows.checked_mul(width as u64) == Some(bytes),
@@ -46,7 +76,9 @@ impl Scores {
         );
         let spill_bytes = if file.is_rolled() { bytes } else { 0 };
         let mut block = vec![0; BLOCK / width * width];
-        let mut logits = vec![0.; self.outputs];
+        // A binary network stores z for [0, z]. A binary mean stores
+        // both classes independently so a tiny complement isn't lost.
+        let mut logits = vec![0.; self.outputs.max(2)];
         let mut evaluations = 0;
         let mut evaluate = |beta: f64| -> Result<Objective> {
             evaluations += 1;
@@ -57,23 +89,41 @@ impl Scores {
                 let n = remaining.min(block.len() as u64) as usize;
                 file.read_exact(&mut block[..n])?;
                 for record in block[..n].chunks_exact(width) {
-                    for (z, &bits) in logits.iter_mut().zip(record[1..].as_chunks::<4>().0) {
-                        *z = f32::from_ne_bytes(bits);
+                    if shared {
+                        for (z, &bits) in logits.iter_mut().zip(record[1..].as_chunks::<8>().0) {
+                            *z = f64::from_ne_bytes(bits);
+                        }
+                    } else {
+                        let start = usize::from(self.outputs == 1);
+                        for (z, &bits) in logits[start..]
+                            .iter_mut()
+                            .zip(record[1..].as_chunks::<4>().0)
+                        {
+                            *z = f64::from(f32::from_ne_bytes(bits));
+                        }
                     }
-                    result.add(&logits, usize::from(record[0]), beta);
+                    result.add(&logits, usize::from(record[0]), beta, shared);
                 }
                 remaining -= n as u64;
             }
             Ok(result)
         };
         let baseline = evaluate(1.)?;
-        let (temperature, loss) = minimize(&baseline, evaluate)?;
+        let (mut temperature, best) = minimize(&baseline, evaluate)?;
+        let before = self.mean_loss.unwrap_or(baseline.loss) / rows as f64;
+        let mut after = if shared { best.reported } else { best.loss } / rows as f64;
+        // The exported-score floor is not convex. Use it to guard the
+        // final choice, never to change a gradient or a probability.
+        if shared && (temperature == 1. || after >= before) {
+            temperature = 1.;
+            after = before;
+        }
         Ok((
             temperature,
             TemperatureFit {
                 rows,
-                log_loss_before: baseline.loss / rows as f64,
-                log_loss_after: loss / rows as f64,
+                log_loss_before: before,
+                log_loss_after: after,
                 evaluations,
                 spill_bytes,
             },
@@ -81,9 +131,10 @@ impl Scores {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 struct Objective {
     loss: f64,
+    reported: f64,
     gradient: f64,
     curvature: f64,
 }
@@ -92,21 +143,31 @@ impl Objective {
     // For gaps d = max(z) - z and beta = 1/T, negative log likelihood is
     // beta*d[y] + log(sum(exp(-beta*d))). Its first two derivatives are
     // d[y] - E[d] and Var(d) under the scaled softmax.
-    fn add(&mut self, logits: &[f32], label: usize, beta: f64) {
-        let mut binary = [0.; 2];
-        let scores = metrics::class_logits(logits, &mut binary);
-        let max = f64::from(scores.iter().copied().fold(f32::NEG_INFINITY, f32::max));
+    fn add(&mut self, scores: &[f64], label: usize, beta: f64, shared: bool) {
+        // log(0) is -infinity. An unsupported true class has the same
+        // reported penalty at every T and contributes no derivative.
+        if scores[label] == f64::NEG_INFINITY {
+            self.reported -= 1e-15_f64.ln();
+            return;
+        }
+        let max = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         let (mut sum, mut first, mut second) = (0., 0., 0.);
         for &z in scores {
-            let gap = max - f64::from(z);
+            if z == f64::NEG_INFINITY {
+                continue;
+            }
+            let gap = max - z;
             let weight = (-beta * gap).exp();
             sum += weight;
             first += weight * gap;
             second += weight * gap * gap;
         }
-        let actual = max - f64::from(scores[label]);
+        let actual = max - scores[label];
         let mean = first / sum;
         self.loss += beta * actual + sum.ln();
+        if shared {
+            self.reported -= ((-beta * actual).exp() / sum).max(1e-15).ln();
+        }
         self.gradient += actual - mean;
         self.curvature += (second / sum - mean * mean).max(0.);
     }
@@ -118,8 +179,8 @@ impl Objective {
 fn minimize(
     baseline: &Objective,
     mut evaluate: impl FnMut(f64) -> Result<Objective>,
-) -> Result<(f64, f64)> {
-    let mut best = (1., baseline.loss);
+) -> Result<(f64, Objective)> {
+    let mut best = (1., *baseline);
     if baseline.gradient == 0. {
         return Ok(best);
     }
@@ -129,8 +190,8 @@ fn minimize(
         (MIN, 1., MIN)
     };
     let endpoint = evaluate(bound)?;
-    if endpoint.loss < best.1 {
-        best = (bound.recip(), endpoint.loss);
+    if endpoint.loss < best.1.loss {
+        best = (bound.recip(), endpoint);
     }
     if (bound == MAX && endpoint.gradient <= 0.) || (bound == MIN && endpoint.gradient >= 0.) {
         return Ok(best);
@@ -151,8 +212,8 @@ fn minimize(
         let temperature = next.recip();
         beta = temperature.recip();
         let current = evaluate(beta)?;
-        if current.loss < best.1 {
-            best = (temperature, current.loss);
+        if current.loss < best.1.loss {
+            best = (temperature, current);
         }
         if current.gradient == 0. || hi - lo <= 1e-12 * beta {
             break;
@@ -213,6 +274,46 @@ mod tests {
         assert_eq!(disk.spill_bytes, 129 * 1025);
         disk.spill_bytes = 0;
         assert_eq!(disk, baseline);
+        Ok(())
+    }
+
+    #[cfg(not(feature = "torch"))]
+    #[test]
+    fn shared_log_means_keep_all_classes_and_ignore_constant_penalties_on_disk() -> Result<()> {
+        // Only 0 and 255 have support. Their odds of 9:1 should become 3:1.
+        // An impossible label contributes the same penalty at every T.
+        let mut p = [0.; 256];
+        p[0] = 0.1;
+        p[255] = 0.9;
+        let run = |limit| -> Result<_> {
+            let mut scores = Scores::means(256, limit);
+            for label in [255, 0, 255, 255, 1].into_iter().cycle().take(75) {
+                scores.push_mean(label, &p)?;
+            }
+            scores.fit(75)
+        };
+        let (t, baseline) = run(1 << 20)?;
+        let (u, mut disk) = run(BLOCK)?;
+        let expected = -(3. * 0.75_f64.ln() + 0.25_f64.ln() + 1e-15_f64.ln()) / 5.;
+        assert!((t - 2.).abs() < 1e-6);
+        assert!((baseline.log_loss_after - expected).abs() < 1e-12);
+        assert_eq!(t, u);
+        assert_eq!(disk.spill_bytes, 75 * 2049);
+        disk.spill_bytes = 0;
+        assert_eq!(disk, baseline);
+        Ok(())
+    }
+
+    #[cfg(not(feature = "torch"))]
+    #[test]
+    fn shared_fit_keeps_identity_if_softening_helps_only_below_the_loss_floor() -> Result<()> {
+        let mut scores = Scores::means(2, 34);
+        scores.push_mean(1, &[1., 1e-300])?;
+        scores.push_mean(0, &[0.9, 0.1])?;
+        let (t, fit) = scores.fit(2)?;
+        assert_eq!(t, 1.);
+        assert_eq!(fit.log_loss_before, fit.log_loss_after);
+        assert_eq!(fit.spill_bytes, 0);
         Ok(())
     }
 

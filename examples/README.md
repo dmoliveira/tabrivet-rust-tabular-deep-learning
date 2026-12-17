@@ -69,6 +69,18 @@ Read the first eight digest bytes as a big-endian integer modulo 100:
 inputs stay together, even when labels differ. These are demonstrations
 of [intervals and class sets](../docs/calibration.md) on small tables.
 
+To adjust the confidence of a [three-member classifier](banknote/shared.yaml):
+
+```sh
+cargo tabrivet train examples/banknote/shared.yaml --run runs/notes
+cargo run --locked --no-default-features --example shared_temperature -- runs/notes
+```
+
+The [example](shared_temperature.rs) fits a single temperature on the
+mean probabilities using 189 calibration notes. It writes a new
+`temperature.json` in the run folder. Compare test log loss ↓, Brier ↓
+and the review queue, then [use the same JSON with the CLI](../docs/classification.md#adjust-a-shared-classifier).
+
 To compare three CPU input formats, [score the first two Abalone
 validation rows](score_rows.rs) without training support in the application:
 

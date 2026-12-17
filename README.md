@@ -755,6 +755,9 @@ The [report](docs/groups.md#two-missed-flowers) scores the mean probabilities.
 The correct species was the **second guess** for both misses. In Rust,
 `GroupedClassificationScores::push_probabilities_f64` accepts those same
 probabilities directly.
+For a shared classifier, [fit one temperature after averaging](docs/classification.md#adjust-a-shared-classifier).
+The [Banknote example](examples/shared_temperature.rs) compares log loss ↓,
+Brier score ↓ and a 10% review queue with the inference-only SDK.
 
 On Digits, [sharing the hidden weights](docs/shared-ensemble.md) cut
 deployed bytes ↓ from **398,880 to 142,680** versus three independent

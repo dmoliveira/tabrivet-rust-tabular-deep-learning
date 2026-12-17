@@ -2796,11 +2796,15 @@ fn binary_threshold_uses_whole_ties_and_only_changes_decisions() -> Result<()> {
 
 #[test]
 fn temperature_softens_a_confident_classifier_and_keeps_its_ranked_ids() -> Result<()> {
+    check_temperature("multiclass.toml", 1)
+}
+
+fn check_temperature(recipe: &str, version: u32) -> Result<()> {
     use tabrivet::{Row, Temperature};
     let tmp = tempfile::tempdir()?;
     let p = tmp.path();
     let iris = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/iris");
-    let cfg = iris.join("multiclass.toml");
+    let cfg = iris.join(recipe);
     run(
         p,
         &["train", cfg.to_str().unwrap(), "--run", "model", "--quiet"],
@@ -2818,6 +2822,7 @@ fn temperature_softens_a_confident_classifier_and_keeps_its_ranked_ids() -> Resu
     let fit = ["temperature", model, "cal.csv", "-o", "scale.json"];
     let result = run(p, &fit)?;
     check_peak_ram(&result);
+    assert_eq!(result["temperature"]["parameters"]["version"], version);
     let stats = &result["fit"];
     assert_eq!(stats["rows"], 3);
     assert!(stats["log_loss_after"].as_f64().unwrap() < stats["log_loss_before"].as_f64().unwrap());
@@ -2832,21 +2837,51 @@ fn temperature_softens_a_confident_classifier_and_keeps_its_ranked_ids() -> Resu
     let total: f64 = original.iter().map(|c| c.probability.sqrt().sqrt()).sum();
     let adjusted = scaled.top_classes(row, 3)?;
     let prediction = scaled.predict(row)?;
-    let vectors = classifier.embed_batch(&[row])?;
-    assert_eq!(
-        scaled.top_classes_embeddings(&vectors, 2)?[0],
-        adjusted[..2]
-    );
-    let from_vectors = scaled.predict_embeddings(&vectors)?;
+    if version == 1 {
+        let vectors = classifier.embed_batch(&[row])?;
+        assert_eq!(
+            scaled.top_classes_embeddings(&vectors, 2)?[0],
+            adjusted[..2]
+        );
+        let from_vectors = scaled.predict_embeddings(&vectors)?;
+        let Prediction::Classification {
+            probabilities: cached,
+            ..
+        } = &from_vectors[0]
+        else {
+            unreachable!()
+        };
+        for entry in &adjusted {
+            assert_eq!(entry.probability, cached[entry.class]);
+        }
+    } else {
+        reject(
+            p,
+            &[
+                "predict",
+                model,
+                "inputs.csv",
+                "--temperature",
+                "scale.json",
+                "--member",
+                "0",
+                "-o",
+                "bad.csv",
+            ],
+            "cannot be used",
+        )?;
+    }
+    let dense = classifier.transform_batch(&[row])?;
+    let from_dense = scaled.predict_transformed(&dense)?;
     let Prediction::Classification {
-        probabilities: cached,
+        probabilities: fitted,
         ..
-    } = &from_vectors[0]
+    } = &from_dense[0]
     else {
         unreachable!()
     };
     for entry in &adjusted {
-        assert_eq!(entry.probability, cached[entry.class]);
+        assert_eq!(fitted[entry.class], entry.probability);
     }
     let sparse = classifier.transform_sparse(&[row], 64)?;
     assert_eq!(
@@ -2876,6 +2911,24 @@ fn temperature_softens_a_confident_classifier_and_keeps_its_ranked_ids() -> Resu
         assert!((probabilities[new.class] - new.probability).abs() < 1e-5);
     }
     assert_eq!(scaled.top_classes_batch(&[row], 2)?[0], adjusted[..2]);
+    run(
+        p,
+        &[
+            "predict",
+            model,
+            "inputs.csv",
+            "--temperature",
+            "scale.json",
+            "-o",
+            "all.csv",
+        ],
+    )?;
+    let mut csv = csv::Reader::from_path(p.join("all.csv"))?;
+    let all = csv.deserialize::<Vec<f64>>().next().unwrap()?;
+    assert_eq!(all[0], prediction as f64);
+    for entry in &adjusted {
+        assert_eq!(all[entry.class + 1], entry.probability);
+    }
     run(
         p,
         &[

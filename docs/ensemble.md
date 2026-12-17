@@ -146,6 +146,9 @@ checks every probability against the ordered mean and verifies both CSVs
 with the inference-only SDK. `predict_member_csv` exports one member;
 `predict_csv`, `predict_transformed` and `predict_sparse` return the mean.
 Use `predict --top-k` for the most likely classes after averaging.
+To adjust the probabilities, [fit one temperature on the mean](classification.md#adjust-a-shared-classifier)
+using a separate calibration file. Use `--temperature` when predicting
+with all the members together. `--member` always shows the original head.
 
 ### What is shared?
 
@@ -172,7 +175,7 @@ native CPU. The default `1` uses an ordinary network. Standard and
 [weighted scores](weighted-evaluation.md), masking, permutation importance
 and `benchmark` use the combined predictions. `recommend` ranks the
 mean regression value or class-1 probability. Use a single network for
-the LibTorch build, embeddings, calibration, logit thresholds and grouped
+the LibTorch build, embeddings, conformal calibration, logit thresholds and grouped
 cross-validation. Use `Predictor` directly
 for a shared model; `Ensemble` takes separate single-network fits.
 

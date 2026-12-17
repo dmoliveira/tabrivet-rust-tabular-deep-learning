@@ -276,16 +276,6 @@ impl ClassificationScores {
         Ok(())
     }
 
-    pub(crate) fn add(
-        &mut self,
-        actual: usize,
-        logits: &[f32],
-        inverse_temperature: f64,
-    ) -> Result<()> {
-        self.check_input(Input::Logits)?;
-        self.record(0, actual, Values::Logits(logits, inverse_temperature))
-    }
-
     /// CSV decoding has checked the label and the ensemble has checked its
     /// probabilities. Singleton logits affect class order only, never ROC/AP.
     pub(crate) fn add_decoded(
@@ -318,7 +308,13 @@ impl ClassificationScores {
                 let super::Prediction::Classification { probabilities, .. } = mean else {
                     unreachable!("expected a classifier")
                 };
-                self.add_decoded(group(i), batch.y[i] as usize, probabilities, None)?;
+                self.check_input(Input::Probabilities64)?;
+                let values = if scale == 1. {
+                    Values::Probabilities64(probabilities, None)
+                } else {
+                    Values::ScaledMean(probabilities, scale)
+                };
+                self.record(group(i), batch.y[i] as usize, values)?;
             }
             return Ok(());
         }
@@ -622,11 +618,26 @@ mod tests {
     #[test]
     fn rare_positive_weight_survives_rounding_at_full_confidence() -> Result<()> {
         let mut scores = ClassificationScores::new(2)?;
-        scores.add(0, &[-20.], 2.)?;
+        scores.push(0, 0, Values::Logits(&[-20.], 2.))?;
         let r = scores.finish()?;
         assert_eq!(r.confidence_bins[0].mean_confidence, 1.);
         assert_eq!(r.brier_score, (-40_f64).exp().powi(2));
         assert!(r.brier_score > 0.);
+        Ok(())
+    }
+
+    #[cfg(not(feature = "torch"))]
+    #[test]
+    fn shared_review_keeps_distinct_means_when_both_adjusted_scores_underflow() -> Result<()> {
+        let mut scores = ClassificationScores::new(2)?.with_review(&[50])?;
+        scores.push(0, 0, Values::ScaledMean(&[1., 1e-100], 4.))?;
+        scores.push(0, 1, Values::ScaledMean(&[1., 1e-90], 4.))?;
+        let r = scores.finish()?;
+        assert_eq!(r.roc_auc, Some(1.));
+        assert_eq!(r.average_precision, Some(1.));
+        assert_eq!(r.review.unwrap().budgets[0].min_positives, 1);
+        assert_eq!(r.brier_score, 0.5);
+        assert_eq!(r.metrics.score(), -1e-15_f64.ln() / 2.);
         Ok(())
     }
 

@@ -85,13 +85,21 @@ impl Predictor {
     /// The caller must ensure identical feature order, scales, knots and category IDs.
     /// Matching width alone is insufficient; prefer [`Self::transform_batch`].
     pub fn predict_transformed(&self, inputs: &DenseMatrix) -> Result<Vec<Prediction>> {
+        self.predict_transformed_at(inputs, 1.)
+    }
+
+    pub(super) fn predict_transformed_at(
+        &self,
+        inputs: &DenseMatrix,
+        scale: f64,
+    ) -> Result<Vec<Prediction>> {
         let rows = self.check_transformed(inputs)?;
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
-            return self.shared_means(super::row::Inputs::Dense(inputs.as_flat()), 1.);
+            return self.shared_means(super::row::Inputs::Dense(inputs.as_flat()), scale);
         }
         let logits = self.net.score(inputs.as_flat(), rows)?;
-        Ok(self.decode_batch(&logits, 1.))
+        Ok(self.decode_batch(&logits, scale))
     }
 
     pub(super) fn check_transformed(&self, inputs: &DenseMatrix) -> Result<usize> {

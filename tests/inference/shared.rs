@@ -101,7 +101,6 @@ fn shared_members_restore_factors_and_average_probabilities_before_selection() -
     assert_eq!(model.benchmark(&input, 2, 2)?.rows, 6);
     let missing = d.path().join("not-an-input");
     for err in [
-        model.fit_temperature(&missing, 1).unwrap_err(),
         model.calibrate(&missing, 1, 80).unwrap_err(),
         model.embed_csv(&missing, &output, 1).unwrap_err(),
     ] {
@@ -134,6 +133,144 @@ fn shared_members_restore_factors_and_average_probabilities_before_selection() -
             .to_string()
             .contains("shape")
     );
+    Ok(())
+}
+
+#[test]
+fn temperature_fits_the_served_mean_and_keeps_binary_review_order() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path();
+    let file = path.join("shared.safetensors");
+    fixture(&file, vec![1., 1., -1., 0.5, 2., -2.], None)?;
+    let model = Predictor::load(&file, Backend::Cpu)?;
+    let cal = path.join("cal.csv");
+    let test = path.join("test.csv");
+    fs::write(&cal, "x,y,g\n3,0,a\n3,1,b\n3,0,b\n3,0,a\n")?;
+    fs::write(&test, "x,y,g\n5,1,b\n3,1,a\n,0,a\n3,0,b\n")?;
+    let (t, fit) = model.fit_temperature(&cal, 3)?;
+    assert_eq!(model.fit_temperature(&cal, 1)?, (t.clone(), fit.clone()));
+    // At x=3, mean probability predicts class 0, mean logit predicts 1.
+    // Three zeros and a one imply calibrated odds 3:1, an interior optimum.
+    let p = (1. / (1. + (-6_f64).exp()) + 2. / (1. + 2_f64.exp())) / 3.;
+    let expected = ((1. - p) / p).ln() / 3_f64.ln();
+    assert!((t.value() - expected).abs() < 1e-7);
+    assert_eq!(fit.log_loss_before, model.evaluate(&cal, 2)?.score());
+    let sidecar = path.join("temperature.json");
+    t.save(&sidecar)?;
+    let saved = tabrivet::Temperature::load(&sidecar)?;
+    assert_eq!(t, saved);
+    assert!(t.save(&sidecar).is_err());
+    let scaled = model.temperature_scaled(&saved)?;
+    let embeddings = DenseMatrix::from_flat(1, vec![1.])?;
+    assert!(scaled.predict_embeddings(&embeddings).is_err());
+    assert!(scaled.top_classes_embeddings(&embeddings, 1).is_err());
+    assert!(scaled.evaluate(&cal, 2).is_err());
+    assert!(scaled.classification_report(&cal, 1).is_err());
+    assert!(
+        scaled
+            .grouped_classification_report(&cal, "g", 3, &[])
+            .is_err()
+    );
+    let raw = [[Some(5.)], [Some(3.)], [None], [Some(3.)]];
+    let rows: Vec<_> = raw.iter().map(|x| Row::new(x, &[])).collect();
+    let dense = model.transform_batch(&rows)?;
+    let sparse = model.transform_sparse(&rows, 256)?;
+    let adjusted = scaled.predict_batch(&rows)?;
+    assert_eq!(adjusted, scaled.predict_transformed(&dense)?);
+    assert_eq!(adjusted, scaled.predict_sparse(&sparse)?);
+    let top = scaled.top_classes_batch(&rows, 2)?;
+    assert_eq!(top, scaled.top_classes_sparse(&sparse, 2)?);
+    let mut expected = tabrivet::GroupedClassificationScores::new(2)?.with_review(&[25, 50])?;
+    for (i, original) in model.predict_batch(&raw)?.into_iter().enumerate() {
+        assert_eq!(adjusted[i], scaled.predict(rows[i])?);
+        assert_eq!(top[i], scaled.top_classes(rows[i], 2)?);
+        let Prediction::Classification { probabilities, .. } = original else {
+            unreachable!()
+        };
+        let Prediction::Classification {
+            probabilities: q,
+            prediction,
+        } = &adjusted[i]
+        else {
+            unreachable!()
+        };
+        let a = probabilities[0].powf(1. / t.value());
+        let b = probabilities[1].powf(1. / t.value());
+        assert!((q[1] - b / (a + b)).abs() < 1e-14);
+        assert_eq!(*prediction, top[i][0].class);
+        assert_eq!(q[*prediction], top[i][0].probability);
+        expected.push_probabilities_f64(["b", "a", "a", "b"][i], usize::from(i < 2), q)?;
+    }
+    let plain = model.classification_report_with_review(&test, 1, &[25, 50])?;
+    let report = scaled.classification_report_with_review(&test, 3, &[25, 50])?;
+    assert_eq!(report.review, plain.review);
+    assert_eq!(report.roc_auc, plain.roc_auc);
+    assert_ne!(report.brier_score, plain.brier_score);
+    assert_eq!(report.metrics, scaled.evaluate(&test, 1)?);
+    let groups = scaled.grouped_classification_report(&test, "g", 2, &[25, 50])?;
+    assert_eq!(groups.overall, report);
+    assert_eq!(groups, expected.finish()?);
+    // A valid checksum for the single-logit format cannot change the
+    // calibration domain, even when it names this model.
+    let old = serde_json::to_string(&saved)?.replace("\"version\":2", "\"version\":1");
+    let parameters = old.strip_prefix("{\"parameters\":").unwrap();
+    let (canonical, _) = parameters.split_once(",\"sha256\":").unwrap();
+    use sha2::{Digest, Sha256};
+    let mut wrong: serde_json::Value = serde_json::from_str(&old)?;
+    let checksum = Sha256::digest(format!("tabrivet-temperature-v1\0{canonical}"));
+    wrong["sha256"] = hex::encode(checksum).into();
+    fs::write(&sidecar, serde_json::to_vec(&wrong)?)?;
+    let obsolete = tabrivet::Temperature::load(&sidecar)?;
+    assert!(model.temperature_scaled(&obsolete).is_err());
+    fixture(&file, vec![1.; 6], None)?;
+    let other = Predictor::load(&file, Backend::Cpu)?;
+    assert!(other.temperature_scaled(&saved).is_err());
+    Ok(())
+}
+
+#[test]
+fn shared_multiclass_keeps_raw_top_k_when_scaling_erases_the_tail() -> Result<()> {
+    let d = tempfile::tempdir()?;
+    let path = d.path().join("shared.safetensors");
+    let header = r#"{"version":1,"profile":{"schema":{"task":"multiclass","target":"y","features":["x"],"classes":4},"model":{"width":1,"blocks":0,"shared_members":2},"columns":[{"mean":0.0,"std":1.0}],"target":{"mean":0.0,"std":1.0}},"progress":null}"#;
+    let bias = vec![-1000., -300., 0.1, 0.];
+    write_layers(
+        &path,
+        header,
+        [
+            ("model.input.weight", vec![1, 2], vec![0.; 2]),
+            ("model.input.bias", vec![1], vec![0.]),
+            ("model.head.0.weight", vec![4, 1], vec![0.; 4]),
+            ("model.head.0.bias", vec![4], bias.clone()),
+            ("model.head.1.weight", vec![4, 1], vec![0.; 4]),
+            ("model.head.1.bias", vec![4], bias),
+            ("model.input_factors", vec![2, 2], vec![1.; 4]),
+        ],
+        None,
+    )?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let cal = d.path().join("cal.csv");
+    let test = d.path().join("test.csv");
+    fs::write(&cal, "x,y\n0,2\n0,2\n0,3\n")?;
+    fs::write(&test, "x,y\n0,1\n")?;
+    let (t, _) = model.fit_temperature(&cal, 1)?;
+    assert_eq!(t.value(), 0.25);
+    let scaled = model.temperature_scaled(&t)?;
+    let row = Row::new(&[Some(0.)], &[]);
+    assert!(model.top_classes(row, 3)?[2].probability > 0.);
+    let top = scaled.top_classes(row, 4)?;
+    assert_eq!(
+        top.iter().map(|c| c.class).collect::<Vec<_>>(),
+        [2, 3, 1, 0]
+    );
+    assert_eq!([top[2].probability, top[3].probability], [0., 0.]);
+    let report = scaled.classification_report(&test, 1)?;
+    assert_eq!(report.metrics.score(), -1e-15_f64.ln());
+    assert_eq!(report.top_k_accuracy[2].hits, 1);
+    assert_eq!(report.top_k_accuracy[1].hits, 0);
+    let csv = d.path().join("list.csv");
+    scaled.top_classes_csv(&test, &csv, 1, 4)?;
+    assert!(fs::read_to_string(csv)?.ends_with(",1,0.0,0,0.0\n"));
     Ok(())
 }
 

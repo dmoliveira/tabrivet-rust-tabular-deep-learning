@@ -11,6 +11,11 @@ fn history_blends_the_shared_mean_even_for_a_short_last_batch() -> Result<()> {
     check_history_blend(3)
 }
 
+#[test]
+fn shared_temperature_uses_the_mean_across_cli_commands() -> Result<()> {
+    check_temperature("shared.yaml", 2)
+}
+
 // A transpose preserves the payload length and checksum. Every checkpoint
 // group must validate its own shapes before returning any model bytes.
 fn check_transposes(file: &Path, output: &Path) -> Result<()> {
@@ -209,6 +214,13 @@ fn shared_regression_uses_restored_values_for_mixed_dense_and_sparse_inputs() ->
     config.training.epochs = 2;
     config.training.huber_cutoff = Some(2.);
     let model = tabrivet::fit(&config, dir.path().join("mixed"))?;
+    assert!(
+        model
+            .fit_temperature(&config.data.validation, 32)
+            .unwrap_err()
+            .to_string()
+            .contains("requires a classifier")
+    );
     assert!(!model.profile().piecewise_edges.is_empty());
     let row = Row::new(
         &[

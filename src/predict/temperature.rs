@@ -1,11 +1,11 @@
 //! Post-hoc probability calibration for a frozen classifier. A single positive
-//! temperature changes the softmax probabilities, never the class order.
+//! temperature adjusts logits or the served mean, never the class order.
 mod fit;
 
 use super::{
     Benchmark, ClassScore, Embeddings, Metrics, Prediction, Predictor, Row, data, metrics, storage,
 };
-use crate::matrix::CsrMatrix;
+use crate::matrix::{CsrMatrix, DenseMatrix};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -15,6 +15,9 @@ use std::path::Path;
 // correction even if a small calibration split happens to be separable.
 const MIN: f64 = 0.25;
 const MAX: f64 = 4.;
+const CACHE_BYTES: usize = 8 << 20;
+const LOGITS: u32 = 1;
+const MEAN: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -29,7 +32,7 @@ struct Parameters {
 impl Parameters {
     fn digest(&self) -> Result<String> {
         let mut hash = Sha256::new();
-        hash.update(b"tabrivet-temperature-v1\0");
+        hash.update(format!("tabrivet-temperature-v{}\0", self.version));
         hash.update(serde_json::to_vec(self)?);
         Ok(hex::encode(hash.finalize()))
     }
@@ -45,8 +48,9 @@ pub struct Temperature {
 }
 
 impl Temperature {
-    /// Divide the logits by this number before softmax. Above one softens
-    /// probabilities; below one sharpens them. One is the original model.
+    /// Divide logits (or log mean probabilities for shared members) by this
+    /// number before softmax. Above one softens probabilities; below one
+    /// sharpens them. One is the original model.
     pub fn value(&self) -> f64 {
         self.parameters.temperature
     }
@@ -54,7 +58,7 @@ impl Temperature {
     fn validate(&self) -> Result<()> {
         let p = &self.parameters;
         ensure!(
-            p.version == 1
+            matches!(p.version, LOGITS | MEAN)
                 && p.rows >= 2
                 && (MIN..=MAX).contains(&p.temperature)
                 && [&p.model_sha256, &p.calibration_sha256]
@@ -95,28 +99,58 @@ pub struct TemperatureFit {
 }
 
 impl Predictor {
-    fn scan_classifier(
+    fn temperature_version(&self) -> u32 {
+        if self.profile.model.shared_members == 1 {
+            LOGITS
+        } else {
+            MEAN
+        }
+    }
+
+    fn calibration_scores(
         &self,
         path: &Path,
         batch_size: usize,
-        mut visit: impl FnMut(usize, &[f32]) -> Result<()>,
-    ) -> Result<data::Dataset> {
+    ) -> Result<(data::Dataset, fit::Scores)> {
         let outputs = self.profile.schema.outputs();
-        data::scan_batches(path, &self.profile, batch_size, |batch| {
+        #[cfg(not(feature = "torch"))]
+        if self.profile.model.shared_members > 1 {
+            let mut scores = fit::Scores::means(outputs.max(2), CACHE_BYTES);
+            let split = data::scan_batches(path, &self.profile, batch_size, |batch| {
+                let means = self.predict_encoded(batch, 1.)?;
+                for (&label, mean) in batch.y.iter().zip(&means) {
+                    let Prediction::Classification { probabilities, .. } = mean else {
+                        unreachable!("checked classifier")
+                    };
+                    scores.push_mean(label as u8, probabilities)?;
+                }
+                Ok(())
+            })?;
+            return Ok((split, scores));
+        }
+        let mut scores = fit::Scores::new(outputs, CACHE_BYTES);
+        let split = data::scan_batches(path, &self.profile, batch_size, |batch| {
             let raw = self.net.logits(batch)?;
             for (&label, row) in batch.y.iter().zip(raw.chunks_exact(outputs)) {
-                visit(label as usize, row)?;
+                scores.push(label as u8, row)?;
             }
             Ok(())
-        })
+        })?;
+        Ok((split, scores))
     }
 
     /// Minimize mean log loss over temperatures from 0.25 to 4 on a labeled
     /// CSV containing at least two distinct labels. Keep these examples
     /// separate from training, model selection and final evaluation.
     ///
+    /// A shared classifier scales the final mean probabilities: raise each
+    /// to `1/T` and normalize over every class. Zeros stay zero. The fit
+    /// optimizes log loss on supported labels, keeping identity unless
+    /// reported calibration loss (true-class floor `1e-15`) improves.
+    ///
     /// Reads the input once. Above 8 MiB of cached scores, fitting uses a
-    /// temporary file of `1 + 4 * output_width` bytes per example.
+    /// temporary file of `1 + 4 * output_width` bytes per example for a
+    /// single network or `1 + 8 * classes` for shared members.
     ///
     /// ```no_run
     /// # fn example(model: &tabrivet::Predictor) -> anyhow::Result<()> {
@@ -133,16 +167,11 @@ impl Predictor {
         path: &Path,
         batch_size: usize,
     ) -> Result<(Temperature, TemperatureFit)> {
-        self.require_single()?;
-        let schema = &self.profile.schema;
         ensure!(
-            schema.task.is_classification(),
+            self.profile.schema.task.is_classification(),
             "temperature scaling requires a classifier"
         );
-        let mut scores = fit::Scores::new(schema.outputs(), 8 << 20);
-        let split = self.scan_classifier(path, batch_size, |label, logits| {
-            scores.push(label as u8, logits)
-        })?;
+        let (split, scores) = self.calibration_scores(path, batch_size)?;
         if let Some(inputs) = &self.checkpoint_inputs {
             ensure!(
                 split.sha256 != inputs.train.sha256 && split.sha256 != inputs.validation.sha256,
@@ -151,7 +180,7 @@ impl Predictor {
         }
         let (temperature, fit) = scores.fit(split.rows)?;
         let parameters = Parameters {
-            version: 1,
+            version: self.temperature_version(),
             model_sha256: self.content_sha256.clone(),
             calibration_sha256: split.sha256,
             rows: split.rows,
@@ -171,10 +200,10 @@ impl Predictor {
         &'a self,
         temperature: &'a Temperature,
     ) -> Result<TemperatureScaled<'a>> {
-        self.require_single()?;
         temperature.validate()?;
         ensure!(
             self.profile.schema.task.is_classification()
+                && self.temperature_version() == temperature.parameters.version
                 && self.content_sha256 == temperature.parameters.model_sha256,
             "temperature belongs to a different model"
         );
@@ -187,7 +216,8 @@ impl Predictor {
 }
 
 /// A classifier with temperature-adjusted probabilities. Class IDs, ranks
-/// and tie breaks use the original logits, even if probabilities underflow.
+/// and tie breaks use the original logits or unscaled mean probabilities,
+/// even if adjusted probabilities underflow.
 pub struct TemperatureScaled<'a> {
     model: &'a Predictor,
     scale: f64,
@@ -205,12 +235,17 @@ impl TemperatureScaled<'_> {
         self.model.predict_batch_at(rows, self.scale)
     }
 
+    /// Adjust probabilities for fitted dense inputs, as in [`Predictor::predict_transformed`].
+    pub fn predict_transformed(&self, inputs: &DenseMatrix) -> Result<Vec<Prediction>> {
+        self.model.predict_transformed_at(inputs, self.scale)
+    }
+
     /// Adjust probabilities for fitted CSR inputs on CPU, as in [`Predictor::predict_sparse`].
     pub fn predict_sparse(&self, inputs: &CsrMatrix) -> Result<Vec<Prediction>> {
         self.model.predict_sparse_at(inputs, self.scale)
     }
 
-    /// Adjust predictions from the original vectors used by [`Predictor::predict_embeddings`].
+    /// Adjust predictions from [`Predictor::predict_embeddings`] (single network only).
     pub fn predict_embeddings(&self, vectors: &Embeddings) -> Result<Vec<Prediction>> {
         self.model.predict_embeddings_at(vectors, self.scale)
     }
@@ -236,7 +271,7 @@ impl TemperatureScaled<'_> {
         self.model.top_classes_sparse_at(inputs, k, self.scale)
     }
 
-    /// Rank classes from unmodified embeddings and adjust their probabilities.
+    /// Rank classes from unmodified embeddings (single network only).
     pub fn top_classes_embeddings(
         &self,
         vectors: &Embeddings,
@@ -267,9 +302,9 @@ impl TemperatureScaled<'_> {
         &self,
         path: &Path,
         batch_size: usize,
-        visit: impl FnMut(usize, &[f32]) -> Result<()>,
+        visit: impl FnMut(&data::Batch) -> Result<()>,
     ) -> Result<()> {
-        let split = self.model.scan_classifier(path, batch_size, visit)?;
+        let split = data::scan_batches(path, &self.model.profile, batch_size, visit)?;
         ensure!(
             split.sha256 != self.calibration_sha256,
             "evaluate on different rows from temperature calibration"
@@ -281,8 +316,20 @@ impl TemperatureScaled<'_> {
     pub fn evaluate(&self, path: &Path, batch_size: usize) -> Result<Metrics> {
         let mut summary =
             metrics::Reducer::classifier(self.model.profile.schema.classes.unwrap_or(2));
-        self.scan(path, batch_size, |label, logits| {
-            summary.add_class(label, logits, self.scale, |_| {});
+        self.scan(path, batch_size, |batch| {
+            #[cfg(not(feature = "torch"))]
+            if self.model.profile.model.shared_members > 1 {
+                let means = self.model.predict_encoded(batch, self.scale)?;
+                for (&label, mean) in batch.y.iter().zip(&means) {
+                    summary.add_mean(label, mean);
+                }
+                return Ok(());
+            }
+            let raw = self.model.net.logits(batch)?;
+            let rows = raw.chunks_exact(self.model.profile.schema.outputs());
+            for (&label, logits) in batch.y.iter().zip(rows) {
+                summary.add_class(label as usize, logits, self.scale, |_| {});
+            }
             Ok(())
         })?;
         summary.finish()
@@ -309,14 +356,21 @@ impl TemperatureScaled<'_> {
         let mut report =
             metrics::ClassificationScores::new(self.model.profile.schema.classes.unwrap_or(2))?
                 .with_review(percentages)?;
-        self.scan(path, batch_size, |label, logits| {
-            report.add(label, logits, self.scale)
+        self.scan(path, batch_size, |batch| {
+            report.batch(
+                &self.model.net,
+                &self.model.profile,
+                batch,
+                None,
+                self.scale,
+            )
         })?;
         report.finish()
     }
 
     /// As in [`Predictor::grouped_classification_report`], using scaled
-    /// probabilities on a fresh split. Binary ranking still uses raw logits.
+    /// probabilities on a fresh split. Binary ranking still uses the raw
+    /// logit or unscaled mean probability of class 1.
     pub fn grouped_classification_report(
         &self,
         path: &Path,
