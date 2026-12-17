@@ -271,6 +271,15 @@ wren marks the time of a prediction. The Codex subscription image tool
 (`gpt-codex-images`) made the 2172 × 724 original. The web version uses
 `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
 
+## Line up two files
+
+In [the scoring illustration](../docs/assets/score-folds.webp), a wren
+checks a pair of punched paper strips. The shorter strip represents
+predictions for just the last part of the source. The Codex subscription
+image tool (`gpt-codex-images`) made the 2172 × 724 original. The web copy
+uses `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
+The interactive strips below it use the actual record counts.
+
 ## Three scores, one list
 
 The [three songbirds](../docs/assets/rank-ensemble.webp) sit on wires

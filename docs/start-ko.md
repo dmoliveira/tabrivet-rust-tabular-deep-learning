@@ -243,6 +243,10 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 평가가 7,630번째 데이터 행에서 시작하는 이유는 무엇일까요? 앞의 7,629개 측정값은 과거 기록입니다.
 `rows`에 예측한 5,040건만 집계되는지 확인하세요.
 
+[내보낸 파일의 2,017번째 레코드](score-folds.md#match-a-prediction-to-a-reading)를 선택하고
+**Expanding**에서 **Rolling**으로 바꿔 보세요.
+실측값은 640 Wh로 같은데 예측값은 왜 달라질까요?
+
 [벤치마크 아틀라스에서 Online Retail 테스트 결과를 확인하세요](atlas-ranking.md#online-retail). 후보 428,928건을 구매자별로 나눈 3,351개 그룹 중 실제 구매 상품이 있는 1,521개 그룹만 NDCG@10 ↑ 계산에 포함됩니다. 이 값은 높을수록 좋습니다.
 
 ## 7. 검토할 건수 정하기

@@ -328,6 +328,10 @@ Esegui [`score-folds`](time-folds.md#rescore-the-saved-forecasts) sul CSV
 originale. Perché la valutazione parte dalla riga 7.630? Le prime 7.629
 letture formano lo storico. Verifica che `rows` conti solo le 5.040 previsioni.
 
+[Trova il record 2.017 nel file esportato](score-folds.md#match-a-prediction-to-a-reading).
+Passa da **Expanding** a **Rolling**. Perché la previsione cambia
+mentre la lettura resta di 640 Wh?
+
 Cerca [Online Retail nell’atlante dei benchmark](atlas-ranking.md#online-retail).
 I 428.928 candidati del test formano 3.351 liste. Solo le 1.521 con
 acquisti contano per l’NDCG@10 ↑. Più alto è, meglio è.

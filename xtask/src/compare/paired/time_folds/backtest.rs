@@ -6,17 +6,15 @@ mod reference;
 use super::{
     super::{
         SEEDS, digest,
-        exports::{CSV, model},
-        seeded_text, valid_hash,
+        exports::{CSV, SavedRun, model, scores_agree},
+        schedule, seeded_text, valid_hash,
     },
     History, K, POLICIES, RESULTS, Table,
 };
 use crate::{
     compare::{
         atlas::Timing,
-        calls::Guard,
         document,
-        report::median,
         trials::costs::{check_cost, without_cost},
     },
     install::sha256,
@@ -61,24 +59,13 @@ struct Observation {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Attempt {
-    round: usize,
-    histogram: bool,
-    waits: usize,
-    busy: Vec<String>,
-    accepted: bool,
-    samples: [Option<Observation>; COMMANDS],
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct Archive {
     version: u8,
     protocol_sha256: String,
     reference_sha256: String,
     cli_sha256: String,
     guarded: bool,
-    attempts: Vec<Attempt>,
+    attempts: Vec<schedule::Attempt<Observation>>,
 }
 
 #[derive(Serialize)]
@@ -87,12 +74,8 @@ pub(in crate::compare) struct Summary {
     pub seeds: Vec<Seed>,
     pub snapshot_bytes: usize,
     pub split_bytes: usize,
-    pub wall_seconds: f64,
-    pub peak_rss_bytes: Option<u64>,
-    pub peak_rss_mib: Option<f64>,
-    pub elapsed_seconds: f64,
-    pub pre_report_peak_bytes: Option<u64>,
-    pub pre_report_peak_mib: Option<f64>,
+    #[serde(flatten)]
+    pub cost: schedule::Medians,
 }
 
 #[derive(Serialize)]
@@ -106,6 +89,8 @@ pub(in crate::compare) struct Study {
     pub waits: usize,
     pub discarded_commands: usize,
     pub histories: Vec<Summary>,
+    #[serde(skip)]
+    pub(in crate::compare::paired) saved: Vec<SavedRun>,
 }
 
 impl Observation {
@@ -133,7 +118,7 @@ impl Observation {
             "changed order, worker, recipe, timing or report at {policy:?} seed {seed}"
         );
         ensure!(
-            reference::matches(&without_cost(self.report.clone())?, &reference.expected),
+            scores_agree(&without_cost(self.report.clone())?, &reference.expected),
             "forecast export, inputs, model, scores or selection changed at {policy:?} seed {seed}"
         );
         Ok(())
@@ -142,13 +127,6 @@ impl Observation {
 
 fn command(index: usize) -> (History, u64) {
     (POLICIES[index / SEEDS.len()], SEEDS[index % SEEDS.len()])
-}
-
-fn middle(peaks: [Option<u64>; 3]) -> Option<u64> {
-    let [a, b, c] = peaks;
-    let mut bytes = [a?, b?, c?];
-    bytes.sort_unstable();
-    Some(bytes[1])
 }
 
 fn verify(dir: &Path, table: &Table, references: Vec<Reference>) -> Result<Study> {
@@ -168,67 +146,35 @@ fn verify(dir: &Path, table: &Table, references: Vec<Reference>) -> Result<Study
             && references.len() == COMMANDS,
         "changed backtest schedule or reference"
     );
-    let mut waits = 0usize;
-    let mut discarded_commands = 0;
-    for (i, attempt) in archive.attempts.iter().enumerate() {
-        let count = attempt.samples.iter().take_while(|x| x.is_some()).count();
-        ensure!(
-            attempt.round == 0
-                && !attempt.histogram
-                && attempt.accepted == (i + 1 == archive.attempts.len())
-                && attempt.accepted == attempt.busy.is_empty()
-                && attempt.busy.iter().all(|name| Guard::detects(name))
-                && (archive.guarded || (attempt.accepted && attempt.waits == 0))
-                && count > 0
-                && attempt.samples[count..].iter().all(Option::is_none)
-                && (!attempt.accepted || count == COMMANDS),
-            "incomplete command sequence or unjustified retry"
-        );
-        waits = waits.checked_add(attempt.waits).context("wait overflow")?;
-        for (j, sample) in attempt.samples.iter().flatten().enumerate() {
-            sample.check(j, &archive.cli_sha256, table, &references[j])?;
-            if !attempt.accepted {
-                check_cost(&sample.process, &sample.report)?;
-            }
-        }
-        if !attempt.accepted {
-            discarded_commands += count;
-        }
-    }
-    let kept = archive.attempts.last().context("missing schedule")?;
-    let mut rows = kept.samples.iter().flatten().zip(references);
+    let kept = schedule::audit(&archive.attempts, archive.guarded, COMMANDS, |j, sample| {
+        sample.check(j, &archive.cli_sha256, table, &references[j])?;
+        check_cost(&sample.process, &sample.report)?;
+        Ok(())
+    })?;
+    let mut references = references.into_iter();
     let mut histories = vec![];
-    for policy in POLICIES {
-        let mut wall = [0.; 3];
-        let mut elapsed = [0.; 3];
-        let mut peaks = [None; 3];
-        let mut internal = [None; 3];
+    let mut saved = vec![];
+    for (policy, rows) in POLICIES.into_iter().zip(kept.samples.as_chunks::<3>().0) {
+        let cost = schedule::medians(rows.iter().map(|r| (&r.process, &r.report)))?;
         let mut seeds = vec![];
         let mut sizes = None;
-        for i in 0..SEEDS.len() {
-            let (row, reference) = rows.next().context("missing backtest")?;
-            (elapsed[i], internal[i]) = check_cost(&row.process, &row.report)?;
-            wall[i] = row.process.wall_seconds;
-            peaks[i] = row.process.peak_rss_bytes;
+        for (row, reference) in rows.iter().zip(&mut references) {
             let bytes = (reference.snapshot_bytes, reference.split_bytes);
             ensure!(*sizes.get_or_insert(bytes) == bytes);
+            saved.push(SavedRun {
+                report: row.report.clone(),
+                csv: reference.csv,
+                expected: reference.expected["pooled"].clone(),
+            });
             seeds.push(reference.scores);
         }
         let (snapshot_bytes, split_bytes) = sizes.context("missing split bytes")?;
-        let peak_rss_bytes = middle(peaks);
-        let pre_report_peak_bytes = middle(internal);
-        let mib = |bytes: u64| bytes as f64 / 1_048_576.;
         histories.push(Summary {
             policy,
             seeds,
             snapshot_bytes,
             split_bytes,
-            wall_seconds: median(&mut wall),
-            peak_rss_bytes,
-            peak_rss_mib: peak_rss_bytes.map(mib),
-            elapsed_seconds: median(&mut elapsed),
-            pre_report_peak_bytes,
-            pre_report_peak_mib: pre_report_peak_bytes.map(mib),
+            cost,
         });
     }
     // One clock scan, one boundary scan and one write or snapshot pass.
@@ -242,9 +188,10 @@ fn verify(dir: &Path, table: &Table, references: Vec<Reference>) -> Result<Study
         separate_source_bytes: source_bytes * separate_source_scans as u64,
         backtest_source_bytes: source_bytes * backtest_source_scans as u64,
         guarded: archive.guarded,
-        waits,
-        discarded_commands,
+        waits: kept.waits,
+        discarded_commands: kept.discarded_commands,
         histories,
+        saved,
     })
 }
 
@@ -282,11 +229,12 @@ pub fn run(args: Args) -> Result<()> {
         );
         for h in study.histories {
             let ram = h
+                .cost
                 .peak_rss_mib
                 .map_or_else(|| "unavailable".into(), |mib| format!("{mib:.3} MiB"));
             println!(
                 "{:?} · wall ↓ {:.4} s · peak ↓ {ram} · split CSVs {} bytes",
-                h.policy, h.wall_seconds, h.split_bytes
+                h.policy, h.cost.wall_seconds, h.split_bytes
             );
             for s in h.seeds {
                 println!(

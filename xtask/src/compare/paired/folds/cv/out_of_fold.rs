@@ -9,7 +9,7 @@ use super::{
 };
 use crate::compare::{
     document,
-    paired::{folds::Study, ranking::map},
+    paired::{exports::SavedRun, folds::Study, ranking::map},
     valid_hash,
 };
 use anyhow::{Context, Result, ensure};
@@ -133,7 +133,7 @@ fn collect() -> Result<PathBuf> {
     Ok(root)
 }
 
-fn verify(root: &Path, reference: &Reference) -> Result<Value> {
+fn verify(root: &Path, reference: &mut Reference) -> Result<(Value, Vec<SavedRun>)> {
     let file = root.join(FILE);
     if root == Path::new(RESULTS) {
         ensure!(
@@ -151,13 +151,14 @@ fn verify(root: &Path, reference: &Reference) -> Result<Value> {
         "changed out-of-fold study"
     );
     let mut summaries = vec![];
+    let mut saved = Vec::new();
     for (dataset, (case, source)) in archive.datasets.iter().zip(SOURCES).enumerate() {
         let name = source.name;
         ensure!(
             case.dataset == name && case.rescored.len() == SEEDS.len(),
             "dataset or seed mismatch"
         );
-        let expected = &reference.exports[dataset * SEEDS.len()..][..SEEDS.len()];
+        let expected = &mut reference.exports[dataset * SEEDS.len()..][..SEEDS.len()];
         let pair = Pair {
             dataset,
             modes: &MODES,
@@ -181,6 +182,14 @@ fn verify(root: &Path, reference: &Reference) -> Result<Value> {
                     row.seed,
                     row.round
                 );
+                // The first three measured export rounds cover each seed once.
+                if arm == 1 && (1..=SEEDS.len()).contains(&row.round) {
+                    saved.push(SavedRun {
+                        report: row.report.clone(),
+                        csv: std::mem::take(&mut expected[index].csv),
+                        expected: case.rescored[index].clone(),
+                    });
+                }
                 Ok(())
             },
         )?;
@@ -204,7 +213,8 @@ fn verify(root: &Path, reference: &Reference) -> Result<Value> {
             "seeds":seeds, "cost":cost}),
         );
     }
-    Ok(json!({"archive":archive, "summaries":summaries}))
+    ensure!(saved.len() == SOURCES.len() * SEEDS.len());
+    Ok((json!({"archive":archive, "summaries":summaries}), saved))
 }
 
 pub(in crate::compare) struct Published {
@@ -212,27 +222,29 @@ pub(in crate::compare) struct Published {
     pub study: Study,
     pub exports: Value,
     pub(super) traces: Vec<replay::Trace>,
+    pub(in crate::compare::paired) saved: Vec<SavedRun>,
 }
 
 /// All grouped figures use one pass over the historical prediction traces.
 pub(in crate::compare) fn published() -> Result<Published> {
-    let (reference, study) = Reference::load()?;
-    let exports = verify(Path::new(RESULTS), &reference)?;
+    let (mut reference, study) = Reference::load()?;
+    let (exports, saved) = verify(Path::new(RESULTS), &mut reference)?;
     Ok(Published {
         cv: reference.cv,
         study,
         exports,
         traces: reference.traces,
+        saved,
     })
 }
 
 pub fn run(args: Args) -> Result<()> {
-    let (reference, _) = Reference::load()?;
+    let (mut reference, _) = Reference::load()?;
     let root = match args.archive {
         Some(root) => root,
         None => collect()?,
     };
-    let result = verify(&root, &reference)?;
+    let (result, _) = verify(&root, &mut reference)?;
     if args.json {
         println!("{}", serde_json::to_string_pretty(&result)?);
         return Ok(());

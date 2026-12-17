@@ -323,6 +323,10 @@ dengan CSV asli. Mengapa evaluasi dimulai dari baris ke-7.630?
 Sebanyak 7.629 pengukuran sebelumnya merupakan data historis.
 Pastikan `rows` hanya menghitung 5.040 prediksi.
 
+[Cari baris data ke-2.017 dalam berkas ekspor](score-folds.md#match-a-prediction-to-a-reading).
+Beralihlah dari **Expanding** ke **Rolling**. Mengapa prediksi berubah
+padahal hasil pengukuran tetap 640 Wh?
+
 [Periksa hasil uji Online Retail di atlas tolok ukur](atlas-ranking.md#online-retail).
 Data uji memuat 428.928 kandidat yang dikelompokkan menurut pembeli.
 Dari 3.351 kelompok, hanya 1.521 yang berisi produk yang dibeli dan

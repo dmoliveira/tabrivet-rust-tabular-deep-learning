@@ -63,6 +63,8 @@ pub(crate) enum Study {
     EqualGroups(paired::folds::cv::equal::Args),
     /// Time source-ordered held-out exports and check each prediction against the original folds.
     OutOfFold(paired::folds::cv::out_of_fold::Args),
+    /// Rebuild and rescore fifteen saved exports without fitting or loading any model.
+    ScoreFolds(paired::score_folds::Args),
     /// Measure early stopping against an absolute margin on the same grouped folds.
     MinDelta(paired::folds::cv::min_delta::Args),
     /// Measure four stopping previews separately and together on two saved curves.
@@ -174,6 +176,7 @@ impl Study {
             Self::CrossValidation(args) => paired::folds::cv::run(args),
             Self::EqualGroups(args) => paired::folds::cv::equal::run(args),
             Self::OutOfFold(args) => paired::folds::cv::out_of_fold::run(args),
+            Self::ScoreFolds(args) => paired::score_folds::run(args),
             Self::MinDelta(args) => paired::folds::cv::min_delta::run(args),
             Self::StoppingReplay(args) => compare::stopping_replay::run(args),
             Self::SearchBudget(args) => compare::search_budget::run(args),

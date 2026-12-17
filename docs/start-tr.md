@@ -321,6 +321,10 @@ komutunu çalıştır. Değerlendirme neden 7.630. satırda başlıyor?
 İlk 7.629 ölçüm geçmiş verileri oluşturuyor. `rows` alanının yalnızca
 5.040 tahmini saydığını doğrula.
 
+[Dışa aktarılan dosyadaki 2.017. kaydı bul](score-folds.md#match-a-prediction-to-a-reading).
+**Expanding** seçeneğinden **Rolling** seçeneğine geç. Ölçüm 640 Wh
+olarak kalırken tahmin neden değişiyor?
+
 [Kıyaslama atlasında Online Retail’i bul](atlas-ranking.md#online-retail).
 Test kümesinde 428.928 aday ve 3.351 liste var. Yalnızca satın alınan
 ürün içeren 1.521 liste NDCG@10 ↑ hesabına giriyor. Puan ne kadar yüksekse o kadar iyi.

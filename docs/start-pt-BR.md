@@ -321,6 +321,10 @@ Execute [`score-folds`](time-folds.md#rescore-the-saved-forecasts) com o
 CSV original. Por que a avaliação começa na linha 7.630? As 7.629 leituras
 anteriores são o histórico. Confira se `rows` conta só as 5.040 previsões.
 
+[Localize o registro 2.017 do arquivo exportado](score-folds.md#match-a-prediction-to-a-reading).
+Troque **Expanding** por **Rolling**. Por que a previsão muda se a
+leitura continua em 640 Wh?
+
 Procure [Online Retail no atlas de benchmarks](atlas-ranking.md#online-retail).
 Os 428.928 candidatos de teste formam 3.351 listas. Só as 1.521 com
 compras entram no cálculo do NDCG@10 ↑. Quanto maior a pontuação, melhor.

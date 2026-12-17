@@ -358,6 +358,18 @@ cargo xtask backtest --archive
 cargo xtask time-folds --archive
 ```
 
+### Rescore saved predictions without training
+
+Restore the [15 archived runs](../benchmarks/README.md#rescore-saved-folds)
+to a new directory. The [Rust example](score_folds.rs) compares the two
+forecast histories on the same readings, scores six-class Motion windows
+and changes the recommendation list from three restaurants to ten.
+
+```sh
+cargo xtask score-folds --prepare runs/saved
+cargo run --locked --no-default-features --example score_folds -- runs/saved
+```
+
 ## Airfoil Self-Noise
 
 T. Brooks, D. Pope and M. Marcolini (1989), [Airfoil Self-Noise](https://doi.org/10.24432/C5VW2C),

@@ -124,7 +124,7 @@ impl Case {
                 values[fit.fold].clone_from(&change.predictions);
             }
             metrics::verify(name, &table, &values, margin)?;
-            let (file, _) = reconstruct(name, &table, &values)?;
+            let (file, ..) = reconstruct(name, &table, &values)?;
             ensure!(
                 margin["out_of_fold"] == file,
                 "incorrect margin prediction file"

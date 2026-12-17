@@ -30,6 +30,7 @@
 - [Mix rows in a batch](packing.md)
 - [Forecast a meter reading](energy.md)
 - [How much history should you keep?](time-folds.md)
+- [Match predictions to source rows](score-folds.md)
 - [Predict airfoil noise](airfoil.md)
 - [Give a number several slopes](piecewise.md)
 - [Classify phone motion](motion.md)

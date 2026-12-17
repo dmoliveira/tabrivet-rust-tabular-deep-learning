@@ -11,6 +11,8 @@ pub(crate) mod noise;
 pub(crate) mod piecewise;
 pub(crate) mod ranking;
 mod records;
+mod schedule;
+pub(crate) mod score_folds;
 pub(crate) mod sections;
 mod serve;
 pub(crate) mod time_folds;

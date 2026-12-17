@@ -310,8 +310,10 @@ let top = &result.report.at_k[0];
 println!("Top 3 · recall ↑ {:.1}%", 100. * top.recall);
 ```
 
-`FoldExport` works without the `train` feature. For predictions from
-another ranker use [`score-ranking` or `RankingCsv`](rank-map.md).
+`FoldExport` works without the `train` feature.
+[Try the published restaurant run](score-folds.md#try-it-without-training)
+with just the two saved files and the training CSV. For predictions
+from another ranker use [`score-ranking` or `RankingCsv`](rank-map.md).
 
 <div class="tr-figures">
 <img src="assets/benchmark-cv-export-map.svg" alt="Mean average precision for four list lengths. Restaurants drops from 0.801 at one to 0.783 at three, then rises to 0.843 at ten. Higher is better.">

@@ -3,8 +3,9 @@
 mod backtest;
 
 use super::{Group, generated, grouped, panel};
-use crate::compare::paired::time_folds::{Report, Series, published};
+use crate::compare::paired::time_folds::{Report, Series, backtest::Study};
 use anyhow::{Context, Result};
+use serde_json::Value;
 use std::fmt::Write;
 
 fn groups(report: &Report, value: impl Fn(&Series) -> Result<f64>) -> Result<Vec<Group>> {
@@ -87,13 +88,17 @@ fn tables(report: &Report, write: bool) -> Result<()> {
     generated("design/time-folds-weeks.md", &weeks, write)
 }
 
-pub(super) fn figures(write: bool) -> Result<Vec<(&'static str, String)>> {
-    let (report, mut view, commands) = published()?;
-    tables(&report, write)?;
-    view["scores"] = serde_json::to_value(&report)?;
+pub(super) fn figures(
+    report: &Report,
+    mut view: Value,
+    commands: &Study,
+    write: bool,
+) -> Result<Vec<(&'static str, String)>> {
+    tables(report, write)?;
+    view["scores"] = serde_json::to_value(report)?;
     generated("design/time-folds.json", &format!("{view}\n"), write)?;
-    let mut rmse = groups(&report, |s| Ok(s.mean.pooled.rmse))?;
-    let mut mae = groups(&report, |s| Ok(s.mean.pooled.mae))?;
+    let mut rmse = groups(report, |s| Ok(s.mean.pooled.rmse))?;
+    let mut mae = groups(report, |s| Ok(s.mean.pooled.mae))?;
     for (bars, v) in [
         (&mut rmse, report.persistence.pooled.rmse),
         (&mut mae, report.persistence.pooled.mae),
@@ -103,8 +108,8 @@ pub(super) fn figures(write: bool) -> Result<Vec<(&'static str, String)>> {
             bars: vec![("Last value", v)],
         });
     }
-    let time = groups(&report, |s| Ok(s.wall_seconds))?;
-    let ram = groups(&report, |s| {
+    let time = groups(report, |s| Ok(s.wall_seconds))?;
+    let ram = groups(report, |s| {
         Ok(s.peak_rss_bytes.context("missing published fit peak")? as f64 / 1_048_576.)
     })?;
     let quality = "5,040 readings · mean of three pooled scores";
@@ -138,6 +143,6 @@ pub(super) fn figures(write: bool) -> Result<Vec<(&'static str, String)>> {
             )?,
         ),
     ];
-    charts.extend(backtest::figures(&commands, write)?);
+    charts.extend(backtest::figures(commands, write)?);
     Ok(charts)
 }

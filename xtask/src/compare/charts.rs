@@ -71,6 +71,7 @@ mod robust;
 mod row_projection;
 mod scaling;
 mod scans;
+mod score_folds;
 mod search_budget;
 mod sections;
 mod selected_history;
@@ -243,6 +244,7 @@ fn labeled_panel(
                 "Clone" if subtitle.starts_with("History index ·") => "trees",
                 "Collect" if subtitle.starts_with("Purchase CSV ·") => "trees",
                 "Expanding" => "trees",
+                "Exit" | "Wall" if subtitle.starts_with("Rescore ·") => "trees",
                 "Last value" => "dim",
                 "Stream" if subtitle.starts_with("Purchase CSV ·") => "rust",
                 "Prior" if subtitle.starts_with("News ·") => "dim",
@@ -562,8 +564,12 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(story_filter::figures(data, write)?);
     figures.extend(bundles::figures(data, write)?);
     figures.extend(signals::figures(data, write)?);
-    figures.extend(time_folds::figures(write)?);
+    let (forecast, boundaries, backtest) = super::paired::time_folds::published()?;
+    figures.extend(time_folds::figures(
+        &forecast, boundaries, &backtest, write,
+    )?);
     let baseline = super::paired::folds::cv::out_of_fold::published()?;
+    figures.extend(score_folds::figures(&baseline, &backtest, write)?);
     figures.extend(folds::figures(&baseline.study, write)?);
     figures.extend(cross_validation::figures(&baseline.cv, write)?);
     let equal = super::paired::folds::cv::equal::verified(data, &baseline.cv, &baseline.study)?;

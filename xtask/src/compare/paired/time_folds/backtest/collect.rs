@@ -1,8 +1,8 @@
 //! Keep the raw reports and check the physical artifacts after the schedule.
 use super::{
     super::{AUDITED, SPLITS, design::INPUT},
-    Archive, Attempt, COMMANDS, CSV, FILE, Guard, History, K, Observation, PLAN, Reference, SEEDS,
-    Table, command, digest, model, seeded_text,
+    Archive, COMMANDS, CSV, FILE, History, K, Observation, PLAN, Reference, SEEDS, Table, command,
+    digest, model, schedule, seeded_text,
 };
 use crate::compare::{
     Worker, atlas::worker, invoke, paired::exports::relative_paths, read_json, save,
@@ -130,37 +130,13 @@ pub(super) fn run(table: &Table, references: &[Reference], guarded: bool) -> Res
         )?;
     }
     let mut serial = 0;
-    let mut next = |i| {
+    let attempts = schedule::collect::<_, COMMANDS>(&root, guarded, |i| {
         if i == 0 {
             serial += 1;
             fs::create_dir(root.join(format!("schedule-{serial:03}")))?;
         }
         measure(&cli, &cli_sha256, &root, serial, i)
-    };
-    let attempts = if guarded {
-        let log = root.join("attempts.jsonl");
-        let kept = Guard::new(&log)?.schedule::<_, COMMANDS>(next)?;
-        let attempts = fs::read_to_string(log)?
-            .lines()
-            .map(serde_json::from_str)
-            .collect::<serde_json::Result<Vec<Attempt>>>()?;
-        let last = attempts.last().context("missing guard log")?;
-        ensure!(serde_json::to_value(&last.samples)? == serde_json::to_value(kept)?);
-        attempts
-    } else {
-        let mut samples = std::array::from_fn(|_| None);
-        for (i, slot) in samples.iter_mut().enumerate() {
-            *slot = Some(next(i)?);
-        }
-        vec![Attempt {
-            round: 0,
-            histogram: false,
-            waits: 0,
-            busy: vec![],
-            accepted: true,
-            samples,
-        }]
-    };
+    })?;
     let archive = Archive {
         version: 1,
         protocol_sha256: PLAN.into(),

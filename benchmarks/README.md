@@ -24,6 +24,10 @@ from `native-response-2026-12-13`. Only locally timed workers appear on
 the latency chart. Only fresh fits appear in the training RAM chart.
 Validation inputs must match the archived SHA-256.
 
+Already have predictions? [Rescore 15 saved runs](#rescore-saved-folds)
+with the inference build. The examples include both whole-group folds
+and forecasts that start partway through the original table.
+
 ### Export paired timings as JSON
 
 Use these commands to read the same measurements as the interactive
@@ -1945,6 +1949,7 @@ the expected reports and prediction CSV hashes. The selection and test
 weeks come from `train.csv`. Each export contains `source_row,fold,prediction`,
 starting with data record 7,630 and ending with 12,669. It excludes the
 entire prefix used to plan the first fit.
+You can also [rescore those exact CSVs](#rescore-saved-folds) without a model.
 
 **Read each pair as pooled / mean of five weekly scores.** RMSE and
 MAE are in Wh. Lower errors and higher R² are better. The two MAEs
@@ -2362,6 +2367,124 @@ and 2,553,593 bytes**. Check exact input and output SHA-256, sizes,
 positions and fold numbers, then compare ranking metrics to a stable
 full sort and classification scores to pooled scores within `1e-12`
 absolute. Averaging is over seed scores, never over predictions.
+
+## Rescore saved folds
+
+[Frozen protocol](score-folds-protocol.md) · [Raw observations](results/native-score-folds.json)
+· [Follow one prediction](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/score-folds.html)
+· [Inference-only Rust example](../examples/score_folds.rs)
+
+**15 runs, 53,412 held-out predictions.** Give
+`score-folds` the run directory, the full source CSV and the target
+column. Each scoring process scans the source and the prediction CSV
+once. It needs the training report, but no model or split files.
+
+```sh
+cargo xtask score-folds --archive
+cargo xtask score-folds --archive --json
+```
+
+Both commands verify the published archive offline. For individual
+scores, inspect `archive.attempts` in the JSON. The last attempt’s
+`samples` array includes the target, three file identities, process costs,
+scoring report and SHA-256 binding for each case and seed. `summaries`
+keeps the medians and file sizes. **To score the data yourself**, use
+a new directory:
+
+```sh
+cargo xtask score-folds --prepare runs/saved
+cargo run --locked --no-default-features --example score_folds -- runs/saved
+cargo run --locked --release --no-default-features --bin tabrivet -- score-folds runs/saved/Expanding-42 examples/energy/train.csv --target appliances_wh
+```
+
+### Which predictions were checked?
+
+Reuse the [grouped exports](#source-ordered-predictions) and
+[five-week backtests](#one-command-for-five-weeks). See the
+[UCI sources, extraction and attribution](../examples/README.md)
+and the [four pinned files](score-folds-protocol.md#frozen-inputs).
+No new fitting or model selection. Each row below describes one
+seed. Run each case with training seeds **42, 7, 123** in that order.
+
+| Case | Target | Records in `train.csv` | Scored | Unit |
+| --- | --- | ---: | ---: | --- |
+| Cars | `grade` | 1,152 | 1,152 | 32 queries |
+| Restaurants | `rating` | 610 | 610 | 72 diners |
+| Motion | `activity` | 5,962 | 5,962 | Windows from 17 people |
+| Energy · Expanding | `appliances_wh` | 12,669 | 5,040 | Five later weeks |
+| Energy · Rolling | `appliances_wh` | 12,669 | 5,040 | Same weeks, four-week training cap |
+
+The [reconstruction](../xtask/src/compare/paired/score_folds/inputs.rs)
+uses grouped export rounds 1–3 and the six accepted backtests. It
+retains the original timing fields and run-relative paths in each
+report. It rebuilds each CSV from the earlier prediction traces and
+fold assignments. An independent check matched every byte to the 15
+original exports, including all one-based positions and zero-based fold
+IDs across 75 folds. The [scorer](../src/data/aligned/folds/check.rs)
+also compares the normalized, ordered source records of each fold with
+its original SHA-256, using one hash sink per fold.
+
+- Cars and Restaurants matched the previous `score-ranking` outputs
+  exactly, including every field at **1, 3, 5 and 10**. Ties keep
+  original order. Motion matched the previous six-probability
+  `score-predictions` results exactly for log loss ↓, accuracy ↑ and
+  macro F1 ↑. Absolute tolerance: `1e-12`.
+- Energy scored records **7,630–12,669**. The first 7,629 contribute
+  to the source hash only. Pooled RMSE ↓, MAE ↓ and R² ↑ agreed with
+  an independent calculation to within `1.5e-14` absolute (limit `1e-9`).
+  [All seed scores and file sizes](../design/score-folds-seeds.md)
+  use one export at a time, with no weighting or averaging predictions.
+
+### File sizes and costs
+
+The 15 commands consumed **20,333,151 source bytes**, **94,510 report
+bytes** and **3,336,297 prediction bytes**. The [earlier example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/4b7dc05/examples/backtest.rs)
+copied row numbers and labels for the Energy suffix into a second CSV.
+Its LF-terminated header and 5,040 records take **44,401 bytes**.
+Across six runs that meant **266,406 bytes written** and **266,406
+bytes reread**. The new command needs **zero temporary label bytes**.
+The grouped cases already needed none. These [logical file sizes](../design/score-folds-bytes.md)
+do not measure physical disk traffic.
+
+![Median time in milliseconds, through exit and inside the scoring command](../docs/assets/benchmark-score-folds-time.svg)
+![Median peak resident memory before printing JSON and through exit](../docs/assets/benchmark-score-folds-ram.svg)
+
+| Case | Wall ↓ (ms) | Timer ↓ (ms) | Exit peak ↓ bytes (MiB) | Pre-report peak ↓ bytes (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Cars | 2.357666 | 0.490958 | 4,603,904 (4.390625) | 4,489,216 (4.281250) |
+| Restaurants | 2.169500 | 0.364708 | 4,603,904 (4.390625) | 4,505,600 (4.296875) |
+| Motion | 9.399500 | 7.442125 | 4,603,904 (4.390625) | 4,505,600 (4.296875) |
+| Energy · Expanding | 5.332791 | 3.495583 | 4,554,752 (4.343750) | 4,456,448 (4.250000) |
+| Energy · Rolling | 5.263209 | 3.505500 | 4,571,136 (4.359375) | 4,472,832 (4.265625) |
+
+Each column is a separate median of three fresh processes, **including
+the first launch**. For Cars, the three wall times were **381.337541,
+2.357666 and 2.174916 ms**. The first internal timer was **0.809208 ms**.
+Wall time and exit peak RSS include startup, printing and exit. The
+internal clock starts before opening `report.json` and stops before
+printing. The internal peak covers process lifetime to that point.
+An unavailable peak stays `null` and suppresses only its own median.
+One MiB is 1,048,576 bytes. This study describes the cost of rescoring;
+it does not establish faster execution, lower RAM or improved quality.
+
+### Collect a local schedule
+
+```sh
+cargo xtask score-folds --guard-builds
+cargo xtask score-folds --archive runs/score-folds.EXAMPLE --json
+```
+
+On a quiet Unix host, use the printed directory in the second command.
+The published [collector](../xtask/src/compare/paired/score_folds.rs)
+used CLI `7efd0fa`, Rust 1.100.1, `--release --no-default-features`,
+Apple M5 Pro, 64 GiB, macOS 26.4.1. It checked all input sizes and
+hashes before timing and after the schedule. The 15 processes ran
+serially in table order without warm-ups. The guard observed no competing
+builds, waits or discarded commands. It checks process names before
+the schedule and after each command, outside the timers, so very short
+overlaps can escape detection. A detected overlap discards the entire
+prefix; all attempts stay in the archive. Offline replay checks every
+command and permits only the first clear schedule.
 
 ## Early stopping margin
 

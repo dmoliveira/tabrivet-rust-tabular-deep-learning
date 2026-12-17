@@ -333,6 +333,10 @@ ursprünglichen CSV-Datei aus. Warum beginnt die Auswertung bei Datenzeile
 7.630? Die 7.629 früheren Messwerte bilden die Vorgeschichte. Prüfe, ob
 `rows` nur die 5.040 Vorhersagen zählt.
 
+[Suche Datensatz 2.017 in der Exportdatei](score-folds.md#match-a-prediction-to-a-reading).
+Wechsle von **Expanding** zu **Rolling**. Warum ändert sich die
+Vorhersage, obwohl der Messwert bei 640 Wh bleibt?
+
 Suche [Online Retail im Benchmark-Atlas](atlas-ranking.md#online-retail).
 Die 428.928 Kandidaten im Testsatz bilden 3.351 Listen. Nur die 1.521
 Listen mit einem Kauf zählen für den NDCG@10 ↑. Je höher der Wert, desto besser.

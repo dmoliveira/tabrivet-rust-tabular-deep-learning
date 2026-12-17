@@ -1579,6 +1579,56 @@
     draw();
     root.hidden = false;
   }
+  const activities = ["Walking", "Upstairs", "Downstairs", "Sitting", "Standing", "Lying down"];
+  // The two file strips share a source-record axis. Only the six displayed
+  // pairs are embedded per run; the pooled result comes from the whole file.
+  function scoreFolds(root, runs) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const file = choose("Saved run", new Map(runs.map(r => [r.case, r.title])));
+    const seed = choose("Training seed", new Map(runs.map(r => [r.seed, r.seed])));
+    const record = choose("Export record", []);
+    file.value = "Expanding";
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), fold = element("span");
+    heading.append(title, fold);
+    const strips = element("div", undefined, "tr-file-strips");
+    strips.setAttribute("aria-hidden", "true");
+    const source = element("span"), exportStrip = element("span"), marker = element("i");
+    strips.append(source, exportStrip, marker);
+    const coverage = element("p"), pair = element("p", undefined, "tr-meaning");
+    const pooled = element("strong", undefined, "tr-size");
+    plot.append(heading, strips, coverage, pair, pooled);
+    function draw(event) {
+      const run = runs.find(r => r.case === file.value && r.seed === +seed.value);
+      if (!event || event.target === file) {
+        const index = Math.max(0, record.selectedIndex);
+        record.replaceChildren(...run.records.map((r, i) => new Option(`${number(r.export)} · fold ${r.fold}`, i)));
+        record.selectedIndex = index;
+      }
+      const row = run.records[record.selectedIndex], skip = run.source - run.rows;
+      title.textContent = `Source ${number(row.source)} ↔ export ${number(row.export)}`;
+      fold.textContent = `Fold ${row.fold}`;
+      exportStrip.style.width = `${100 * run.rows / run.source}%`;
+      marker.style.left = `${100 * (row.source - 0.5) / run.source}%`;
+      coverage.textContent = `Source: ${number(run.source)} records. Export: ${number(run.rows)} predictions. ` +
+        (skip ? `The first ${number(skip)} records are history.` : "Every source record has a prediction.");
+      if (run.case === "motion") {
+        pair.textContent = `Person ${row.id} · Actual: ${activities[row.actual]}. Prediction: ${activities[row.output]}. ` +
+          `Probability of the actual class: ${number(row.probability * 100, 2)}%.`;
+      } else if (row.option !== undefined) {
+        const cars = run.case === "cars";
+        pair.textContent = `${cars ? "Query" : "Diner"} ${row.id} · ${cars ? "option" : "venue"} ${row.option}. ` +
+          `${cars ? "Grade" : "Rating"}: ${row.actual}. Ranking score: ${number(row.output, 4)}. Higher ranks first within this list.`;
+      } else {
+        pair.textContent = `${row.id.slice(0, 16)} · Reading: ${row.actual} Wh. Forecast: ${number(row.output, 2)} Wh. ` +
+          `Absolute error: ${number(Math.abs(row.output - row.actual), 2)} Wh.`;
+      }
+      pooled.textContent = `All ${number(run.rows)} rows · ${run.score}`;
+    }
+    draw();
+    root.hidden = false;
+  }
   // Each forecast only sees readings t−11 through t−6. Show the outcome on request.
   function energyView(root, { first, readings, network }) {
     if (location.pathname.endsWith("/print.html")) return;
@@ -1663,7 +1713,7 @@
   // refer to the same validation windows, even after a jump to another person.
   function motionView(root, data) {
     if (location.pathname.endsWith("/print.html")) return;
-    const names = ["Walking", "Upstairs", "Downstairs", "Sitting", "Standing", "Lying down"];
+    const names = activities;
     const short = ["Walk", "Up", "Down", "Sit", "Stand", "Lie"];
     const ids = [0, ...new Set(data.map(row => row[0]))];
     const groups = new Map(ids.map(id => [id, {
@@ -5549,6 +5599,7 @@
     if (root.hasAttribute("data-energy-view")) return energyView(root, JSON.parse(source));
     if (root.hasAttribute("data-time-folds")) return timeFolds(root, JSON.parse(source));
     if (root.hasAttribute("data-backtest")) return backtest(root, JSON.parse(source));
+    if (root.hasAttribute("data-score-folds")) return scoreFolds(root, JSON.parse(source));
     if (root.hasAttribute("data-motion-view")) return motionView(root, JSON.parse(source));
     if (root.hasAttribute("data-weekday-queues")) return weekdayQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-message-deadlines")) return messageDeadlines(root, JSON.parse(source));

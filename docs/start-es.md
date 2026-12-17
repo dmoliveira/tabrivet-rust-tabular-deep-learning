@@ -322,6 +322,10 @@ Ejecuta [`score-folds`](time-folds.md#rescore-the-saved-forecasts) con
 el CSV original. ¿Por qué empieza en la fila 7630? Las 7629 lecturas
 anteriores son el historial. Comprueba que `rows` solo cuenta los 5040 pronósticos.
 
+[Busca el registro 2017 del archivo exportado](score-folds.md#match-a-prediction-to-a-reading).
+Cambia de **Expanding** a **Rolling**. ¿Por qué cambia el pronóstico
+si la lectura sigue siendo de 640 Wh?
+
 Busca [Online Retail en el atlas de resultados](atlas-ranking.md#online-retail).
 Los 428 928 candidatos de prueba forman 3351 listas. Solo las 1521 con
 compras cuentan para el NDCG@10 ↑. Cuanto más alto, mejor.

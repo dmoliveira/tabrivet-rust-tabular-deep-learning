@@ -14,6 +14,40 @@ use std::{
 
 pub(super) const CSV: &str = "out-of-fold.csv";
 
+/// Material needed to replay a saved run without fitting. The original
+/// report retains its measured costs, while `expected` is just the score.
+pub(super) struct SavedRun {
+    pub report: Value,
+    pub csv: Vec<u8>,
+    pub expected: Value,
+}
+
+/// Compare the whole nested report, including ranking cutoffs. Only scores
+/// have rounding tolerances. Counts, weights, positions and digests are exact.
+pub(super) fn scores_agree(actual: &Value, expected: &Value) -> bool {
+    match (actual, expected) {
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len()
+                && b.iter().all(|(key, value)| {
+                    let Some(got) = a.get(key) else { return false };
+                    let tolerance = match key.as_str() {
+                        "rmse" | "mae" | "r2" => 1e-9,
+                        "accuracy" | "log_loss" | "macro_f1" | "ndcg_at_10" | "mrr_at_10"
+                        | "ndcg" | "mrr" | "map" | "recall" | "precision" | "hit_rate" => 1e-12,
+                        _ => return scores_agree(got, value),
+                    };
+                    got.as_f64()
+                        .zip(value.as_f64())
+                        .is_some_and(|(x, y)| (x - y).abs() <= tolerance)
+                })
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| scores_agree(x, y))
+        }
+        _ => actual == expected,
+    }
+}
+
 pub(super) fn model(id: usize) -> String {
     format!("fold-{id:03}/fit/best.safetensors")
 }

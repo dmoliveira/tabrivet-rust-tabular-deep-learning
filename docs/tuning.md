@@ -173,6 +173,7 @@ from it. Pass the target name from your recipe. The command checks
 held-out records. You can move both output files together.
 For a [backtest](time-folds.md#rescore-the-saved-forecasts) it also
 checks the original history, then scores only the evaluation weeks.
+[Trace a single prediction to its label](score-folds.md) in either kind of run.
 
 For a classifier, try both weighting and export:
 

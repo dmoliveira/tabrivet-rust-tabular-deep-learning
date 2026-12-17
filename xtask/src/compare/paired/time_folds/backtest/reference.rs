@@ -66,6 +66,7 @@ pub(in crate::compare) struct Seed {
 
 pub(super) struct Reference {
     pub expected: Value,
+    pub csv: Vec<u8>,
     pub scores: Seed,
     pub split_bytes: usize,
     pub snapshot_bytes: usize,
@@ -157,34 +158,10 @@ pub(super) fn reconstruct(table: &Table) -> Result<(Report, Vec<Reference>)> {
                 },
                 split_bytes,
                 snapshot_bytes,
+                csv: bytes,
             });
         }
     }
     ensure!(cases.is_empty(), "unexpected history");
     Ok((study, references))
-}
-
-/// Keep IDs, counts, paths, schema, choices and digests exact. The
-/// independent two-pass calculation of R² can differ in its last digits.
-pub(super) fn matches(actual: &Value, expected: &Value) -> bool {
-    match (actual, expected) {
-        (Value::Object(a), Value::Object(b)) => {
-            a.len() == b.len()
-                && b.iter().all(|(k, v)| {
-                    a.get(k).is_some_and(|x| {
-                        if matches!(k.as_str(), "rmse" | "mae" | "r2") {
-                            x.as_f64()
-                                .zip(v.as_f64())
-                                .is_some_and(|(x, y)| (x - y).abs() <= 1e-9)
-                        } else {
-                            matches(x, v)
-                        }
-                    })
-                })
-        }
-        (Value::Array(a), Value::Array(b)) => {
-            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| matches(x, y))
-        }
-        _ => actual == expected,
-    }
 }

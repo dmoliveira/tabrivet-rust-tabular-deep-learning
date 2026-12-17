@@ -17,6 +17,7 @@ pub(super) struct Reference {
 
 pub(super) struct Export {
     pub file: Value,
+    pub csv: Vec<u8>,
     pub ranking: Option<map::Quality>,
     expected: Value,
 }
@@ -55,7 +56,7 @@ pub(in super::super) fn reconstruct(
     name: &str,
     table: &Table,
     values: &[Vec<f64>],
-) -> Result<(Value, Vec<f64>)> {
+) -> Result<(Value, Vec<f64>, Vec<u8>)> {
     ensure!(values.len() == K);
     let rows = table.rows.len();
     let motion = name == "motion";
@@ -100,12 +101,12 @@ pub(in super::super) fn reconstruct(
     let bytes = csv.into_inner()?;
     let hash = sha256(&bytes[..])?;
     let file = json!({"path":CSV, "rows":rows, "bytes":bytes.len(), "sha256":hash});
-    Ok((file, scores))
+    Ok((file, scores, bytes))
 }
 
 impl Export {
     fn new(name: &str, table: &Table, report: &Value, values: &[Vec<f64>]) -> Result<Self> {
-        let (file, scores) = reconstruct(name, table, values)?;
+        let (file, scores, csv) = reconstruct(name, table, values)?;
         let rows = table.rows.len();
         let mut expected = report["pooled"].clone();
         expected["input_sha256"] = report["source"]["sha256"].clone();
@@ -137,6 +138,7 @@ impl Export {
         };
         Ok(Self {
             file,
+            csv,
             ranking,
             expected,
         })

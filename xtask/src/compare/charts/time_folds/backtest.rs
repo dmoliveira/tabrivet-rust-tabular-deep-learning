@@ -28,16 +28,20 @@ pub(super) fn figures(study: &Study, write: bool) -> Result<[(&'static str, Stri
     let mut disk = String::from(
         "| History | Temporary CSV (bytes) | 15 saved splits (bytes) |\n| --- | ---: | ---: |\n",
     );
-    let peak = |h: &Summary| h.peak_rss_mib.context("missing published exit peak");
-    let internal = |h: &Summary| h.pre_report_peak_mib.context("missing pre-report peak");
+    let peak = |h: &Summary| h.cost.peak_rss_mib.context("missing published exit peak");
+    let internal = |h: &Summary| {
+        h.cost
+            .pre_report_peak_mib
+            .context("missing pre-report peak")
+    };
     for h in histories {
         writeln!(
             costs,
             "| {:?} | {:.6} | {:.5} | {:.6} | {:.5} |",
             h.policy,
-            h.wall_seconds,
+            h.cost.wall_seconds,
             peak(h)?,
-            h.elapsed_seconds,
+            h.cost.elapsed_seconds,
             internal(h)?
         )?;
         writeln!(
@@ -73,9 +77,9 @@ pub(super) fn figures(study: &Study, write: bool) -> Result<[(&'static str, Stri
         write,
     )?;
     let time = [
-        pair("Whole process", histories, |h| Ok(h.wall_seconds))?,
+        pair("Whole process", histories, |h| Ok(h.cost.wall_seconds))?,
         pair("Snapshot through export", histories, |h| {
-            Ok(h.elapsed_seconds)
+            Ok(h.cost.elapsed_seconds)
         })?,
     ];
     let ram = [

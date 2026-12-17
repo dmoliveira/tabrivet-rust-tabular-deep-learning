@@ -92,7 +92,7 @@ uses the split plan’s counts directly. Compare
 
 ## Score another library’s predictions
 
-Have a saved TabRivet run? Use `score-folds` with the original training
+Have a saved TabRivet run? Use [`score-folds`](score-folds.md) with the original training
 CSV for [grouped predictions](tuning.md#save-held-out-predictions-in-source-order)
 or [later forecast weeks](time-folds.md#rescore-the-saved-forecasts).
 

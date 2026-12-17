@@ -520,6 +520,10 @@ Run [`score-folds`](time-folds.md#rescore-the-saved-forecasts) on the
 original CSV. Why does `first_source_row` say 7,630? The first 7,629
 readings are history. Check that `rows` counts only the 5,040 forecasts.
 
+[Find export record 2,017](score-folds.md#match-a-prediction-to-a-reading).
+Switch from **Expanding** to **Rolling**. Why does the forecast change
+while the reading stays at 640 Wh?
+
 ## How much can you review?
 
 ```sh

@@ -175,6 +175,9 @@ reconstructs each test file’s fingerprint in memory. There’s no label
 file to prepare or checkpoint to load. Use a trusted report: its hashes
 identify the data, and you supply the target column yourself.
 
+[Match the first forecast to its reading](score-folds.md#match-a-prediction-to-a-reading)
+or [try all 15 saved runs](score-folds.md#try-it-without-training) without fitting.
+
 To change the evaluation weights, pass `--weight-column NAME` for a
 column already in the original CSV. Only test rows need weights, and
 at least one must be positive across the full period. For classification

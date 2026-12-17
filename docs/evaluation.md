@@ -18,6 +18,12 @@ On Motion, giving each fold equal weight changed mean log loss ↓ from
 and raised it on Restaurants. [Inspect all 45 fits](cross-validation.md#count-windows-or-folds)
 and the [time, memory and disk costs](cross-validation.md#time-and-peak-ram).
 
+**[Rescore saved predictions](score-folds.md).** Trace a forecast back
+to the reading it predicts, or change the length of a recommendation
+list. [Try all 15 exports](score-folds.md#try-it-without-training) without
+training. Checking and scoring 5,040 Expanding forecasts took a median
+5.33 ms through exit and 4.34 MiB peak RAM.
+
 **[When should training stop?](stopping.md)** Requiring a gain above 0.01
 saved 137 of 570 epochs. Held-out NDCG@10 ↑ improved on Restaurants and
 fell on Cars. To check which epoch you would keep, [replay a saved run](stopping.md#replay-a-saved-run).
