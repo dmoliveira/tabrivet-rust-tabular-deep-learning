@@ -4,6 +4,9 @@
 //! [`Snapshot::rerank_pools`] shares scoring across overlapping pools, and
 //! [`Snapshot::shortlist_csv`] exports the same features for offline use.
 //! Add [`Snapshot::shopper_votes`] to inspect purchases by similar shoppers.
+//! For just a few shoppers, [`PurchaseLog::history_for`] reads their
+//! purchase counts directly from the log. To borrow one row at a time,
+//! create a [`HistorySession`] per caller.
 //! Use [`PurchaseLog::before_with_decay`] to favor recent purchases without
 //! losing the original purchase history.
 //!
@@ -30,9 +33,11 @@ mod affinity;
 mod peers;
 mod purchases;
 mod rerank;
+mod selected;
 pub use peers::{ShopperMatch, ShopperVotes};
 use purchases::{Items, Purchases, Visits};
 pub use rerank::ProductScore;
+pub use selected::HistorySession;
 
 /// One event is a `(day, shopper ID, zero-based item index)` triple.
 /// Product rows must describe the catalog as known at the earliest cutoff.
@@ -172,6 +177,7 @@ impl PurchaseLog {
     /// Build history strictly before `cutoff`. Day numbers need only be
     /// consistent: the recent buyer count looks back 30 days. Accessing
     /// the history alone never builds the square co-purchase table.
+    /// For counts in a specific shopper order, see [`Self::history_for`].
     pub fn before(&self, cutoff: u32) -> Result<Snapshot<'_>> {
         self.snapshot(cutoff, |_, _| Ok(()))
     }

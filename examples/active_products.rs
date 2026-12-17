@@ -46,18 +46,17 @@ fn main() -> Result<()> {
     let text = encoder.transform(&names)?;
     // Build the profile from *every* previous purchase, even products that
     // cannot be recommended. Only the output list is restricted.
-    let history = {
-        let log = PurchaseLog::from_sparse(text.clone(), events)?;
-        let past = log.before(cutoff)?;
-        let row = past
-            .shoppers()
-            .binary_search(&args.shopper)
-            .ok()
-            .context("no earlier purchases for this shopper")?;
-        past.history().select_rows(&[row], budget)?
-    };
+    // ANCHOR: history
+    let log = PurchaseLog::from_sparse(text.clone(), events)?;
+    let history = log.history_for(cutoff, &[args.shopper], budget)?;
+    drop(log);
+    ensure!(
+        !history.row(0)?.is_empty(),
+        "no earlier purchases for this shopper"
+    );
     let mut profile = history.mul_sparse(&text, budget)?;
     profile.normalize_rows();
+    // ANCHOR_END: history
     let mut eligible = Vec::with_capacity(active.len());
     active::unseen(&active, history.row(0)?, &mut eligible);
     if args.sparse {

@@ -29,12 +29,21 @@ impl CsrBuilder {
     /// per row offset, including the initial offset. Spare vector capacity,
     /// the input and the rest of the process are separate.
     pub fn new(columns: usize, max_bytes: usize) -> Result<Self> {
+        Self::with_row_capacity(0, columns, max_bytes)
+    }
+
+    /// For a known request count, reject an impossible offset table
+    /// before visiting any input and avoid growing it one row at a time.
+    pub(crate) fn with_row_capacity(rows: usize, columns: usize, max_bytes: usize) -> Result<Self> {
         ensure!(columns > 0, "invalid sparse width");
-        output_limit((1, columns), None, max_bytes)?;
+        output_limit((rows.max(1), columns), None, max_bytes)?;
+        let mut offsets = Vec::new();
+        offsets.try_reserve_exact(rows + 1)?;
+        offsets.push(0);
         Ok(Self {
             matrix: CsrMatrix {
                 width: columns,
-                offsets: vec![0],
+                offsets,
                 entries: Vec::new(),
             },
             max_bytes,
@@ -65,7 +74,10 @@ impl CsrBuilder {
         let width = self.matrix.width;
         let limit = output_limit((next, width), None, self.max_bytes)?;
         let entries = &mut self.matrix.entries;
-        ensure!(entries.len() <= limit, "no room for another row offset");
+        ensure!(
+            entries.len() <= limit,
+            "sparse output budget cannot fit another row offset"
+        );
         self.matrix.offsets.try_reserve(1)?;
         let mut previous = None;
         for cell in row {

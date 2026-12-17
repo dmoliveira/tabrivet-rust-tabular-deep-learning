@@ -1,7 +1,7 @@
 //! Keep one chronological slice per shopper. A cutoff borrows the start
 //! of each slice; a label window borrows the following span.
 use anyhow::{Result, ensure};
-use std::slice;
+use std::{ops::Range, slice};
 
 type Event = (u32, u64, usize);
 type Purchase = (u32, u32); // day, item
@@ -135,23 +135,38 @@ impl Purchases {
         (shoppers, visits)
     }
 
+    /// Find one shopper without walking any other shopper's events.
+    pub(super) fn past(&self, id: u64, cutoff: u32) -> Option<Visits<'_>> {
+        let i = self.shoppers.binary_search_by_key(&id, |s| s.0).ok()?;
+        let start = if i == 0 { 0 } else { self.shoppers[i - 1].1 };
+        let (past, _) = self.visits.split(start..self.shoppers[i].1, cutoff)?;
+        Some(past)
+    }
+
     /// Same eligibility and row order for both sides of the cutoff.
     pub(super) fn split(&self, cutoff: u32) -> impl Iterator<Item = (u64, Visits<'_>, Visits<'_>)> {
         let mut start = 0;
         self.shoppers.iter().filter_map(move |&(id, end)| {
             let range = start..end;
             start = end;
-            match &self.visits {
-                Storage::Packed(v) => {
-                    let (a, b) = split_row(&v[range], cutoff, |&x| x >> ITEM_BITS)?;
-                    Some((id, Visits::Packed(a), Visits::Packed(b)))
-                }
-                Storage::Wide(v) => {
-                    let (a, b) = split_row(&v[range], cutoff, |x| x.0)?;
-                    Some((id, Visits::Wide(a), Visits::Wide(b)))
-                }
-            }
+            let (past, future) = self.visits.split(range, cutoff)?;
+            Some((id, past, future))
         })
+    }
+}
+
+impl Storage {
+    fn split(&self, range: Range<usize>, cutoff: u32) -> Option<(Visits<'_>, Visits<'_>)> {
+        match self {
+            Self::Packed(v) => {
+                let (a, b) = split_row(&v[range], cutoff, |&x| x >> ITEM_BITS)?;
+                Some((Visits::Packed(a), Visits::Packed(b)))
+            }
+            Self::Wide(v) => {
+                let (a, b) = split_row(&v[range], cutoff, |x| x.0)?;
+                Some((Visits::Wide(a), Visits::Wide(b)))
+            }
+        }
     }
 }
 
