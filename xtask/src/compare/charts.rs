@@ -24,6 +24,7 @@ mod diversity;
 mod embedding_reuse;
 mod energy;
 mod ensemble;
+mod ensemble_csv;
 mod folds;
 mod group_costs;
 mod history_speed;
@@ -530,6 +531,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(piecewise::figures(data, write)?);
     figures.extend(ensemble::figures(data, write)?);
     figures.extend(shared::figures(data, write)?);
+    figures.extend(ensemble_csv::figures(data, write)?);
     figures.extend(weighted::figures(data, write)?);
     figures.extend(topics::figures(data, write)?);
     figures.extend(sentiment::figures(data, write)?);

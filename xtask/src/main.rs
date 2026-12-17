@@ -603,6 +603,17 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("piecewise", &["--xgboost", "lib"]),
         ("ensemble", &["--include-test"]),
         ("ensemble", &["--xgboost", "lib"]),
+        (
+            "ensemble-csv",
+            &[
+                "--models",
+                "models",
+                "--previous",
+                "old",
+                "--current",
+                "new",
+            ],
+        ),
     ] {
         let parse = |args: &[&str]| {
             Args::try_parse_from(["xtask", study].into_iter().chain(args.iter().copied()))

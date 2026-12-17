@@ -2663,6 +2663,162 @@ Digits and the independent mean passed on both Digits and Spambase.
 on the saved predictions and see [all 24 process records](results/shared-report-check.csv)
 for the 1,050,000-row temporary-file check.
 
+## Classifier CSV buffers
+
+[Frozen protocol](ensemble-csv-protocol.md) ·
+[32 allocation probes and 224 CLI processes](results/ensemble-csv.json.gz) ·
+[Rust collector and replay](../xtask/src/compare/paired/ensemble/shared/csv_costs.rs) ·
+[Compare each pair](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble-review.html#compare-the-same-round)
+
+**Keep the reusable buffers.** In the primary Digits summary, heap
+requests ↓ fell **99.26%** and allocated bytes ↓ fell **64.17%**.
+Peak RAM ↓ fell by a median **160 KiB** within pairs. There was no
+qualifying speedup. All 16 workloads passed the allocation and output
+checks, including the two controls on each dataset.
+
+```sh
+cargo xtask ensemble-csv --archive
+cargo xtask ensemble-csv --archive --json > ensemble-csv.json
+```
+
+These commands need no trained models. Replay rebuilds the input jobs
+from the [shared study](results/native-shared-ensemble.json) and
+[prediction archive](results/shared-ensemble.csv.gz). In the JSON,
+compare `primary.requests`, `primary.allocated_bytes` and
+`primary.peak_bytes.pairs`. The first two count traffic over a whole
+call. The last measures the maximum resident memory through exit.
+
+### Same inputs and arithmetic
+
+Use UCI [Spambase](https://doi.org/10.24432/C53G6X) and
+[Optical Recognition of Handwritten Digits](https://doi.org/10.24432/C50P49)
+(CC BY 4.0). See [extraction and credit](../examples/README.md) and
+[feature transforms, splits and training settings](shared-ensemble.md#what-each-model-sees).
+Keep the three fitted networks in seed order **42, 7, 123**. Average
+each class probability in `f64` in that order, dividing once. Use
+the probabilities directly and floor only the true-class probability
+at `1e-15` for log loss. With one member the winning class still
+follows its logits, even when two decoded probabilities are equal.
+
+| Dataset | Train / validation / test | Columns → classes | One file / repeated file |
+| --- | ---: | ---: | ---: |
+| Spambase | 2,871 / 875 / 855 | 57 → 2 | 875 / 28,000 |
+| Digits | 3,054 / 769 / 1,797 | 64 → 10 | 769 / 24,608 |
+
+For costs use **validation only**, one caller, batch size 512.
+Compare the ordinary summary, then prediction export, for three
+resident models on one and 32 copies. Repeat on one copy with
+three streamed models and with just seed 42 loaded through `Ensemble`.
+Keep the original row order and one header. Repetition changes file
+size and the number of batches, never the evidence about quality.
+
+**Before** decoded one owned vector per row and member. **Reuse**
+borrows each output row from [batch storage](../src/predict/ensemble/classification.rs).
+One scratch vector decodes each member. For multiple models, the
+accumulator uses `8 × batch size × classes` bytes. At 512 rows that
+is 8 KiB for Spambase and 40 KiB for Digits, additional to the network,
+encoded rows, logits and any report state.
+
+### Allocations, time and RAM
+
+On 17 December 2026 (Sydney), we used an Apple M5 Pro, 18 CPUs,
+64 GiB RAM, macOS 26.4.1 and Rust 1.100.1. The [allocation probe](native/ensemble_csv_alloc.rs)
+loads the models and warms once. Count one whole CSV call, including
+parsing, streamed reloads and atomic export. Exclude output checks
+and deletion. Each probe checks the allocator with quiet and allocating
+controls, and requires balanced allocations and frees and balanced
+bytes. Heap requests count allocations plus reallocations.
+
+| Three resident fits, 32 copies | Requests ↓ | Allocated bytes ↓ | Paired operation ↓ | Paired peak RSS ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| Spambase summary | 84,757 → 594 | 5,918,022 → 1,894,246 | −1.98% | −136 KiB |
+| Spambase export | 84,761 → 598 | 5,983,638 → 1,959,862 | −0.49% | −184 KiB |
+| **Digits summary** | **74,516 → 549** | **12,820,321 → 4,593,121** | **−0.16%** | **−160 KiB** |
+| Digits export | 74,520 → 553 | 12,885,745 → 4,658,545 | −0.50% | −232 KiB |
+
+All eight three-resident workloads saved **3.003–3.006 requests per
+row** (required ≥2). Every workload reduced both counts and bytes.
+[All heap results](../design/ensemble-csv-heap.md).
+
+Run the uninstrumented CLI in fresh processes. Exclude one warm-up
+pair per job, then alternate order for six pairs, Before first in
+round one. The [build guard](story-filter-isolation.md) recorded **956
+waits** before the first pair, then no rejections. Retain the first
+clear attempt regardless of duration. Other system activity was
+possible. These are descriptive measurements on one shared host.
+
+* [Time and regression checks](../design/ensemble-csv-flags.md):
+  `evaluate_seconds` or `predict_seconds` measures the operation after
+  loading. Divide each difference by that pair’s Before duration, then
+  take the median. Changes ranged from **−3.60% to +1.46%**. No case
+  combined a reduction of at least 5% with five strict wins out of six.
+  None exceeded the +5% time or +1 MiB peak RAM flag.
+* [All process medians, differences and wins](../design/ensemble-csv-costs.md):
+  wall time includes startup and exit. Peak RSS is measured through
+  exit, in bytes and MiB (1,048,576 bytes). It was lower in **92/96**
+  measured pairs, tied once and higher in three. Within-workload
+  median changes ranged from −280 to −56 KiB. A missing peak would
+  leave the paired RAM result and flag `null`.
+* On the primary task, separate operation medians were **198.085 →
+  181.096 ms**. The median **within-pair** change was only **−0.271 ms**,
+  with four wins. Wall time changed **−0.164 ms**, with three wins.
+  Peak medians were **5,750,784 → 5,578,752 bytes** (5.484 → 5.320 MiB).
+
+### Check the classifier reports
+
+The timing jobs above use ordinary summaries and exports. Separately,
+we checked the new detailed and grouped reports against the original
+probabilities on **4,296** labeled rows across **199** groups. Group
+by `word_freq_make` on Spambase or `p33` on Digits. Each group gets
+one vote in the last column, regardless of size.
+
+| Data and split | Rows | Groups | Top-1 hits ↑ | Top-2 hits ↑ | Pooled log loss ↓ | Mean group log loss ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Spambase validation | 875 | 81 | 832 | 875 | 0.151343 | 0.121948 |
+| Spambase test | 855 | 84 | 789 | 855 | 0.198387 | 0.138903 |
+| Digits validation | 769 | 17 | 759 | 767 | 0.045322 | 0.030480 |
+| Digits test | 1,797 | 17 | 1,733 | 1,774 | 0.124228 | 0.136132 |
+
+The independent calculation checks exact counts and ties, allowing
+`1e-13` relative or `2e-15` absolute error for floating sums. Spambase
+average precision ↑ was **0.973720 / 0.970272** on validation / test.
+Replay reconstructs **all 100** pooled and separate validation budgets,
+the 10% cutoff and Digits image 64 in `examples`. Run the
+[Rust queue example](../examples/ensemble_review.rs) or
+`cargo xtask guide` for the six default budgets from newly trained fits.
+
+### Repeat the measurements
+
+Use a 64-bit Unix host with `ps` and a new target directory for each
+version. The earlier checkout at `c368266` includes the common probe.
+The scorer is at `9aed33b`; the measured build predates the added
+batch-memory note in its Rust API docs. Keep the same Rust toolchain
+and build flags. Use the directory printed by
+`cargo xtask shared-ensemble` if the original fits are unavailable.
+
+```sh
+git worktree add --detach ../tabrivet-before-csv c368266
+cargo build --manifest-path ../tabrivet-before-csv/Cargo.toml --locked --profile inference --no-default-features --target-dir runs/csv-before --bin tabrivet
+cargo build --manifest-path ../tabrivet-before-csv/Cargo.toml --locked --profile inference --no-default-features --target-dir runs/csv-before --example ensemble_csv_alloc
+cargo build --locked --profile inference --no-default-features --target-dir runs/csv-reuse --bin tabrivet
+cargo build --locked --profile inference --no-default-features --target-dir runs/csv-reuse --example ensemble_csv_alloc
+cp runs/csv-before/inference/examples/ensemble_csv_alloc runs/csv-before/inference/
+cp runs/csv-reuse/inference/examples/ensemble_csv_alloc runs/csv-reuse/inference/
+cargo xtask shared-ensemble
+cargo xtask ensemble-csv --models runs/shared-ensemble.YOUR_ID --previous runs/csv-before/inference --current runs/csv-reuse/inference
+cargo xtask ensemble-csv --archive runs/ensemble-csv.YOUR_ID --json
+```
+
+Collection requires the archived model content IDs and exact CSV
+digests. A different fit cannot silently replace an original.
+The archive pins all four executable digests and every request.
+Local replay also checks each raw attempt ledger. The first valid
+collection was `runs/ensemble-csv.gkDUn9`; compressed SHA-256
+`288021b8f639f6f7838a02c9ed3c3733cd25c96f02b82686a78bf50ae3f96973`.
+An independent audit checked all probes, warm-ups, results, pair
+orders, clocks, peaks and decisions. The local and published Rust
+replays produced identical JSON, matching that calculation.
+
 ## Average three predictions
 
 [Frozen protocol](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/a5b4e06/benchmarks/ensemble-protocol.md)

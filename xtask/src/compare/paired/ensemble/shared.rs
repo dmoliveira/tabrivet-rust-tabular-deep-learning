@@ -1,5 +1,6 @@
 //! Frozen single (S), independent (I) and shared (H) comparison. The first
 //! three fits, input matrices and export scorer are the independent study's.
+pub(crate) mod csv_costs;
 mod scores;
 mod serving;
 #[cfg(test)]

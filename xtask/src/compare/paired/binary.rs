@@ -20,16 +20,10 @@ pub(in crate::compare) struct Budget {
     pub max: usize,
 }
 
-fn ranked(y: &[f32], predictions: &[f64]) -> Vec<(f64, usize)> {
-    let mut rows: Vec<_> = predictions
-        .as_chunks::<3>()
-        .0
-        .iter()
-        .zip(y)
-        .map(|(row, &label)| (row[2], label as usize))
-        .collect();
-    rows.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
-    rows
+// Small groups may have no positives or no negatives. Their queues are
+// still defined even when AP or AUC would have no denominator.
+pub(super) fn review(rows: Vec<(f64, usize)>) -> Review {
+    ranked(rows).0
 }
 
 // fixtures::score has checked the widths, winners, labels and probabilities.
@@ -48,7 +42,41 @@ pub(super) fn diagnostics(y: &[f32], predictions: &[f64], scores: &mut Value) ->
         loss -= row[1 + label].ln();
     }
     let n = y.len() as f64;
-    let rows = ranked(y, predictions);
+    let rows = predictions
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .zip(y)
+        .map(|(row, &label)| (row[2], label as usize))
+        .collect();
+    let (review, wins, credit) = ranked(rows);
+    let (hits, seen) = (review.positives, review.rows);
+    ensure!(
+        loss.is_finite() && hits > 0 && hits < seen,
+        "expected both labels and finite binary loss"
+    );
+    scores["log_loss"] = json!(loss / n);
+    scores["average_precision"] = json!(credit / hits as f64);
+    scores["roc_auc"] = json!(wins / (hits as f64 * (seen - hits) as f64));
+    scores["brier_score"] = json!(brier / n);
+    scores["mean_probability"] = json!(sum / n);
+    scores["positives"] = json!(hits);
+    for (i, key) in [
+        "true_negatives",
+        "false_positives",
+        "false_negatives",
+        "true_positives",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        scores[key] = json!(matrix[i / 2][i % 2]);
+    }
+    Ok(review)
+}
+
+fn ranked(mut rows: Vec<(f64, usize)>) -> (Review, f64, f64) {
+    rows.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
     let mut budgets = Vec::with_capacity(100);
     let (mut seen, mut hits, mut credit, mut wins) = (0, 0, 0., 0.);
     for group in rows.chunk_by(|a, b| a.0 == b.0) {
@@ -72,32 +100,15 @@ pub(super) fn diagnostics(y: &[f32], predictions: &[f64], scores: &mut Value) ->
         hits += pos;
         credit += pos as f64 * (hits as f64 / seen as f64);
     }
-    ensure!(
-        loss.is_finite() && hits > 0 && hits < seen,
-        "expected both labels and finite binary loss"
-    );
-    scores["log_loss"] = json!(loss / n);
-    scores["average_precision"] = json!(credit / hits as f64);
-    scores["roc_auc"] = json!(wins / (hits as f64 * (seen - hits) as f64));
-    scores["brier_score"] = json!(brier / n);
-    scores["mean_probability"] = json!(sum / n);
-    scores["positives"] = json!(hits);
-    for (i, key) in [
-        "true_negatives",
-        "false_positives",
-        "false_negatives",
-        "true_positives",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        scores[key] = json!(matrix[i / 2][i % 2]);
-    }
-    Ok(Review {
-        rows: seen,
-        positives: hits,
-        budgets,
-    })
+    (
+        Review {
+            rows: seen,
+            positives: hits,
+            budgets,
+        },
+        wins,
+        credit,
+    )
 }
 
 #[cfg(test)]

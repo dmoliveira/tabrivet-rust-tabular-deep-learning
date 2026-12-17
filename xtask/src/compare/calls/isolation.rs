@@ -14,6 +14,31 @@ use std::{
 pub(in crate::compare) struct Guard(File);
 
 impl Guard {
+    /// A rejected attempt must name a process the guard can detect.
+    pub(in crate::compare) fn detects(name: &str) -> bool {
+        matches!(
+            name,
+            "cargo"
+                | "rustc"
+                | "rustdoc"
+                | "rustfmt"
+                | "clippy-driver"
+                | "clang"
+                | "clang++"
+                | "cc"
+                | "cc1plus"
+                | "ld"
+                | "ld64"
+                | "xtask"
+                | "tabrivet"
+                | "story_reference"
+                | "story_filters"
+                | "story_alloc"
+                | "hybrid_stock"
+                | "story-engines"
+        )
+    }
+
     pub fn new(path: &Path) -> Result<Self> {
         Ok(Self(File::create_new(path)?))
     }
@@ -124,30 +149,7 @@ fn tools(text: &str, caller: u32) -> Result<Vec<String>> {
     );
     Ok(rows
         .into_iter()
-        .filter(|(pid, _, name)| {
-            !ancestors.contains(pid)
-                && matches!(
-                    *name,
-                    "cargo"
-                        | "rustc"
-                        | "rustdoc"
-                        | "rustfmt"
-                        | "clippy-driver"
-                        | "clang"
-                        | "clang++"
-                        | "cc"
-                        | "cc1plus"
-                        | "ld"
-                        | "ld64"
-                        | "xtask"
-                        | "tabrivet"
-                        | "story_reference"
-                        | "story_filters"
-                        | "story_alloc"
-                        | "hybrid_stock"
-                        | "story-engines"
-                )
-        })
+        .filter(|(pid, _, name)| !ancestors.contains(pid) && Guard::detects(name))
         .map(|(_, _, name)| name.to_owned())
         .collect())
 }
