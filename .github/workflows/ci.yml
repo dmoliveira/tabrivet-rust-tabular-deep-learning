@@ -36,6 +36,11 @@ jobs:
       - name: Prepare the optional LibTorch backend
         run: cargo xtask install-torch
       - name: Test the optional backend (release ABI on Windows)
+        # Windows needs the release ABI. Avoid cross-crate optimization
+        # on every example and test binary in this correctness check.
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "off"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: cargo xtask test-torch
       - name: Check a fresh offline Iris benchmark
         if: runner.os == 'Linux'
