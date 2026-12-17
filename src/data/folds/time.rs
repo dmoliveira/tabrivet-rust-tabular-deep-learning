@@ -186,6 +186,24 @@ impl CsvTimeFolds {
         })
     }
 
+    /// Read a YAML or TOML recipe with only `data.train`. If present,
+    /// `data.validation` is ignored: each selection window supplies its
+    /// own validation file. All other [`Self::from_config`] checks apply.
+    ///
+    /// ```
+    /// use tabrivet::data::{CsvTimeFolds, TimeAxis, TimeSplit};
+    /// let plan = CsvTimeFolds::from_recipe(
+    ///     "examples/energy/forecast.yaml",
+    ///     TimeAxis::new("target_time").with_origin("origin_time"),
+    ///     TimeSplit { test_rows: Some(1008), selection_rows: 1008, gap: 5, ..Default::default() },
+    /// )?;
+    /// assert_eq!(plan.summary().windows[0].test.start, 7629);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn from_recipe(path: impl AsRef<Path>, axis: TimeAxis, options: TimeSplit) -> Result<Self> {
+        Self::from_config(&super::recipe::load(path.as_ref())?, axis, options)
+    }
+
     /// Partition `data.train` only. Require an independent selection window
     /// for the recipe's validation file. Clock columns are audit keys, not
     /// features, weights or labels. For ranking use [`super::CsvFolds`]
@@ -221,7 +239,7 @@ impl CsvTimeFolds {
     pub(crate) fn recipe(&self) -> Result<&Config> {
         self.config
             .as_ref()
-            .context("backtesting requires a plan made with CsvTimeFolds::from_config")
+            .context("backtesting requires CsvTimeFolds::from_recipe or CsvTimeFolds::from_config")
     }
 
     /// Write `train.csv`, `test.csv` and, if selection is enabled,

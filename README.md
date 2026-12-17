@@ -857,7 +857,9 @@ peaks. Run each comparison in a fresh process.
 For forecasts, [move through five later weeks](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/time-folds.html).
 Preview the training, checkpoint selection and evaluation rows, then
 fit all five windows. A label must arrive by the first forecast that
-uses it.
+uses it. For `time-folds`, `backtest` and `group-folds`, [one CSV
+is enough](docs/time-folds.md#preview-five-weeks): use
+`data: {train: train.csv}` in your YAML recipe.
 
 ```sh
 cargo tabrivet time-folds examples/energy/forecast.yaml --time target_time --origin origin_time --test-rows 1008 --selection-rows 1008 --gap 5

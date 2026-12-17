@@ -1,5 +1,6 @@
 //! Deterministic splits by exact group IDs or by time.
 mod file;
+mod recipe;
 #[cfg(test)]
 mod tests;
 mod time;

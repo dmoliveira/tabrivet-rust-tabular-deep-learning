@@ -1,6 +1,6 @@
 //! Fit a training-only vocabulary, then encode both splits against it.
 use super::rows;
-use crate::config::{Data, FORMAT, read_settings};
+use crate::config::{Data, FORMAT, read_recipe};
 use crate::data::Dataset;
 use crate::features::{BinaryVocabulary, TextFeatures, VocabularyLimits};
 use crate::matrix::classifier::{self, Architecture, Shape};
@@ -140,27 +140,9 @@ struct Encoded {
 impl Config {
     /// Load YAML or TOML, validate settings and resolve both input files.
     pub fn load(path: &Path) -> Result<Self> {
-        let path = path
-            .canonicalize()
-            .with_context(|| format!("cannot open config {}", path.display()))?;
-        let mut config: Self = read_settings(&path)?;
+        let (mut config, base) = read_recipe::<Self>(path)?;
         config.classifier()?;
-        let base = path.parent().context("expected a config file")?;
-        for input in [&mut config.data.train, &mut config.data.validation] {
-            *input = base
-                .join(&*input)
-                .canonicalize()
-                .with_context(|| format!("cannot locate {}", input.display()))?;
-            ensure!(
-                input.is_file(),
-                "{} must be a regular file",
-                input.display()
-            );
-        }
-        ensure!(
-            config.data.train != config.data.validation,
-            "training and validation require different files"
-        );
+        config.data.resolve(&base)?;
         Ok(config)
     }
 

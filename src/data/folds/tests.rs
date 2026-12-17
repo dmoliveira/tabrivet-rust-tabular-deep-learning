@@ -3,6 +3,81 @@ use crate::{Config, Schema, Task, data::inspect};
 use std::{fs, path::Path};
 
 #[test]
+fn split_recipes_resolve_only_the_source_and_create_portable_two_file_fits() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let file = root.join("source.toml");
+    let source = root.join("observed.csv");
+    fs::write(
+        &source,
+        "t,id,x,y\n01,a,1,0\n02,b,2,1\n03,c,3,2\n04,a,4,3\n05,b,5,4\n06,c,6,5\n",
+    )?;
+    let template = r#"
+version = 1
+schema = { task = "regression", target = "y", features = ["x"] }
+model = { width = 12 }
+training = { seed = 19, batch_size = 3 }
+[data]
+train = "observed.csv"
+"#;
+    let time = || {
+        CsvTimeFolds::from_recipe(
+            &file,
+            TimeAxis::new("t"),
+            TimeSplit {
+                folds: 2,
+                selection_rows: 1,
+                test_rows: Some(1),
+                ..Default::default()
+            },
+        )
+    };
+    let groups = || CsvFolds::from_recipe(&file, Some("id"), 3, 42);
+    let mut fingerprint = None;
+    for validation in [
+        "",
+        "validation = 'absent.csv'",
+        "validation = '.'",
+        "validation = './observed.csv'",
+    ] {
+        fs::write(&file, format!("{template}{validation}"))?;
+        assert!(Config::load(&file).is_err());
+        for digest in [
+            &time()?.summary().input.sha256,
+            &groups()?.summary().input.sha256,
+        ] {
+            assert_eq!(fingerprint.get_or_insert_with(|| digest.clone()), digest);
+        }
+    }
+    fs::write(&file, template)?;
+    let output = root.join("time");
+    time()?.write(0, &output)?;
+    groups()?.write(1, &root.join("group"))?;
+    for (name, train, validation) in [("time", 3, 1), ("group", 4, 2)] {
+        let saved = Config::load(&root.join(name).join("config.yaml"))?;
+        assert_eq!(saved.model.width, 12);
+        assert_eq!((saved.training.seed, saved.training.batch_size), (19, 3));
+        let checked = inspect(&saved)?;
+        assert_eq!(checked.inputs.train.rows, train);
+        assert_eq!(checked.inputs.validation.rows, validation);
+    }
+    for bad in [
+        template.replace("observed.csv", "."),
+        template.replace("observed.csv", "absent.csv"),
+        template.replace("version = 1", "version = 2"),
+        template.replace("seed = 19", "epochs = 0"),
+        template.replace("width = 12", "widht = 12"),
+        format!("{template}validaton = 'typo.csv'"),
+        format!("{template}validation = 22"),
+        format!("extra = 'unused'\n{template}"),
+    ] {
+        fs::write(&file, &bad)?;
+        assert!(time().is_err() && groups().is_err(), "{bad}");
+    }
+    Ok(())
+}
+
+#[test]
 fn placement_is_seeded_only_for_equal_sizes_and_independent_of_input_order() -> Result<()> {
     let counts = [(0, 2), (1, 9), (2, 4), (3, 5), (4, 8), (5, 3)];
     let plan = GroupFolds::from_counts(counts, 3, 0)?;

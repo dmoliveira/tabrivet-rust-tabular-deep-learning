@@ -231,7 +231,9 @@ cargo tabrivet train runs/people-0/config.yaml --run runs/fit-0
 The fold now helps select its model. Treat the result as a validation
 score and keep separate data for a final evaluation.
 
-The command writes `train.csv`, `validation.csv` and a checked
+For `group-folds`, the recipe needs only `data.train` under `data`.
+It ignores any existing `data.validation`. The command writes
+`train.csv`, `validation.csv` and a checked
 `config.yaml` with relative paths. If a fold loses a training class,
 the check fails before publishing the directory. For ranking the recipe
 already names the group. Here is a split by diner:
@@ -250,16 +252,16 @@ of distinct ID text, whichever limit comes first.
 ### Reuse a plan in Rust
 
 ```rust
-use tabrivet::{Config, data::CsvFolds};
+use tabrivet::data::CsvFolds;
 
-let config = Config::load("examples/restaurants/ranking.yaml".as_ref())?;
-let folds = CsvFolds::from_config(&config, None, 5, 42)?;
+let folds = CsvFolds::from_recipe("examples/restaurants/ranking.yaml", None, 5, 42)?;
 for (id, size) in folds.plan().sizes().iter().enumerate() {
     println!("Fold {id}: {} diners, {} ratings", size.groups, size.rows);
 }
 folds.write(0, "runs/diners-sdk-0".as_ref())?;
 ```
 
+`CsvFolds::from_config` accepts a `Config` already in memory.
 `CsvFolds::from_csv` accepts an ordinary table. Already have the counts?
 Use `data::GroupFolds::from_counts` and look up each ID with `fold`.
 The plan stores one entry per ID. It puts the largest group first, then

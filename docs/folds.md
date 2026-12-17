@@ -85,7 +85,10 @@ cargo tabrivet group-folds examples/motion/classifier.yaml --group subject
 cargo xtask folds --archive
 ```
 
-To run all five grouped fits with the original selection participants:
+`group-folds` needs only `data.train` because the held-out group
+supplies validation. For **all five fits** with a separate checkpoint
+selection set, `cross-validate` needs **both** `data.train` and
+`data.validation`:
 
 ```sh
 cargo tabrivet cross-validate examples/motion/classifier.yaml --group subject --run runs/new-people

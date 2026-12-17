@@ -65,6 +65,13 @@ target = "price"
 features = ["length", "width", "height"]
 ```
 
+**Only one input file?** For [`time-folds` or `backtest`](time-folds.md#preview-five-weeks)
+and [`group-folds`](tuning.md#save-one-split), use
+`data: {train: train.csv}` in YAML or omit `validation` in TOML.
+These commands create validation splits from that source. They also
+accept the two-path template from `init` when `validation.csv` does
+not exist. `check`, `train` and `cross-validate` require both files.
+
 CSV files must have a header. The example below fits the schema.
 
 ```text

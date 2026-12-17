@@ -1,14 +1,11 @@
 use anyhow::{Context, Result};
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tabrivet::{
-    Config,
-    data::{CsvTimeFolds, TimeAxis, TimeOrder, TimeSplit},
-};
+use tabrivet::data::{CsvTimeFolds, TimeAxis, TimeOrder, TimeSplit};
 
 #[derive(clap::Args)]
 pub(super) struct Args {
-    /// YAML or TOML recipe. Split data.train only. Requires --selection-rows.
+    /// YAML or TOML recipe. Split data.train only. No validation file needed.
     #[arg(
         required_unless_present = "input",
         conflicts_with = "input",
@@ -79,7 +76,7 @@ impl Args {
         let start = Instant::now();
         let (axis, options) = self.windows.settings(self.selection_rows.unwrap_or(0));
         let plan = if let Some(path) = self.config {
-            CsvTimeFolds::from_config(&Config::load(&path)?, axis, options)?
+            CsvTimeFolds::from_recipe(path, axis, options)?
         } else {
             CsvTimeFolds::from_csv(&self.input.context("missing --input")?, axis, options)?
         };
@@ -96,7 +93,7 @@ impl Args {
 #[cfg(feature = "train")]
 #[derive(clap::Args)]
 pub(super) struct Backtest {
-    /// YAML or TOML recipe. Use data.train only.
+    /// YAML or TOML recipe. Use data.train only. No validation file needed.
     config: PathBuf,
     #[command(flatten)]
     windows: Windows,
@@ -118,7 +115,7 @@ pub(super) struct Backtest {
 impl Backtest {
     pub(super) fn run(self) -> Result<()> {
         let (axis, options) = self.windows.settings(self.selection_rows);
-        let plan = CsvTimeFolds::from_config(&Config::load(&self.config)?, axis, options)?;
+        let plan = CsvTimeFolds::from_recipe(self.config, axis, options)?;
         // Keep normal Ctrl-C handling during the read-only clock scans.
         // From here on a cooperative stop can clean up staged files.
         let stop = super::interrupt_flag()?;

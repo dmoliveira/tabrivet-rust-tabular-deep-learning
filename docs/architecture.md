@@ -94,6 +94,12 @@ columns. The strict readers check quoting as they consume input.
 `CsvFolds` writes the decoded header in its original order, preserving
 spaces even though column lookup trims names.
 
+`CsvFolds::from_recipe` and `CsvTimeFolds::from_recipe` share a
+[single-source reader](time-folds.md#preview-five-weeks). It resolves
+`data.train` beside the YAML or TOML file. Each split supplies its own
+validation path. `Config::load` still checks two distinct files for
+ordinary training and grouped cross-validation.
+
 [`CsvTimeFolds`](time-folds.md#plan-in-rust) shares the grouped writer.
 It checks time order in one pass. With forecast origins it makes a second
 pass to compare boundary keys. Sorted row events retain at most one

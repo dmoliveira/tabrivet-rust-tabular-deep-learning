@@ -45,6 +45,26 @@ This scans the recipe’s **training CSV** in file order. Read `windows[0]`
 in the JSON. Row numbers start at zero, skip the header and exclude the
 right endpoint. For example, `0..6611` ends at row 6610.
 
+<details>
+<summary>Starting with just one CSV? Use this recipe.</summary>
+
+Save this as `weeks.yaml` beside `train.csv`. Substitute that path for
+`examples/energy/forecast.yaml` in `time-folds` or `backtest`. These
+are the same settings as the bundled recipe.
+
+```yaml
+version: 1
+data: {train: train.csv}
+{{#include ../examples/energy/forecast.yaml:3:}}
+```
+
+Both commands create selection windows from `data.train`. They ignore
+`data.validation` if you supply a full recipe. In TOML, put just
+`train = "train.csv"` under `[data]`. For a direct `train` command,
+use the [two-file recipe written for a fold](#write-one-week-and-fit-a-model).
+
+</details>
+
 Try `--gap 4`. The error names **data row 6618**, counting from one.
 It’s the first selection row (index 6617) in that shorter-gap plan.
 The planner stops there because the 15:00 label on 4 March wasn’t
@@ -161,7 +181,7 @@ cargo tabrivet time-folds --input examples/energy/train.csv --time target_time -
 clocks and fingerprints the source. Both work with `--no-default-features`.
 
 ```rust
-use tabrivet::{Config, data::{CsvTimeFolds, TimeAxis, TimeSplit}};
+use tabrivet::data::{CsvTimeFolds, TimeAxis, TimeSplit};
 
 let options = TimeSplit {
     test_rows: Some(1008),
@@ -172,9 +192,8 @@ let options = TimeSplit {
 };
 assert_eq!(options.plan(12669)?[0].train, 2579..6611);
 
-let config = Config::load("examples/energy/forecast.yaml".as_ref())?;
 let axis = TimeAxis::new("target_time").with_origin("origin_time");
-let plan = CsvTimeFolds::from_config(&config, axis, options)?;
+let plan = CsvTimeFolds::from_recipe("examples/energy/forecast.yaml", axis, options)?;
 for (i, week) in plan.summary().windows.iter().enumerate() {
     println!("{i}: train {:?}, evaluate {:?}", week.train, week.test);
 }
@@ -217,12 +236,13 @@ cargo run --locked --release --example backtest
   planner can check order, but cannot tell when you made a prediction.
   You still need to build features using only information available then.
 - **Keep clocks out of the model.** Recipes require positive selection
-  rows. A clock column cannot be a feature, label or weight. The CLI
-  resolves both recipe paths but reads data only from `data.train`.
+  rows. A clock column cannot be a feature, label or weight.
   For ranking, [keep each query together](folds.md).
 
 Run `cargo doc --no-deps --lib --open` for `data::TimeWindow`,
 `data::TimeSummary` and the `CsvTimeFolds::from_csv` alternative.
+If you already have a `Config` in memory, pass it to
+`CsvTimeFolds::from_config(&config, axis, options)`.
 
 ## Which history worked better?
 

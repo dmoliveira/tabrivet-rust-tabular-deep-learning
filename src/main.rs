@@ -292,7 +292,7 @@ enum Preparation {
     TimeFolds(time_cli::Args),
     /// Plan whole-group validation folds or write one training/validation split.
     GroupFolds {
-        /// YAML or TOML recipe. Only its training file is split.
+        /// YAML or TOML recipe. Only data.train is required under data.
         #[arg(required_unless_present = "input", conflicts_with = "input")]
         config: Option<PathBuf>,
         /// Alternatively, split a raw CSV without a recipe.
@@ -740,7 +740,7 @@ fn prepare(command: Preparation) -> Result<()> {
         } => {
             let start = std::time::Instant::now();
             let plan = if let Some(path) = config {
-                data::CsvFolds::from_config(&Config::load(&path)?, group.as_deref(), folds, seed)?
+                data::CsvFolds::from_recipe(path, group.as_deref(), folds, seed)?
             } else {
                 data::CsvFolds::from_csv(
                     &input.context("missing --input")?,

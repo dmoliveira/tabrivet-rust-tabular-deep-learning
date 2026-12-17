@@ -45,8 +45,7 @@ pub struct FoldSummary<'a> {
 ///
 /// ```
 /// use tabrivet::{Config, data::CsvFolds};
-/// let c = Config::load("examples/cars/ranking.yaml".as_ref())?;
-/// let plan = CsvFolds::from_config(&c, None, 5, 42)?;
+/// let plan = CsvFolds::from_recipe("examples/cars/ranking.yaml", None, 5, 42)?;
 /// assert_eq!(plan.summary().input.groups, Some(32));
 /// let sizes: Vec<_> = plan.summary().folds.iter().map(|s| s.rows).collect();
 /// assert_eq!(sizes, [252, 252, 216, 216, 216]);
@@ -203,6 +202,18 @@ impl CsvFolds {
         })
     }
 
+    /// Read a YAML or TOML recipe and plan on `data.train` alone. Unlike
+    /// [`Config::load`], this accepts an omitted `data.validation` and never
+    /// resolves it. Each [`Self::write`] creates a new validation CSV.
+    pub fn from_recipe(
+        path: impl AsRef<Path>,
+        group: Option<&str>,
+        folds: usize,
+        seed: u64,
+    ) -> Result<Self> {
+        Self::from_config(&super::recipe::load(path.as_ref())?, group, folds, seed)
+    }
+
     /// Plan on `config.data.train` alone. Ranking must use its declared query
     /// ID (pass `None` to infer it). Other tasks require a separate ID column
     /// that is neither the target nor an input. See [`Self::from_csv`] for limits.
@@ -267,8 +278,9 @@ impl CsvFolds {
 
     /// Write `train.csv` and `validation.csv` under a new directory. CSV
     /// quoting and line endings may change; decoded fields retain their values.
-    /// `holdout` is the zero-based validation fold. With [`Self::from_config`],
-    /// also write a portable `config.yaml` and check both new files with
+    /// `holdout` is the zero-based validation fold. Plans made with
+    /// [`Self::from_config`] or [`Self::from_recipe`] also write a portable
+    /// `config.yaml` and check both new files with
     /// [`inspect`] before publishing. This can reject a fold, for example if
     /// a class is absent from its training rows.
     pub fn write(&self, holdout: usize, output: &Path) -> Result<()> {

@@ -308,6 +308,19 @@ pub struct Data {
     pub validation: PathBuf,
 }
 
+impl Data {
+    pub(crate) fn resolve(&mut self, base: &Path) -> Result<()> {
+        self.train = resolve_csv(base, &self.train)?;
+        self.validation = resolve_csv(base, &self.validation)?;
+        // Different path spellings can still resolve to the same file.
+        ensure!(
+            self.train != self.validation,
+            "training and validation require different files"
+        );
+        Ok(())
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Model {
@@ -704,25 +717,12 @@ impl Config {
 
     /// Read a versioned file, reject invalid budgets and resolve data paths.
     /// To check the contents of the CSV files use [`crate::data::inspect`].
+    /// For a recipe with only `data.train`, use
+    /// [`crate::data::CsvTimeFolds::from_recipe`] or [`crate::data::CsvFolds::from_recipe`].
     pub fn load(path: &Path) -> Result<Self> {
-        let path = path
-            .canonicalize()
-            .with_context(|| format!("cannot open config {}", path.display()))?;
-        let mut config: Self = read_settings(&path)?;
+        let (mut config, base) = read_recipe::<Self>(path)?;
         config.validate()?;
-        let base = path.parent().context("expected a config file")?;
-        for input in [&mut config.data.train, &mut config.data.validation] {
-            *input = base
-                .join(&*input)
-                .canonicalize()
-                .with_context(|| format!("cannot locate {}", input.display()))?;
-            ensure!(
-                input.is_file(),
-                "{} must be a regular file",
-                input.display()
-            );
-        }
-        config.validate()?;
+        config.data.resolve(&base)?;
         Ok(config)
     }
 
@@ -738,6 +738,26 @@ impl Config {
         );
         self.training.validate(&self.schema, self.model)
     }
+}
+
+/// Resolve relative inputs beside the actual recipe, including when the
+/// caller opened it via a symlink. Each workflow selects the CSVs it needs.
+pub(crate) fn read_recipe<T: serde::de::DeserializeOwned>(path: &Path) -> Result<(T, PathBuf)> {
+    let mut path = path
+        .canonicalize()
+        .with_context(|| format!("cannot open config {}", path.display()))?;
+    let recipe = read_settings(&path)?;
+    ensure!(path.pop(), "expected a config file");
+    Ok((recipe, path))
+}
+
+pub(crate) fn resolve_csv(base: &Path, input: &Path) -> Result<PathBuf> {
+    let path = base
+        .join(input)
+        .canonicalize()
+        .with_context(|| format!("cannot locate {}", input.display()))?;
+    ensure!(path.is_file(), "{} must be a regular file", path.display());
+    Ok(path)
 }
 
 pub(crate) fn read_settings<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {

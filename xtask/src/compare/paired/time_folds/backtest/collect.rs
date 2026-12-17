@@ -123,9 +123,6 @@ pub(super) fn run(table: &Table, references: &[Reference], guarded: bool) -> Res
     println!("Saving commands in {}", root.display());
     fs::copy("examples/energy/train.csv", root.join("train.csv"))?;
     ensure!(digest(&root.join("train.csv"))? == INPUT);
-    // Config::load resolves both paths. A non-dataset placeholder makes
-    // accidental use of external validation impossible.
-    fs::write(root.join("validation.csv"), "unused\n")?;
     for seed in SEEDS {
         fs::write(
             root.join(format!("{seed}.yaml")),

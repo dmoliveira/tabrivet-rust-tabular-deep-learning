@@ -71,8 +71,9 @@ pub struct BacktestReport {
 impl CsvTimeFolds {
     /// Train a fresh network on each expanding or rolling history, choose
     /// a checkpoint on the following selection window and score it on the
-    /// next test window. Requires [`Self::from_config`] and a single network
-    /// per fit. The original `data.validation` is never used for selection.
+    /// next test window. Use [`Self::from_recipe`] or [`Self::from_config`]
+    /// and a single network per fit. The original `data.validation` is never
+    /// used for selection.
     ///
     /// A new directory retains `fold-000/train.csv`, `validation.csv`,
     /// `test.csv`, `fit/` and so on. Budget disk for all these files plus
@@ -80,14 +81,13 @@ impl CsvTimeFolds {
     /// `report.json` marks a complete run. No winning fold or final refit.
     ///
     /// ```no_run
-    /// use tabrivet::{Config, data::{CsvTimeFolds, TimeAxis, TimeSplit}};
-    /// let config = Config::load("examples/energy/forecast.yaml".as_ref())?;
+    /// use tabrivet::data::{CsvTimeFolds, TimeAxis, TimeSplit};
     /// let axis = TimeAxis::new("target_time").with_origin("origin_time");
     /// let split = TimeSplit {
     ///     test_rows: Some(1008), selection_rows: 1008, gap: 5,
     ///     ..Default::default()
     /// };
-    /// let plan = CsvTimeFolds::from_config(&config, axis, split)?;
+    /// let plan = CsvTimeFolds::from_recipe("examples/energy/forecast.yaml", axis, split)?;
     /// let report = plan.backtest("runs/five-weeks")?;
     /// assert_eq!(report.pooled.rows(), 5040);
     /// println!("Week one: {:?}", report.folds[0].result.metrics);

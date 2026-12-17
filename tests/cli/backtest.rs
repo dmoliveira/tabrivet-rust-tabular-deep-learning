@@ -191,6 +191,10 @@ fn cli_uses_earlier_validation_and_never_selects_on_later_labels() -> Result<()>
     assert!(first.get("out_of_fold").is_none() && first.get("weighted").is_none());
     assert!(!root.join("a/out-of-fold.csv").exists());
     reject(root, &args, "new cross-validation directory")?;
+    // An absent validation CSV has no effect on backtesting. An ordinary
+    // two-file training command must still reject the same recipe.
+    fs::remove_file(&config.data.validation)?;
+    reject(root, &["check", "fixed.yaml"], "cannot locate")?;
     let source = fs::read_to_string(&config.data.train)?;
     fs::write(
         &config.data.train,
@@ -219,6 +223,77 @@ fn cli_uses_earlier_validation_and_never_selects_on_later_labels() -> Result<()>
             assert_eq!(a[key], b[key]);
         }
         assert_eq!(a["metrics"] == b["metrics"], i != 2);
+    }
+    Ok(())
+}
+
+#[test]
+fn one_file_recipe_supports_both_planners_and_backtesting_but_not_a_direct_fit() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let folder = root.join("experiment");
+    fs::create_dir(&folder)?;
+    recipe(&folder, Task::Regression)?;
+    let config = "experiment/plan.yaml";
+    fs::write(
+        root.join(config),
+        "\
+version: 1
+data: {train: source.csv}
+schema: {task: regression, target: y, features: [x]}
+model: {width: 8}
+training: {epochs: 2, seed: 7, batch_size: 2}
+",
+    )?;
+    let windows = [
+        config,
+        "--time",
+        "t",
+        "--origin",
+        "o",
+        "--time-order",
+        "integer",
+        "--test-rows",
+        "3",
+        "--selection-rows",
+        "2",
+        "--folds",
+        "3",
+        "--gap",
+        "1",
+    ];
+    let preview = run(
+        root,
+        &[
+            &["time-folds"][..],
+            &windows,
+            &["--holdout", "1", "-o", "part"],
+        ]
+        .concat(),
+    )?;
+    let saved = run(root, &["check", "part/config.yaml"])?;
+    let fits = run(
+        root,
+        &[&["backtest"][..], &windows, &["--run", "fits"]].concat(),
+    )?;
+    assert_eq!(fits["source"], preview["input"]);
+    assert_eq!(fits["training_seed"], 7);
+    assert_eq!(fits["folds"][1]["window"], preview["windows"][1]);
+    for part in ["train", "validation"] {
+        assert_eq!(fits["folds"][1][part], saved["inputs"][part]);
+    }
+    let grouped = run(
+        root,
+        &["group-folds", config, "--group", "t", "--folds", "2"],
+    )?;
+    assert_eq!(grouped["input"]["sha256"], fits["source"]["sha256"]);
+    for cmd in ["train", "cross-validate"] {
+        let mut args = vec![cmd, config, "--run", "invalid"];
+        if cmd == "cross-validate" {
+            args.extend(["--group", "t"]);
+        }
+        reject(root, &args, "validation")?;
+        assert!(!root.join("invalid").exists());
     }
     Ok(())
 }
