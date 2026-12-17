@@ -421,6 +421,11 @@ with reusable buffers eliminated request-time allocations. Warm time ↓
 fell 3.11% in pairs, below the 10% target. Replay the two studies
 with `cargo xtask csr-cosine --archive` and `cargo xtask live-profiles --archive`.
 
+On another host with ready-made profiles, [looking up products by word](inverted-cosine.md#when-does-the-switch-pay-off)
+cut paired warm time ↓ by **24.93%** on 2,877 products at Float32.
+The paired peak RAM change was **+0.146 MiB**. Check the four workloads
+with `cargo xtask inverted-cosine --archive`.
+
 ### Variety within a list
 
 All 128 products appeared somewhere across the 2,920 validation lists.

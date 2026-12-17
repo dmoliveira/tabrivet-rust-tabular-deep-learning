@@ -1,5 +1,6 @@
 use super::*;
 use crate::ranking::CosineIndex;
+use proptest::prelude::*;
 
 fn inverted(items: &CsrMatrix, precision: IndexPrecision) -> Result<InvertedCosineIndex> {
     let rows = || match precision {
@@ -155,6 +156,49 @@ fn all_nonzero_ternary_vectors_preserve_signed_zero_and_boundary_ties() -> Resul
     compare(&items, &items)
 }
 
+fn signed_row() -> impl Strategy<Value = std::collections::BTreeMap<usize, f32>> {
+    let magnitude = prop_oneof![
+        (1u32..=f32::MAX.to_bits()).prop_map(f32::from_bits),
+        prop::sample::select(vec![0.999_999_94, 1., 1.000_000_1, 254., 0.25, 0.5]),
+    ];
+    let value = (magnitude, any::<bool>()).prop_map(|(x, neg)| if neg { -x } else { x });
+    prop::collection::btree_map(0usize..31, value, 1..11)
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+    #[test]
+    fn signed_sparse_lists_and_ranks_agree_at_both_precisions(
+        items in prop::collection::vec(signed_row(), 1..16),
+        queries in prop::collection::vec(signed_row(), 1..7),
+    ) {
+        let items = CsrMatrix::from_sorted_rows(31, items).unwrap();
+        let queries = CsrMatrix::from_sorted_rows(31, queries).unwrap();
+        compare(&items, &queries).unwrap();
+        for precision in [IndexPrecision::F32, IndexPrecision::Int8] {
+            let index = inverted(&items, precision).unwrap();
+            // An Int8 weight survives at exactly half a code or above.
+            let survives = |row: &[Cell], x: f32| precision == IndexPrecision::F32
+                || row.iter().all(|&(_, y)| 254. * f64::from(x.abs()) >= f64::from(y.abs()));
+            for i in 0..queries.shape().0 {
+                let q = queries.row(i).unwrap();
+                let mut actual = index.posting_lists(q).unwrap();
+                for &(j, x) in q.iter().filter(|&&(_, x)| survives(q, x)) {
+                    let mut expected = vec![];
+                    for id in 0..items.shape().0 {
+                        let row = items.row(id).unwrap();
+                        if row.iter().any(|&(col, y)| col == j && survives(row, y)) {
+                            expected.push(id as u32);
+                        }
+                    }
+                    prop_assert_eq!(actual.next(), Some((j, expected.as_slice())), "weight {}", x);
+                }
+                prop_assert_eq!(actual.next(), None);
+            }
+        }
+    }
+}
+
 #[test]
 fn posting_work_counts_each_shared_coordinate_after_rowwise_rounding() -> Result<()> {
     let items = CsrMatrix::from_sorted_rows(
@@ -173,9 +217,12 @@ fn posting_work_counts_each_shared_coordinate_after_rowwise_rounding() -> Result
     assert_eq!(codes.storage_bytes(), offsets + 5 * 5 + 3 * 8);
     assert_eq!(float.posting_counts(&q)?, (4, 6));
     assert_eq!(codes.posting_counts(&q)?, (3, 3));
+    let lists = codes.posting_lists(&q)?.collect::<Vec<_>>();
+    assert_eq!(lists, [(1, &[0, 2][..]), (2, &[0]), (3, &[])]);
     for index in [float, codes] {
         assert_eq!(index.posting_counts(&[(0, -1.)])?, (1, 0));
         for bad in [&[][..], &[(3, 0.)], &[(6, 1.)], &[(2, -1.), (2, 1.)]] {
+            assert!(index.posting_lists(bad).is_err());
             assert!(index.posting_counts(bad).is_err());
         }
         let mut s = index.session(3, 1024)?;

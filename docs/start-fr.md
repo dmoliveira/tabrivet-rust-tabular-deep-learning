@@ -229,6 +229,15 @@ et `no_profile` ?
 {{#include ../design/start.txt:live}}
 ```
 
+[Suivez les mots du profil du client 9](inverted-cosine.md#follow-one-word).
+Parmi les produits disponibles qu’il n’a jamais achetés, seuls 36 ont
+un mot en commun avec son profil. Pourquoi le paillasson (ID 0) arrive-t-il
+en 37ᵉ position avec un score nul ? Essayez `--explain 22`.
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 Lancez `cargo notebooks buckets` et [suivez deux produits](hash-buckets.md#follow-two-products)
 dans la leçon 31. Avec 256 groupes, les deux clés du client 203 tombent
 dans le groupe 159. Sélectionnez **Hash 1,024**. Quel produit le client

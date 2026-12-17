@@ -1,7 +1,7 @@
 //! Store a list of original product IDs and values for each feature.
 use super::{
     Catalog, Cell, IndexPrecision, Scan, SparseCosineIndex, SparseCosineSession, TopK, max_abs,
-    pack, quantized, scratch, session_bytes, similarity, sparse_norm, validate_query,
+    pack, pack_at, quantized, scratch, session_bytes, similarity, sparse_norm, validate_query,
 };
 use crate::matrix::transpose_into;
 use anyhow::{Result, ensure};
@@ -163,25 +163,53 @@ impl InvertedCosineIndex {
         bytes + size_of_val(self.norms.as_slice())
     }
 
+    /// Inspect the lists a nonempty search would visit, without scoring
+    /// or allocating a session. Each pair holds a query column and a
+    /// borrowed slice of original product IDs, both in ascending order.
+    /// Lists include ineligible products and can be empty. Int8 omits
+    /// features and product coordinates rounded to zero.
+    ///
+    /// The entire query is validated before returning the iterator.
+    /// Stop at any time or keep the slices while the index lives.
+    /// A product on several lists contributes several terms to its dot
+    /// product. A product on no list can still win with a zero score.
+    ///
+    /// ```
+    /// use tabrivet::{matrix::CsrMatrix, ranking::SparseCosineIndex};
+    /// let items = CsrMatrix::from_sorted_rows(4, [
+    ///     vec![(0, 1.), (2, -2.)], vec![(1, 1.)], vec![(2, 3.)],
+    /// ])?;
+    /// let words = SparseCosineIndex::new(items)?.into_inverted(256)?;
+    /// let query = [(0, 1.), (2, 4.), (3, 3.)];
+    /// let lists: Vec<_> = words.posting_lists(&query)?.collect();
+    /// assert_eq!(lists, [(0, &[0][..]), (2, &[0, 2]), (3, &[])]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn posting_lists<'a>(
+        &'a self,
+        query: &[Cell],
+    ) -> Result<impl Iterator<Item = (u32, &'a [u32])>> {
+        validate_query(query, self.shape().1)?;
+        let (offsets, ids, max) = match &self.columns {
+            Columns::F32(lists, _) => (&lists.offsets, &lists.ids, None),
+            Columns::Int8(lists) => (&lists.offsets, &lists.ids, Some(max_abs(query))),
+        };
+        Ok(query.iter().filter_map(move |&(column, x)| {
+            if max.is_some_and(|m| quantized::code(x, m) == 0) {
+                return None;
+            }
+            let j = column as usize;
+            Some((column, &ids[offsets[j]..offsets[j + 1]]))
+        }))
+    }
+
     /// Return `(nonzero encoded features, posting visits)` without
     /// scoring. A product counts once per shared feature, including
     /// products outside any candidate list. Int8 skips rounded zeros.
     pub fn posting_counts(&self, query: &[Cell]) -> Result<(usize, usize)> {
-        validate_query(query, self.shape().1)?;
-        match &self.columns {
-            Columns::F32(lists, _) => {
-                let visits = query.iter().map(|&(j, _)| lists.column(j as usize).0.len());
-                Ok((query.len(), visits.sum()))
-            }
-            Columns::Int8(lists) => {
-                let (mut features, mut visits) = (0, 0);
-                pack(query, |j, _| {
-                    features += 1;
-                    visits += lists.column(j as usize).0.len();
-                });
-                Ok((features, visits))
-            }
-        }
+        Ok(self
+            .posting_lists(query)?
+            .fold((0, 0), |(n, visits), (_, ids)| (n + 1, visits + ids.len())))
     }
 
     /// One f64 sum per product for Float32, or one i32 sum for Int8,
@@ -311,8 +339,8 @@ impl Workspace<'_> {
                 Ok((sum, scale))
             }
             Self::Int8(lists, _) => {
-                let scale = pack(query, |_, _| {});
                 let max = max_abs(query);
+                let scale = pack_at(query, max, |_, _| {});
                 let mut sum = 0i32;
                 for &(j, q) in query {
                     let q = quantized::code(q, max);

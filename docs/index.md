@@ -187,6 +187,10 @@ Already trained a model? [Check the file and load it in Rust](bundles.md).
 <img width="1200" height="400" src="assets/csr-cosine.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Sparse storage</span><strong>When is it cheaper to store zeros? →</strong>Explain a score word by word, change how full the catalog is and find where sparse rows stop saving memory.</span>
 </a>
+<a class="tr-study" href="inverted-cosine.html">
+<img width="1200" height="400" src="assets/inverted-cosine.webp" loading="lazy" alt="">
+<span><span class="tr-eyebrow">Matrix lab / Inverted search</span><strong>Why does a zero score win place 37? →</strong>Follow each word to its products. Compare the time and memory for two layouts that return identical scores.</span>
+</a>
 <a class="tr-study" href="live-profiles.html">
 <img width="1200" height="400" src="assets/live-profiles.webp" loading="lazy" alt="">
 <span><span class="tr-eyebrow">Matrix lab / Live requests</span><strong>Why is the middle list empty? →</strong>Move the date past a shopper’s first purchase. See the suggestions appear, then check how many bytes it takes to serve them.</span>

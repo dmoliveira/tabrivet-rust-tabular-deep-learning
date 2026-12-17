@@ -35,6 +35,7 @@ mod hybrid_age;
 mod hybrid_stock;
 mod index;
 mod intervals;
+mod inverted_cosine;
 mod lessons;
 mod letter_neighbors;
 mod links;
@@ -240,7 +241,7 @@ fn labeled_panel(
                 }
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
                 "TF-IDF" if group.bars.last().is_some_and(|bar| bar.0 == "BM25") => "trees",
-                "Shortcut" | "Exclude" => "trees",
+                "Shortcut" | "Exclude" | "Rows" => "trees",
                 "Tantivy" => "trees",
                 "bm25" => "dim",
                 "Separate" if group.bars[0].0 == "Single" => "dim",
@@ -617,6 +618,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(hybrid_stock::figures(data, write)?);
     figures.extend(dense_filter::figures(data, write)?);
     figures.extend(csr_cosine::figures(data, write)?);
+    figures.extend(inverted_cosine::figures(data, write)?);
     figures.extend(live_profiles::figures(data, write)?);
     figures.extend(history_speed::figures(data, write)?);
     figures.extend(selected_history::figures(data, write)?);

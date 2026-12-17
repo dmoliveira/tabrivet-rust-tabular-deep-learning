@@ -3,6 +3,7 @@
 mod history;
 mod inbox;
 mod live;
+mod postings;
 
 use anyhow::{Context, Result, ensure};
 use std::{collections::BTreeMap, env, fmt::Write, fs, path::Path, process::Command};
@@ -850,6 +851,7 @@ pub fn guide() -> Result<()> {
     inbox::example(&dir)?;
     history::example(&dir)?;
     live::example(&dir)?;
+    postings::example(&dir)?;
     // Exercise the borrowed SDK result against the same file and expected
     // identity as the CSV example. Only the formatting rounds the outputs.
     let replay = Command::new(super::artifact("load_text", &["--no-default-features"])?)
@@ -1095,6 +1097,12 @@ pub fn build(verify_published: bool) -> Result<()> {
             ensure!(
                 html.contains(live::command()?),
                 "{name}: missing live shopper example"
+            );
+        }
+        if lang.is_some() || matches!(slug, "quickstart" | "inverted-cosine") {
+            ensure!(
+                html.contains(postings::command()?),
+                "{name}: missing posting list example"
             );
         }
         if let Some(code) = lang {

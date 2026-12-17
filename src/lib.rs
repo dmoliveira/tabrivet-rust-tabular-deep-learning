@@ -93,7 +93,8 @@
 //!   at the same precision as dense search, including zero and negative matches.
 //!   [Explain one score](ranking::SparseCosineSession::explain) by shared feature.
 //!   [Invert the index](ranking::SparseCosineIndex::into_inverted) to visit
-//!   postings for query features with the same search and explanation API.
+//!   [posting lists](ranking::InvertedCosineIndex::posting_lists) for query
+//!   features with the same search and explanation API.
 //! - [`ranking::sample_unseen`] draws reproducible training alternatives for a query.
 //! - [`ranking::ranknet_pairs`] shows which pair weights the current scores produce.
 //! - [`Predictor::rank_session`] scores one complete query at a time and

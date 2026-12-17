@@ -211,6 +211,15 @@ Apa bedanya `no_candidates` dan `no_profile`?
 {{#include ../design/start.txt:live}}
 ```
 
+[Telusuri kata-kata dalam profil pelanggan 9](inverted-cosine.md#follow-one-word).
+Dari semua produk yang bisa direkomendasikan, hanya 36 yang namanya
+mengandung kata dari profil tersebut. Mengapa keset (ID 0) menempati
+peringkat ke-37 dengan skor nol? Coba ganti parameternya dengan `--explain 22`.
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 Jalankan `cargo notebooks buckets` dan [bandingkan dua produk](hash-buckets.md#follow-two-products)
 di pelajaran 31. Dengan 256 kelompok, kedua kunci pelanggan 203 masuk
 ke kelompok 159. Pilih **Hash 1,024**. Produk mana yang lebih mungkin

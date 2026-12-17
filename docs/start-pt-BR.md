@@ -208,6 +208,15 @@ agora aparece em primeiro lugar para o cliente 3976? Experimente o dia
 {{#include ../design/start.txt:live}}
 ```
 
+[Siga as palavras do perfil do cliente 9](inverted-cosine.md#follow-one-word).
+Só 36 produtos disponíveis que ele ainda não comprou têm alguma palavra
+em comum com o perfil. Por que o capacho (ID 0) ficou em 37º lugar com
+pontuação zero? Experimente `--explain 22`.
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 Execute `cargo notebooks buckets` e [acompanhe dois produtos](hash-buckets.md#follow-two-products)
 na lição 31. Com 256 grupos, as duas chaves do cliente 203 caem no grupo
 159. Selecione **Hash 1,024**. Qual produto o cliente tem mais chance

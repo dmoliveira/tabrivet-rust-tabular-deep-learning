@@ -14,7 +14,7 @@ pub(super) fn table(group: &str, control: &str, candidate: &str) -> String {
 pub(super) enum Call {
     History,
     Index(&'static str),
-    Live,
+    Micros(&'static str),
 }
 
 pub(super) fn append(table: &mut String, name: &str, m: &Value, call: Call) -> Result<()> {
@@ -26,12 +26,8 @@ pub(super) fn append(table: &mut String, name: &str, m: &Value, call: Call) -> R
     let (setup, first) = match call {
         Call::History => (("", 1., 0), ("First call ns ↓", 1., 1)),
         Call::Index(label) => ((label, 1e-6, 3), ("First call ms ↓", 1e-6, 3)),
-        // The live index is built during load. Show caller setup and
-        // first call to half a nanosecond (median of six integer clocks).
-        Call::Live => (
-            ("Caller setup µs ↓", 0.001, 4),
-            ("First call µs ↓", 0.001, 4),
-        ),
+        // Retain half a nanosecond for the shorter setup and first calls.
+        Call::Micros(label) => ((label, 0.001, 4), ("First call µs ↓", 0.001, 4)),
     };
     for (key, label, scale, digits) in [
         ("warm_ns", warm, 1., 1),

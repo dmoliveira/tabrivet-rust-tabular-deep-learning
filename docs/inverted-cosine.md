@@ -1,0 +1,214 @@
+# Follow a word to its products
+
+Shopper 9 has bought six products. Their descriptions contain 26
+different words. None appears in **DOORMAT RED RETROSPOT**. Why does
+the doormat still make the top 50?
+
+<img class="tr-cover" src="assets/inverted-cosine.webp" width="1200" height="400" alt="A wren pulls a teal thread linking a spotted bag, a yellow teapot and a red doormat.">
+
+Run the example from the repository root with the bundled 128 products:
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
+Look at rank **37**. Product 0, the doormat, has a cosine of **0**.
+The explanation has no word contributions. Let’s retrace the search.
+
+## Follow one word
+
+A [sparse product row](csr-cosine.md) tells you which words describe
+one product. An **inverted index** answers the reverse question: which
+products contain this word? Each word has a **posting list** of product
+IDs and weights.
+
+Choose **Bottle**. The search has read two lists so far: “3” and
+“bottle”. Next, choose **Cakestand**. Visits go up by two, but the
+number of distinct products stays at 14. Both 56 and 88 were already
+on the list for “3”. Product 88 is also a past purchase.
+
+<div class="tr-response" data-posting-lists role="group" aria-label="Follow shopper 9’s query word by word and inspect any of the 50 final recommendations" hidden>
+<template><!--
+{{#include ../design/posting-lists.json}}
+--></template>
+</div>
+
+**New** and **Again** mean the first or a later visit to an eligible
+product. **Excluded** products never enter the ranking. An outline
+marks the product at the selected **final** rank if it is on this list.
+The slider moves through the original query in column order. The rank
+and score always use all 26 words.
+
+| Through word | Visits | Distinct products | Eligible products reached |
+| --- | ---: | ---: | ---: |
+| 2 · bottle | 14 | 14 | 12 |
+| 3 · cakestand | 16 | 14 | 12 |
+| 9 · heart | 41 | 29 | 23 |
+| 26 · with | 101 | 42 | 36 |
+
+Select **All words**. The shop sold 126 products during the previous
+week. After excluding the six earlier purchases, 120 are eligible.
+Only 36 of them have a positive score. The other **84** tie at zero.
+The smallest 14 IDs fill the remaining places, starting with **0**.
+Recent sales stand in for availability in this example.
+
+Now select rank **15**. Switch from Float32 to Int8. The cookie
+cutters (111) and the chocolate sign (127) exchange places. The same
+products appear on the lists, but rounding changes the weights:
+
+| Product | Float32 cosine ↑ | Int8 cosine ↑ |
+| --- | ---: | ---: |
+| 111 · cookie cutters | **0.162015** | 0.161219 |
+| 127 · chocolate sign | 0.161306 | **0.161241** |
+
+## Borrow the lists in Rust
+
+Convert the [row index](embeddings.md#keep-sparse-product-vectors-sparse)
+once. The conversion consumes it and keeps the original product IDs,
+vector lengths and weights or codes. Check the new index size before
+conversion. Allow room for both layouts while it runs.
+
+```rust,ignore
+let index_bytes = rows.inverted_bytes()?;
+let words = rows.into_inverted(index_bytes)?;
+let mut session = words.session(50, words.session_bytes(50)?)?;
+let (features, visits) = words.posting_counts(query)?;
+let hits = session.search_within(query, &eligible)?;
+```
+
+For normal serving, read `hits` before reusing the session. To see
+which IDs each word touched, use `posting_lists` without a session.
+This is how the [example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/active_products.rs)
+collects the list headers for display and then ranks the products:
+
+```rust,ignore
+{{#include ../examples/active_products.rs:trace}}
+```
+
+`posting_lists(query)?` validates the whole sparse row before yielding
+`(column, ids)` pairs. The ID slices borrow the index. You can stop
+early or keep a slice after the iterator is gone. A column can have an
+empty list. Int8 skips coordinates that round to zero on either side.
+To save the actual lists and the final scores together:
+
+```sh
+cargo run --quiet --locked --no-default-features --example active_products -- \
+  --inverted --shopper 9 --top-k 50 --trace-json > shopper-9.json
+```
+
+`lists` contains `[column, word, product IDs]` triples. `eligible`
+contains the sorted candidates. Each entry in `hits` is a product ID
+and cosine, in rank order. Use `names[id]` to look up the description.
+
+**Keep the complete eligible list.** On these nonnegative TF-IDF
+vectors, sharing a word gives a positive score. For signed vectors,
+contributions can cancel or pull a score below zero. A product on no
+list can beat one on several. Try the [three-product example](csr-cosine.md#try-three-products).
+
+## How much work does a query do?
+
+**Rows** expands one shopper profile and reads only eligible product
+rows. **Postings** clears one sum per product, then visits all the
+lists for the query’s nonzero words. Each visit adds a weight product
+to one sum, even for excluded IDs. Both methods select the best
+eligible scores, with smaller IDs first on ties.
+
+The table counts one pass over **3,351 shoppers** on the small catalog
+or **3,602** on the large one. A query word counts once per shopper.
+A visit counts once per word and product. An overlap counts at most
+once per shopper and eligible product.
+
+{{#include ../design/inverted-cosine-work.md}}
+
+Int8 drops **191** query coordinates in the larger catalog. That saves
+955 visits, but only **20** eligible pairs lose their last shared
+word. A dropped word may have matched an excluded product, or a
+product may still match on another word.
+
+## When does the switch pay off?
+
+For **2,877 products and Float32**, choose Postings if you can spare
+**15,784 extra bytes per caller** and **2,956 extra bytes** for the
+shared index. On one CPU caller, warm time fell from **20.18 to
+15.20 µs** per shopper. Postings won all six warm pairs and all six
+p99 pairs. Every returned ID and score matched Rows at the same
+precision, including zeros.
+
+<div class="tr-response" data-inverted-costs role="group" aria-label="Compare Rows and Postings across six paired rounds" hidden>
+<template><!--
+{{#include ../design/inverted-cosine-costs.json}}
+--></template>
+</div>
+
+**Warm shopper** averages the calls in a timed loop. **p99** is the
+time by which 99% of calls finished in a separate latency process.
+**Load and prepare** includes building the shopper profiles. **Index
+and caller setup** includes the conversion for Postings. On the large
+Float32 catalog that setup took **46.52 µs longer** in pairs. Reuse
+the converted index across requests.
+
+<div class="tr-figures">
+<img src="assets/benchmark-inverted-cosine-warm-2877.svg" loading="lazy" alt="Warm µs per shopper ↓ for 2,877 products. Float32: 20.18 to 15.20. Int8: 20.93 to 15.62.">
+<img src="assets/benchmark-inverted-cosine-p99-2877.svg" loading="lazy" alt="Shopper p99 in µs ↓ for 2,877 products. Float32: 27.69 to 22.35. Int8: 26.44 to 23.00.">
+<img src="assets/benchmark-inverted-cosine-warm-128.svg" loading="lazy" alt="Warm µs per shopper ↓ for 128 products. Float32: 3.72 to 3.33. Int8: 3.73 to 3.43.">
+<img src="assets/benchmark-inverted-cosine-p99-128.svg" loading="lazy" alt="Shopper p99 in µs ↓ for 128 products. Float32: 4.59 to 4.38. Int8: 5.00 to 4.91.">
+</div>
+
+Each chart has its own linear scale. Subtract Rows from Postings in
+each pair, then take the median. On the primary workload that gives
+**−5.03 µs** per warm call, or **−24.93%** of the Rows median.
+Subtracting the two separate medians would give a different answer.
+The small Int8 case improved by **8.02%**, below the **10%** target.
+
+## Budget the shared index and each caller
+
+For a 64-bit host, read **Rows → Postings**. The profile matrix is
+shared. Each caller keeps one vector of eligible IDs and space for 50
+heap entries and hits. Rows also reserves one coordinate per word.
+Postings instead needs a sum per product: 8 bytes for Float32 or 4
+for Int8.
+
+{{#include ../design/inverted-cosine-storage.md}}
+
+<div class="tr-figures">
+<img src="assets/benchmark-inverted-cosine-index.svg" loading="lazy" alt="Index KiB ↓. Postings adds about 2% on the large Float32 catalog but over 20% on both small workloads.">
+<img src="assets/benchmark-inverted-cosine-caller.svg" loading="lazy" alt="Caller KiB ↓. On the large Float32 catalog the private buffers grow from 21.13 to 36.55 KiB.">
+</div>
+
+Neither layout made a heap allocation during the measured request
+pass. Peak RAM includes loading, conversion, verification and process
+overhead. On the large Float32 catalog the paired increase was
+**153,600 bytes**, about **0.146 MiB**.
+
+<img src="assets/benchmark-inverted-cosine-ram.svg" loading="lazy" alt="Peak process RAM ↓ in MiB. For 2,877 products, Float32 rose from 16.377 to 16.488 and Int8 from 16.555 to 16.670.">
+
+Both large workloads met the speed and memory limits. Both small
+indexes grew by more than the planned 10%. Rows stays the default.
+It is also a good starting point for a very short candidate list:
+Postings still walks whole lists. If you [build profiles on demand](live-profiles.md),
+keep the original product matrix for projection as well.
+
+<details>
+<summary>All medians, paired changes and win counts</summary>
+
+**↓ Lower is better · ↑ Higher is better.** Each side is the median
+of six processes. Paired Δ is the median of the six differences.
+1,000 ns = 1 µs.
+
+{{#include ../design/inverted-cosine-costs.md}}
+
+</details>
+
+## Replay offline
+
+```sh
+cargo xtask inverted-cosine --archive
+cargo xtask inverted-cosine --archive --json > inverted-cosine.json
+```
+
+These measurements use ready-made profiles on a fresh
+[Ubuntu runner](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md#check-the-inverted-cosine-comparison).
+Compare Rows and Postings within this run. The
+[study record](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks#search-by-product-or-by-word)
+links the data, license, extraction, frozen answers, speed and memory
+limits and all recorded attempts.

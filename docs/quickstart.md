@@ -409,6 +409,14 @@ product 116 first? Try day 372. How does `no_candidates` differ from
 {{#include ../design/start.txt:live}}
 ```
 
+[Follow the words in shopper 9’s profile](inverted-cosine.md#follow-one-word).
+Only 36 eligible products share a word. Why does the doormat (ID 0)
+take place 37 with a score of zero? Try `--explain 22` instead.
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 Run `cargo notebooks buckets` and [follow two products](hash-buckets.md#follow-two-products)
 in lesson 31. With 256 buckets, both of shopper 203’s keys land in
 bucket 159. Switch to **Hash 1,024**. Which product gets the higher

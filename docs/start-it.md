@@ -214,6 +214,15 @@ Che differenza c’è tra `no_candidates` e `no_profile`?
 {{#include ../design/start.txt:live}}
 ```
 
+[Segui le parole del profilo del cliente 9](inverted-cosine.md#follow-one-word).
+Tra i prodotti disponibili che non ha mai comprato, solo 36 hanno una
+parola in comune con il profilo. Perché lo zerbino (ID 0) è al 37º posto
+con un punteggio pari a zero? Prova `--explain 22`.
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 Esegui `cargo notebooks buckets` e [segui due prodotti](hash-buckets.md#follow-two-products)
 nella lezione 31. Con 256 gruppi, le due chiavi del cliente 203 finiscono
 nel gruppo 159. Scegli **Hash 1,024**. Quale prodotto ha più probabilità

@@ -208,6 +208,15 @@ deneyin. `no_candidates` ile `no_profile` arasındaki fark nedir?
 {{#include ../design/start.txt:live}}
 ```
 
+[9 numaralı müşterinin profilindeki sözcükleri izleyin](inverted-cosine.md#follow-one-word).
+Önerilebilecek ürünlerden yalnızca 36’sının adında profildeki sözcüklerden
+biri geçiyor. Paspas (ID 0) sıfır puanla neden 37. sırada?
+`--explain 22` seçeneğini deneyin.
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 `cargo notebooks buckets` komutunu çalıştır ve 31. derste [iki ürünü karşılaştır](hash-buckets.md#follow-two-products).
 256 grup kullanıldığında 203 numaralı müşterinin iki anahtarı da 159.
 gruba düşer. **Hash 1,024** seçeneğine geç. Müşterinin hangi ürünü tekrar

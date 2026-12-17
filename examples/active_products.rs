@@ -6,7 +6,8 @@ mod retail;
 
 use anyhow::{Context, Result, ensure};
 use clap::Parser;
-use std::path::PathBuf;
+use serde::Serialize;
+use std::{io::Write, path::PathBuf};
 use tabrivet::{
     IndexPrecision,
     baskets::PurchaseLog,
@@ -38,6 +39,21 @@ struct Args {
     /// Show the contribution of each shared word for this recommended product ID.
     #[arg(long, requires = "layout")]
     explain: Option<usize>,
+    /// Emit the inverted lists, eligible IDs and final ranking as one JSON object.
+    #[arg(long, requires = "inverted", conflicts_with_all = ["sparse", "explain"])]
+    trace_json: bool,
+}
+
+// Keep the ID slices borrowed from the index. Only the list headers
+// and the vocabulary lookup are additional storage for the trace.
+#[derive(Serialize)]
+struct Trace<'a> {
+    shopper: u64,
+    precision: IndexPrecision,
+    names: &'a [String],
+    eligible: &'a [usize],
+    lists: Vec<(u32, &'a str, &'a [u32])>,
+    hits: &'a [(usize, f64)],
 }
 
 fn main() -> Result<()> {
@@ -77,9 +93,34 @@ fn main() -> Result<()> {
         let words;
         let (mut search, bytes) = if args.inverted {
             words = index.into_inverted(budget)?;
+            let mut session = words.session(args.top_k, budget)?;
+            // ANCHOR_END: sparse
+            if args.trace_json {
+                // ANCHOR: trace
+                let terms = encoder.terms().collect::<Vec<_>>();
+                let lists = words
+                    .posting_lists(query)?
+                    .map(|(j, ids)| (j, terms[j as usize], ids))
+                    .collect::<Vec<_>>();
+                let hits = session.search_within(query, &eligible)?;
+                // ANCHOR_END: trace
+                let trace = Trace {
+                    shopper: args.shopper,
+                    precision: args.precision,
+                    names: &names,
+                    eligible: &eligible,
+                    lists,
+                    hits,
+                };
+                let mut out = std::io::stdout().lock();
+                serde_json::to_writer(&mut out, &trace)?;
+                writeln!(out)?;
+                return Ok(());
+            }
+            // ANCHOR: search_sparse
             let (features, visits) = words.posting_counts(query)?;
             println!("{features} query features · {visits} posting visits");
-            (words.session(args.top_k, budget)?, words.storage_bytes())
+            (session, words.storage_bytes())
         } else {
             (index.session(args.top_k, budget)?, index.storage_bytes())
         };
@@ -87,7 +128,7 @@ fn main() -> Result<()> {
         let mut after = search.search(query)?.to_vec();
         after.retain(|(id, _)| eligible.binary_search(id).is_ok());
         let within = search.search_within(query, &eligible)?;
-        // ANCHOR_END: sparse
+        // ANCHOR_END: search_sparse
         ensure!(
             within.starts_with(&after),
             "unexpected change in rank order"

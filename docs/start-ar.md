@@ -163,6 +163,15 @@
 {{#include ../design/start.txt:live}}
 ```
 
+[تتبّع كلمات ملف العميل ٩](inverted-cosine.md#follow-one-word).
+من بين المنتجات المؤهلة للتوصية، هناك ٣٦ منتجًا فقط تشترك أسماؤها مع الملف في كلمة واحدة على الأقل.
+لماذا تحتلّ ممسحة الباب (المعرّف ٠) المرتبة ٣٧ رغم أنّ درجتها صفر؟
+جرّب <span dir="ltr">`--explain 22`</span>.
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 شغّل <span dir="ltr">`cargo notebooks buckets`</span> و[قارن بين منتجين](hash-buckets.md#follow-two-products) في الدرس ٣١.
 عند استخدام ٢٥٦ مجموعة، يقع مفتاحا العميل ٢٠٣ في المجموعة ١٥٩.
 اختر <span dir="ltr">**Hash 1,024**</span>. أيّ المنتجين يُرجَّح أن يشتريه العميل مرة أخرى؟

@@ -209,6 +209,15 @@ Cambia `--before 304` por `--before 365`. ¿Por qué ahora el producto
 {{#include ../design/start.txt:live}}
 ```
 
+[Sigue las palabras del perfil del cliente 9](inverted-cosine.md#follow-one-word).
+Solo 36 productos disponibles que aún no ha comprado comparten alguna
+palabra con su perfil. ¿Por qué el felpudo (ID 0) ocupa el puesto 37
+con una puntuación de cero? Prueba con `--explain 22`.
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 Ejecuta `cargo notebooks buckets` y [sigue dos productos](hash-buckets.md#follow-two-products)
 en la lección 31. Con 256 grupos, las dos claves del cliente 203 caen en
 el grupo 159. Elige **Hash 1,024**. ¿Qué producto tiene mayor probabilidad

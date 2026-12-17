@@ -847,6 +847,13 @@ cargo run --locked --no-default-features --example active_products -- --sparse -
 cargo run --locked --no-default-features --example active_products -- --inverted --shopper 9 --top-k 50 --explain 0
 ```
 
+Replace `--explain 0` with `--trace-json` to export the 26 word lists,
+120 eligible product IDs and final results for shopper 9. `lists` keeps
+the original catalog IDs including excluded products. [Trace the first
+nine words](../docs/inverted-cosine.md#follow-one-word) and see why 41
+visits reach only 23 eligible products. Replay the four matched searches
+with `cargo xtask inverted-cosine --archive`.
+
 For a two-source vote, specify the eligible IDs directly:
 
 ```sh

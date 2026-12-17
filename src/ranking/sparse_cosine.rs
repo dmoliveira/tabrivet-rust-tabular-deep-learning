@@ -64,8 +64,11 @@ fn max_abs(row: &[Cell]) -> f32 {
 
 // A validated, nonempty CSR row has a strictly positive maximum. Use
 // the same i32 bound as dense Int8, even when no code rounds to zero.
-fn pack(row: &[Cell], mut store: impl FnMut(u16, i8)) -> f64 {
-    let max = max_abs(row);
+fn pack(row: &[Cell], store: impl FnMut(u16, i8)) -> f64 {
+    pack_at(row, max_abs(row), store)
+}
+
+fn pack_at(row: &[Cell], max: f32, mut store: impl FnMut(u16, i8)) -> f64 {
     let mut squared = 0i32;
     for &(j, x) in row {
         let code = quantized::code(x, max);

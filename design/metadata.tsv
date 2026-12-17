@@ -54,6 +54,7 @@ hybrid-age	Should both searches favor recent purchases? · TabRivet	Change just 
 hybrid-stock	Recommend what is in stock · TabRivet	Limit both Rust searches to available products before they vote. Follow a buyer, compare NDCG and recall, and check response time and peak RAM on UCI Online Retail.
 dense-filter	Fill a recommendation list in Rust · TabRivet	Follow a shopping bag to rank 38. Compare filtering before and after dense cosine search, then try Int8 and check recall, latency and peak RAM.
 csr-cosine	Sparse cosine search in Rust · TabRivet	Keep the same ranked products and cosine scores with a sparse catalog. Change the number of nonzero cells to see when CSR saves memory.
+inverted-cosine	Inverted cosine search in Rust · TabRivet	Trace the products behind each word and see how a zero score wins rank 37. Compare row and posting list searches for time, peak RAM and caller space.
 live-profiles	Build a shopper profile on demand in Rust · TabRivet	Turn a shopper ID into ranked products. Change the date and buffer budget, handle empty lists and compare allocations, latency and peak RAM.
 indexing	Reuse a hybrid recommendation index in Rust · TabRivet	Search product descriptions and purchase histories on one or four threads. Explore all nine rounds of build time, repeat searches and peak RAM for two catalogs.
 requests	Time a recommendation request in Rust · TabRivet	Set a deadline for batches of 1, 4 or 16 shoppers. Compare on-time rates, p50, p99, throughput and peak RAM for a reusable session and one or four threads.

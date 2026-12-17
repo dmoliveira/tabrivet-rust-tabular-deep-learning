@@ -159,6 +159,14 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 {{#include ../design/start.txt:live}}
 ```
 
+[고객 9의 프로필에 있는 단어를 하나씩 따라가 보세요](inverted-cosine.md#follow-one-word).
+추천 후보 중 이름에 프로필과 같은 단어가 들어 있는 상품은 36개뿐입니다.
+점수가 0인 현관 매트(ID 0)가 왜 37위에 올랐을까요? `--explain 22`로 바꿔 보세요.
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 `cargo notebooks buckets`를 실행하고 31과에서 [두 상품을 비교해 보세요](hash-buckets.md#follow-two-products).
 버킷이 256개일 때 고객 203의 키 두 개는 모두 159번 버킷에 들어갑니다.
 **Hash 1,024**로 바꾸면 어느 상품의 재구매 확률이 더 높을까요? XGBoost의 결정 트리도 같은 답을 내놓을까요?

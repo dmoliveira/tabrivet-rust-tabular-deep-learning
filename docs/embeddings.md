@@ -269,6 +269,7 @@ use tabrivet::{IndexPrecision, ranking::SparseCosineIndex};
 
 let query = profile.row(0)?;
 {{#include ../examples/active_products.rs:sparse}}
+{{#include ../examples/active_products.rs:search_sparse}}
 ```
 
 `text` is the catalog and `profile` holds one shopper. Construct a
@@ -283,6 +284,7 @@ from the session. Read it before the next request.
 | Can I reuse the product rows to [build the next query](live-profiles.md#build-the-query-in-rust)? | `index.float_items()` borrows the original CSR matrix for Float32. For Int8, keep the original matrix separately. |
 | Can I [look up products by word](csr-cosine.md#follow-the-words) at the same precision? | Check `index.inverted_bytes()?` first. `let words = index.into_inverted(max_bytes)?;` consumes the row index and keeps the original product IDs. |
 | How much of the inverted index will I visit? | `words.posting_counts(query)?` returns the number of encoded query features and the total length of their product lists. |
+| [Which products does each feature touch?](inverted-cosine.md#follow-one-word) | `words.posting_lists(query)?` yields `(column, ids)` in column order. Each `ids` is a borrowed `&[u32]`, including products that cannot be recommended. |
 | What budget will a top-50 session need? | `index.session_bytes(50)?` |
 | Can I cap this caller’s workspace at 1 MiB? | `let mut search = index.session(50, 1 << 20)?;` |
 | What buffer capacity did it reserve? | `search.buffer_bytes()` |

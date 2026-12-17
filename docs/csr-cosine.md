@@ -112,6 +112,9 @@ among them, **0**, wins place **37**. `--explain 0` prints the score
 without any word contributions. On signed inputs, a zero can even
 beat a product that shares a feature with the query.
 
+[Walk the 26 lists one at a time](inverted-cosine.md#follow-one-word)
+or [compare the measured costs](inverted-cosine.md#when-does-the-switch-pay-off).
+
 ```rust,ignore
 let bytes = index.inverted_bytes()?;
 let words = index.into_inverted(bytes)?;

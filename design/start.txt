@@ -124,6 +124,10 @@ cargo run --quiet --locked --no-default-features --example history -- --counts-b
 cargo run --quiet --locked --no-default-features --example live_shoppers -- --before 304 --shopper 0,3976,0 --precision f32 --top-k 5 --max-bytes 5540
 # ANCHOR_END: live
 
+# ANCHOR: postings
+cargo run --quiet --locked --no-default-features --example active_products -- --inverted --shopper 9 --top-k 50 --explain 0
+# ANCHOR_END: postings
+
 # ANCHOR: bundle
 cargo tabrivet text train examples/reviews/triples.yaml -o runs/soup.safetensors
 cargo tabrivet text inspect runs/soup.safetensors

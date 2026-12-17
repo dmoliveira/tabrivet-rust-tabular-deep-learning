@@ -2666,6 +2666,70 @@
     draw();
     root.hidden = false;
   }
+  // One real query, traversed in column order. The score and rank always
+  // come from the complete Rust search, never from a prefix of the lists.
+  function postingLists(root, data) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { names, lists } = data, eligible = new Set(data.eligible);
+    const total = lists.reduce((sum, [, , ids]) => sum + ids.length, 0);
+    const { choose, plot } = panel(root, draw);
+    const precision = choose("Index", [["f32", "Float32"], ["int8", "Int8"]]);
+    const rank = choose("Final rank", data.f32.map((_, i) => [i + 1, i + 1]));
+    const step = term => lists.findIndex(([, word]) => word === term) + 1;
+    const { slider, count } = rangeControl(root, "Words visited", "query prefix in column order", draw,
+      { min: 0, max: lists.length, value: step("heart") },
+      [["Start", 0], ["Bottle", step("bottle")], ["Cakestand", step("cakestand")],
+       ["Heart", step("heart")], ["All words", lists.length]]);
+    plot.setAttribute("aria-live", "off");
+    const status = element("div"), heading = element("div", undefined, "tr-plot-heading");
+    const term = element("strong"), tally = element("span"), caption = element("p");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-atomic", "true");
+    heading.append(term, tally);
+    status.append(heading, caption);
+    const products = element("ul");
+    plot.append(status, products);
+    const visits = bar(plot, "text", "Posting visits"), distinct = bar(plot, "reference", "Distinct IDs");
+    const matches = bar(plot, "match", "Eligible IDs");
+    const title = element("strong", undefined, "tr-size"), trace = element("p"), flags = element("code");
+    plot.append(title, trace, flags);
+    function draw() {
+      const n = +slider.value, hits = data[precision.value], [id, score] = hits[rank.selectedIndex];
+      const [column, word, ids] = n ? lists[n - 1] : [null, "", []];
+      const previous = lists.slice(0, Math.max(0, n - 1)).flatMap(([, , products]) => products);
+      const seen = new Set(previous), touched = new Set([...previous, ...ids]);
+      const shared = [...touched].filter(item => eligible.has(item)).length;
+      const path = lists.filter(([, , group]) => group.includes(id)).map(([, token]) => token);
+      const sum = previous.length + ids.length;
+      count.textContent = `${n} / ${lists.length}`;
+      slider.setAttribute("aria-valuetext", n ? `${n} of ${lists.length}: ${word}` : "Start, no words visited");
+      term.textContent = n ? `“${word}” · column ${column}` : "No words visited";
+      tally.textContent = `${ids.length} ${ids.length === 1 ? "product" : "products"} on this list`;
+      caption.textContent = `So far: ${sum} visits, ${touched.size} distinct IDs, ${shared} eligible. ` +
+        `Final rank ${rank.value}: ID ${id}, cosine ${number(score, 6)}.`;
+      products.setAttribute("aria-label", n ? `Product IDs for ${word}` : "Empty list");
+      products.hidden = !ids.length;
+      products.replaceChildren(...ids.map(item => {
+        const state = !eligible.has(item) ? "Excluded" : seen.has(item) ? "Again" : "New";
+        const entry = element("li");
+        entry.dataset.state = state;
+        entry.dataset.selected = item === id;
+        entry.title = names[item];
+        entry.setAttribute("aria-label", `ID ${item} · ${names[item]} · ${state}${item === id ? " · selected rank" : ""}`);
+        entry.append(element("b", item), element("small", state));
+        return entry;
+      }));
+      visits(sum / total, sum);
+      distinct(touched.size / total, touched.size);
+      matches(shared / total, shared);
+      title.textContent = `Rank ${rank.value} · ${names[id]} · ID ${id}`;
+      trace.textContent = (path.length ? `Shared words: ${path.join(", ")}.` : "No shared words. This place goes to a zero score.") +
+        ` Final cosine ↑ ${number(score, 6)}.`;
+      flags.textContent = `--inverted --shopper 9 --precision ${precision.value} --top-k ${hits.length} --explain ${id}`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function historyCosts(root, studies) {
     pairedProcesses(root, studies, {
       task: "Products · Job · History", after: "Packed",
@@ -5238,6 +5302,7 @@
     if (root.hasAttribute("data-message-deadlines")) return messageDeadlines(root, JSON.parse(source));
     if (root.hasAttribute("data-history-rows")) return historyRows(root, JSON.parse(source));
     if (root.hasAttribute("data-live-list")) return liveList(root, JSON.parse(source));
+    if (root.hasAttribute("data-posting-lists")) return postingLists(root, JSON.parse(source));
     if (root.hasAttribute("data-dense-ranks")) return denseRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-mail-queues")) return mailQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-review-view")) return reviewView(root, JSON.parse(source));
@@ -5291,23 +5356,26 @@
         load_us: ["Load and build log", "µs", 1],
       },
     });
-    if (root.matches("[data-dense-costs],[data-csr-costs],[data-live-costs]")) {
+    if (root.matches("[data-dense-costs],[data-csr-costs],[data-live-costs],[data-inverted-costs]")) {
       const dense = root.hasAttribute("data-dense-costs"), live = root.hasAttribute("data-live-costs");
+      const inverted = root.hasAttribute("data-inverted-costs");
       const bytes = ([a, b]) => `${number(a)} → ${number(b)} bytes`;
       const [control, after, setup] = dense ? ["After", "Within", "Index and ID setup"]
+        : inverted ? ["Rows", "Postings", "Index and caller setup"]
         : live ? ["Owned", "Borrowed", "Caller setup"] : ["Dense", "CSR", "Index and caller setup"];
       return pairedProcesses(root, JSON.parse(source), {
         task: dense ? "Index" : "Products and index", name: s => s.name, control, after,
         size: s => {
           if (dense) return `${number(s.calls)} shoppers · ${number(s.index_bytes)} index bytes · ID buffers: ${bytes(s.id_buffer_bytes)}`;
           const memory = live ? `allocated in one separate pass: ${bytes(s.allocated_bytes)}`
+            : inverted ? `product index: ${bytes(s.index_bytes)}`
             : `index and profiles: ${bytes(s.shared_bytes)}`;
           return `${number(s.calls / s.passes)} shoppers × ${s.passes} ${s.passes === 1 ? "pass" : "passes"} · ${memory} · caller: ${bytes(s.caller_bytes)}`;
         },
         measures: {
           ...callMeasures("shopper", { shoppers_per_second: ["Throughput", "shoppers/s", 2, true] }),
           load_us: ["Load and prepare", "µs", 1],
-          setup_ns: [setup, "ns", live ? 1 : 0],
+          setup_ns: [setup, "ns", live || inverted ? 1 : 0],
         },
       });
     }

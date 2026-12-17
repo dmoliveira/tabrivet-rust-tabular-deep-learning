@@ -42,7 +42,12 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
         retained.push(shopper::bars(name, SIDES, caller.map(|n| n as f64 / 1024.)));
 
         let mut m = w["measurements"].clone();
-        shopper::append(&mut costs, name, &m, shopper::Call::Live)?;
+        shopper::append(
+            &mut costs,
+            name,
+            &m,
+            shopper::Call::Micros("Caller setup µs ↓"),
+        )?;
         m["name"] = name.into();
         m["passes"] = case["passes"].clone();
         for field in [

@@ -235,6 +235,16 @@ a rocket bag and buttons. The larger tray also has thirteen empty cells.
 The Codex subscription image tool generated the 1920 × 640 original.
 The web copy uses `cwebp -q 90 -m 6 -metadata none -resize 1200 400`.
 
+## A thread through the shop
+
+In the [inverted search illustration](../docs/assets/inverted-cosine.webp)
+a wren pulls a teal thread through a bag, a teapot and a doormat. The
+thread stands for one word linking several products. The real word
+lists and scores come from the [shopper 9 trace](posting-lists.json).
+The Codex subscription image tool (`gpt-codex-images`) made the
+1920 × 640 original. The web copy uses
+`cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
+
 ## A list for one shopper
 
 The [live profile illustration](../docs/assets/live-profiles.webp) shows

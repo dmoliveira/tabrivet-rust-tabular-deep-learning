@@ -217,6 +217,15 @@ Was unterscheidet `no_candidates` von `no_profile`?
 {{#include ../design/start.txt:live}}
 ```
 
+[Folge den Wörtern im Profil von Kunde 9](inverted-cosine.md#follow-one-word).
+Nur 36 der infrage kommenden Produkte haben ein Wort mit dem Profil
+gemeinsam. Warum liegt die Fußmatte (ID 0) mit null Punkten auf Platz 37?
+Probiere `--explain 22` aus.
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 Starte `cargo notebooks buckets` und [vergleiche zwei Produkte](hash-buckets.md#follow-two-products)
 in Lektion 31. Bei 256 Gruppen landen beide Schlüssel von Kunde 203 in
 Gruppe 159. Wähle **Hash 1,024**. Welches Produkt kauft der Kunde mit

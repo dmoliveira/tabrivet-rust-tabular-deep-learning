@@ -4655,6 +4655,10 @@ and output bindings, allocation counters and byte counts.
 [Replay](../xtask/src/compare/inverted_cosine.rs) ·
 [Host and digests](retail-runner.md#check-the-inverted-cosine-comparison)
 
+[Trace a posting list](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/inverted-cosine.html#follow-one-word)
+· [Counts](../design/inverted-cosine-work.md) · [Storage](../design/inverted-cosine-storage.md)
+· [All paired costs](../design/inverted-cosine-costs.md)
+
 **Use Postings for the 2,877-product Float32 workload.** The median
 paired warm time fell **24.93%** and p99 fell **16.91%**. The index
 grew by **2,956 bytes** and each caller needed **15,784 extra bytes**.

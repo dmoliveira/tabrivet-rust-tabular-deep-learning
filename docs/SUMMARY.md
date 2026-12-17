@@ -82,6 +82,7 @@
 - [Recommend what is in stock](hybrid-stock.md)
 - [Fill a recommendation list](dense-filter.md)
 - [Skip empty product cells](csr-cosine.md)
+- [Follow a word to its products](inverted-cosine.md)
 - [Start with a shopper ID](live-profiles.md)
 - [Reuse a hybrid index](indexing.md)
 - [Time a shopping request](requests.md)

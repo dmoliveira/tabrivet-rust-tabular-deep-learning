@@ -24,6 +24,9 @@ with the bundled events, including the duplicate shopper and empty row.
 It also replays [live shopper lists](live-profiles.md#move-the-date)
 at five cutoffs with Float32 and Int8, including the difference between
 no history and no eligible products.
+It reconstructs [shopper 9’s posting lists](inverted-cosine.md#follow-one-word)
+from the original names and events, then checks the 101 visits, all 50
+places at each precision and the first zero score at rank 37.
 It checks CSV exports, the Auto MPG heatmap and paired shuffles,
 the Bike Sharing category chart, the first restaurant preference and all
 26 top-k results before and after scaling on Letters. It also checks the
@@ -64,6 +67,7 @@ For a single component:
 | [Candidates, ranking prefixes and timing](dense-filter.md#replay-offline) | `cargo xtask dense-filter --archive` |
 | [Dense and CSR cosine arithmetic](csr-cosine.md#why-can-we-omit-zeros) | `cargo test --locked --no-default-features --lib ranking::sparse_cosine` |
 | [Identical ranked lists, timing and allocations](csr-cosine.md) | `cargo xtask csr-cosine --archive` |
+| [Product rows and posting lists](inverted-cosine.md#replay-offline) | `cargo xtask inverted-cosine --archive` |
 | [Ordered histories, timing and allocations](retail.md#one-request-or-every-shopper) | `cargo xtask selected-history --archive` |
 | [One shopper ID to a ranked list](live-profiles.md#replay-offline) | `cargo xtask live-profiles --archive` |
 | Optional LibTorch | `cargo xtask install-torch` then `cargo xtask test-torch` |

@@ -156,6 +156,14 @@
 {{#include ../design/start.txt:live}}
 ```
 
+[逐个查看顾客 9 的画像中有哪些词](inverted-cosine.md#follow-one-word)。
+在符合推荐条件的商品中，只有 36 件的名称含有画像中的词。
+为什么得分为零的门垫（ID 0）排在第 37 位？把参数改成 `--explain 22` 试试。
+
+```sh
+{{#include ../design/start.txt:postings}}
+```
+
 运行 `cargo notebooks buckets`，在第 31 课中[比较两件商品](hash-buckets.md#follow-two-products)。
 有 256 个哈希桶时，买家 203 的两个键都落在 159 号桶里。
 切换到 **Hash 1,024**，哪件商品的复购概率更高？XGBoost 的决策树也给出相同的答案吗？
