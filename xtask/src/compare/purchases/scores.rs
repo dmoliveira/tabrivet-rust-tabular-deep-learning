@@ -18,6 +18,7 @@ struct Prefix {
     new: usize,
     first: usize,
     ndcg: f64,
+    average_precision: f64,
 }
 
 impl Prefix {
@@ -31,6 +32,7 @@ fn prefixes<const N: usize>(q: &Query<N>, ids: &[u32]) -> [Prefix; 2] {
     let discount = |i: usize| 1. / ((i + 2) as f64).log2();
     let mut out = Prefix::default();
     let mut dcg = 0.;
+    let mut precision_sum = 0.;
     LIMITS.map(|k| {
         let returned = ids.len().min(k);
         for (i, id) in ids.iter().enumerate().take(returned).skip(out.returned) {
@@ -46,9 +48,11 @@ fn prefixes<const N: usize>(q: &Query<N>, ids: &[u32]) -> [Prefix; 2] {
             } else {
                 out.new += 1;
             }
+            precision_sum += out.hits() as f64 / (i + 1) as f64;
         }
         let ideal: f64 = (0..k.min(q.labels.len())).map(discount).sum();
         out.ndcg = dcg / ideal;
+        out.average_precision = precision_sum / k.min(q.labels.len()) as f64;
         out.returned = returned;
         out
     })
@@ -81,6 +85,7 @@ struct Totals {
     recall: f64,
     ndcg: f64,
     mrr: f64,
+    map: f64,
 }
 
 fn close(v: &Value, x: f64) -> bool {
@@ -96,6 +101,7 @@ impl Totals {
         self.any_repeat += usize::from(s.repeat > 0);
         self.any_new += usize::from(s.new > 0);
         self.ndcg += s.ndcg;
+        self.map += s.average_precision;
         self.precision += s.hits() as f64 / s.returned.max(1) as f64;
         self.recall += s.hits() as f64 / positives as f64;
         if s.first != 0 {
@@ -130,6 +136,8 @@ impl Totals {
                 && close(&r["recall"], self.recall / n)
                 && close(&r["ndcg"], self.ndcg / n)
                 && close(&r["mrr"], self.mrr / n)
+                // Older purchase reports predate MAP.
+                && r.get("map").is_none_or(|v| close(v, self.map / n))
                 && d["repeat_hits"] == self.repeat
                 && d["new_hits"] == self.new
                 && d["groups_with_repeat_hit"] == self.any_repeat

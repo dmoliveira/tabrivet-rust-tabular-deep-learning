@@ -1,5 +1,7 @@
 //! One frozen text index and shared-buyer graph. Only the inputs to the
 //! two products change. See benchmarks/hybrid-age-protocol.md.
+mod buyer_design;
+mod buyer_split;
 #[path = "../../examples/retail/checksum.rs"]
 mod checksum;
 #[path = "hybrid_age/design.rs"]
@@ -14,11 +16,12 @@ mod retail;
 mod timing;
 
 use anyhow::{Context, Result};
+use buyer_split::Buyers;
 use clap::{Parser, Subcommand};
 use design::*;
 use purchase_trace::*;
 use serde_json::{Value, json};
-use std::{borrow::Cow, path::PathBuf};
+use std::path::PathBuf;
 use tabrivet::{
     baskets::{PurchaseLog, Snapshot},
     features::Tfidf,
@@ -49,40 +52,24 @@ enum Stage {
 }
 
 struct Partition<'a> {
-    reference: Cow<'a, CsrMatrix>,
-    history: Cow<'a, CsrMatrix>,
+    buyers: Buyers<'a>,
     recent: Option<CsrMatrix>,
-    // Query row -> snapshot row, including shoppers with no future orders.
-    rows: Vec<usize>,
     full_affinity_bytes: usize,
 }
 
 impl<'a> Partition<'a> {
     fn new(past: &'a Snapshot<'_>, recent: Option<CsrMatrix>, cohort: Cohort) -> Result<Self> {
         let full_affinity_bytes = recent.as_ref().map_or(0, |a| a.summary().sparse_bytes);
-        let h = past.history();
-        let rows = 0..past.shoppers().len();
-        if cohort == Cohort::All {
-            return Ok(Self {
-                reference: Cow::Borrowed(h),
-                history: Cow::Borrowed(h),
-                recent,
-                rows: rows.collect(),
-                full_affinity_bytes,
-            });
-        }
-        let (base, rows): (Vec<_>, Vec<_>) = rows.partition(|&i| past.shoppers()[i] % 2 == 0);
+        let buyers = Buyers::new(past, cohort)?;
         Ok(Self {
-            reference: Cow::Owned(h.select_rows(&base, BUDGET)?),
-            history: Cow::Owned(h.select_rows(&rows, BUDGET)?),
-            recent: recent.map(|a| a.select_rows(&rows, BUDGET)).transpose()?,
-            rows,
+            recent: recent.map(|a| buyers.select(a)).transpose()?,
+            buyers,
             full_affinity_bytes,
         })
     }
 
     fn query(&self, rule: Rule) -> Result<HybridQuery<&CsrMatrix>> {
-        let q = HybridQuery::new(self.history.as_ref());
+        let q = HybridQuery::new(self.buyers.history.as_ref());
         let recent = || self.recent.as_ref().context("missing affinity");
         Ok(match rule {
             Rule::Count => q,
@@ -94,15 +81,17 @@ impl<'a> Partition<'a> {
 
     // Compute before transferring ownership of the graph to HybridIndex.
     fn identity(&self, text: &CsrMatrix, graph: &CsrMatrix) -> Result<Value> {
-        Ok(json!({
-            "text_sha256":checksum::digest(text,None)?,
-            "graph_sha256":checksum::digest(graph,None)?,
-            "reference_sha256":checksum::digest(&self.reference,None)?,
-            "history_sha256":checksum::digest(&self.history,None)?,
-            "decay_sha256":self.recent.as_ref().map(|a| checksum::digest(a,None)).transpose()?,
-            "full_affinity_bytes":self.full_affinity_bytes,
-            "extra_bytes":self.recent.as_ref().map_or(0, |a| a.summary().sparse_bytes),
-        }))
+        let mut w = self.buyers.identity(text)?;
+        w["graph_sha256"] = json!(checksum::digest(graph, None)?);
+        w["decay_sha256"] = json!(
+            self.recent
+                .as_ref()
+                .map(|a| checksum::digest(a, None))
+                .transpose()?
+        );
+        w["full_affinity_bytes"] = json!(self.full_affinity_bytes);
+        w["extra_bytes"] = json!(self.recent.as_ref().map_or(0, |a| a.summary().sparse_bytes));
+        Ok(w)
     }
 }
 

@@ -202,6 +202,8 @@ enum Reports {
     PeerLinks(compare::links::Args),
     /// Compare five retail link limits by rebuilding or trimming the previous graph.
     GraphSweep(compare::sweep::Args),
+    /// Compare BM25 product links with buyer cosine, peer votes and two text hybrids.
+    BuyerBm25(compare::buyer_bm25::Args),
     /// Choose a repeat bonus on earlier purchases and measure first-time hits.
     Repeats(compare::repeats::Args),
     /// Compare purchase-day decay with counts and a shopper-level scale control.
@@ -530,6 +532,7 @@ fn report(command: Reports) -> Result<()> {
     match command {
         Reports::PeerLinks(args) => compare::links::run(args),
         Reports::GraphSweep(args) => compare::sweep::run(args),
+        Reports::BuyerBm25(args) => compare::buyer_bm25::run(args),
         Reports::Repeats(args) => compare::repeats::run(args),
         Reports::Decay(args) => compare::decay::run(args),
         Reports::HybridAge(args) => compare::hybrid_age::run(args),

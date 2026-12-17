@@ -7,8 +7,10 @@ mod lock;
 mod replay;
 
 use super::{
-    digest, invoke,
-    purchases::{self, BUDGET, DRAWS, HALF_LIFE, INPUTS, POOL, SEED, WIDTHS, hash},
+    buyer_design, digest, invoke,
+    purchases::{
+        self, BUDGET, DRAWS, GRAPH_CASES as CASES, HALF_LIFE, INPUTS, POOL, SEED, WIDTHS, hash,
+    },
     read_json, save, valid_hash,
 };
 use crate::{artifact, output_dir};
@@ -27,12 +29,6 @@ const LOCK: &str = "native-hybrid-age-lock.json";
 const RAW: &str = "native-hybrid-age.json";
 const EFFECTS: &str = "native-hybrid-age-effects.json";
 const ORDERS: [[usize; 4]; 4] = [[0, 1, 3, 2], [1, 2, 0, 3], [2, 3, 1, 0], [3, 0, 2, 1]];
-const CASES: [(usize, Cohort); 4] = [
-    (0, Cohort::All),
-    (0, Cohort::Incoming),
-    (1, Cohort::All),
-    (1, Cohort::Incoming),
-];
 
 #[derive(clap::Args)]
 #[group(multiple = false)]

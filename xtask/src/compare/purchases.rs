@@ -6,7 +6,7 @@ mod pairs;
 mod scores;
 mod trace;
 
-use super::{report::median, valid_hash};
+use super::{buyer_design::Cohort, report::median, valid_hash};
 use anyhow::{Context, Result, ensure};
 pub(super) use format::*;
 use serde_json::{Value, json};
@@ -16,6 +16,12 @@ pub(super) const DRAWS: usize = 10_000;
 pub(super) const SEED: u64 = 42;
 pub(super) const INPUTS: [&str; 2] = ["examples/retail", "data/shopping/retail-full"];
 pub(super) const WIDTHS: [usize; 2] = [128, 2877];
+pub(super) const GRAPH_CASES: [(usize, Cohort); 4] = [
+    (0, Cohort::All),
+    (0, Cohort::Incoming),
+    (1, Cohort::All),
+    (1, Cohort::Incoming),
+];
 
 pub(super) fn hash(v: &Value) -> bool {
     v.as_str().is_some_and(valid_hash)

@@ -17,6 +17,27 @@ pub(in crate::compare) fn read<const N: usize>(
 where
     [List; N]: serde::de::DeserializeOwned,
 {
+    ensure!(
+        w["history"] == w["affinity"]
+            && w["graph"]["columns"] == width
+            && w["graph"]["rows"] == width
+            && hash(&w["graph_sha256"])
+            && hash(&w["decay_sha256"]),
+        "invalid purchase decay inputs"
+    );
+    read_lists(path, width, w, methods)
+}
+
+/// Shared list checks for studies with one or several reference graphs.
+pub(in crate::compare) fn read_lists<const N: usize>(
+    path: &Path,
+    width: usize,
+    w: &Value,
+    methods: [&str; N],
+) -> Result<Vec<Query<N>>>
+where
+    [List; N]: serde::de::DeserializeOwned,
+{
     let mut gz = GzDecoder::new(BufReader::new(File::open(path)?));
     let mut buf = Vec::new();
     gz.by_ref().take(16 << 20).read_to_end(&mut buf)?;
@@ -29,21 +50,13 @@ where
         !rows.is_empty()
             && rows.windows(2).all(|q| q[0].shopper < q[1].shopper)
             && w["days"] == json!([304, 365])
-            && w["history"] == w["affinity"]
             && w["history"]["rows"] == rows.len()
             && w["history"]["columns"] == width
             && w["labels"]["rows"] == rows.len()
-            && w["labels"]["columns"] == width
-            && w["graph"]["columns"] == width
-            && w["graph"]["rows"] == width,
+            && w["labels"]["columns"] == width,
         "invalid cohort, catalog or window"
     );
-    for field in [
-        "history_sha256",
-        "window_sha256",
-        "graph_sha256",
-        "decay_sha256",
-    ] {
+    for field in ["history_sha256", "window_sha256"] {
         ensure!(hash(&w[field]), "missing {field}");
     }
     let sorted = |ids: &[u32]| {

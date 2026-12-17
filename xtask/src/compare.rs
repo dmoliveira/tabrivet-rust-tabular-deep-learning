@@ -4,6 +4,9 @@
 mod archive;
 pub(crate) mod atlas;
 pub(crate) mod bundles;
+pub(crate) mod buyer_bm25;
+#[path = "../../benchmarks/native/buyer_bm25/design.rs"]
+mod buyer_design;
 mod calls;
 pub(crate) mod charts;
 pub(crate) mod confidence;

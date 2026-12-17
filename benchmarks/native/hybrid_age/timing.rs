@@ -58,14 +58,14 @@ pub(super) fn run(
     let query = p.query(rule)?;
     let prefix = t.elapsed();
     let t = Instant::now();
-    let graph = p.reference.presence_neighbors(LINKS, 1, BUDGET)?;
+    let graph = p.buyers.reference.presence_neighbors(LINKS, 1, BUDGET)?;
     let graph_time = t.elapsed();
     let mut result = p.identity(&text, &graph)?;
     let t = Instant::now();
     let index = HybridIndex::new(text, graph, BUDGET)?;
     let build = graph_time + t.elapsed();
     let pool = if calls {
-        let (pool, times) = sessions(&index, query, p.history.shape())?;
+        let (pool, times) = sessions(&index, query, p.buyers.history.shape())?;
         result["ns"] = json!(times);
         pool
     } else {

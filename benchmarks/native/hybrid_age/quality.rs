@@ -53,41 +53,28 @@ pub(super) fn score(
     }
     let p = Partition::new(&past, Some(affinity), cohort)?;
     let a = p.recent.as_ref().context("missing affinity")?;
-    let graph = p.reference.presence_neighbors(LINKS, 1, BUDGET)?;
+    let h = &p.buyers.history;
+    let graph = p.buyers.reference.presence_neighbors(LINKS, 1, BUDGET)?;
     let mut w = p.identity(text, &graph)?;
     let inverted = text.transpose()?;
-    let count = Sources::new(&p.history, text, &inverted, &graph)?;
+    let count = Sources::new(h, text, &inverted, &graph)?;
     let recent = Sources::new(a, text, &inverted, &graph)?;
     w["sources"] = json!({"count":count.hashes()?, "decay":recent.hashes()?});
     w["graph"] = json!(graph.summary());
     let index = HybridIndex::new(text.clone(), graph, BUDGET)?;
 
-    let labels = log.labels_until(&past, day + HORIZON)?;
-    w["window_sha256"] = json!(checksum::digest(
-        past.history(),
-        Some((past.shoppers(), &labels))
-    )?);
-    let labels = if cohort == Cohort::All {
-        labels
-    } else {
-        labels.select_rows(&p.rows, BUDGET)?
-    };
-    let ids = p
-        .rows
-        .iter()
-        .map(|&i| past.shoppers()[i])
-        .collect::<Vec<_>>();
-    w["queries_sha256"] = json!(checksum::digest(&p.history, Some((&ids, &labels)))?);
-    w["days"] = json!([day, day + HORIZON]);
-    w["cohort"] = json!(cohort.name());
+    let labels = p.buyers.labels(log, &past, day, &mut w)?;
     w["text"] = json!(text.summary());
-    w["reference"] = json!(p.reference.summary());
-    w["history"] = json!(p.history.summary());
     w["affinity"] = json!(a.summary());
-    w["labels"] = json!(labels.summary());
     w["index_bytes"] = json!(index.sparse_bytes());
     let mut rows = output
-        .map(|_| purchase_quality::trace::<{ RULES.len() }>(&past, p.rows.iter().copied(), &labels))
+        .map(|_| {
+            purchase_quality::trace::<{ RULES.len() }>(
+                &past,
+                p.buyers.rows.iter().copied(),
+                &labels,
+            )
+        })
         .transpose()?;
     for (i, rule) in RULES.into_iter().enumerate() {
         let pool = index.search_with(p.query(rule)?, POOL, BUDGET)?;
@@ -104,14 +91,14 @@ pub(super) fn score(
             rule.name()
         );
         if matches!(rule, Rule::Count | Rule::Both) {
-            let shared = if rule == Rule::Count { &p.history } else { a };
+            let shared = if rule == Rule::Count { h } else { a };
             ensure!(
                 pool == index.search(shared, POOL, BUDGET)?,
                 "single-input mismatch"
             );
         }
         w["methods"][rule.name()] = purchase_quality::record(
-            &p.history,
+            h,
             &labels,
             pool.ranked_columns().collect(),
             Some(&pool),

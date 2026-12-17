@@ -4133,6 +4133,54 @@ digests from the source CSVs. With `--write` it also regenerates the
 names and the lower triangle of the shared-buyer matrix, including
 each product’s total buyer count on the diagonal.
 
+### Weight shared buyers with BM25
+
+Do two products belong together because of a few repeat customers,
+or because lots of people tried both? The [frozen comparison](buyer-bm25-protocol.md)
+uses the same ten outgoing links, count queries and 50 recommendation
+slots for buyer cosine and [buyer BM25](../docs/features.md#weight-repeat-orders-with-bm25).
+The latter weights purchases by the shopper’s range of products and the
+product’s total demand. Both allow repeats.
+
+**August–September rehearsal.** The [native release worker](native/buyer_bm25.rs)
+scored four fixed graphs and two text hybrids on each of four cases.
+The two UCI Online Retail catalogs overlap; never pool the cases.
+All shoppers with history before day 243 receive a list in **All**.
+For **Incoming**, fit only on even shopper IDs and recommend only to odd
+IDs. Buyers with a purchase in the next 61 days contribute to both means.
+
+| Products | Shoppers | Buyers | BM25 links | Returned scores | BM25 NDCG@10 ↑ | BM25 recall@50 ↑ |
+| ---: | :--- | ---: | ---: | ---: | ---: | ---: |
+| 128 | All · 2,920 | 1,161 | 1,280 | 101,617 | 0.314761 | 65.28% |
+| 128 | Incoming · 1,460 | 586 | 1,280 | 51,963 | 0.312120 | 64.44% |
+| 2,877 | All · 3,138 | 1,290 | 28,717 | 147,257 | 0.262706 | 34.12% |
+| 2,877 | Incoming · 1,569 | 660 | 27,558 | 73,866 | 0.241816 | 31.17% |
+
+The [independent reference](implicit-bm25.py) fits `implicit` 0.7.3
+`BM25Recommender` in float64 with `K` equal to the catalog width, `K1=1.2`,
+`B=0.75` and one thread. This gets every link before applying a common
+selection rule. Drop the diagonal, keep positive f32 links and resolve
+ties by smaller product ID. Multiply the ten-link graph by original counts
+in ascending source ID order, rounding each product and sum to f32.
+The [reference hashes](results/implicit-bm25-243.json) matched the
+[saved Rust results](results/native-buyer-bm25-lock.json) for all
+**58,835 links** and **374,703 recommendation scores**. This compares
+the weighting and retrieval rules, not library defaults or speed.
+
+```sh
+# Offline: check the retained release and reference results, no Python needed.
+cargo xtask buyer-bm25 --check-lock benchmarks/results
+
+# From the two CSV extracts: save a fresh rehearsal under runs/.
+cargo xtask retail --all-items
+cargo xtask buyer-bm25
+
+# Independently reproduce the optional reference, writing a new file.
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run --no-project --python 3.12.16 \
+  --with implicit==0.7.3 --with numpy==2.5.5 --with scipy==1.18.1 \
+  python -B benchmarks/implicit-bm25.py 243 runs/reference-243.json
+```
+
 ### History without a dense graph
 
 The [20 trials](results/native-window.json) use the same machine,
