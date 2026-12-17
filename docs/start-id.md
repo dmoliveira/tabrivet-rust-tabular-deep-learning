@@ -227,6 +227,10 @@ peringkat ke-37 dengan skor nol? Coba ganti parameternya dengan `--explain 22`.
 [Pertahankan hanya skor positif](live-profiles.md#stop-at-the-last-positive-score).
 Mengapa pelanggan 598 mendapatkan `no_positive`, bukan `no_profile`?
 
+[Ubah lebar blok](inverted-cosine.md#reuse-32-product-sums) dari 32
+menjadi 1. Mengapa keset tetap di peringkat 37 meski jumlah akses
+ke daftar naik dari 104 menjadi 3.120?
+
 Jalankan `cargo notebooks buckets` dan [bandingkan dua produk](hash-buckets.md#follow-two-products)
 di pelajaran 31. Dengan 256 kelompok, kedua kunci pelanggan 203 masuk
 ke kelompok 159. Pilih **Hash 1,024**. Produk mana yang lebih mungkin

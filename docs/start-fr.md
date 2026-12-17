@@ -245,6 +245,10 @@ en 37ᵉ position avec un score nul ? Essayez `--explain 22`.
 [Gardez uniquement les scores positifs](live-profiles.md#stop-at-the-last-positive-score).
 Pourquoi le client 598 obtient-il `no_positive` plutôt que `no_profile` ?
 
+[Réduisez la largeur du bloc](inverted-cosine.md#reuse-32-product-sums)
+de 32 à 1. Pourquoi le paillasson reste-t-il au 37ᵉ rang alors que
+la recherche consulte les listes 3 120 fois au lieu de 104 ?
+
 Lancez `cargo notebooks buckets` et [suivez deux produits](hash-buckets.md#follow-two-products)
 dans la leçon 31. Avec 256 groupes, les deux clés du client 203 tombent
 dans le groupe 159. Sélectionnez **Hash 1,024**. Quel produit le client

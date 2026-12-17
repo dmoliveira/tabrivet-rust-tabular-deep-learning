@@ -230,6 +230,10 @@ con un punteggio pari a zero? Prova `--explain 22`.
 [Mantieni solo i punteggi positivi](live-profiles.md#stop-at-the-last-positive-score).
 Perché il cliente 598 riceve `no_positive` invece di `no_profile`?
 
+[Riduci la larghezza del blocco](inverted-cosine.md#reuse-32-product-sums)
+da 32 a 1. Perché lo zerbino rimane al 37º posto anche se la ricerca
+consulta le liste 3.120 volte anziché 104?
+
 Esegui `cargo notebooks buckets` e [segui due prodotti](hash-buckets.md#follow-two-products)
 nella lezione 31. Con 256 gruppi, le due chiavi del cliente 203 finiscono
 nel gruppo 159. Scegli **Hash 1,024**. Quale prodotto ha più probabilità

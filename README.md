@@ -585,6 +585,9 @@ The [Rust example](examples/live_shoppers.rs) borrows one history,
 projects it into word weights and searches only active, unseen products.
 To [search by word](docs/live-profiles.md#reserve-space-once) instead,
 add `--inverted` and change the day-304 budget to `--max-bytes 5632`.
+For the same five suggestions with **4,864** caller bytes, use
+`--inverted --tile-products 32 --max-bytes 4864`. [Inspect the tiles](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/inverted-cosine.html#reuse-32-product-sums)
+to see the trade-off between caller space and list lookups.
 
 Want fewer suggestions when the descriptions share no words? Use
 `--positive-only` or `search.set_positive_only(true)` on a sparse

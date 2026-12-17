@@ -255,6 +255,10 @@ budget and the session buffers still apply. `explain` works for any
 product, including one that dropped out.
 [See how often that happens](live-profiles.md#how-often-does-a-list-get-shorter).
 
+If the issue is memory, [cap the number of product sums](inverted-cosine.md#reuse-32-product-sums)
+in an inverted session instead. Tiling keeps even the zero and negative
+matches unless you also request a positive prefix.
+
 ## Compare two serving paths
 
 Both paths take the same TF-IDF rows, [shopper histories and eligible

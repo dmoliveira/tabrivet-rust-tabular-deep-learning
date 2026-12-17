@@ -224,6 +224,10 @@ pontuação zero? Experimente `--explain 22`.
 [Mantenha só as pontuações positivas](live-profiles.md#stop-at-the-last-positive-score).
 Por que o cliente 598 recebe `no_positive` em vez de `no_profile`?
 
+[Mude a largura do bloco](inverted-cosine.md#reuse-32-product-sums)
+de 32 para 1. Por que o capacho continua na 37ª posição se a busca
+faz 3.120 consultas às listas em vez de 104?
+
 Execute `cargo notebooks buckets` e [acompanhe dois produtos](hash-buckets.md#follow-two-products)
 na lição 31. Com 256 grupos, as duas chaves do cliente 203 caem no grupo
 159. Selecione **Hash 1,024**. Qual produto o cliente tem mais chance

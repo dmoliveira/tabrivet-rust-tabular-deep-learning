@@ -30,6 +30,9 @@ CSV at their exact budgets, including empty profiles and empty candidate lists.
 The [positive-only example](live-profiles.md#stop-at-the-last-positive-score)
 must return exactly the first 36 scores for shopper 9, then distinguish
 `no_positive` from `no_profile` for the next two requests.
+For [tiled search](inverted-cosine.md#reuse-32-product-sums) the guide
+checks one-sum, 32-sum and oversized tiles at exact and one-byte-short
+budgets and compares the ranked CSV with product rows.
 It reconstructs [shopper 9’s posting lists](inverted-cosine.md#follow-one-word)
 from the original names and events, then checks the 101 visits, all 50
 places at each precision and the first zero score at rank 37.

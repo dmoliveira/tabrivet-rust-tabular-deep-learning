@@ -20,6 +20,40 @@ pub(super) fn positive_command() -> Result<&'static str> {
     super::example_command(&format!("{PREFIX}--shopper 9,598,3976 "))
 }
 
+pub(super) fn tiled_command() -> Result<&'static str> {
+    super::example_command(&format!("{PREFIX}--inverted --tile-products "))
+}
+
+fn tiled_example(bin: &Path) -> Result<()> {
+    let args = tiled_command()?[PREFIX.len()..].split_ascii_whitespace();
+    let baseline = Command::new(bin)
+        .args(["--shopper", "9", "--top-k", "50"])
+        .output()?;
+    let tiled = Command::new(bin).args(args.clone()).output()?;
+    ensure!(
+        baseline.status.success()
+            && tiled.status.success()
+            && baseline.stdout == tiled.stdout
+            && String::from_utf8_lossy(&tiled.stderr).contains("6664 caller bytes")
+            && String::from_utf8_lossy(&tiled.stdout)
+                .contains("0,9,ok,37,0,0.0,DOORMAT RED RETROSPOT"),
+        "changed tiled shopper 9 example"
+    );
+    let missing = Command::new(bin)
+        .args(args.filter(|&arg| arg != "--inverted"))
+        .output()?;
+    let zero = Command::new(bin)
+        .args(["--inverted", "--tile-products", "0"])
+        .output()?;
+    for rejected in [missing, zero] {
+        ensure!(
+            !rejected.status.success() && rejected.stdout.is_empty(),
+            "invalid product tile accepted"
+        );
+    }
+    Ok(())
+}
+
 // Compare the live result with the complete, independently checked posting
 // trace. Preserve two distinct reasons for an empty row in the same request.
 fn positive_example(bin: &Path) -> Result<()> {
@@ -134,6 +168,7 @@ fn lists(
 pub(super) fn example(dir: &Path) -> Result<()> {
     let bin = crate::artifact("live_shoppers", &["--no-default-features"])?;
     positive_example(&bin)?;
+    tiled_example(&bin)?;
     let mut csv = csv::Reader::from_path("examples/retail/events.csv")?;
     let events = csv
         .deserialize::<(u32, u64, usize)>()
@@ -198,6 +233,21 @@ pub(super) fn example(dir: &Path) -> Result<()> {
                 "posting list ranking or caller budget changed on day {day} ({precision})"
             );
             if day == 304 {
+                for width in [1, 32, 129] {
+                    let extra = ["--tile-products", &width.to_string()];
+                    let limit = base + width.min(128) * sum;
+                    let tiled = request(limit, true, &extra)?;
+                    let short = request(limit - 1, true, &extra)?;
+                    ensure!(
+                        tiled.status.success()
+                            && tiled.stdout == out.stdout
+                            && !short.status.success()
+                            && short.stdout.is_empty()
+                            && String::from_utf8_lossy(&short.stderr)
+                                .contains(&format!("caller needs {limit} bytes")),
+                        "changed {precision} product tile search or budget at width {width}"
+                    );
+                }
                 let import = request(bytes, true, &["--max-events", "79150"])?;
                 let rejected = request(bytes, true, &["--max-events", "79149"])?;
                 ensure!(
@@ -234,6 +284,9 @@ pub(super) fn example(dir: &Path) -> Result<()> {
         days.push(window);
     }
     let data = json!({"days":days,"names":names});
+    println!(
+        "tiled search: checked rank 37, invalid options and both precisions at three exact and one-byte-short limits"
+    );
     fs::write(dir.join("live-shoppers.json"), format!("{data}\n"))?;
     ensure!(
         data == serde_json::from_slice::<Value>(&fs::read("design/live-shoppers.json")?)?,

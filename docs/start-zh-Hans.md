@@ -171,6 +171,9 @@
 [只保留得分为正的商品](live-profiles.md#stop-at-the-last-positive-score)。
 为什么顾客 598 的结果是 `no_positive` 而不是 `no_profile`？
 
+把[分块宽度](inverted-cosine.md#reuse-32-product-sums)从 32 调到 1。
+访问列表的次数从 104 次增至 3,120 次，为什么门垫仍排在第 37 位？
+
 运行 `cargo notebooks buckets`，在第 31 课中[比较两件商品](hash-buckets.md#follow-two-products)。
 有 256 个哈希桶时，买家 203 的两个键都落在 159 号桶里。
 切换到 **Hash 1,024**，哪件商品的复购概率更高？XGBoost 的决策树也给出相同的答案吗？

@@ -424,6 +424,10 @@ take place 37 with a score of zero? Try `--explain 22` instead.
 [Keep only positive scores](live-profiles.md#stop-at-the-last-positive-score).
 Why does shopper 598 get `no_positive` instead of `no_profile`?
 
+[Change the tile width](inverted-cosine.md#reuse-32-product-sums) from
+32 to 1. Why does the doormat stay at rank 37 even though the search
+looks up 3,120 lists instead of 104?
+
 Run `cargo notebooks buckets` and [follow two products](hash-buckets.md#follow-two-products)
 in lesson 31. With 256 buckets, both of shopper 203’s keys land in
 bucket 159. Switch to **Hash 1,024**. Which product gets the higher

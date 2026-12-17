@@ -73,6 +73,7 @@ CLI or Rust caller
 | `ranking/search.rs`, `ranking/batch.rs`, `ranking/quantized.rs` | Scan contiguous spans or [eligible catalog IDs](embeddings.md#search-only-eligible-products) with the same float32 or int8 arithmetic for single queries and bounded tiles. [Check the rankings](dense-filter.md#replay-offline) against a full sort. |
 | `ranking/sparse_cosine.rs`, `ranking/sparse_cosine/batch.rs` | [Keep item vectors in CSR](embeddings.md#keep-sparse-product-vectors-sparse), expand one query per caller and reuse a fixed-size top-k heap and output list. Check a shared candidate list once and stream results in query order. |
 | `ranking/sparse_cosine/inverted.rs` | [Borrow the posting lists](inverted-cosine.md#borrow-the-lists-in-rust), sum in column order and use the same session API for either layout. Shares the transpose with `CsrMatrix`. |
+| `ranking/sparse_cosine/inverted/tiles.rs` | [Reuse a bounded set of product sums](inverted-cosine.md#reuse-32-product-sums). Search and work diagnostics share the same tile boundaries and posting slices. |
 | `ranking/scores.rs` | [Score an external ranker](rank-map.md#rust-sdk) from sorted groups or aligned CSVs. Stream finite `f64` scores into the same reducer used by the model |
 | `ranking/swap.rs` | Compute [pair weights from the first ten positions](ranking.md#weight-the-first-ten-results) for the Rust SDK and both training backends |
 | `ranking/exposure.rs` | Measure catalog coverage across all lists alongside relevance on positive queries |

@@ -209,6 +209,54 @@ and caller bytes. SHA-256:
 2f5fde725a4896d31f4b16f254b740c5c4da8e06b67fa84585a736b1a748ec37  positive-cosine.jsonl
 ```
 
+## Check tiled cosine workspaces
+
+[Plan](tiled-cosine-protocol.md) · [Results](README.md#reuse-product-sums-across-tiles)
+· [Worker](native/tiled_cosine.rs) · [Archive](results/tiled-cosine.jsonl)
+
+`cargo xtask charts` checks the archive offline against the earlier
+inverted and positive results, the independent work counts and the
+caller budget. To reproduce the four records on a 64-bit machine,
+prepare the full extract with `cargo xtask retail --all-items`. Run
+from the repository root in a POSIX shell:
+
+```sh
+cargo build --locked --release --no-default-features --example live_shoppers --example tiled_cosine
+for data in examples/retail data/shopping/retail-full; do
+  for precision in f32 int8; do
+    RAYON_NUM_THREADS=1 target/release/examples/tiled_cosine "$data" "$precision" \
+      --live target/release/examples/live_shoppers
+  done
+done
+```
+
+Each process checks the two CSV hashes and runs Whole then Tiled on
+one index. Compare the four output lines with `benchmarks/results/tiled-cosine.jsonl`.
+For both workspaces `setup` and `drop` cover the eligible-ID vector
+and the three session buffers. `search` includes preparing the IDs and
+ranking the full lists once. The worker checks ranked product IDs
+and score bits before and after that pass, including the positive
+prefixes. It checks the two tiled live CSVs against the [previous live
+digests](results/positive-cosine.jsonl) outside the counters.
+
+To check `work` independently, count the encoded query words in each
+product using the [overlap reconstruction](#check-which-products-share-a-word).
+Split the sorted eligible IDs at the [fixed widths](tiled-cosine-protocol.md#fixed-input-and-search-rule).
+For each tile, sum those counts from its first through last ID, including
+the gaps, to recover `visits`. Summing only at eligible IDs gives
+`eligible`. `lists` counts each encoded query word once per tile, even
+when its list skips that tile.
+
+First collection: [`afffdc0`](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/commit/afffdc00986e5d0ba3b8496993f3ad3362a9eeda),
+Apple M5 Pro, 64 GiB, macOS 26.4.1, Rust 1.100.1. SHA-256:
+
+```text
+145b196475f651da6616472c2129abbe807c6fa58e6f0d1f29405e7bdeadb567  tiled-cosine-protocol.md
+c4118fd07ea79ff1b6b4e4b147d26efe20e3bb651dd9da67af0e090c7d042e5b  tiled_cosine
+dc2626921d518de384b11c15be73ea9ea79c457fce036216480038f5a71dc992  live_shoppers
+25ebcbf355d3ececb0cc01dd4a104c88a7c5546b7da2a9e4eaa10afb04d316a4  tiled-cosine.jsonl
+```
+
 ## Measure on a quiet machine
 
 Use Rust 1.100.1 on 64-bit Linux or macOS, with `ps` available. Run

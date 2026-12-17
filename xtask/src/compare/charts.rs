@@ -91,6 +91,7 @@ mod sweep;
 mod text_calls;
 mod text_pair;
 mod text_speed;
+mod tiled_cosine;
 mod timings;
 mod topics;
 mod votes;
@@ -247,7 +248,7 @@ fn labeled_panel(
                 }
                 "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
                 "TF-IDF" if group.bars.last().is_some_and(|bar| bar.0 == "BM25") => "trees",
-                "Shortcut" | "Exclude" | "Rows" => "trees",
+                "Shortcut" | "Exclude" | "Rows" | "Whole" => "trees",
                 "Tantivy" => "trees",
                 "bm25" => "dim",
                 "Separate" if group.bars[0].0 == "Single" => "dim",

@@ -4765,6 +4765,38 @@ Use the option if a short list is useful. If the display needs 50
 suggestions, keep the default or provide another source. See [three
 different outcomes](../docs/live-profiles.md#stop-at-the-last-positive-score).
 
+### Reuse product sums across tiles
+
+[Frozen plan](tiled-cosine-protocol.md) · [Reproduce](retail-runner.md#check-tiled-cosine-workspaces)
+· [First four records](results/tiled-cosine.jsonl) · [Exact counts](../design/tiled-cosine.md)
+
+On the same inverted index, **Whole** reserves a sum per product.
+**Tiled** reserves 32 or 512 sums and reuses them across consecutive
+product ranges. Both keep one global top 50. Use the day-304 profiles
+of all 3,351 or 3,602 earlier shoppers and the same active, unseen IDs.
+
+| Products · precision | Sums reserved | Caller bytes ↓ | Saved | List lookups ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| 128 · Float32 | 128 → 32 | 4,032 → 3,264 | 19.05% | 111,212 → 444,631 |
+| 128 · Int8 | 128 → 32 | 3,520 → 3,136 | 10.91% | 111,212 → 444,631 |
+| 2,877 · Float32 | 2,877 → 512 | 37,424 → 18,504 | 50.56% | 361,977 → 2,171,862 |
+| 2,877 · Int8 | 2,877 → 512 | 25,916 → 16,456 | 36.50% | 361,786 → 2,170,716 |
+
+![Caller KiB ↓ including eligible IDs and top 50.](../docs/assets/benchmark-tiled-cosine-caller.svg)
+![List lookups ↓ over all queries, including empty intersections.](../docs/assets/benchmark-tiled-cosine-lookups.svg)
+
+**Use Tiled when caller memory is tight.** It passed the 50% Float32
+target on the larger catalog and reduced caller bytes on every input.
+The shared index stayed the same. Each side released all four buffers
+on drop and made zero heap requests during its 13,906 searches. Both
+reproduced 695,030 full results and 625,404 positive results bit for bit.
+
+On the larger catalog each shopper needed six tiles. Float32 skipped
+56,795 additions out of 11,087,929 (0.51%) but needed six times as many
+list lookups. Keep Whole as the default. These are buffer and work
+counts; [the timing and peak RAM study](#search-by-product-or-by-word)
+used Whole. [Explore one shopper](../docs/inverted-cosine.md#reuse-32-product-sums).
+
 ### Look up selected shoppers
 
 [Reproduce on Linux or macOS](retail-runner.md) ·

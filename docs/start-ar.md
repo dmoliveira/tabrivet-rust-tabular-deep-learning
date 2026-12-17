@@ -179,6 +179,10 @@
 [احتفظ بالنتائج ذات الدرجات الموجبة فقط](live-profiles.md#stop-at-the-last-positive-score).
 لماذا يظهر للعميل ٥٩٨ <span dir="ltr">`no_positive`</span> بدلًا من <span dir="ltr">`no_profile`</span>؟
 
+[قلّل عرض الكتلة](inverted-cosine.md#reuse-32-product-sums) من ٣٢ إلى ١.
+لماذا تبقى ممسحة الباب في المرتبة ٣٧ رغم أن عدد مرات الرجوع إلى القوائم
+ارتفع من ١٠٤ إلى ٣٬١٢٠؟
+
 شغّل <span dir="ltr">`cargo notebooks buckets`</span> و[قارن بين منتجين](hash-buckets.md#follow-two-products) في الدرس ٣١.
 عند استخدام ٢٥٦ مجموعة، يقع مفتاحا العميل ٢٠٣ في المجموعة ١٥٩.
 اختر <span dir="ltr">**Hash 1,024**</span>. أيّ المنتجين يُرجَّح أن يشتريه العميل مرة أخرى؟

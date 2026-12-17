@@ -214,7 +214,7 @@ overhead. On the large Float32 catalog the paired increase was
 Both large workloads met the speed and memory limits. Both small
 indexes grew by more than the planned 10%. Rows stays the default.
 It is also a good starting point for a very short candidate list:
-Postings still walks whole lists. If you [build profiles on demand](live-profiles.md#reserve-space-once),
+the default Postings session still walks whole lists. If you [build profiles on demand](live-profiles.md#reserve-space-once),
 use `rows.into_inverted_with_items(index_bytes)?` to get the Float32
 matrix back alongside the word index. With Int8, keep the separate
 matrix you used to build the codes. Try `live_shoppers --inverted`
@@ -230,6 +230,99 @@ of six processes. Paired Δ is the median of the six differences.
 {{#include ../design/inverted-cosine-costs.md}}
 
 </details>
+
+## Reuse 32 product sums
+
+Shopper 9 needs **50 results**. Can the search get by with **32 sums**?
+Yes. A *tile* finishes a small range of products at a time. One
+shortlist keeps the best scores from **all** tiles.
+
+```sh
+{{#include ../design/start.txt:tiled}}
+```
+
+On a 64-bit machine this [live request](live-profiles.md#reserve-space-once)
+uses **6,664 caller bytes**: 6,408 for history, profile, eligible IDs
+and the top 50, plus 32 × 8 for Float32 sums. Try `--max-bytes 6663`.
+The check fails before the CSV header. Restore 6,664 and look at rank 37:
+the doormat still wins the first tie at zero.
+
+<div class="tr-response" data-posting-tiles role="group" aria-label="Change the workspace width and inspect shopper 9’s product tiles" hidden>
+<template><!--
+{{#include ../design/posting-lists.json}}
+--></template>
+</div>
+
+The map highlights one tile. Crossed-out IDs can’t win. At width **32**,
+select tile **2**. It covers IDs 32–63, including 40, 50 and 57. Those
+three can receive contributions, but only **29** products compete.
+
+| Tile | Product IDs | Eligible | List lookups | Additions |
+| ---: | --- | ---: | ---: | ---: |
+| 1 | 0–31 | 31 | 26 | 23 |
+| 2 | 32–63 | 29 | 26 | 26 |
+| 3 | 64–95 | 30 | 26 | 13 |
+| 4 | 96–127 | 30 | 26 | 39 |
+
+Try **20**. Each tile starts at the next eligible ID. The second ends
+at 39 and the third starts at **41**, so the search skips product 40.
+At width **1**, every tile holds an eligible product. The search now
+makes just 74 additions, but it looks up 26 lists for each of 120
+products. That’s **3,120 lookups** instead of 26.
+
+<details>
+<summary>Why does product 0 keep rank 37 at every width?</summary>
+
+The search finishes each product’s score in the same word order.
+The 36 positive results take the first 36 places. All 84 other
+eligible products tie at zero, so the lowest ID wins the next place.
+Changing the width never resets the shortlist or renumbers a product.
+
+</details>
+
+### Use a smaller workspace in Rust
+
+Use the same `words`, `query` and sorted `eligible` IDs as
+[above](#borrow-the-lists-in-rust). The session budget here covers
+**only search**. Each `span` is a half-open range of original IDs.
+
+```rust,ignore
+let bytes = words.tiled_session_bytes(50, 32)?;
+let mut search = words.tiled_session(50, 32, bytes)?;
+for tile in words.posting_tiles_within(query, &eligible, 32)? {
+    println!("{:?}: {} eligible, {} additions", tile.span, tile.eligible, tile.visits);
+}
+let hits = search.search_within(query, &eligible)?;
+```
+
+`posting_tiles_within` borrows the input and inspects the work without
+scoring. Skip it on the serving path. `tile_products` must be positive.
+A width at least as large as the catalog uses the ordinary session.
+The same methods for batches, explanations and [positive matches](csr-cosine.md#keep-only-positive-matches)
+work with either workspace.
+
+### What does a smaller tile cost?
+
+**Whole → Tiled**, with ready-made day-304 profiles, K = 50 and one
+pass per catalog and precision. Caller bytes include the eligible-ID
+buffer and search session. The work counts cover all shoppers.
+“At eligible IDs” counts additions that went to products allowed to win.
+
+{{#include ../design/tiled-cosine.md}}
+
+<div class="tr-figures">
+<img src="assets/benchmark-tiled-cosine-caller.svg" loading="lazy" alt="Caller bytes ↓ on 2,877 products: 37,424 to 18,504 with Float32, 25,916 to 16,456 with Int8.">
+<img src="assets/benchmark-tiled-cosine-lookups.svg" loading="lazy" alt="List lookups ↓: tiling costs about four times as many on 128 products and six times as many on 2,877.">
+</div>
+
+For **2,877 products**, 512 sums cut Float32 caller space by **50.56%**.
+Every shopper needed six tiles. They skipped only **0.51%** of additions.
+Choose tiles when the full set of sums won’t fit. The [speed comparison](#when-does-the-switch-pay-off)
+used whole lists. This test measured workspace and work counts, not latency
+or process peak RAM.
+
+Both modes reproduced every ID and score bit and made zero heap requests
+during search. [Reproduce the allocation and work checks](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md#check-tiled-cosine-workspaces).
 
 ## Replay offline
 

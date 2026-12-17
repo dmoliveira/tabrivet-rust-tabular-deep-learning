@@ -2799,6 +2799,83 @@
     draw();
     root.hidden = false;
   }
+  // Reuse the verified columns and candidates from the word-by-word
+  // trace. The tile width changes the work, never the final ranking.
+  function postingTiles(root, data) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { names, lists, eligible } = data;
+    const visits = names.map(() => 0);
+    for (const [, , products] of lists) for (const id of products) visits[id]++;
+    const allowed = new Set(eligible);
+    const { choose, plot } = panel(root, draw);
+    const precision = choose("Index", [["f32", "Float32"], ["int8", "Int8"]]);
+    const tile = choose("Inspect tile", []);
+    const { slider, count } = rangeControl(root, "Tile width", "product sums to reserve", draw,
+      { min: 1, max: names.length, value: 32 },
+      [1, 8, 20, 32, 64, names.length].map(n => [String(n), n]));
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), total = element("span");
+    heading.append(title, total);
+    const grid = element("div", undefined, "tr-product-map");
+    grid.setAttribute("aria-hidden", "true");
+    const cells = names.map((_, id) => {
+      const cell = element("span", id);
+      if (!allowed.has(id)) cell.className = "tr-gap";
+      grid.append(cell);
+      return cell;
+    });
+    const selected = element("p"), work = element("p"), space = element("p"), flags = element("code");
+    plot.append(heading, grid, selected, work, space, flags);
+    let spans = [], width = 0;
+    function draw() {
+      if (+slider.value !== width) {
+        const position = width ? tile.selectedIndex : 1;
+        width = +slider.value;
+        spans = [];
+        for (const id of eligible) {
+          if (!spans.length || id - spans.at(-1).first >= width) {
+            spans.push({ first: id, last: id, candidates: 0 });
+          }
+          const span = spans.at(-1);
+          span.last = id;
+          span.candidates++;
+        }
+        tile.replaceChildren(...spans.map(({ first, last }, i) =>
+          new Option(`${i + 1} · IDs ${first}–${last}`, i)));
+        tile.selectedIndex = Math.min(position, spans.length - 1);
+      }
+      const { first, last, candidates } = spans[tile.selectedIndex];
+      let cleared = 0, added = 0, local = 0;
+      for (const span of spans) {
+        cleared += span.last - span.first + 1;
+        for (let id = span.first; id <= span.last; id++) {
+          added += visits[id];
+          if (span.first === first) local += visits[id];
+        }
+      }
+      cells.forEach((cell, id) => cell.classList.toggle("tr-current", id >= first && id <= last));
+      const hits = data[precision.value], slot = precision.value === "f32" ? 8 : 4;
+      const kept = hits.filter(([id]) => id >= first && id <= last).length;
+      // The live command includes history and projection as well as search.
+      const fixed = 12 * names.length + 8 * (233 + 126) + 40 * hits.length;
+      const bytes = fixed + width * slot;
+      count.textContent = width;
+      slider.setAttribute("aria-valuetext", `${width} product sum${width === 1 ? "" : "s"} in ${number(width * slot)} bytes`);
+      title.textContent = `Tile ${tile.selectedIndex + 1} of ${spans.length} · IDs ${first}–${last}`;
+      total.textContent = `${candidates} eligible · ${local} addition${local === 1 ? "" : "s"}`;
+      const excluded = names.flatMap((_, id) => id >= first && id <= last && !allowed.has(id) ? [id] : []);
+      selected.textContent = `${last - first + 1} sum${first === last ? "" : "s"} cleared here. ` +
+        (excluded.length ? `Excluded: ${excluded.join(", ")}.` : "Every ID here is eligible.") +
+        ` Places in the final top ${hits.length} from this tile: ${kept}.`;
+      work.textContent = `All tiles: ${cleared} sums cleared, ${number(spans.length * lists.length)} list lookups, ` +
+        `${added} additions. Rank 37: ID ${hits[36][0]}, cosine ${hits[36][1]}.`;
+      space.textContent = `Live caller: ${number(bytes)} bytes = ${number(fixed)} fixed + ${width} × ${slot} for sums.`;
+      flags.textContent = `--inverted --tile-products ${width} --shopper 9 --precision ${precision.value} ` +
+        `--top-k ${hits.length} --max-bytes ${bytes}`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function historyCosts(root, studies) {
     pairedProcesses(root, studies, {
       task: "Products · Job · History", after: "Packed",
@@ -5373,6 +5450,7 @@
     if (root.hasAttribute("data-history-rows")) return historyRows(root, JSON.parse(source));
     if (root.hasAttribute("data-live-list")) return liveList(root, JSON.parse(source));
     if (root.hasAttribute("data-posting-lists")) return postingLists(root, JSON.parse(source));
+    if (root.hasAttribute("data-posting-tiles")) return postingTiles(root, JSON.parse(source));
     if (root.hasAttribute("data-dense-ranks")) return denseRanks(root, JSON.parse(source));
     if (root.hasAttribute("data-mail-queues")) return mailQueues(root, JSON.parse(source));
     if (root.hasAttribute("data-review-view")) return reviewView(root, JSON.parse(source));

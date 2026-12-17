@@ -1137,6 +1137,12 @@ pub fn build(verify_published: bool) -> Result<()> {
                 "{name}: missing posting list example"
             );
         }
+        if slug == "inverted-cosine" {
+            ensure!(
+                html.contains(live::tiled_command()?),
+                "{name}: missing tiled search example"
+            );
+        }
         if let Some(code) = lang {
             // Check the rendered snippets, so a missing or misplaced mdBook
             // include cannot silently remove a step in just one language.

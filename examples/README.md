@@ -939,6 +939,17 @@ Shopper 9 gets 36 products. Shopper 598 has candidates but no positive
 score (`no_positive`), while 3976 has `no_profile`. Remove the flag
 to fill the remaining places with zeros. [Compare list sizes and CSV bytes](../docs/live-profiles.md#how-often-does-a-list-get-shorter).
 
+To keep all 50 places with only 32 reusable product sums:
+
+```sh
+cargo run --quiet --locked --no-default-features --example live_shoppers -- \
+  --inverted --tile-products 32 --shopper 9 --top-k 50 --max-bytes 6664
+```
+
+On a 64-bit host, the [tiled search](../docs/inverted-cosine.md#reuse-32-product-sums)
+uses 768 fewer caller bytes. It looks up each word four times instead
+of once. Rank 37 is still product 0.
+
 ### Find products with shared buyers
 
 ```sh

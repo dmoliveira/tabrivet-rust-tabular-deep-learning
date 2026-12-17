@@ -11,7 +11,7 @@ Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [MAP for external predictions](rank-map.md),
 [variety within a list](diversity.md), [available products](hybrid-stock.md),
 [dense search for active products](dense-filter.md), [sparse cosine search](csr-cosine.md),
-[inverted product lists](inverted-cosine.md),
+[inverted product lists](inverted-cosine.md) with [bounded caller memory](inverted-cosine.md#reuse-32-product-sums),
 [event-only histories](retail.md#work-from-events-alone), [streamed purchase files](purchase-csv.md),
 [on-demand shopper profiles](live-profiles.md), [hidden visits](msweb.md)
 and [next-section prediction](clicks.md) with [smoothed histories](suffix.md)

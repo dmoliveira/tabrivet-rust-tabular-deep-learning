@@ -173,6 +173,9 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 [スコアが正の商品のみを残します](live-profiles.md#stop-at-the-last-positive-score)。
 顧客 598 の結果が `no_profile` ではなく `no_positive` になるのはなぜでしょうか。
 
+[タイルの幅](inverted-cosine.md#reuse-32-product-sums)を 32 から 1 に変えてみましょう。
+リストの参照回数が 104 回から 3,120 回に増えても、玄関マットが 37 位のままなのはなぜでしょうか。
+
 `cargo notebooks buckets` を実行し、第 31 課で[2 つの商品を比べてみましょう](hash-buckets.md#follow-two-products)。
 バケット数が 256 のとき、購入者 203 の 2 つのキーはどちらもバケット 159 に入ります。
 **Hash 1,024** に切り替えると、再購入の確率が高いのはどちらですか。XGBoost の決定木でも同じ結果になりますか。

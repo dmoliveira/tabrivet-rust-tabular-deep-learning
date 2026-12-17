@@ -12,19 +12,23 @@ use std::{fmt::Write, fs, path::Path};
 const AUDITED: &str = "2f5fde725a4896d31f4b16f254b740c5c4da8e06b67fa84585a736b1a748ec37";
 const LABELS: [&str; 2] = ["Full", "Positive"];
 
-pub(super) fn figures(
-    dir: &Path,
-    report: &Value,
-    write: bool,
-) -> Result<Vec<(&'static str, String)>> {
+pub(super) fn records(dir: &Path) -> Result<Vec<Value>> {
     let path = dir.join("positive-cosine.jsonl");
     ensure!(digest(&path)? == AUDITED, "changed positive cosine records");
-    let protocol = digest(Path::new("benchmarks/positive-cosine-protocol.md"))?;
     let records = fs::read_to_string(path)?
         .lines()
         .map(serde_json::from_str)
         .collect::<serde_json::Result<Vec<Value>>>()?;
     ensure!(records.len() == CATALOGS.len() * 2);
+    Ok(records)
+}
+
+pub(super) fn figures(
+    records: &[Value],
+    report: &Value,
+    write: bool,
+) -> Result<Vec<(&'static str, String)>> {
+    let protocol = digest(Path::new("benchmarks/positive-cosine-protocol.md"))?;
     let mut table = String::from(
         "| Products · precision | Cosines normalized ↓ | Suggestions | Shortened lists | Now empty | CSV bytes ↓ |\n| --- | ---: | ---: | ---: | ---: | ---: |\n",
     );

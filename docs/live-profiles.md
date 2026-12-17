@@ -221,6 +221,11 @@ excluding the shared data, request IDs, CSV writer, stack and allocator
 overhead. A different day can change the active list. For a changing
 assortment, reserve enough IDs for the largest one you will serve.
 
+For less space, add `--tile-products 32` to the `--inverted` command
+above. Change `--max-bytes` to **4864** for Float32 or **4736** for
+Int8. The same five results now use 32 sums instead of 128. [Inspect
+the extra list lookups](inverted-cosine.md#reuse-32-product-sums).
+
 ## Pass the slices along
 
 ```rust,ignore

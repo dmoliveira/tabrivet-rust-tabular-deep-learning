@@ -101,6 +101,8 @@ pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, Stri
             &retained,
         )?,
     ));
-    figures.extend(super::positive_cosine::figures(dir, &report, write)?);
+    let records = super::positive_cosine::records(dir)?;
+    figures.extend(super::positive_cosine::figures(&records, &report, write)?);
+    figures.extend(super::tiled_cosine::figures(dir, &records, &report, write)?);
     Ok(figures)
 }

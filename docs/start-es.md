@@ -225,6 +225,10 @@ con una puntuación de cero? Prueba con `--explain 22`.
 [Conserva solo las puntuaciones positivas](live-profiles.md#stop-at-the-last-positive-score).
 ¿Por qué el cliente 598 recibe `no_positive` en vez de `no_profile`?
 
+[Cambia el ancho del bloque](inverted-cosine.md#reuse-32-product-sums)
+de 32 a 1. ¿Por qué el felpudo sigue en el puesto 37 si la búsqueda
+consulta las listas 3120 veces en lugar de 104?
+
 Ejecuta `cargo notebooks buckets` y [sigue dos productos](hash-buckets.md#follow-two-products)
 en la lección 31. Con 256 grupos, las dos claves del cliente 203 caen en
 el grupo 159. Elige **Hash 1,024**. ¿Qué producto tiene mayor probabilidad
