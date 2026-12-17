@@ -1,0 +1,38 @@
+[
+  {
+    "products": 128,
+    "events": 79150,
+    "queries": 3351,
+    "labeled": 1521,
+    "scores": 140830,
+    "labeled_scores": 78240,
+    "min": 10,
+    "max": 126,
+    "over_10": 3057,
+    "over_20": 2587,
+    "labeled_over_10": 1449,
+    "labeled_over_20": 1334,
+    "full_sha256": "aa24ca3b61c598b40854ad64386c2d7bbe99dcbc5ad324f7558f04428d09a018",
+    "ten_sha256": "d6115309b14834a9401fefdcd3fa592507a370c19a62110b1537da4de8ef1bd7",
+    "ranked_sha256": "c67637ffec3fad99b70d88ae7afcaf8815675e3e7e0b6eca33d323b65c50b398",
+    "visits_sha256": "6af5a9cc50a4e5bf97fd841d7f16cc4f07797370c8a22ad1f30c34b2ba753c52"
+  },
+  {
+    "products": 2877,
+    "events": 302614,
+    "queries": 3602,
+    "labeled": 1706,
+    "scores": 778916,
+    "labeled_scores": 478877,
+    "min": 10,
+    "max": 2117,
+    "over_10": 3510,
+    "over_20": 3429,
+    "labeled_over_10": 1693,
+    "labeled_over_20": 1667,
+    "full_sha256": "3a61dce2b687b93e63ce1bffc88be9b0e69147a7ef44bc0551010c38f9e8d742",
+    "ten_sha256": "0b0b4f56d8afb5f1b5e91dde31f89a8057086d6b6bf0f0716a6f941aff795ed6",
+    "ranked_sha256": "7a53eb4e7c2159fce8d7fb53fa43ded53369d6b0dfe644b85b4145f12b1d04f2",
+    "visits_sha256": "6d01895a42e92ab7746bc70d88f3e0379bf8902af04bd2eeaaa740781bbdbe69"
+  }
+]
