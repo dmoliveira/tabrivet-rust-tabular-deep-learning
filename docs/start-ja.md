@@ -207,6 +207,10 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[レポートの処理時間を比べます](sparse-reports.md#how-long-does-a-report-take)。
+商品数は **2,877**、スコアは **Full** のまま、**Discovery** から **Ranking** に切り替えます。
+CSR が読み飛ばせる 300,039 件のスコアは、どの顧客のものでしょうか？
+
 `cargo xtask hybrid-age --archive` を実行し、[テキスト検索だけを変更してみましょう](hybrid-age.md#change-one-search)。
 2,877 商品を対象に、**Text** と **Recall@50** ↑ を選びます。
 テキスト検索でのみ最近の購入を重視すると、再現率は 30.35% から 31.23% に上がりました。

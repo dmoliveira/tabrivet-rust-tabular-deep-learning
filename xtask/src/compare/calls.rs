@@ -7,7 +7,7 @@ pub(super) use isolation::Guard;
 #[cfg(test)]
 pub(super) use ledger::Ledger;
 pub(super) use ledger::{BoundLedger, json_digest};
-pub(super) use report::{print_costs, print_json, print_shopper_costs};
+pub(super) use report::{print_costs, print_json, print_report_costs, print_shopper_costs};
 
 use super::{
     report::median,

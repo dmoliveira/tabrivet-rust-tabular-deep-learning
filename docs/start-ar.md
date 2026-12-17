@@ -214,6 +214,10 @@
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[قارن زمن إعداد التقرير](sparse-reports.md#how-long-does-a-report-take).
+أبقِ عدد المنتجات عند ٢٬٨٧٧ واختر **Full**، ثم بدّل من **Discovery** إلى **Ranking**.
+مَن هم العملاء الذين يمكن لـ CSR تخطّي قراءة درجاتهم البالغ عددها ٣٠٠٬٠٣٩؟
+
 شغّل <span dir="ltr">`cargo xtask hybrid-age --archive`</span> و[عدّل البحث النصي فقط](hybrid-age.md#change-one-search).
 مع ٢٬٨٧٧ منتجًا، اختر <span dir="ltr">**Text**</span> و<span dir="ltr">**Recall@50** ↑</span>.
 عند إعطاء المشتريات الحديثة وزنًا أكبر في البحث النصي وحده، ارتفعت نسبة الاسترجاع من ٣٠٫٣٥٪ إلى ٣١٫٢٣٪.

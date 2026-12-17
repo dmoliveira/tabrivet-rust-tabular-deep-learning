@@ -270,6 +270,7 @@ cargo xtask selected-history --full data/shopping/retail-full
 cargo xtask csr-cosine --full data/shopping/retail-full
 cargo xtask inverted-cosine --full data/shopping/retail-full
 cargo xtask live-profiles --full data/shopping/retail-full
+cargo xtask prefix-reports --full data/shopping/retail-full
 cargo xtask dense-filter --full data/shopping/retail-full
 ```
 
@@ -279,6 +280,7 @@ cargo xtask dense-filter --full data/shopping/retail-full
 | `csr-cosine` | One shopper, identical ranked products and cosine bits | [Dense or CSR](csr-cosine-protocol.md) | 16 warm-ups + 96 measured |
 | `inverted-cosine` | One precomputed sparse shopper profile, identical scores including zeros | [Rows or Postings](inverted-cosine-protocol.md) | 16 warm-ups + 96 measured |
 | `live-profiles` | One ID through history lookup, projection and sparse search | [Owned or Borrowed](live-profiles-protocol.md) | 16 warm-ups + 96 measured |
+| `prefix-reports` | One ranking or discovery report for every shopper, four cutoffs | [Lists or CSR](prefix-reports-protocol.md) | 32 warm-ups + 192 measured |
 | `dense-filter` | One shopper, two different selection policies | [After or Within](dense-filter-protocol.md) | 8 warm-ups + 48 measured |
 
 To generate just the rankings from the CSVs, add `--quality-only`
@@ -494,6 +496,88 @@ fa46934da6a06d60fe06ca536932991e2a308f3d2265fc7dc2ccbab4f0a483e7  event_history 
 2ad922c5d44c2ddc0402058a403d49d8119c64a3616970442a457c8b9d52dd7a  combined visitor digest
 ```
 
+### Check the top ten on long rows
+
+Replay the [first collection](results/prefix-reports.json.gz) offline:
+
+```sh
+cargo xtask prefix-reports --archive
+cargo xtask prefix-reports --archive --json > prefix-reports.json
+```
+
+[Run 50093221547, attempt 1](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/50093221547)
+used only `prefixes` at [`8fe1cad`](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/commit/8fe1cadd338c26f7757cdfc5edad75d499b23c6e).
+Ubuntu 24.04 image `20261129.29.1`, Linux `7.0.0-1018-aws`, Intel Xeon
+6975P-C, 4 logical CPUs, 16,078,396 KiB RAM, Rust and Cargo 1.100.1.
+One CPU caller, `RAYON_NUM_THREADS=1`, locked inference-only release.
+Use the two methods on this host for the [timing comparison](README.md#time-a-top-ten-report).
+
+All 16 heap probes ran before the two clocks. Each workload had
+a throughput schedule, then a separate latency schedule. Each began
+with an excluded warm-up pair followed by six measured pairs, Lists
+first in odd rounds. All 112 pairs passed on the first attempt:
+**32 warm-up and 192 measured processes**, no deferrals, discarded
+attempts or missing peaks. The latency processes retained 19,200
+measured call durations as exact frequency bins.
+
+An independent Python audit reconstructed the probe and clock bindings,
+checked all eight original logs against the archive and recomputed
+the paired measurements and decisions. The local Rust replay matched
+all 391,284 bytes of the hosted report. Tests on disposable copies
+rejected 185 mutations, including 171 with newly computed bindings.
+One missing primary peak or an increase in any one of the three heap
+measures blocked the recommendation.
+
+<details>
+<summary>SHA-256 checks for the top-ten study</summary>
+
+The four CSVs matched the [Retail input manifest](selected-history-anchors.json).
+The workflow hashed the supervisor and both executables on the runner.
+
+```text
+0b31fcada22e1ef1bb7563bb9b03eb6e7ff142bd51b037beb3ec3cbdc169fb25  Cargo.lock
+a2d7cd4033126acb08007043e70c2787fe0221298e5dfb1dca77933b0d108030  target/debug/xtask
+4712f697edca59aa7d3dee247151389bf60d3c1314cde2fb5802930b4e6082e5  prefix_reports
+73d39df1c4d044d5279bc2932a66ec2202495e2a7e2b8c23e35928bd027f1626  prefix_reports_alloc
+1183473ee18f76db56ae9b097bbc1303182afcf4cac5c80b22f392df1170b036  prefix-reports.json.gz
+82e9e8ebadae4cc70745bf474a2b1183aa4413df9c53e3979a681576f74886bf  prefix-reports --archive --json
+```
+
+</details>
+
+After `cargo xtask retail --all-items`, [rebuild the answers](sparse-reports.py)
+from the CSVs with the Python standard library. To check individual
+reports on the bundled catalog, run the two allocation probes below.
+
+```sh
+python3 -B benchmarks/sparse-reports.py --prefixes
+cargo build --locked --release --no-default-features --example prefix_reports_alloc
+RAYON_NUM_THREADS=1 target/release/examples/prefix_reports_alloc examples/retail full discovery lists
+RAYON_NUM_THREADS=1 target/release/examples/prefix_reports_alloc examples/retail full discovery csr
+```
+
+Substitute `ten` for `full` to store only ten scores per shopper,
+or `ranking` for `discovery` to skip exposure and the breakdown by
+purchase history. Compare `heap.answers.report`, `audit.ranked_sha256`
+and `audit.visits_sha256`. The [probe](native/prefix_reports_alloc.rs)
+checks every streamed `(ID, score)` against a full sort and compares
+both per-query visitors **outside** the allocation counters. In Python,
+each row contributes its top-ten length then its ordered IDs, all
+little-endian `u32`, to the ranked digest. The discovery digest uses
+the [same six fields](#measure-sparse-reports) at 1, 3, 5 and 10.
+
+The [supervisor](../xtask/src/compare/prefix_reports.rs) checks both
+CSV pairs, [score digests and row lengths](prefix-reports-anchors.json),
+and all fields against the four corresponding rows of the October
+BM25 Sweep. Only `ranking.rows` changes with the stored matrix.
+The [timer](native/prefix_reports.rs) checks the first result against
+the probe via the supervisor. It uses `black_box` and consumes the
+score count on every call. Construction and drop are timed; validation
+against the reference and JSON encoding are outside the report clocks.
+The [collection command](#measure-on-a-quiet-machine) prints a directory
+under `runs/`. For a local replay pass that path to `--archive`; keep
+the eight `*-builds.jsonl` files next to `prefix-reports.json.gz`.
+
 ### Include the cost of building a profile
 
 Test the live path on the bundled catalog without collecting clocks:
@@ -531,7 +615,9 @@ Try `int8` on `data/shopping/retail-full` to see query features
 Under **Actions → Measure Retail recommendations → Run workflow**,
 choose `main` and select each outstanding study. All boxes start
 unchecked. For `inverted-cosine` alone, select **Sparse cosine by product
-row or feature posting list**. The [manual workflow](../.github/workflows/retail.yml)
+row or feature posting list**. For `prefix-reports` alone, select
+**Top-ten reports from short and uncapped sparse scores**.
+The [manual workflow](../.github/workflows/retail.yml)
 uses one Ubuntu 24.04 runner. It rebuilds the full extract, runs the
 chosen studies one at a time and checks the digests of the inputs,
 supervisor and workers. Each timing uses one CPU caller. A hosted VM
@@ -565,7 +651,7 @@ cargo xtask selected-history --archive runs/selected-history.YOUR_ID
 cargo xtask selected-history --archive runs/selected-history.YOUR_ID --json > replay.json
 ```
 
-Substitute `csr-cosine`, `inverted-cosine`, `live-profiles` or
+Substitute `csr-cosine`, `inverted-cosine`, `live-profiles`, `prefix-reports` or
 `dense-filter` in both the command and the directory name for the
 other studies. Keep the files together. The
 replay checks the logs against the compressed attempts and the frozen

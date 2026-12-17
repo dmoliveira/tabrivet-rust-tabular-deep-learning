@@ -1,4 +1,4 @@
-//! Paired cost tables for shopper searches and history requests.
+//! Paired cost tables for shopper searches, history requests and reports.
 use super::{Group, grouped, number, panel};
 use anyhow::{Result, ensure};
 use serde_json::Value;
@@ -13,28 +13,34 @@ pub(super) fn table(group: &str, control: &str, candidate: &str) -> String {
 #[derive(Clone, Copy)]
 pub(super) enum Call {
     History,
+    Report,
     Index(&'static str),
     Micros(&'static str),
 }
 
 pub(super) fn append(table: &mut String, name: &str, m: &Value, call: Call) -> Result<()> {
-    let (warm, rate, rate_label) = if matches!(call, Call::History) {
-        ("Warm ns/request ↓", "requests_per_second", "Requests/s ↑")
-    } else {
-        ("Warm ns/shopper ↓", "shoppers_per_second", "Shoppers/s ↑")
+    let (warm, rate, rate_label) = match call {
+        Call::History => ("Warm ns/request ↓", "requests_per_second", "Requests/s ↑"),
+        Call::Report => ("Warm ms/report ↓", "reports_per_second", "Reports/s ↑"),
+        _ => ("Warm ns/shopper ↓", "shoppers_per_second", "Shoppers/s ↑"),
+    };
+    let (scale, digits, p50, p95, p99) = match call {
+        Call::Report => (1e-6, 3, "p50 ms ↓", "p95 ms ↓", "p99 ms ↓"),
+        _ => (1., 1, "p50 ns ↓", "p95 ns ↓", "p99 ns ↓"),
     };
     let (setup, first) = match call {
         Call::History => (("", 1., 0), ("First call ns ↓", 1., 1)),
+        Call::Report => (("", 1., 0), ("First report ms ↓", 1e-6, 3)),
         Call::Index(label) => ((label, 1e-6, 3), ("First call ms ↓", 1e-6, 3)),
         // Retain half a nanosecond for the shorter setup and first calls.
         Call::Micros(label) => ((label, 0.001, 4), ("First call µs ↓", 0.001, 4)),
     };
     for (key, label, scale, digits) in [
-        ("warm_ns", warm, 1., 1),
+        ("warm_ns", warm, scale, digits),
         (rate, rate_label, 1., 2),
-        ("p50_ns", "p50 ns ↓", 1., 1),
-        ("p95_ns", "p95 ns ↓", 1., 1),
-        ("p99_ns", "p99 ns ↓", 1., 1),
+        ("p50_ns", p50, scale, digits),
+        ("p95_ns", p95, scale, digits),
+        ("p99_ns", p99, scale, digits),
         ("load_us", "Load and prepare ms ↓", 0.001, 3),
         ("setup_ns", setup.0, setup.1, setup.2),
         ("first_ns", first.0, first.1, first.2),

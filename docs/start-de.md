@@ -272,6 +272,10 @@ obwohl der dritte Vorschlag den Wert **−1** hat?
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[Vergleiche die Laufzeit pro Bericht](sparse-reports.md#how-long-does-a-report-take).
+Lass 2.877 Produkte und **Full** ausgewählt. Wechsle von **Discovery**
+zu **Ranking**. Zu welchen Kunden gehören die 300.039 Werte, die CSR überspringen kann?
+
 Starte `cargo xtask hybrid-age --archive` und [ändere nur die Textsuche](hybrid-age.md#change-one-search).
 Wähle bei 2.877 Produkten **Text** und **Recall@50** ↑.
 Als jüngere Käufe nur bei der Textsuche stärker gewichtet wurden, stieg der Recall von 30,35 % auf 31,23 %.

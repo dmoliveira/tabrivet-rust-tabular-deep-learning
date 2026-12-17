@@ -208,6 +208,10 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[보고서 한 건의 처리 시간을 비교하세요](sparse-reports.md#how-long-does-a-report-take).
+상품 수는 **2,877**개로, 점수는 **Full**로 두고 **Discovery**에서 **Ranking**으로 바꿔 보세요.
+CSR이 읽지 않아도 되는 점수 300,039개는 어떤 고객의 점수인가요?
+
 `cargo xtask hybrid-age --archive`를 실행하고 [텍스트 검색만 변경해 보세요](hybrid-age.md#change-one-search).
 상품 2,877개를 대상으로 **Text**와 **Recall@50** ↑를 선택하세요.
 텍스트 검색에서만 최근 구매에 더 높은 가중치를 주니 재현율이 30.35%에서 31.23%로 올랐습니다.

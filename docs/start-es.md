@@ -263,6 +263,10 @@ sugerencia tiene una puntuación de **−1**?
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[Compara el tiempo por informe](sparse-reports.md#how-long-does-a-report-take).
+Con 2.877 productos y **Full**, cambia de **Discovery** a **Ranking**.
+¿A qué clientes corresponden las 300.039 puntuaciones que CSR puede omitir?
+
 Ejecuta `cargo xtask hybrid-age --archive` y [cambia solo la búsqueda por texto](hybrid-age.md#change-one-search).
 Con 2.877 productos, elige **Text** y **Recall@50** ↑.
 Al dar más peso a las compras recientes solo en la búsqueda por texto, el recall subió del 30,35 % al 31,23 %.

@@ -278,6 +278,10 @@ la troisième suggestion obtient un score de **−1** ?
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[Comparez la durée des rapports](sparse-reports.md#how-long-does-a-report-take).
+Avec 2 877 produits et **Full**, passez de **Discovery** à **Ranking**.
+À quels clients correspondent les 300 039 scores que CSR peut ignorer ?
+
 Lancez `cargo xtask hybrid-age --archive` et [modifiez uniquement la recherche textuelle](hybrid-age.md#change-one-search).
 Avec 2 877 produits, sélectionnez **Text** et **Recall@50** ↑.
 En donnant plus de poids aux achats récents dans la recherche textuelle uniquement, le rappel passe de 30,35 % à 31,23 %.

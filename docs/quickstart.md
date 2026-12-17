@@ -460,6 +460,10 @@ suggestion has a score of **−1**?
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[Time a whole report](sparse-reports.md#how-long-does-a-report-take).
+Keep **2,877** products and **Full**. Switch from **Discovery** to
+**Ranking**. Which shoppers account for the 300,039 scores CSR can skip?
+
 Run `cargo xtask hybrid-age --archive` and [change just the text search](hybrid-age.md#change-one-search).
 On 2,877 products, select **Text** and **Recall@50** ↑. Giving recent
 purchases more weight only in the text search raised recall from 30.35%

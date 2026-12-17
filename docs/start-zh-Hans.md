@@ -202,6 +202,10 @@
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[比较生成整份报告的耗时](sparse-reports.md#how-long-does-a-report-take)。
+保留 **2,877** 种商品和 **Full** 选项，把 **Discovery** 切换为 **Ranking**。
+CSR 可以跳过的 300,039 个分数对应哪些顾客？
+
 运行 `cargo xtask hybrid-age --archive`，[只调整文本搜索](hybrid-age.md#change-one-search)。
 在 2,877 件商品上测试时，选择 **Text** 和 **Recall@50** ↑。
 仅在文本搜索中提高近期购买记录的权重后，召回率从 30.35% 升至 31.23%。

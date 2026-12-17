@@ -50,6 +50,7 @@ mod packing;
 mod piecewise;
 mod pools;
 mod positive_cosine;
+mod prefix_reports;
 mod purchase_tables;
 mod quartiles;
 mod rank_ensemble;
@@ -668,6 +669,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(csr_cosine::figures(data, write)?);
     figures.extend(inverted_cosine::figures(data, write)?);
     figures.extend(live_profiles::figures(data, write)?);
+    figures.extend(prefix_reports::figures(data, write)?);
     figures.extend(history_speed::figures(data, write)?);
     figures.extend(selected_history::figures(data, write)?);
     figures.extend(pools::figures(data, write)?);

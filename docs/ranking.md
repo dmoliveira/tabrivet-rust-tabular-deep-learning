@@ -346,8 +346,10 @@ Against **all purchases**, recall is **½**. The plate never reached the
 ranker.
 
 Have sparse scores? Call `scores.report_shortlists(&bought, &[1, 2])?`
-to [evaluate them directly](sparse-reports.md). If you already have
-the displayed order, pass best-first IDs:
+to [evaluate them directly](sparse-reports.md). To inspect each pair
+of suggestions, [borrow the top two](sparse-reports.md#see-the-suggestions-and-their-scores)
+with `scores.rank_each(2, …)`. If you already have the displayed
+order, pass best-first IDs:
 
 ```rust,ignore
 use tabrivet::{matrix::CsrMatrix, ranking::report_shortlists};

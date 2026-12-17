@@ -173,12 +173,91 @@ the score row’s start and end offsets. The difference tells it how many
 scores to count. Reports with exposure still select the suggestions
 that shopper would see, through the largest requested cutoff.
 
-Both measured workloads ask for 50 and have at most 50 scores per
-row. Both paths sorted each full row here. The results measure buffer
-reuse and the savings from skipping redundant ID checks. They do not
-estimate the cost of selecting a prefix on longer rows.
+Both workloads in the heap study above asked for 50 and had at most
+50 scores per row. Both paths sorted each full row. To see what
+happens when only the first ten matter, try the next comparison.
 
-[Reproduce the comparison](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md#measure-sparse-reports)
+[Reproduce the heap study](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md#measure-sparse-reports)
 · [Rust API source](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/src/ranking/shortlists.rs)
+
+## How long does a report take?
+
+For **3,602 shoppers**, a discovery report took **19.686 ms** with
+Lists and **4.841 ms** with direct CSR. The same suggestions reached
+the same people. One call measured four list lengths: 1, 3, 5 and 10.
+These times start with the October [buyer BM25](buyer-bm25.md)
+scores in memory.
+
+Keep **2,877** products and **Full** scores. Switch from **Discovery**
+to **Ranking**. Both count **778,916** scores. Why can Ranking skip
+reading **300,039** of them?
+
+<div class="tr-response" data-prefix-reports role="group" aria-label="Compare full reports from ranked lists and sparse scores by catalog, score depth and round" hidden>
+<template><!--
+{{#include ../design/prefix-reports.json}}
+--></template>
+</div>
+
+Of 3,602 shoppers, **1,706** bought something in the next 61 days.
+Ranking needs only their **478,877** scores to measure relevance.
+For the other 1,896 shoppers, CSR counts scores from row lengths.
+Discovery needs to know which products **everyone** saw, just as the
+jug counted in the three-shopper example.
+
+Now switch to **Ten**. These rows already contain the ten highest
+scores. **Full** keeps up to 2,117 per shopper. At ten slots, both
+give the same **3,500 hits** (2,946 repeats and 554 first-time
+purchases), **1,431 distinct products** and **0.228353 NDCG ↑**.
+The matrix itself takes **316,984 bytes** for Ten versus **6,260,152**
+for Full. Keep the longer rows if you plan to change the order or
+show more suggestions later.
+
+<div class="tr-figures">
+<img src="assets/benchmark-prefix-ten-warm.svg" alt="Warm report time with ten scores per shopper, lower is better. On 2,877 products, Discovery took 1.943 ms with Lists and 1.631 ms with CSR.">
+<img src="assets/benchmark-prefix-full-warm.svg" alt="Warm report time with all scores, lower is better. On 2,877 products, Discovery took 19.686 ms with Lists and 4.841 ms with CSR.">
+</div>
+
+The scales differ. Compare the printed values. On **Full**, **Discovery**
+and **2,877** products, switch to **p99**. Even near the slow end,
+the time per report fell from **20.032 to 5.002 ms**. Now select
+**Peak RAM**. Both processes used about **17.65 MiB**, including
+preparation. The big drop in bytes allocated during a report
+(3,244,346 → 70,830) saved temporary work, with a **40 KiB increase**
+in the median paired peak.
+
+<details>
+<summary>All eight comparisons · time, peak RAM and heap use</summary>
+
+One call evaluates **all shoppers** at 1, 3, 5 and 10. Each process
+prepares its own scores and makes a first call before 200 warm calls.
+For **p99**, take the 198th fastest of 200 in a separate process.
+**Process wall** and **peak RAM** include preparation and checks.
+All times and peaks are medians of six processes per method.
+**Paired Δ** takes CSR minus Lists in each round, then the median.
+It can differ from subtracting the two displayed medians.
+
+<div class="tr-figures">
+<img src="assets/benchmark-prefix-ten-p99.svg" alt="Report p99 with ten scores per shopper, lower is better. On 2,877 products, Discovery fell from 2.025 to 1.692 ms.">
+<img src="assets/benchmark-prefix-full-p99.svg" alt="Report p99 with all scores, lower is better. On 2,877 products, Discovery fell from 20.032 to 5.002 ms.">
+<img src="assets/benchmark-prefix-ten-peak.svg" alt="Peak RAM with ten scores per shopper, lower is better. On 2,877 products, Discovery used 17.666 and 17.635 MiB.">
+<img src="assets/benchmark-prefix-full-peak.svg" alt="Peak RAM with all scores, lower is better. On 2,877 products, Discovery used 17.646 and 17.652 MiB.">
+</div>
+
+{{#include ../design/prefix-reports-costs.md}}
+
+The following counters come from separate processes. The matrix is
+already in memory when counting starts. **Allocated** includes
+temporary work. **Retained** counts only the finished report.
+
+{{#include ../design/prefix-reports-heap.md}}
+
+</details>
+
+```sh
+cargo xtask prefix-reports --archive
+```
+
+[Reproduce the study on Ubuntu 24.04](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/retail-runner.md#check-the-top-ten-on-long-rows)
+· [Timing protocol](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/prefix-reports-protocol.md)
 · D. Chen (2015), [Online Retail](https://doi.org/10.24432/C5BW33),
 UCI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

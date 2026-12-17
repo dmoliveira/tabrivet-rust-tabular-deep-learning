@@ -384,11 +384,13 @@ vs **106.88 ms** and **64.83 MiB** for dense scoring. Same item IDs and
 scores for 3,138 shoppers. [Three-run medians on an Apple M5 Pro](benchmarks/README.md#candidate-retrieval),
 before reranking.
 
-Already have sparse scores? [Evaluate the matrix directly](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sparse-reports.html)
-with `pool.report_recommendations(&labels, &[10, 50])?`. On the full
-October BM25 pool, measuring discovery at 50 list lengths [cut cumulative
-allocation by 82%](benchmarks/README.md#evaluate-a-sparse-score-matrix)
-with identical reports. [Try three shoppers](examples/sparse_reports.rs).
+Already have sparse scores? [Stream the top pairs](examples/sparse_reports.rs)
+with `pool.rank_each` or evaluate them directly with
+`pool.report_discovery(&past, &labels, &[1, 3, 5, 10])?`. On 778,916
+scores for 3,602 shoppers, the same report took **4.841 ms** instead
+of **19.686 ms** with ranked lists. Peak RAM was **17.65 MiB** for
+both, rounded. [Inspect each round](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sparse-reports.html#how-long-does-a-report-take)
+or [replay the benchmark](benchmarks/README.md#time-a-top-ten-report).
 
 ### What if product names share no words?
 

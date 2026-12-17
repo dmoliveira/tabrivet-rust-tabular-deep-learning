@@ -265,6 +265,10 @@ padahal skor saran ketiga adalah **−1**?
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[Bandingkan waktu pembuatan laporan](sparse-reports.md#how-long-does-a-report-take).
+Pertahankan 2.877 produk dan **Full**. Ubah **Discovery** menjadi **Ranking**.
+Pelanggan mana yang memiliki 300.039 skor yang bisa dilewati CSR?
+
 Jalankan `cargo xtask hybrid-age --archive` dan [ubah hanya pencarian teks](hybrid-age.md#change-one-search).
 Untuk 2.877 produk, pilih **Text** dan **Recall@50** ↑.
 Saat pembelian terbaru diberi bobot lebih besar hanya pada pencarian teks, nilai recall naik dari 30,35% menjadi 31,23%.

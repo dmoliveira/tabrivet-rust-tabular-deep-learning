@@ -263,6 +263,10 @@ neden **%16,7’den %33,3’e** çıkarak iki katına çıkıyor?
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[Rapor sürelerini karşılaştır](sparse-reports.md#how-long-does-a-report-take).
+2.877 ürün ve **Full** seçiliyken **Discovery** yerine **Ranking** seç.
+CSR’nin okumadan atlayabildiği 300.039 puan hangi müşterilere ait?
+
 `cargo xtask hybrid-age --archive` komutunu çalıştır ve [yalnızca metin aramasını değiştir](hybrid-age.md#change-one-search).
 2.877 ürün için **Text** ve **Recall@50** ↑ seçeneklerini seç.
 Yalnızca metin aramasında yakın tarihli alışverişlere daha fazla ağırlık verildiğinde hatırlama oranı %30,35’ten %31,23’e yükseldi.

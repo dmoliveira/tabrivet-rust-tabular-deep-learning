@@ -174,8 +174,9 @@ For one shopper at a time, step 10 creates a session and
 
 Align shopper rows and product columns across both sparse matrices.
 `fuse_ranks` returns scores in column order. [Evaluate the scores
-directly](sparse-reports.md) or use `ranked_columns()` to inspect the
-IDs best first. Use `row_lengths()` to compare equal budgets.
+directly](sparse-reports.md) or [stream the best pairs](sparse-reports.md#see-the-suggestions-and-their-scores)
+with `rank_each`. Use `ranked_columns()` for complete lists of IDs
+and `row_lengths()` to compare equal budgets.
 
 ```rust,ignore
 use tabrivet::matrix::CsrMatrix;

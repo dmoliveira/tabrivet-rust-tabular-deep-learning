@@ -3560,7 +3560,7 @@
     plot.append(delta, explanation);
     function draw() {
       const s = selected(), id = measure.value, r = round.selectedIndex;
-      const [label, unit, digits, higher] = measures[id], m = s[id];
+      const [label, unit, digits, higher, scale = 1] = measures[id], m = s[id];
       title.textContent = `${label} (${unit})`;
       direction.textContent = higher ? "↑ Higher is better" : "↓ Lower is better";
       note.textContent = `${name(s)} · ${size(s)} · ` +
@@ -3583,13 +3583,13 @@
       }
       const [a, b] = r ? m.pairs[r - 1] : [m.previous, m.current];
       const max = Math.max(...m.pairs.flat(), 1e-12);
-      before(a / max, number(a, digits));
-      candidate(b / max, number(b, digits));
+      before(a / max, number(a * scale, digits));
+      candidate(b / max, number(b * scale, digits));
       const diff = r ? b - a : m.paired_delta;
-      const change = `${diff > 0 ? "+" : ""}${number(diff, digits)} ${unit === "%" ? "percentage points" : unit}`;
+      const change = `${diff > 0 ? "+" : ""}${number(diff * scale, digits)} ${unit === "%" ? "percentage points" : unit}`;
       delta.textContent = `${r ? "Change" : "Median paired change"}: ${change} · ${after} did better in ${m.wins} of 6 rounds.`;
       explanation.textContent = (r ? `Change = ${after} minus ${control}.` : "Subtract within each pair first, then take the median.") +
-        ` All rounds here use a scale from zero to ${number(max, digits)} ${unit}.`;
+        ` All rounds here use a scale from zero to ${number(max * scale, digits)} ${unit}.`;
       if (unit === "MiB") explanation.textContent += ` Peak in bytes: ${number(a * 1048576)} → ${number(b * 1048576)}.`;
     }
     draw();
@@ -4008,8 +4008,6 @@
     draw();
     root.hidden = false;
   }
-  // One hit per buyer suffices for reach. A buyer in both groups may have
-  // matched a different product, or matched it at a different rank.
   function sparseReports(root, cases) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
@@ -4049,6 +4047,33 @@
     draw();
     root.hidden = false;
   }
+  function prefixReports(root, studies) {
+    const ms = label => [label, "ms", 3, false, 1e-6];
+    pairedProcesses(root, studies, {
+      control: "Lists", after: "CSR",
+      pick(choose, rows) {
+        const products = choose("Products", [[2877, "2,877"], [128, "128"]]);
+        const pool = choose("Scores", [["full", "Full"], ["ten", "Ten"]]);
+        const kind = choose("Report", [["discovery", "Discovery"], ["ranking", "Ranking"]]);
+        return () => rows.find(s => s.products === +products.value && s.pool === pool.value && s.kind === kind.value);
+      },
+      name: s => `${number(s.queries)} shoppers · ${number(s.scores)} scores`,
+      size: s => (s.kind === "ranking"
+        ? `CSR reads ${number(s.labeled_scores)} scores for ${number(s.labeled)} shoppers with later purchases`
+        : "CSR reads every score to measure exposure") + ` · ${s.calls} warm reports per process`,
+      measures: {
+        warm_ns: ms("Warm report"),
+        reports_per_second: ["Throughput", "reports/s", 2, true],
+        p50_ns: ms("Typical · p50"), p95_ns: ms("p95"), p99_ns: ms("p99"),
+        peak_mib: ["Peak RAM", "MiB", 3],
+        wall_ms: ["Process wall", "ms", 2],
+        load_us: ["CSV to scores", "ms", 3, false, .001],
+        first_ns: ms("First report"),
+      },
+    });
+  }
+  // One hit per buyer suffices for reach. A buyer in both groups may have
+  // matched a different product, or matched it at a different rank.
   function buyerReach(root, cases) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
@@ -5855,6 +5880,7 @@
     if (root.hasAttribute("data-graph-sweep")) return graphSweep(root, JSON.parse(source));
     if (root.hasAttribute("data-repeats")) return repeats(root, JSON.parse(source));
     if (root.hasAttribute("data-sparse-reports")) return sparseReports(root, JSON.parse(source));
+    if (root.hasAttribute("data-prefix-reports")) return prefixReports(root, JSON.parse(source));
     if (root.hasAttribute("data-buyer-reach")) return buyerReach(root, JSON.parse(source));
     if (root.hasAttribute("data-snap")) return snap(root, JSON.parse(source));
     if (root.hasAttribute("data-buyer-costs")) return pairedProcesses(root, JSON.parse(source), {

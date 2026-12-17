@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 const NAME: &str = "prefix-reports";
-const AUDITED: &str = ""; // Pinned when the first hosted collection is published.
+const AUDITED: &str = "1183473ee18f76db56ae9b097bbc1303182afcf4cac5c80b22f392df1170b036";
 const MODES: [&str; 2] = ["lists", "csr"];
 const POOLS: [&str; 2] = ["ten", "full"];
 const KINDS: [&str; 2] = ["ranking", "discovery"];
@@ -127,15 +127,24 @@ pub fn run(args: Args) -> Result<()> {
         return Ok(());
     };
     println!("Lists → CSR · whole reports at 1, 3, 5 and 10 · identical answers");
+    println!("Six pairs · 200 warm reports per process · paired Δ = median of CSR minus Lists");
     for w in report["workloads"].as_array().context("missing reports")? {
         println!(
-            "{} products · {} · {} · {} scores · faster: {}",
-            w["products"], w["pool"], w["kind"], w["scores"], w["decision"]["faster"]
+            "\n{} products · {} · {} · {} scores · faster: {}",
+            w["products"],
+            w["pool"].as_str().context("missing pool")?,
+            w["kind"].as_str().context("missing report type")?,
+            w["scores"],
+            w["decision"]["faster"]
         );
-        for key in ["allocated_bytes", "heap_requests", "retained_bytes"] {
-            println!("  {key} ↓ {} → {}", w[key][0], w[key][1]);
+        for (key, label) in [
+            ("allocated_bytes", "Allocated bytes"),
+            ("heap_requests", "Heap requests"),
+            ("retained_bytes", "Retained bytes"),
+        ] {
+            println!("  {label} ↓ {} → {}", w[key][0], w[key][1]);
         }
-        calls::print_costs(&w["measurements"], "report", "reports_per_second")?;
+        calls::print_report_costs(&w["measurements"])?;
     }
     println!(
         "Recommend CSR for Full Discovery at 2,877 products: {}",

@@ -78,18 +78,26 @@ pub(in crate::compare) fn print_shopper_costs(m: &Value) -> Result<()> {
 }
 
 pub(in crate::compare) fn print_costs(m: &Value, unit: &str, rate: &str) -> Result<()> {
+    print_measures(m, unit, rate, "ns", 1.)
+}
+
+// A single report covers thousands of shoppers, so use the same
+// millisecond scale as the chart instead of printing eight-digit timings.
+pub(in crate::compare) fn print_report_costs(m: &Value) -> Result<()> {
+    print_measures(m, "report", "reports_per_second", "ms", 1e-6)
+}
+
+fn print_measures(m: &Value, unit: &str, rate: &str, time: &str, scale: f64) -> Result<()> {
     let number = |v: &Value| v.as_f64().context("missing paired measurement");
-    let warm_label = format!("warm ns/{unit} ↓");
-    let rate_label = format!("{unit}s/s ↑");
     for (key, label, scale) in [
         ("load_us", "prepare ms ↓", 0.001),
         ("setup_ns", "setup ms ↓", 1e-6),
-        ("first_ns", "first ns ↓", 1.),
-        ("warm_ns", warm_label.as_str(), 1.),
-        (rate, rate_label.as_str(), 1.),
-        ("p50_ns", "p50 ns ↓", 1.),
-        ("p95_ns", "p95 ns ↓", 1.),
-        ("p99_ns", "p99 ns ↓", 1.),
+        ("first_ns", &format!("first {time} ↓"), scale),
+        ("warm_ns", &format!("warm {time}/{unit} ↓"), scale),
+        (rate, &format!("{unit}s/s ↑"), 1.),
+        ("p50_ns", &format!("p50 {time} ↓"), scale),
+        ("p95_ns", &format!("p95 {time} ↓"), scale),
+        ("p99_ns", &format!("p99 {time} ↓"), scale),
         ("wall_ms", "wall ms ↓", 1.),
         ("peak_mib", "peak bytes ↓", 1_048_576.),
         ("peak_mib", "peak MiB ↓", 1.),

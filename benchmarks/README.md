@@ -5578,6 +5578,76 @@ six commands. Seven Microsoft Web methods matched the earlier shared
 metrics and exposure at four cutoffs for 3,453 test visitors. With one
 hidden area, all 28 MAP values equaled MRR.
 
+### Time a top-ten report
+
+[Frozen design](prefix-reports-protocol.md) · [Inputs](native/prefix_reports/input.rs) ·
+[Timer](native/prefix_reports.rs) · [Heap probe](native/prefix_reports_alloc.rs) ·
+[First hosted run](retail-runner.md#check-the-top-ten-on-long-rows) ·
+[Inspect individual rounds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/sparse-reports.html#how-long-does-a-report-take)
+
+```sh
+cargo xtask prefix-reports --archive
+cargo xtask prefix-reports --archive --json > prefix-reports.json
+```
+
+**Use direct CSR when the scores determine the order.** In the primary
+comparison, evaluating discovery for 3,602 shoppers took **19.686 ms
+with Lists and 4.841 ms with CSR**. Median throughput rose from
+**50.80 to 206.58 reports/s**. The paired p99 change was **−15.086 ms**
+and the paired peak RAM change was **+40 KiB**. Each report covered
+lengths 1, 3, 5 and 10. The 778,916 scores were already in memory.
+
+* **Lists** streams `ranked_columns()` into `report_shortlists` or
+  `report_discovery`. It sorts every row and validates all the IDs.
+* **CSR** calls those methods on the same matrix. It selects up to
+  ten pairs per row, reusing buffers within a call. **Ranking** reads
+  only the offsets for shoppers without labels. **Discovery** also
+  tracks repeat and first-time hits, and measures exposure on all rows.
+
+We used October **All** from the [buyer BM25 study](buyer-bm25-protocol.md).
+The two overlapping UCI Online Retail extracts contain 79,150 and
+302,614 events. Count purchase days before 1 October 2011, then label
+each item bought in October–November. Fit ten neighbors per product
+from the earlier counts (`k1 = 1.2`, `b = 0.75`). Allow repeats.
+**Ten** stores the ten best scores per shopper. **Full** keeps every
+nonzero score, up to 126 per shopper on 128 products and 2,117 on 2,877.
+Both gave identical top tens, ranking metrics, exposure and discovery.
+The stored score count still reflects the entire matrix.
+
+| Products · Scores · Report | Warm ms ↓ Lists → CSR | Paired Δ | p99 ms ↓ Lists → CSR | Peak MiB ↓ Lists → CSR | Paired peak Δ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128 · Ten · Ranking | 0.960 → 0.413 | −56.96% | 0.998 → 0.434 | 17.713 → 17.773 | +76 KiB |
+| 128 · Ten · Discovery | 1.338 → 1.057 | −21.12% | 1.395 → 1.085 | 17.742 → 17.693 | +2 KiB |
+| 128 · Full · Ranking | 3.270 → 1.058 | −67.66% | 3.387 → 1.101 | 17.828 → 17.768 | −160 KiB |
+| 128 · Full · Discovery | 3.702 → 2.231 | −39.71% | 3.809 → 2.292 | 17.623 → 17.727 | +216 KiB |
+| 2,877 · Ten · Ranking | 1.232 → 0.645 | −47.67% | 1.290 → 0.667 | 17.656 → 17.682 | −22 KiB |
+| 2,877 · Ten · Discovery | 1.943 → 1.631 | −16.08% | 2.025 → 1.692 | 17.666 → 17.635 | +44 KiB |
+| 2,877 · Full · Ranking | 18.941 → 2.395 | −87.35% | 19.123 → 2.457 | 17.803 → 17.617 | −230 KiB |
+| **2,877 · Full · Discovery** | **19.686 → 4.841** | **−75.42%** | **20.032 → 5.002** | **17.646 → 17.652** | **+40 KiB** |
+
+![Warm ms ↓ with ten scores per shopper. On 2,877 products discovery took 1.943 ms with Lists and 1.631 ms with CSR.](../docs/assets/benchmark-prefix-ten-warm.svg)
+![Warm ms ↓ with every score. On 2,877 products discovery took 19.686 ms with Lists and 4.841 ms with CSR.](../docs/assets/benchmark-prefix-full-warm.svg)
+
+Each number before or after an arrow is a median of six processes.
+Subtract **within each pair** before taking the median difference;
+divide by the Lists median for the percentage. All eight workloads
+passed: 6/6 warm wins each, at least 10% less warm time, p99 increase
+at most 5% and paired peak increase at most 1 MiB. All 48 paired p99s
+also fell. The time differences include sorting, validation and buffer
+management together. The two score depths are separate workloads.
+
+In the primary comparison, cumulative allocation fell from **3,244,346
+to 70,830 bytes** (−97.82%), and allocations plus reallocations from
+**3,631 to 17**. Each returned report held **640 bytes**. All eight
+pairs used less cumulative allocation, fewer requests and identical
+retained bytes. Peak RSS includes process startup, preparing the scores
+and checks through exit. It rose in five paired comparisons and fell in
+three. The largest paired increase was **216 KiB**.
+
+[All times and peaks](../design/prefix-reports-costs.md) ·
+[Matrix and heap bytes](../design/prefix-reports-heap.md) ·
+[Independent CSV reconstruction](sparse-reports.py) · [Raw record](results/prefix-reports.json.gz)
+
 ### Build a profile on request
 
 [Interactive example and round explorer](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/live-profiles.html) ·

@@ -213,6 +213,10 @@ Digits के लिए [मॉडलों के आकार की तुल
 {{#include ../design/start.txt:sparse_reports}}
 ```
 
+[पूरी रिपोर्ट बनाने में लगा समय देखें](sparse-reports.md#how-long-does-a-report-take)।
+**2,877** उत्पाद और **Full** चुने रखें। **Discovery** से **Ranking** पर जाएँ।
+CSR जिन 3,00,039 स्कोर को पढ़े बिना काम कर सकता है, वे किन ग्राहकों के हैं?
+
 `cargo xtask hybrid-age --archive` चलाएँ और [सिर्फ़ टेक्स्ट खोज में बदलाव करें](hybrid-age.md#change-one-search)।
 2,877 उत्पादों के लिए **Text** और **Recall@50** ↑ चुनें।
 सिर्फ़ टेक्स्ट खोज में हाल की खरीदारी को ज़्यादा वज़न देने पर रिकॉल 30.35% से बढ़कर 31.23% हो गया।
