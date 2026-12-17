@@ -1,0 +1,133 @@
+# Reproduce the Retail comparisons
+
+The comparisons draw on two catalog extracts from D. Chen,
+[UCI Online Retail](https://doi.org/10.24432/C5BW33),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The
+[extraction](../xtask/src/datasets/retail.rs) fixes descriptions before
+1 April 2011. Row IDs belong to one extract. The 128-product catalog
+is bundled; the 2,877-product catalog comes from the pinned UCI archive.
+
+## Check the rankings offline
+
+```sh
+cargo xtask dense-filter --archive --quality-only
+cargo xtask dense-filter --archive
+```
+
+The first command uses the two compressed ranking traces. It checks product IDs,
+score bits, histories and eligibility, then recomputes the buyer metrics
+and paired intervals. It needs neither new clocks nor the original
+workbook. The second command also checks the recorded attempts and
+reports warm time, p99 and peak memory. Add `--json` to inspect the
+scores at every display depth or the individual timing pairs.
+
+On day 304, restricting the search to active, unseen products raised
+Float32 recall@50 ↑ from **4.04% to 6.62%**. Only four extra hits
+were visible in the first ten places. Mean precision@50 ↑ fell from
+**3.82% to 2.96%**. The original Apple M5 Pro collection completed
+both precisions under the [continuation rule](dense-filter-continuation.md).
+We kept 48 measured processes and eight warm-ups. The guard discarded
+38 recorded processes from 28 attempts with build overlap.
+
+## Measure on a quiet machine
+
+Use Rust 1.100.1 on 64-bit Linux or macOS, with `ps` available. Run
+the preparation once. Each comparison then builds its release workers
+with the locked dependencies and `--no-default-features`. You can run
+any one of the last three commands.
+
+```sh
+cargo xtask retail --all-items
+cargo xtask selected-history --full data/shopping/retail-full
+cargo xtask csr-cosine --full data/shopping/retail-full
+cargo xtask dense-filter --full data/shopping/retail-full
+```
+
+| Command | Unit of work | Frozen design | Retained processes |
+| --- | --- | --- | ---: |
+| `selected-history` | One complete list of shopper IDs | [Snapshot or Direct](selected-history-protocol.md) | 24 warm-ups + 144 measured |
+| `csr-cosine` | One shopper, identical ranked products and cosine bits | [Dense or CSR](csr-cosine-protocol.md) | 16 warm-ups + 96 measured |
+| `dense-filter` | One shopper, two different selection policies | [After or Within](dense-filter-protocol.md) | 8 warm-ups + 48 measured |
+
+To generate just the rankings from the CSVs, add `--quality-only`
+to the last command. Use the same option when replaying that directory.
+
+The [build guard](story-filter-isolation.md) checks before every pair and
+after each process. It discards the whole pair on overlap and keeps the
+first clear pair in each slot. **The guard allows one hour to start a
+pair that passes the checks.** Keep incomplete logs for diagnosis.
+Never combine rounds from different machines or fill missing rounds
+with a faster run.
+
+### Check allocations for one shopper at a time
+
+The [history session probe](history-session-protocol.md) checks each
+ID as a separate request. It compares one owned matrix per ID with a
+borrowed row. It needs no timing schedule. The first command uses
+bundled files; the second uses the full extraction from above.
+
+```sh
+cargo run --quiet --locked --release --no-default-features --example history_session
+cargo run --quiet --locked --release --no-default-features --example history_session -- \
+  --data data/shopping/retail-full
+```
+
+Each command prints six JSON records under `probes`. Compare `owned`
+and `borrowed`. `buffer_bytes` is the retained workspace, separate
+from allocations during the requests.
+
+| Catalog | Lookups | Heap requests ↓, owned → borrowed | Allocated bytes ↓, owned → borrowed | Session bytes |
+| --- | ---: | ---: | ---: | ---: |
+| [128 products](results/history-session-128.json) | 5,347 | 23,208 → 0 | 3,464,880 → 0 | 1,536 |
+| [2,877 products](results/history-session-2877.json) | 5,752 | 34,899 → 0 | 69,074,912 → 0 | 34,524 |
+
+All 12 row digests matched before and after counting. The probes ran
+on macOS 26.4.1, Apple M5 Pro, Rust 1.100.1. Heap requests include
+reallocations, and allocated bytes include positive growth. These
+totals measure traffic across many calls, not peak process memory.
+
+## Use a fresh GitHub-hosted runner
+
+Under **Actions → Measure Retail recommendations → Run workflow**,
+choose `main` and the studies to collect. The [manual workflow](../.github/workflows/retail.yml)
+uses one Ubuntu 24.04 runner. It rebuilds the full extract, runs the
+chosen studies one at a time and checks the digests of the inputs,
+supervisor and workers. Each timing uses one CPU caller. A hosted VM
+may share hardware; compare the paired methods within each workload.
+
+Download `retail-RUN_ID-ATTEMPT` from the workflow summary. After
+unpacking, look for `host.txt` (revision, toolchain, OS, CPU and memory)
+and `inputs.sha256`. Each completed study has:
+
+* `*.json.gz` — the raw measurements and, for dense filtering, the
+  ranking traces;
+* `*-builds.jsonl` — the accepted and rejected attempts in launch order;
+* `workers.sha256` — hashes computed from the actual binaries;
+* `report.json` — the full replay, including paired measurements.
+
+An interrupted job may leave just a subset of these files. Replay
+requires the complete study and its logs. The workflow keeps the
+artifact separate from the published results in the repository.
+
+See the [collection rule](retail-collection.md) for the first valid
+schedule, the interrupted macOS job and handling partial results.
+
+## Replay a local or downloaded study
+
+Replace the example directory with the one printed by the command
+or unpacked from the workflow artifact. Use the same source revision
+as the collector.
+
+```sh
+cargo xtask selected-history --archive runs/selected-history.YOUR_ID
+cargo xtask selected-history --archive runs/selected-history.YOUR_ID --json > replay.json
+```
+
+Substitute `csr-cosine` or `dense-filter` in both the command and the
+directory name for the other studies. Keep the files together. The
+replay checks the logs against the compressed attempts and the frozen
+inputs and answers. Each side reports the **median of six processes**.
+Paired Δ is the median of six differences, candidate minus control.
+Higher throughput ↑ is better. Lower warm time, p99, process wall time
+and peak RAM ↓ are better. The latency clock runs in its own
+processes. A missing peak stays unavailable.

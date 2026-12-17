@@ -1,0 +1,91 @@
+name: Measure Retail recommendations
+
+on:
+  workflow_dispatch:
+    inputs:
+      history:
+        description: Ordered shopper histories
+        type: boolean
+        default: true
+      cosine:
+        description: Dense and CSR serving
+        type: boolean
+        default: true
+      filter:
+        description: Filtering before and after cosine search
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' && (inputs.history || inputs.cosine || inputs.filter)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record the runner, prepare the pinned CSVs and build the supervisor
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          mkdir -p runs
+          {
+            echo "revision $GITHUB_SHA"
+            echo "run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+            echo "runner $ImageOS $ImageVersion"
+            uname -srm
+            rustc -vV
+            cargo --version
+            lscpu
+            grep '^MemTotal:' /proc/meminfo
+          } > runs/host.txt
+          cat runs/host.txt
+          cargo xtask retail --all-items
+          sha256sum Cargo.lock target/debug/xtask examples/retail/{catalog,events}.csv \
+            data/shopping/retail-full/{catalog,events}.csv > runs/inputs.sha256
+      - name: Collect and replay each complete schedule in turn
+        env:
+          HISTORY: ${{ inputs.history }}
+          COSINE: ${{ inputs.cosine }}
+          FILTER: ${{ inputs.filter }}
+        run: |
+          collect() {
+            local study=$1 worker="target/release/examples/${1//-/_}"
+            local dir
+            local -a workers=("$worker")
+            echo "::group::$study"
+            target/debug/xtask "$study" --full data/shopping/retail-full
+            dir=$(realpath runs/"$study".*)
+            target/debug/xtask "$study" --archive "$dir" --json > "$dir/report.json"
+            sha256sum --check runs/inputs.sha256
+            if [[ "$study" != dense-filter ]]; then
+              workers+=("${worker}_alloc")
+            fi
+            sha256sum "${workers[@]}" > "$dir/workers.sha256"
+            diff -u <(jq -er '.worker_sha256, (.probe_sha256 // empty)' "$dir/report.json") \
+              <(cut -d' ' -f1 "$dir/workers.sha256")
+            cat "$dir/workers.sha256"
+            echo "::endgroup::"
+          }
+          if [[ "$HISTORY" == true ]]; then collect selected-history; fi
+          if [[ "$COSINE" == true ]]; then collect csr-cosine; fi
+          if [[ "$FILTER" == true ]]; then collect dense-filter; fi
+      - name: Retain raw attempts even on a failed collection
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: retail-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: |
+            runs/host.txt
+            runs/inputs.sha256
+            runs/*/workers.sha256
+            runs/*/report.json
+            runs/*/*.json.gz
+            runs/*/*-builds.jsonl

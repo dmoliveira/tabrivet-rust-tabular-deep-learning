@@ -1,6 +1,8 @@
 //! Use the same paired measurements for the CLI and interactive figures.
-use super::{Reading, Summary, builds::Decision, criteria, trials::metric};
-use anyhow::Result;
+use super::{
+    Reading, Summary, builds::Decision, criteria, middle_sum, peak_delta_twice, trials::metric,
+};
+use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
 impl Summary {
@@ -26,6 +28,36 @@ impl Summary {
         })
     }
 
+    /// Flag increases strictly above 5% warm or p99, and above 1 MiB peak.
+    /// Keep half-tick and half-byte differences through the thresholds.
+    pub(in crate::compare) fn request_costs(&self, rate: &str) -> Value {
+        let mut m = self.measurements(rate);
+        let rounds = self.rounds;
+        m["peak_bytes"] = json!(rounds.map(|r| r.map(|s| s.peak_bytes)));
+        m["zero_ticks"] = json!(self.zero_ticks);
+        m["warm_change_percent"] = json!(self.change_percent());
+        let increase = |f: fn(Reading) -> u64| {
+            let delta = middle_sum(rounds.map(|[a, b]| i128::from(f(b)) - i128::from(f(a))));
+            let baseline = middle_sum(rounds.map(|[a, _]| i128::from(f(a))));
+            delta * 20 > baseline
+        };
+        m["flags"] = json!({
+            "warm":increase(|s| s.elapsed_ns),"p99":increase(|s| s.latency_ns[2]),
+            "peak":peak_delta_twice(&rounds).map(|d| d > 2 * 1_048_576)
+        });
+        m
+    }
+
+    pub(in crate::compare) fn shopper_costs(&self, id_bytes: [usize; 2]) -> Value {
+        let mut m = self.request_costs("shoppers_per_second");
+        m["setup_ns"] = json!(metric(
+            self.rounds.map(|r| r.map(|s| s.setup_ns as f64)),
+            false
+        ));
+        m["id_buffer_bytes"] = json!(id_bytes);
+        m
+    }
+
     pub(in crate::compare) fn report(&self, rate: &str, reduction_percent: i128) -> Value {
         let mut report = self.measurements(rate);
         report["warm_change_percent"] = self.change_percent().into();
@@ -39,6 +71,50 @@ impl Summary {
         }
         report
     }
+}
+
+pub(in crate::compare) fn print_shopper_costs(m: &Value) -> Result<()> {
+    print_costs(m, "shopper", "shoppers_per_second")
+}
+
+pub(in crate::compare) fn print_costs(m: &Value, unit: &str, rate: &str) -> Result<()> {
+    let number = |v: &Value| v.as_f64().context("missing paired measurement");
+    let warm_label = format!("warm ns/{unit} ↓");
+    let rate_label = format!("{unit}s/s ↑");
+    for (key, label, scale) in [
+        ("load_us", "prepare ms ↓", 0.001),
+        ("setup_ns", "setup ms ↓", 1e-6),
+        ("first_ns", "first ns ↓", 1.),
+        ("warm_ns", warm_label.as_str(), 1.),
+        (rate, rate_label.as_str(), 1.),
+        ("p50_ns", "p50 ns ↓", 1.),
+        ("p95_ns", "p95 ns ↓", 1.),
+        ("p99_ns", "p99 ns ↓", 1.),
+        ("wall_ms", "wall ms ↓", 1.),
+        ("peak_mib", "peak bytes ↓", 1_048_576.),
+        ("peak_mib", "peak MiB ↓", 1.),
+    ] {
+        let v = &m[key];
+        if key == "setup_ns" && m.get(key).is_none() {
+            continue;
+        } else if key == "peak_mib" && v.is_null() {
+            println!("    {label}: unavailable");
+        } else {
+            println!(
+                "    {label}: {:.3} → {:.3} · paired Δ {:+.3} · {}/6 wins",
+                number(&v["previous"])? * scale,
+                number(&v["current"])? * scale,
+                number(&v["paired_delta"])? * scale,
+                v["wins"]
+            );
+        }
+    }
+    println!(
+        "    Paired warm change: {:+.2}% · regression flags: {}",
+        number(&m["warm_change_percent"])?,
+        m["flags"]
+    );
+    Ok(())
 }
 
 pub(in crate::compare) fn print_json(

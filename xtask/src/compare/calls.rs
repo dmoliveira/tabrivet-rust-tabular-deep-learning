@@ -1,9 +1,13 @@
 //! Fresh-process call measurements, in control then candidate order.
 pub(super) mod builds;
 mod isolation;
+mod ledger;
 mod report;
 pub(super) use isolation::Guard;
-pub(super) use report::print_json;
+#[cfg(test)]
+pub(super) use ledger::Ledger;
+pub(super) use ledger::{BoundLedger, json_digest};
+pub(super) use report::{print_costs, print_json, print_shopper_costs};
 
 use super::{
     report::median,
@@ -24,7 +28,7 @@ pub(in crate::compare) struct Events {
     pub(in crate::compare) freed_bytes: u64,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::compare) struct Timing {
     pub(in crate::compare) load_ns: u64,
@@ -37,7 +41,7 @@ pub(in crate::compare) struct Timing {
     pub(in crate::compare) bins: Vec<[u64; 2]>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(in crate::compare) struct Sample {
     pub(in crate::compare) trial: Trial,
@@ -159,10 +163,17 @@ impl Criteria {
     }
 }
 
+pub(super) fn peak_delta_twice(rounds: &[[Reading; 2]; 6]) -> Option<i128> {
+    let peaks = rounds.map(|[a, b]| Some(i128::from(b.peak_bytes?) - i128::from(a.peak_bytes?)));
+    peaks
+        .iter()
+        .all(Option::is_some)
+        .then(|| middle_sum(peaks.map(Option::unwrap)))
+}
+
 pub(super) fn criteria(rounds: &[[Reading; 2]; 6], reduction_percent: i128) -> Criteria {
     // Each pair has the same call count. Keep signed integer middle sums
     // through inclusive decisions, including half ticks and half bytes.
-    let peaks = rounds.map(|[a, b]| Some(i128::from(b.peak_bytes?) - i128::from(a.peak_bytes?)));
     let base = middle_sum(rounds.map(|[a, _]| i128::from(a.elapsed_ns)));
     let warm = rounds.map(|[a, b]| i128::from(b.elapsed_ns) - i128::from(a.elapsed_ns));
     let tail = rounds.map(|[a, b]| i128::from(b.latency_ns[2]) - i128::from(a.latency_ns[2]));
@@ -172,8 +183,7 @@ pub(super) fn criteria(rounds: &[[Reading; 2]; 6], reduction_percent: i128) -> C
         regression: change > 2 * base,
         tail_ok: 20 * middle_sum(tail)
             <= middle_sum(rounds.map(|[a, _]| i128::from(a.latency_ns[2]))),
-        peak_ok: peaks.iter().all(Option::is_some)
-            && middle_sum(peaks.map(Option::unwrap)) <= 2 * 1_048_576,
+        peak_ok: peak_delta_twice(rounds).is_some_and(|d| d <= 2 * 1_048_576),
     }
 }
 
@@ -294,6 +304,34 @@ impl Timing {
     }
 }
 
+impl Sample {
+    fn check(
+        &self,
+        histogram: bool,
+        calls: usize,
+        capacity: Option<usize>,
+    ) -> Result<Option<[u64; 3]>> {
+        let t = &self.timing;
+        let total = [t.load_ns, t.first_ns, t.setup_ns.unwrap_or(0), t.elapsed_ns]
+            .into_iter()
+            .map(u128::from)
+            .sum::<u128>();
+        ensure!(
+            t.calls == calls
+                && t.load_ns > 0
+                && t.first_ns > 0
+                && t.elapsed_ns > 0
+                && t.setup_ns != Some(0)
+                && t.setup_ns.is_some() == capacity.is_some()
+                && t.buffer_bytes == capacity
+                && total as f64 <= self.trial.wall_seconds() * 1e9 + 1.
+                && t.bins.is_empty() != histogram,
+            "changed setup, call count, window or buffer capacity"
+        );
+        histogram.then(|| t.quantiles()).transpose()
+    }
+}
+
 pub(in crate::compare) fn analyze(
     throughput: &[Sample],
     latency: &[Sample],
@@ -320,22 +358,7 @@ pub(in crate::compare) fn analyze(
         for (i, s) in samples.iter().enumerate() {
             let t = &s.timing;
             let side = usize::from(s.trial.mode() == modes[1]);
-            let total = [t.load_ns, t.first_ns, t.setup_ns.unwrap_or(0), t.elapsed_ns]
-                .into_iter()
-                .map(u128::from)
-                .sum::<u128>();
-            ensure!(
-                t.calls == calls
-                    && t.load_ns > 0
-                    && t.first_ns > 0
-                    && t.setup_ns != Some(0)
-                    && t.setup_ns.is_some() == capacities[side].is_some()
-                    && t.buffer_bytes == capacities[side]
-                    && total as f64 <= s.trial.wall_seconds() * 1e9 + 1.
-                    && t.bins.is_empty() != histogram,
-                "changed setup, call count, window or buffer capacity"
-            );
-            let quantiles = histogram.then(|| t.quantiles()).transpose()?;
+            let quantiles = s.check(histogram, calls, capacities[side])?;
             if i < modes.len() {
                 continue;
             }
@@ -420,6 +443,65 @@ mod tests {
                 })
             })
             .collect()
+    }
+
+    #[test]
+    fn guard_replay_requires_the_first_complete_pair_in_every_slot() -> Result<()> {
+        let mut attempts = Vec::new();
+        for histogram in [false, true] {
+            for (round, pair) in samples(histogram)?.as_chunks::<2>().0.iter().enumerate() {
+                let clear = json!({
+                    "round":round,"histogram":histogram,"waits":0,
+                    "busy":[],"accepted":true,"samples":pair
+                });
+                if round == 2 {
+                    let mut retry = clear.clone();
+                    retry["waits"] = json!(3);
+                    retry["busy"] = json!(["dense_filter"]);
+                    retry["accepted"] = json!(false);
+                    if !histogram {
+                        retry["samples"][1] = Value::Null;
+                    }
+                    attempts.push(retry);
+                }
+                attempts.push(clear);
+            }
+        }
+        let check = |rows: &[Value]| {
+            let ledger: Ledger = serde_json::from_value(json!(rows))?;
+            ledger.verify(&MODES, 2, [None, Some(64)])
+        };
+        let (summary, guard) = check(&attempts)?;
+        assert_eq!(summary.range_ns, [-10.; 2]);
+        assert_eq!(
+            guard,
+            json!({"waits":6,"accepted_pairs":14,"rejected_attempts":2,"processes":31})
+        );
+        let ledger: Ledger = serde_json::from_value(json!(attempts))?;
+        let mut retained = [samples(false)?, samples(true)?];
+        ledger.check_retained(&retained)?;
+        retained[1][1].timing.bins[0][0] -= 1;
+        assert!(ledger.check_retained(&retained).is_err());
+        assert!(check(&attempts[..attempts.len() - 1]).is_err());
+        for (i, path, replacement) in [
+            (0, "/samples/0/timing/calls", json!(1)),
+            (2, "/busy", json!(["other"])),
+            (2, "/busy", json!([])),
+            (2, "/samples/0/trial/mode", json!("batch")),
+            (2, "/samples/0/trial/wall_seconds", json!(3597.0)),
+            (3, "/waits", json!(3596)),
+            (3, "/waits", json!(3597)),
+            (3, "/samples/1", Value::Null),
+            (8, "/histogram", json!(false)),
+            (10, "/samples/1/timing/bins/0/1", json!(1)),
+        ] {
+            let mut broken = attempts.clone();
+            *broken[i].pointer_mut(path).unwrap() = replacement;
+            assert!(check(&broken).is_err(), "{i}: {path}");
+        }
+        attempts.insert(10, attempts[11].clone());
+        assert!(check(&attempts).is_err());
+        Ok(())
     }
 
     #[test]

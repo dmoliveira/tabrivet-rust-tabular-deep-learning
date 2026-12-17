@@ -14,6 +14,8 @@ use std::{
 pub(in crate::compare) struct Guard(File);
 
 impl Guard {
+    pub(super) const SLOT_SECONDS: usize = 3600;
+
     /// A rejected attempt must name a process the guard can detect.
     pub(in crate::compare) fn detects(name: &str) -> bool {
         matches!(
@@ -35,6 +37,15 @@ impl Guard {
                 | "story_filters"
                 | "story_alloc"
                 | "hybrid_stock"
+                | "dense_filter"
+                | "csr_cosine"
+                | "csr_cosine_alloc"
+                | "selected_history"
+                | "selected_history_alloc"
+                | "history_session"
+                // Linux ps can report only the first 15 bytes of comm.
+                | "csr_cosine_allo"
+                | "selected_histor"
                 | "story-engines"
         )
     }
@@ -73,7 +84,7 @@ impl Guard {
             ensure!(
                 // A full workspace build can take more than ten minutes.
                 // Bound the wait without loosening the overlap checks.
-                start.elapsed() < Duration::from_secs(3600),
+                start.elapsed() < Duration::from_secs(Self::SLOT_SECONDS as u64),
                 "no clear measurement slot for round {round}"
             );
             if !snapshot()?.is_empty() {
@@ -163,6 +174,20 @@ mod tests {
         let ps = "   7  1 /bin/cargo\n 8  7 xtask\n9  7 /Other Project/target/xtask\n10 1 /Tool Chain/rustc\n11 1 code";
         assert_eq!(tools(ps, 8)?, ["xtask", "rustc"]);
         assert!(tools(ps, 12).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn detect_truncated_worker_names_in_linux_snapshots() -> Result<()> {
+        for worker in [
+            "csr_cosine_alloc",
+            "selected_history",
+            "selected_history_alloc",
+        ] {
+            let comm = &worker[..15];
+            let ps = format!("1 0 init\n2 1 xtask\n3 1 {comm}\n4 1 {worker}");
+            assert_eq!(tools(&ps, 2)?, [comm, worker]);
+        }
         Ok(())
     }
 

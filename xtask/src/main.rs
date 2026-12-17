@@ -210,6 +210,12 @@ enum Reports {
     HybridAge(compare::hybrid_age::Args),
     /// Compare filtering after voting with restricting both searches to available products.
     HybridStock(compare::hybrid_stock::Args),
+    /// Compare Float32 and Int8 cosine shortlists for active, unseen products.
+    DenseFilter(compare::dense_filter::Args),
+    /// Compare dense and sparse cosine serving with identical ranked results.
+    CsrCosine(compare::retail::Args),
+    /// Compare fresh snapshots with direct purchase counts for selected shopper IDs.
+    SelectedHistory(compare::retail::Args),
     /// Compare two release builds preparing identical purchase histories and labels.
     HistorySpeed(compare::history_speed::Args),
     /// Compare separate and shared RankNet scoring of three overlapping pools.
@@ -524,6 +530,9 @@ fn report(command: Reports) -> Result<()> {
         Reports::Decay(args) => compare::decay::run(args),
         Reports::HybridAge(args) => compare::hybrid_age::run(args),
         Reports::HybridStock(args) => compare::hybrid_stock::run(args),
+        Reports::DenseFilter(args) => compare::dense_filter::run(args),
+        Reports::CsrCosine(args) => compare::csr_cosine::run(args),
+        Reports::SelectedHistory(args) => compare::selected_history::run(args),
         Reports::HistorySpeed(args) => compare::history_speed::run(args),
         Reports::PoolReuse(args) => compare::pools::run(args),
         Reports::Diversity(args) => compare::diversity::run(args),
@@ -573,6 +582,13 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("story-filter", &["--news", "data/text/news"]),
         ("story-engines", &["--news", "data/text/news"]),
         ("hybrid-stock", &["--full", "data/shopping/retail-full"]),
+        ("dense-filter", &["--full", "data/shopping/retail-full"]),
+        (
+            "dense-filter",
+            &["--full", "data/shopping/retail-full", "--quality-only"],
+        ),
+        ("csr-cosine", &["--full", "data/shopping/retail-full"]),
+        ("selected-history", &["--full", "data/shopping/retail-full"]),
         ("rank-map", &["--ranking", "data"]),
         ("rank-ensemble", &["--ranking", "data"]),
         ("rank-ids", &["--ranking", "data", "--previous", "bin"]),
@@ -620,6 +636,10 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         };
         parse(fresh).unwrap();
         parse(&["--archive", "--json"]).unwrap();
+        if fresh.contains(&"--quality-only") {
+            parse(&["--archive", "--quality-only", "--json"]).unwrap();
+            parse(&["--archive", "runs/windows", "--quality-only"]).unwrap();
+        }
         assert!(parse(&["--json"]).is_err(), "{study}");
         assert!(parse(&[fresh, &["--json"]].concat()).is_err(), "{study}");
     }

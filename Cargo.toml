@@ -44,8 +44,32 @@ name = "hybrid_stock"
 path = "benchmarks/native/hybrid_stock.rs"
 
 [[example]]
+name = "dense_filter"
+path = "benchmarks/native/dense_filter.rs"
+
+[[example]]
+name = "csr_cosine"
+path = "benchmarks/native/csr_cosine.rs"
+
+[[example]]
+name = "csr_cosine_alloc"
+path = "benchmarks/native/csr_cosine_alloc.rs"
+
+[[example]]
 name = "history_speed"
 path = "benchmarks/native/history_speed.rs"
+
+[[example]]
+name = "selected_history"
+path = "benchmarks/native/selected_history.rs"
+
+[[example]]
+name = "selected_history_alloc"
+path = "benchmarks/native/selected_history_alloc.rs"
+
+[[example]]
+name = "history_session"
+path = "benchmarks/native/history_session.rs"
 
 [[example]]
 name = "hash_inputs"
