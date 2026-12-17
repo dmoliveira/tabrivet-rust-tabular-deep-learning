@@ -104,6 +104,11 @@ fn bm25_counts_repeats_once_in_the_query_and_includes_empty_documents() -> Resul
         assert_eq!(hits[0].0, 0);
         assert_eq!(hits[0].1, hits[1].1);
     }
+    // An early rescale of a valid lexical posting changes this f32 by one ULP.
+    let (k1, b) = (1e260, 0.3862932869361446);
+    let index = SearchIndex::new(["red blue", ""], SearchMethod::Bm25 { k1, b }, 1024)?;
+    let old = 1.0_f64.ln_1p() * (k1 + 1.) / (1. + k1 * (1. - b + b * 2.));
+    assert_eq!(index.session().search("red", 1)?, [(0, old as f32)]);
     Ok(())
 }
 

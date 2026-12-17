@@ -4,7 +4,10 @@ use anyhow::{Result, ensure};
 use clap::{Args, Subcommand};
 use serde_json::to_value;
 use std::{path::PathBuf, time::Instant};
-use tabrivet::text::{SearchIndex, SearchMethod, SearchOptions};
+use tabrivet::{
+    features::Bm25Params,
+    text::{SearchIndex, SearchMethod, SearchOptions},
+};
 
 #[derive(Args)]
 pub(crate) struct Catalog {
@@ -29,9 +32,10 @@ pub(crate) struct Catalog {
 impl Catalog {
     fn method(&self) -> Result<SearchMethod> {
         if self.method == "bm25" {
+            let defaults = Bm25Params::default();
             Ok(SearchMethod::Bm25 {
-                k1: self.k1.unwrap_or(1.2),
-                b: self.b.unwrap_or(0.75),
+                k1: self.k1.unwrap_or(defaults.k1),
+                b: self.b.unwrap_or(defaults.b),
             })
         } else {
             ensure!(

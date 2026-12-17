@@ -476,6 +476,43 @@ directly with `presence_neighbors` avoids building the dense table. Its
 scratch holds a CSR transpose, four bytes per product for counts and one
 row of touched products.
 
+### Weight repeat orders with BM25
+
+Suppose two shoppers bought a mug and a clock. One bought only those
+two items. The other bought nearly the whole catalog. The first pair
+is a more specific clue. **Buyer BM25** gives it more weight. Buying
+the mug on several days strengthens that clue, with diminishing returns.
+
+```rust,ignore
+use tabrivet::features::Bm25Params;
+
+// Rows are shoppers, columns are products. Use nonnegative counts.
+let graph = history.bm25_neighbors(10, Bm25Params::default(), budget)?;
+let pool = history.mul_sparse_top_k(&graph, 50, budget)?;
+// For discovery only, remove past products before choosing the best 50.
+let unseen = history.mul_sparse_top_k_excluding(&graph, history, 50, budget)?;
+```
+
+The graph weights **shared buyers**. The query still uses the shopper’s
+original counts. You can fit on one set of shoppers and query with
+another as long as product IDs and catalog width agree.
+
+- `k1` controls how quickly counts saturate. The default is `1.2`.
+  Set it to `0` for presence alone in the graph.
+- `b` controls how much to discount popular products. The default is
+  `0.75`; `0` ignores total demand and `1` applies the full adjustment.
+- Keep empty product columns. They affect both mean demand and the
+  buyer weight `ln(products) − ln(1 + distinct products bought)`.
+  With all but one product, a shopper contributes zero. With every
+  product, the two weights are negative and their product is positive.
+
+Each link is a dot product, so it can exceed one. The graph keeps
+positive links to **other** items only, with smaller IDs first on ties.
+`budget` covers its CSR output. Scratch grows with purchases, shoppers
+and products, without a dense product square.
+[Try item 82](related.md#what-if-basket-size-matters) or
+[use BM25 on words instead](story-search.md).
+
 ### Split one vote among other items
 
 Suppose one shopper buys a mug and tea, another buys a mug, tea and

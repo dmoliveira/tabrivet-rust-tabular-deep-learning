@@ -9,6 +9,7 @@
 //! For one shopper at a time, [`ProductSession`] turns a borrowed row
 //! of item counts into a sparse profile without a batch matrix. To find
 //! items with similar audiences, use [`CsrMatrix::presence_neighbors`].
+//! To account for purchase counts and basket size, use [`CsrMatrix::bm25_neighbors`].
 //! To give each basket one vote per source item, use [`CsrMatrix::peer_votes`].
 //! Try smaller link limits on the same graph with [`CsrMatrix::top_k`].
 //! Adjust scores before retrieval with [`CsrMatrix::mul_sparse_add_top_k`].
@@ -31,6 +32,7 @@
 
 use anyhow::{Context, Result, ensure};
 
+mod bm25;
 mod builder;
 pub mod classifier;
 mod presence;

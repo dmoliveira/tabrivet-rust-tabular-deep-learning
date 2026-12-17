@@ -41,7 +41,8 @@ impl CsrMatrix {
     ///
     /// For `1 <= k <= m <= 65_536`, selecting `k` from the best `m` gives
     /// exactly the same pairs as selecting `k` directly. This lets you try
-    /// smaller [`Self::peer_votes`] or [`Self::presence_neighbors`] graphs
+    /// smaller [`Self::peer_votes`], [`Self::presence_neighbors`] or
+    /// [`Self::bm25_neighbors`] graphs
     /// without counting shared histories again. Recompute the product with
     /// each graph: removing links can change the final recommendation order.
     ///

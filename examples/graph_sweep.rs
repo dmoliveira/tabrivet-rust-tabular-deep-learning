@@ -9,7 +9,10 @@ use clap::{Parser, ValueEnum};
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
 use tabrivet::{
-    ProcessMemory, baskets::PurchaseLog, features::Tfidf, matrix::CsrMatrix,
+    ProcessMemory,
+    baskets::PurchaseLog,
+    features::{Bm25Params, Tfidf},
+    matrix::CsrMatrix,
     ranking::report_recommendations,
 };
 
@@ -26,7 +29,7 @@ struct Args {
     #[arg(long, default_value = "50,20,10,5,1", value_delimiter = ',',
         value_parser = clap::value_parser!(u32).range(1..=65_536))]
     links: Vec<u32>,
-    /// Weight each pair by buyer cosine or split one vote per buyer.
+    /// Weight each pair by buyer cosine, peer votes or BM25 on purchase days.
     #[arg(long, value_enum, default_value = "votes")]
     method: Method,
     /// Reuse the preceding graph or independently build each one.
@@ -42,6 +45,7 @@ struct Args {
 enum Method {
     Cosine,
     Votes,
+    Bm25,
 }
 
 #[derive(Clone, Copy, ValueEnum, serde::Serialize, PartialEq)]
@@ -82,6 +86,7 @@ fn main() -> Result<()> {
             None => match args.method {
                 Method::Cosine => history.presence_neighbors(k, 1, BUDGET)?,
                 Method::Votes => history.peer_votes(k, BUDGET)?,
+                Method::Bm25 => history.bm25_neighbors(k, Bm25Params::default(), BUDGET)?,
             },
         };
         // ANCHOR_END: step

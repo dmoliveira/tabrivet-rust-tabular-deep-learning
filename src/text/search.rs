@@ -9,7 +9,7 @@ mod tests;
 use super::rows;
 use crate::{
     data::Dataset,
-    features::{VocabularyLimits, lowercase, word_parts},
+    features::{Bm25Params, VocabularyLimits, lowercase, word_parts},
     matrix::{CsrMatrix, SparseSearch},
     ranking::check_k,
     storage,
@@ -42,15 +42,20 @@ pub enum SearchMethod {
 
 impl Default for SearchMethod {
     fn default() -> Self {
-        Self::Bm25 { k1: 1.2, b: 0.75 }
+        Bm25Params::default().into()
+    }
+}
+
+impl From<Bm25Params> for SearchMethod {
+    fn from(Bm25Params { k1, b }: Bm25Params) -> Self {
+        Self::Bm25 { k1, b }
     }
 }
 
 impl SearchMethod {
     fn validate(self) -> Result<()> {
         if let Self::Bm25 { k1, b } = self {
-            ensure!(k1.is_finite() && k1 >= 0., "expected finite k1 >= 0");
-            ensure!((0.0..=1.).contains(&b), "expected b in 0..=1");
+            Bm25Params { k1, b }.validate()?;
         }
         Ok(())
     }

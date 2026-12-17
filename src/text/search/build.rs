@@ -1,6 +1,6 @@
 //! Accumulate raw counts once. After the last document fixes N and df,
 //! consume the dictionary in lexical order to write the final posting lists.
-use super::{SearchIndex, SearchMethod, VocabularyLimits, visit, weight};
+use super::{Bm25Params, SearchIndex, SearchMethod, VocabularyLimits, visit, weight};
 use crate::{features::tfidf_idf, matrix::CsrBuilder};
 use anyhow::{Context, Result, ensure};
 use std::{collections::BTreeMap, slice};
@@ -79,11 +79,8 @@ impl Catalog {
         let n = self.lengths.len();
         let mut idfs = Vec::new();
         match method {
-            SearchMethod::Bm25 { b, .. } => {
-                let mean = self.lengths.iter().sum::<f64>() / n as f64;
-                for length in &mut self.lengths {
-                    *length = 1. - b + b * *length / mean;
-                }
+            SearchMethod::Bm25 { k1, b } => {
+                Bm25Params { k1, b }.normalize_lengths(&mut self.lengths)
             }
             SearchMethod::Tfidf => {
                 self.lengths.fill(0.);
@@ -151,7 +148,8 @@ impl SearchIndex {
                 let length = data.lengths[doc as usize];
                 let tf = f64::from(count);
                 let value = match method {
-                    // Rescale before multiplication for extreme finite k1.
+                    // Preserve lexical posting arithmetic: IDF first. Counts
+                    // are u32 here; rescale for extreme finite k1.
                     SearchMethod::Bm25 { k1, .. } if k1 > 1e290 => {
                         idf * tf * (1. + k1.recip()) / (tf / k1 + length)
                     }

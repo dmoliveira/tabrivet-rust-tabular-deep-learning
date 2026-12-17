@@ -40,6 +40,22 @@ By count, the **cake stand** comes third. It has more buyers in common
 with the clock, but also many more buyers overall. A minimum of 50 drops
 the scales before sorting. Try `--min-shared 50` in the Rust command.
 
+## What if basket size matters?
+
+```sh
+cargo run --locked --release --no-default-features --example related -- --method bm25 --item 82
+```
+
+The red and pink clocks still come first. Now the **bird ornament**
+(item 114) replaces the scales in third place. The two clocks get
+scores of 897.11 and 663.46, the ornament 213.82. Compare the order,
+not these scores with cosine: [buyer BM25](features.md#weight-repeat-orders-with-bm25)
+adds evidence across shoppers, so its scores can exceed one.
+
+Try `--k1 0` to ignore repeat days when learning the links, or `--b 0`
+to remove the adjustment for total product demand. The next step uses
+the same shopper counts either way.
+
 ## From products to shoppers
 
 The **graph** has a row for each product. Each nonzero entry is a link

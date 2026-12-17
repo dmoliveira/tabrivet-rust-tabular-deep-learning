@@ -395,6 +395,11 @@ On 2,877 products, a ten-link graph raised validation recall@50 from
 dense graphs returned identical candidates at **18.19 vs 49.77 MiB**
 peak RAM. On the bundled 128 products, dense built the graph faster.
 
+Try [BM25 on shopping baskets](docs/features.md#weight-repeat-orders-with-bm25)
+with `cargo run --locked --no-default-features --example related -- --method bm25 --item 82`.
+Purchase counts and basket sizes change the green clock’s third match
+from kitchen scales to a bird ornament.
+
 Try `cargo xtask graph-sweep --archive` to [fit a graph in 256 KiB](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/graph-sweep.html).
 With peer votes on 2,877 products, ten links gave **34.95% recall@50 ↑**
 versus **33.25%** for fifty. Reusing the graph across five limits

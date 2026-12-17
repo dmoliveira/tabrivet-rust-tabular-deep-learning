@@ -15,6 +15,7 @@
 //! ```
 
 mod associations;
+mod bm25;
 mod history;
 mod signal;
 mod suffix;
@@ -23,6 +24,7 @@ mod vocabulary;
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 pub use associations::{Association, AssociationSummary, Associations};
+pub use bm25::Bm25Params;
 pub use history::History;
 pub use signal::SignalStats;
 use std::collections::BTreeMap;

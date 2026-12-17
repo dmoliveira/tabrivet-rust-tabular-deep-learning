@@ -161,7 +161,8 @@ the median of the six within-round wall time differences.
 cargo run --locked --release --no-default-features --example graph_sweep -- --method votes --links 30,15,8
 ```
 
-Try `--method cosine` or add `--strategy rebuild --json` for checksums.
+Try `--method cosine` or [use purchase-day counts](features.md#weight-repeat-orders-with-bm25)
+with `--method bm25`. Add `--strategy rebuild --json` for checksums.
 Only need one limit? Specify just that number to build it directly.
 [Reproduce the paired study](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#reusing-a-product-graph).
 

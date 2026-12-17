@@ -1007,6 +1007,18 @@ The [window example](window.rs) times history and label construction.
 Add `--with-pairs` to also build the dense co-purchase table. Check the
 same output `sha256` both ways. `peak_rss_mib` measures the entire process.
 
+### Give more weight to specific baskets
+
+```sh
+cargo run --locked --release --no-default-features --example related -- --item 82 --method bm25
+```
+
+Look for the bird ornament in third place. [Buyer BM25](../docs/features.md#weight-repeat-orders-with-bm25)
+uses purchase days, the number of products a shopper bought and total
+demand for each product. Change `--k1 1.2` and `--b 0.75` to experiment.
+The returned `bm25` object records the settings. Scores are dot products.
+`--min-shared` is for sparse cosine.
+
 ### Try several link limits
 
 ```sh
@@ -1017,7 +1029,8 @@ cargo notebooks links
 
 The [worker](graph_sweep.rs) builds one peer-vote graph on the bundled
 catalog, trims it to smaller limits and retrieves up to 50 products
-again each time. Try `--method cosine`, `--strategy rebuild` or `--json`.
+again each time. Try `--method cosine`, `--method bm25`, `--strategy rebuild`
+or `--json`.
 The second command checks the [two-catalog study](../docs/graph-sweep.md)
 offline. The notebook fits one RankNet and reranks both 50-link pools.
 

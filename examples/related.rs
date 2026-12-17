@@ -10,7 +10,7 @@ use std::{path::PathBuf, time::Instant};
 use tabrivet::{
     Backend, Predictor, ProcessMemory,
     baskets::PurchaseLog,
-    features::Tfidf,
+    features::{Bm25Params, Tfidf},
     ranking::{report_recommendations, report_shortlists},
 };
 
@@ -28,9 +28,15 @@ struct Args {
     /// Minimum distinct buyers for cosine pairs with --method sparse.
     #[arg(long, default_value_t = 1)]
     min_shared: usize,
-    /// Cosine via CSR or a dense table, or one shared vote per buyer via CSR.
+    /// Cosine via CSR or dense, peer votes, or BM25 on purchase-day counts.
     #[arg(long, value_enum, default_value = "sparse")]
     method: Method,
+    /// BM25 count saturation (default 1.2). Zero treats counts as presence.
+    #[arg(long)]
+    k1: Option<f64>,
+    /// BM25 length normalization from 0 to 1 (default 0.75).
+    #[arg(long)]
+    b: Option<f64>,
     /// Show the three closest neighbors of this product ID.
     #[arg(long, default_value_t = 0)]
     item: usize,
@@ -45,6 +51,7 @@ enum Method {
     Dense,
     Sparse,
     Votes,
+    Bm25,
 }
 
 fn main() -> Result<()> {
@@ -58,6 +65,15 @@ fn main() -> Result<()> {
         matches!(args.method, Method::Sparse) || args.min_shared == 1,
         "use --method sparse to change min-shared"
     );
+    ensure!(
+        matches!(args.method, Method::Bm25) || (args.k1.is_none() && args.b.is_none()),
+        "use --method bm25 with --k1 or --b"
+    );
+    let defaults = Bm25Params::default();
+    let params = Bm25Params {
+        k1: args.k1.unwrap_or(defaults.k1),
+        b: args.b.unwrap_or(defaults.b),
+    };
     let start = Instant::now();
     let retail::Retail { names, events } = retail::load(&args.data)?;
     ensure!(args.item < names.len(), "unknown item ID");
@@ -73,6 +89,7 @@ fn main() -> Result<()> {
             .to_sparse_neighbors(args.neighbors, BUDGET)?,
         Method::Sparse => history.presence_neighbors(args.neighbors, args.min_shared, BUDGET)?,
         Method::Votes => history.peer_votes(args.neighbors, BUDGET)?,
+        Method::Bm25 => history.bm25_neighbors(args.neighbors, params, BUDGET)?,
     };
     let graph_seconds = graph_start.elapsed().as_secs_f64();
     let candidates = history.mul_sparse_top_k(&graph, POOL, BUDGET)?;
@@ -89,10 +106,10 @@ fn main() -> Result<()> {
     };
     let mut nearest = graph.row(args.item)?.to_vec();
     nearest.sort_by(|a, b| b.1.total_cmp(&a.1));
-    let metric = if matches!(args.method, Method::Votes) {
-        "vote"
-    } else {
-        "cosine"
+    let metric = match args.method {
+        Method::Votes => "vote",
+        Method::Bm25 => "bm25",
+        Method::Dense | Method::Sparse => "cosine",
     };
     let closest: Vec<_> = nearest
         .into_iter()
@@ -102,7 +119,7 @@ fn main() -> Result<()> {
     let graph_sha256 = checksum::digest(&graph, None)?;
     let candidates_sha256 = checksum::digest(&candidates, None)?;
     let memory = ProcessMemory::capture();
-    let report = json!({
+    let mut report = json!({
         "method": args.method, "neighbors": args.neighbors, "min_shared": args.min_shared,
         "pool": POOL, "validation_days": [243, 304],
         "history": history.summary(), "graph": graph.summary(), "candidates": candidates.summary(),
@@ -112,6 +129,9 @@ fn main() -> Result<()> {
         "graph_seconds": graph_seconds, "total_seconds": start.elapsed().as_secs_f64(),
         "peak_rss_bytes": memory.peak_rss_bytes, "peak_rss_mib": memory.peak_rss_mib,
     });
+    if matches!(args.method, Method::Bm25) {
+        report["bm25"] = json!(params);
+    }
     println!("{}", serde_json::to_string_pretty(&report)?);
     Ok(())
 }
