@@ -4,7 +4,8 @@
 //! [`Snapshot::rerank_pools`] shares scoring across overlapping pools, and
 //! [`Snapshot::shortlist_csv`] exports the same features for offline use.
 //! Add [`Snapshot::shopper_votes`] to inspect purchases by similar shoppers.
-//! For just a few shoppers, [`PurchaseLog::history_for`] reads their
+//! For counts alone, build a [`PurchaseHistory`] from events without
+//! product vectors. [`PurchaseLog::history_for`] reads the same
 //! purchase counts directly from the log. To borrow one row at a time,
 //! create a [`HistorySession`] per caller.
 //! Use [`PurchaseLog::before_with_decay`] to favor recent purchases without
@@ -35,7 +36,8 @@ mod purchases;
 mod rerank;
 mod selected;
 pub use peers::{ShopperMatch, ShopperVotes};
-use purchases::{Items, Purchases, Visits};
+pub use purchases::PurchaseHistory;
+use purchases::{Items, Visits};
 pub use rerank::ProductScore;
 pub use selected::HistorySession;
 
@@ -43,7 +45,7 @@ pub use selected::HistorySession;
 /// Product rows must describe the catalog as known at the earliest cutoff.
 pub struct PurchaseLog {
     items: Catalog,
-    events: Purchases,
+    events: PurchaseHistory,
 }
 
 enum Catalog {
@@ -161,17 +163,24 @@ impl PurchaseLog {
         mut items: Catalog,
         events: impl IntoIterator<Item = (u32, u64, usize)>,
     ) -> Result<Self> {
-        let n = items.shape().0;
-        ensure!(
-            (2..=Items::LIMIT).contains(&n),
-            "expected a shortlist of 2..4096 items"
-        );
-        let events = Purchases::new(events, n)?;
+        let events = PurchaseHistory::new(items.shape().0, events)?;
         match &mut items {
             Catalog::Dense(x) => x.normalize_rows(),
             Catalog::Sparse(x) => x.normalize_rows(),
         }
         Ok(Self { items, events })
+    }
+
+    /// Borrow the event index, for instance to compute
+    /// [`PurchaseHistory::purchased_items`] for a candidate list.
+    pub fn purchases(&self) -> &PurchaseHistory {
+        &self.events
+    }
+
+    /// Drop the product vectors and keep the indexed events without
+    /// sorting or copying them again.
+    pub fn into_purchases(self) -> PurchaseHistory {
+        self.events
     }
 
     /// Build history strictly before `cutoff`. Day numbers need only be

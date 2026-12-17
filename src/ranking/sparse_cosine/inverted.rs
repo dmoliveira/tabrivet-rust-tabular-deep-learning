@@ -3,7 +3,7 @@ use super::{
     Catalog, Cell, IndexPrecision, Scan, SparseCosineIndex, SparseCosineSession, TopK, max_abs,
     pack, pack_at, quantized, scratch, session_bytes, similarity, sparse_norm, validate_query,
 };
-use crate::matrix::transpose_into;
+use crate::matrix::{CsrMatrix, transpose_into};
 use anyhow::{Result, ensure};
 
 // Separate arrays avoid padding each (u32, i8) up to eight bytes.
@@ -87,8 +87,8 @@ impl SparseCosineIndex {
     /// again. Retain original product IDs and norms. Check `max_bytes`
     /// against [`Self::inverted_bytes`] before allocating. This limits
     /// the new index, excluding allocator overhead and the original rows,
-    /// which coexist with it during conversion. Keep a separate product
-    /// matrix if you also need to project purchase histories.
+    /// which coexist with it during conversion. To reuse Float32 product
+    /// rows for projection, use [`Self::into_inverted_with_items`].
     ///
     /// ```
     /// use tabrivet::{matrix::CsrMatrix, ranking::SparseCosineIndex};
@@ -107,12 +107,38 @@ impl SparseCosineIndex {
     /// # Ok::<(), anyhow::Error>(())
     /// ```
     pub fn into_inverted(self, max_bytes: usize) -> Result<InvertedCosineIndex> {
+        Ok(self.into_inverted_with_items(max_bytes)?.0)
+    }
+
+    /// As [`Self::into_inverted`], but return the original Float32 matrix
+    /// alongside the new index without copying its buffers. Use these rows
+    /// to project new queries while searching the posting lists. As with
+    /// [`Self::float_items`], Int8 returns `None`: keep the matrix passed to
+    /// [`Self::quantized`]. The budget covers only the new index.
+    ///
+    /// ```
+    /// use tabrivet::{matrix::CsrMatrix, ranking::SparseCosineIndex};
+    /// let products = CsrMatrix::from_sorted_rows(2, [[(0, 2.)], [(1, 1.)], [(0, 1.)]])?;
+    /// let rows = SparseCosineIndex::new(products)?;
+    /// let bytes = rows.inverted_bytes()?;
+    /// let (words, original) = rows.into_inverted_with_items(bytes)?;
+    /// let items = original.unwrap();
+    /// let mut profiles = items.product_session(16)?;
+    /// let query = profiles.normalized_row(&[(0, 2.)])?;
+    /// let mut search = words.session(1, words.session_bytes(1)?)?;
+    /// assert_eq!(search.search_within(query, &[1, 2])?, [(2, 1.)]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn into_inverted_with_items(
+        self,
+        max_bytes: usize,
+    ) -> Result<(InvertedCosineIndex, Option<CsrMatrix>)> {
         let bytes = self.inverted_bytes()?;
         ensure!(
             bytes <= max_bytes,
             "inverted index needs {bytes} bytes, budget is {max_bytes}"
         );
-        let columns = match self.catalog {
+        let (columns, original) = match self.catalog {
             Catalog::F32(items) => {
                 let (rows, entries) = items.csr_parts();
                 let mut negative = scratch(self.norms.len())?;
@@ -122,16 +148,19 @@ impl SparseCosineIndex {
                         *len = row.len() as u32;
                     }
                 }
-                Columns::F32(Lists::build(self.width, rows, entries)?, negative)
+                let lists = Lists::build(self.width, rows, entries)?;
+                (Columns::F32(lists, negative), Some(items))
             }
-            Catalog::Int8(items) => {
-                Columns::Int8(Lists::build(self.width, &items.offsets, &items.cells)?)
-            }
+            Catalog::Int8(items) => (
+                Columns::Int8(Lists::build(self.width, &items.offsets, &items.cells)?),
+                None,
+            ),
         };
-        Ok(InvertedCosineIndex {
+        let index = InvertedCosineIndex {
             columns,
             norms: self.norms,
-        })
+        };
+        Ok((index, original))
     }
 }
 

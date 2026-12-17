@@ -1,5 +1,5 @@
 //! Identical catalog, cutoff and row encoding for precomputed and live queries.
-#[path = "../../../examples/retail/active.rs"]
+#[path = "../active.rs"]
 pub mod active;
 #[path = "design.rs"]
 pub mod design;

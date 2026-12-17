@@ -5,7 +5,7 @@ use anyhow::{Result, ensure};
 use clap::Parser;
 use std::path::PathBuf;
 use tabrivet::{
-    baskets::{HistorySession, PurchaseLog},
+    baskets::{HistorySession, PurchaseHistory, PurchaseLog},
     features::Tfidf,
     matrix::CsrMatrix,
 };
@@ -25,6 +25,9 @@ struct Args {
     /// Export counts strictly before this day instead of looking up later purchases.
     #[arg(long, conflicts_with = "within_days", value_name = "DAY")]
     counts_before: Option<u32>,
+    /// Read only events.csv. Give the full catalog width, including unsold products.
+    #[arg(long, requires = "counts_before")]
+    products: Option<usize>,
     /// Logical CSR limit for the requested rows, including offsets (default: 64 MiB).
     #[arg(long, requires = "counts_before")]
     max_bytes: Option<usize>,
@@ -73,6 +76,7 @@ fn main() -> Result<()> {
         shopper: ids,
         within_days,
         counts_before,
+        products,
         max_bytes,
         session_bytes,
     } = Args::parse();
@@ -80,18 +84,31 @@ fn main() -> Result<()> {
         counts_before.is_some() || ids.len() == 1,
         "use --counts-before DAY for multiple shopper IDs"
     );
-    let retail::Retail { names, events } = retail::load(&data)?;
-    // ANCHOR: log
-    let items = Tfidf::fit(&names, 16_384)?.transform(&names)?;
-    let log = PurchaseLog::from_sparse(items, events)?;
-    // ANCHOR_END: log
     if let Some(day) = counts_before {
+        let (products, events) = match products {
+            Some(width) => {
+                let events = csv::Reader::from_path(data.join("events.csv"))?
+                    .deserialize()
+                    .collect::<csv::Result<Vec<_>>>()?;
+                (width, events)
+            }
+            None => {
+                let retail::Retail { names, events } = retail::load(&data)?;
+                (names.len(), events)
+            }
+        };
+        let log = PurchaseHistory::new(products, events)?;
         let source = match session_bytes {
             Some(limit) => Counts::Borrowed(log.history_session(limit)?),
             None => Counts::Owned(log.history_for(day, &ids, max_bytes.unwrap_or(64 << 20))?),
         };
         return export(source, day, &ids);
     }
+    let retail::Retail { names, events } = retail::load(&data)?;
+    // ANCHOR: log
+    let items = Tfidf::fit(&names, 16_384)?.transform(&names)?;
+    let log = PurchaseLog::from_sparse(items, events)?;
+    // ANCHOR_END: log
     let shopper = ids[0];
     println!("Shopper {shopper} · recent = last {within_days} days · 61 days of labels");
     // ANCHOR: windows

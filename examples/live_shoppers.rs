@@ -5,11 +5,17 @@ mod active;
 mod online;
 mod retail;
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use clap::Parser;
 use online::Products;
 use std::path::PathBuf;
-use tabrivet::{IndexPrecision, baskets::PurchaseLog, features::Tfidf};
+use tabrivet::{
+    IndexPrecision,
+    baskets::PurchaseHistory,
+    features::Tfidf,
+    matrix::CsrMatrix,
+    ranking::{InvertedCosineIndex, SparseCosineSession},
+};
 
 #[derive(Parser)]
 #[command(about = "Build one profile at a time and stream ranked products as CSV")]
@@ -29,20 +35,64 @@ struct Args {
     /// Quantize the search only. Profiles always use the original weights.
     #[arg(long, value_enum, default_value = "f32")]
     precision: IndexPrecision,
+    /// Accumulate scores by word instead of scanning eligible product rows.
+    #[arg(long)]
+    inverted: bool,
     /// Combined logical budget for history, projection, eligible IDs and search.
     #[arg(long, default_value_t = 1 << 20)]
     max_bytes: usize,
 }
 
+enum Catalog {
+    Rows(Products),
+    Postings(InvertedCosineIndex, CsrMatrix),
+}
+
+impl Catalog {
+    fn new(text: CsrMatrix, precision: IndexPrecision, inverted: bool) -> Result<Self> {
+        let products = Products::new(text, precision)?;
+        if !inverted {
+            return Ok(Self::Rows(products));
+        }
+        let (words, rows) = products.index.into_inverted_with_items(64 << 20)?;
+        let items = rows
+            .or(products.original)
+            .context("missing projection matrix")?;
+        Ok(Self::Postings(words, items))
+    }
+
+    fn vectors(&self) -> &CsrMatrix {
+        match self {
+            Self::Rows(products) => products.vectors(),
+            Self::Postings(_, items) => items,
+        }
+    }
+
+    fn session_bytes(&self, k: usize) -> Result<usize> {
+        match self {
+            Self::Rows(products) => products.index.session_bytes(k),
+            Self::Postings(words, _) => words.session_bytes(k),
+        }
+    }
+
+    fn session(&self, k: usize, limit: usize) -> Result<SparseCosineSession<'_>> {
+        match self {
+            Self::Rows(products) => products.index.session(k, limit),
+            Self::Postings(words, _) => words.session(k, limit),
+        }
+    }
+}
+
 fn main() -> Result<()> {
     let args = Args::parse();
     let retail::Retail { names, events } = retail::load(&args.data)?;
-    let active = active::recent(&events, args.before);
+    // ANCHOR: events
+    let log = PurchaseHistory::new(names.len(), events)?;
+    let active = log.purchased_items(args.before.saturating_sub(7)..args.before)?;
+    // ANCHOR_END: events
     let text = Tfidf::fit(&names, 16_384)?.transform(&names)?;
-    let log = PurchaseLog::from_sparse(text.clone(), events)?;
-    let products = Products::new(text, args.precision)?;
-    let items = products.vectors();
-    let index = &products.index;
+    let index = Catalog::new(text, args.precision, args.inverted)?;
+    let items = index.vectors();
 
     // ANCHOR: reserve
     let history_bytes = log.history_session_bytes();

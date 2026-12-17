@@ -9,7 +9,22 @@ type Shoppers = Vec<(u64, usize)>;
 const ITEM_BITS: u32 = 12;
 const ITEM_MASK: u32 = (1 << ITEM_BITS) - 1;
 
-pub(super) struct Purchases {
+/// An event-only index for request-ordered purchase counts. Stores the
+/// number of products and the distinct `(day, shopper ID, product ID)`
+/// events, without requiring descriptions, embeddings or a feature matrix.
+/// Use [`super::PurchaseLog`] for catalog features, snapshots and labels.
+///
+/// ```
+/// use tabrivet::baskets::PurchaseHistory;
+/// let sales = PurchaseHistory::new(3, [(2, 7, 1), (2, 7, 1), (4, 7, 1), (5, 8, 0)])?;
+/// let mut caller = sales.history_session(sales.history_session_bytes())?;
+/// assert_eq!(caller.row(5, 7), [(1, 2.)]);
+/// assert!(caller.row(5, 8).is_empty());
+/// assert_eq!(sales.purchased_items(4..6)?, [0, 1]);
+/// # Ok::<(), anyhow::Error>(())
+/// ```
+pub struct PurchaseHistory {
+    items: usize,
     // Ascending shopper ID and exclusive end in `visits`. No empty rows.
     shoppers: Shoppers,
     visits: Storage,
@@ -39,14 +54,31 @@ impl Iterator for Visits<'_> {
     }
 }
 
-impl Purchases {
-    pub(super) fn new(events: impl IntoIterator<Item = Event>, columns: usize) -> Result<Self> {
+impl DoubleEndedIterator for Visits<'_> {
+    fn next_back(&mut self) -> Option<Purchase> {
+        match self {
+            Self::Packed(it) => it.next_back().map(|&v| (v >> ITEM_BITS, v & ITEM_MASK)),
+            Self::Wide(it) => it.next_back().copied(),
+        }
+    }
+}
+
+impl PurchaseHistory {
+    /// Index purchases for `2..=4096` products. Product IDs are zero-based
+    /// and must be below `items`. Shopper IDs can be arbitrary `u64` values.
+    /// Events may arrive in any order. Repeating a product on the same day
+    /// for the same shopper counts once. Empty logs are allowed.
+    pub fn new(items: usize, events: impl IntoIterator<Item = (u32, u64, usize)>) -> Result<Self> {
+        ensure!(
+            (2..=Items::LIMIT).contains(&items),
+            "expected a shortlist of 2..4096 items"
+        );
         let events: Vec<_> = events.into_iter().collect();
         let mut low = u64::MAX;
         let mut high = 0;
         let mut last = 0;
         for &(day, id, item) in &events {
-            ensure!(item < columns, "unknown item index");
+            ensure!(item < items, "unknown item index");
             low = low.min(id);
             high = high.max(id);
             last = last.max(day);
@@ -59,7 +91,51 @@ impl Purchases {
             let (rows, values) = Self::index(events, low, high, |day, item| (day, item));
             (rows, Storage::Wide(values))
         };
-        Ok(Self { shoppers, visits })
+        Ok(Self {
+            items,
+            shoppers,
+            visits,
+        })
+    }
+
+    /// Catalog width, including products with no purchases.
+    pub fn item_count(&self) -> usize {
+        self.items
+    }
+
+    /// Logical bytes for shopper IDs and end offsets, plus the deduplicated
+    /// events. A day below 2²⁰ fits with the product ID in four bytes. If
+    /// any day is at least 2²⁰, all events use eight bytes. Excludes spare capacity,
+    /// allocator overhead and caller buffers.
+    pub fn storage_bytes(&self) -> usize {
+        size_of_val(self.shoppers.as_slice())
+            + match &self.visits {
+                Storage::Packed(v) => size_of_val(v.as_slice()),
+                Storage::Wide(v) => size_of_val(v.as_slice()),
+            }
+    }
+
+    /// Distinct product IDs sold in `days`, sorted for candidate search.
+    /// Include the start and exclude the end. An empty range returns no
+    /// IDs. A reversed range is an error. Compute once per window and
+    /// share the result across shoppers. For the last week before `day`,
+    /// pass `day.saturating_sub(7)..day`.
+    pub fn purchased_items(&self, days: Range<u32>) -> Result<Vec<usize>> {
+        ensure!(days.start <= days.end, "reversed purchase window");
+        let mut sold = Items::new();
+        if !days.is_empty() {
+            for (_, past, _) in self.split(days.end) {
+                for (day, item) in past.rev() {
+                    if day < days.start {
+                        break;
+                    }
+                    sold.insert(item as usize);
+                }
+            }
+        }
+        let mut ids = Vec::with_capacity(sold.iter().count());
+        ids.extend(sold.iter());
+        Ok(ids)
     }
 
     fn index<T: Copy + Ord + Default>(
@@ -217,5 +293,61 @@ impl Items {
             })
         }
         bits(self.active).flat_map(|i| bits(self.words[i]).map(move |j| 64 * i + j))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn event_index_respects_catalog_and_encoding_boundaries() -> Result<()> {
+        for width in [0, 1, 4097, usize::MAX] {
+            assert!(PurchaseHistory::new(width, []).is_err());
+        }
+        assert!(PurchaseHistory::new(4096, [(0, 0, 4096)]).is_err());
+        let empty = PurchaseHistory::new(2, [])?;
+        assert_eq!(empty.storage_bytes(), 0);
+        assert!(empty.purchased_items(0..u32::MAX)?.is_empty());
+        let end = 2;
+        assert!(empty.purchased_items(3..end).is_err());
+        let last = (1 << 20) - 1;
+        for (day, size) in [(last, 4), (last + 1, 8), (u32::MAX - 1, 8)] {
+            let events = [
+                (day, u64::MAX, 4095),
+                (day, 0, 63),
+                (day, 0, 63),
+                (day - 1, 0, 64),
+                (day, u64::MAX, 63),
+            ];
+            let log = PurchaseHistory::new(4096, events)?;
+            assert_eq!(log.item_count(), 4096);
+            assert_eq!(
+                log.storage_bytes(),
+                2 * size_of::<(u64, usize)>() + 4 * size
+            );
+            assert_eq!(log.purchased_items(day - 1..day)?, [64]);
+            assert_eq!(log.purchased_items(day..day + 1)?, [63, 4095]);
+            assert!(log.purchased_items(day..day)?.is_empty());
+        }
+        Ok(())
+    }
+
+    proptest! {
+        #[test]
+        fn sold_ids_match_a_scan_across_cutoffs(
+            events in prop::collection::vec((0u32..32, 0u64..19, 0usize..256), 0..180),
+            start in 0u32..34,
+            length in 0u32..35,
+        ) {
+            let range = start..start + length;
+            let expected: BTreeSet<_> = events.iter()
+                .filter(|e| range.contains(&e.0)).map(|e| e.2).collect();
+            let log = PurchaseHistory::new(256, events).unwrap();
+            let actual = log.purchased_items(range).unwrap();
+            prop_assert!(actual.into_iter().eq(expected));
+        }
     }
 }

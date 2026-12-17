@@ -10,7 +10,14 @@ fn inverted(items: &CsrMatrix, precision: IndexPrecision) -> Result<InvertedCosi
     let catalog = rows()?;
     let bytes = catalog.inverted_bytes()?;
     assert!(rows()?.into_inverted(bytes - 1).is_err());
-    let index = catalog.into_inverted(bytes)?;
+    let buffers = |m: &CsrMatrix| (m.csr_parts().0.as_ptr(), m.csr_parts().1.as_ptr());
+    let original = catalog.float_items().map(buffers);
+    let (index, retained) = catalog.into_inverted_with_items(bytes)?;
+    assert_eq!(retained.as_ref().map(buffers), original);
+    assert_eq!(
+        retained.as_ref(),
+        (precision == IndexPrecision::F32).then_some(items)
+    );
     assert_eq!(index.storage_bytes(), bytes);
     assert_eq!(index.shape(), items.shape());
     assert_eq!(index.precision(), precision);

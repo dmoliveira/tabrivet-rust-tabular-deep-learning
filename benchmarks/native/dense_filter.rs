@@ -1,5 +1,4 @@
 //! One caller, one freshly built index. See benchmarks/dense-filter-protocol.md.
-#[path = "../../examples/retail/active.rs"]
 mod active;
 mod call_clock;
 #[path = "../../examples/retail/checksum.rs"]

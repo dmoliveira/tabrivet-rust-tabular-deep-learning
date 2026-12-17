@@ -22,9 +22,32 @@ pub(super) fn example(dir: &Path) -> Result<()> {
         "history: {}",
         String::from_utf8_lossy(&out.stderr)
     );
-    let streamed = Command::new(bin)
+    // No catalog is available to this export. The explicit width must
+    // suffice even when some of the products were never purchased.
+    let only = tempfile::tempdir_in(dir)?;
+    fs::copy("examples/retail/events.csv", only.path().join("events.csv"))?;
+    let export = |width: &str| {
+        Command::new(&bin)
+            .args(args.clone())
+            .args(["--products", width, "--data"])
+            .arg(only.path())
+            .output()
+    };
+    let counts = export("128")?;
+    let missing = export("127")?;
+    ensure!(
+        counts.status.success()
+            && counts.stdout == out.stdout
+            && counts.stderr == out.stderr
+            && !missing.status.success()
+            && missing.stdout.is_empty()
+            && String::from_utf8_lossy(&missing.stderr).contains("unknown item index"),
+        "event-only export or catalog bounds changed"
+    );
+    let streamed = Command::new(&bin)
         .args(args.take_while(|&arg| arg != "--max-bytes"))
-        .args(["--session-bytes", "1536"])
+        .args(["--session-bytes", "1536", "--products", "128", "--data"])
+        .arg(only.path())
         .output()?;
     ensure!(
         streamed.status.success() && streamed.stdout == out.stdout,
@@ -66,7 +89,7 @@ pub(super) fn example(dir: &Path) -> Result<()> {
     );
     fs::write(dir.join("history.csv"), out.stdout)?;
     println!(
-        "history.csv: owned and borrowed counts match both 24-product rows and the empty middle row"
+        "history.csv: event-only owned and borrowed counts match both 24-product rows and the empty middle row"
     );
     Ok(())
 }

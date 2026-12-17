@@ -108,28 +108,44 @@ pub(super) fn example(dir: &Path) -> Result<()> {
             "day":day, "active":active.len(), "seen":history.each_ref().map(BTreeSet::len),
             "eligible":history.each_ref().map(|seen| active.difference(seen).count())
         });
-        for (precision, size) in [("f32", 4), ("int8", 1)] {
-            // Documented 64-bit capacity: counters, projection, eligible
-            // IDs, expanded query, and ten heap/result slots.
-            let bytes = 128 * 12 + 233 * 8 + active.len() * 8 + 233 * size + 10 * 40;
-            let out = Command::new(&bin)
-                .args([
-                    "--before",
-                    &day.to_string(),
-                    "--shopper",
-                    "0,3976,0",
-                    "--precision",
-                    precision,
-                    "--top-k",
-                    "10",
-                    "--max-bytes",
-                    &bytes.to_string(),
-                ])
-                .output()?;
+        for (precision, size, sum) in [("f32", 4, 8), ("int8", 1, 4)] {
+            // Both layouts use the same history, profile, eligible IDs
+            // and top-10 slots. Only the scratch space changes.
+            let base = 128 * 12 + 233 * 8 + active.len() * 8 + 10 * 40;
+            let request = |bytes: usize, inverted: bool| {
+                Command::new(&bin)
+                    .args([
+                        "--before",
+                        &day.to_string(),
+                        "--shopper",
+                        "0,3976,0",
+                        "--precision",
+                        precision,
+                        "--top-k",
+                        "10",
+                        "--max-bytes",
+                        &bytes.to_string(),
+                    ])
+                    .args(inverted.then_some("--inverted"))
+                    .output()
+            };
+            let out = request(base + 233 * size, false)?;
             ensure!(
                 out.status.success(),
                 "live_shoppers: {}",
                 String::from_utf8_lossy(&out.stderr)
+            );
+            let bytes = base + 128 * sum;
+            let words = request(bytes, true)?;
+            let short = request(bytes - 1, true)?;
+            ensure!(
+                words.status.success()
+                    && words.stdout == out.stdout
+                    && !short.status.success()
+                    && short.stdout.is_empty()
+                    && String::from_utf8_lossy(&short.stderr)
+                        .contains(&format!("caller needs {bytes} bytes")),
+                "posting list ranking or caller budget changed on day {day} ({precision})"
             );
             let top = lists(&out.stdout, 10, &history, &active, &mut names)?;
             if day == 304 && precision == "f32" {
@@ -161,7 +177,7 @@ pub(super) fn example(dir: &Path) -> Result<()> {
         "live shopper lists differ from guide output"
     );
     println!(
-        "live-shoppers.csv: checked both precisions, five cutoffs, repeated IDs and empty requests"
+        "live-shoppers.csv: checked both layouts and precisions, five cutoffs, exact and short budgets, repeated IDs and empty requests"
     );
     Ok(())
 }

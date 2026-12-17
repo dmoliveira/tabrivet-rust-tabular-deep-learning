@@ -10,7 +10,7 @@ use serde::Serialize;
 use std::{io::Write, path::PathBuf};
 use tabrivet::{
     IndexPrecision,
-    baskets::PurchaseLog,
+    baskets::PurchaseHistory,
     features::Tfidf,
     ranking::{CosineIndex, SparseCosineIndex},
 };
@@ -61,13 +61,13 @@ fn main() -> Result<()> {
     let cutoff = 304; // 1 October 2011
     let budget = 64 << 20;
     let retail::Retail { names, events } = retail::load(&args.data)?;
-    let active = active::recent(&events, cutoff);
     let encoder = Tfidf::fit(&names, 16_384)?;
     let text = encoder.transform(&names)?;
     // Build the profile from *every* previous purchase, even products that
     // cannot be recommended. Only the output list is restricted.
     // ANCHOR: history
-    let log = PurchaseLog::from_sparse(text.clone(), events)?;
+    let log = PurchaseHistory::new(names.len(), events)?;
+    let active = log.purchased_items(cutoff - 7..cutoff)?;
     let history = log.history_for(cutoff, &[args.shopper], budget)?;
     drop(log);
     ensure!(

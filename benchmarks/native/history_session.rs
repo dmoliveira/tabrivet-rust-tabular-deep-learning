@@ -1,26 +1,26 @@
 //! Probe heap use for one shopper at a time. The paired timers never link this allocator.
 mod allocations;
+#[path = "selected_history/fixture.rs"]
+mod fixture;
 #[path = "../../examples/retail/mod.rs"]
 mod retail;
 #[path = "selected_history/rows.rs"]
 mod rows;
 
 use allocations::{ALLOCATOR, controls, events};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use clap::Parser;
-use rows::{BUDGET, Query, record};
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use fixture::{DIGEST, List};
+use rows::{BUDGET, record};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use stats_alloc::Stats;
-use std::{fs, hint::black_box, path::PathBuf};
+use std::{hint::black_box, path::PathBuf};
 use tabrivet::{
     baskets::{HistorySession, PurchaseLog},
     features::Tfidf,
 };
 
-const ANCHORS: &[u8] = include_bytes!("../selected-history-anchors.json");
-const DIGEST: &str = "e175ab4dea7309ce15d847271b3686a6c2f5ab268b950d240864409002102fca";
 const PROTOCOL: &[u8] = include_bytes!("../history-session-protocol.md");
 
 #[derive(Parser)]
@@ -28,22 +28,6 @@ struct Args {
     /// Either frozen Retail catalog, with its complete event file.
     #[arg(long, default_value = "examples/retail")]
     data: PathBuf,
-}
-
-#[derive(Serialize, Deserialize)]
-struct Case {
-    cutoff: u32,
-    query: Query,
-    rows: usize,
-    nonzeros: usize,
-    empty_rows: usize,
-    logical_csr_bytes: usize,
-    sha256: String,
-}
-
-struct List {
-    case: Case,
-    ids: Vec<u64>,
 }
 
 impl List {
@@ -97,34 +81,14 @@ impl List {
 
 fn main() -> Result<()> {
     let Args { data } = Args::parse();
-    ensure!(
-        hex::encode(Sha256::digest(ANCHORS)) == DIGEST,
-        "changed history reference"
-    );
-    let reference: Value = serde_json::from_slice(ANCHORS)?;
-    let retail::Retail {
-        names,
-        events: visits,
-    } = retail::load(&data)?;
+    let (
+        retail::Retail {
+            names,
+            events: visits,
+        },
+        lists,
+    ) = fixture::load(&data)?;
     let products = names.len();
-    let catalog = reference["catalogs"]
-        .as_array()
-        .context("missing catalogs")?
-        .iter()
-        .find(|c| c["products"] == products)
-        .context("unknown catalog")?;
-    for name in ["catalog", "events"] {
-        let bytes = fs::read(data.join(format!("{name}.csv")))?;
-        ensure!(
-            catalog["csv_sha256"][name] == hex::encode(Sha256::digest(bytes)),
-            "changed {name}.csv"
-        );
-    }
-    let cases: [Case; 6] = serde_json::from_value(catalog["cases"].clone())?;
-    let lists = cases.map(|case| List {
-        ids: case.query.ids(&visits, case.cutoff),
-        case,
-    });
     let text = Tfidf::fit(&names, 16_384)?.transform(&names)?;
     let log = PurchaseLog::from_sparse(text, visits)?;
     let bytes = log.history_session_bytes();

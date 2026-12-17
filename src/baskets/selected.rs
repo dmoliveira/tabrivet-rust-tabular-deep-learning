@@ -1,5 +1,5 @@
 //! Request-ordered count rows without population statistics or labels.
-use super::{CsrBuilder, CsrMatrix, Items, PurchaseLog, Purchases, Visits};
+use super::{CsrBuilder, CsrMatrix, Items, PurchaseHistory, PurchaseLog, Visits};
 use anyhow::{Result, ensure};
 
 // The log already collapsed duplicate (shopper, day, product) events.
@@ -21,6 +21,31 @@ fn count_days(
 }
 
 impl PurchaseLog {
+    /// Count distinct purchase days strictly before `cutoff`. Keeps request
+    /// order, duplicates and empty rows. `max_bytes` bounds the CSR output.
+    /// See [`PurchaseHistory::history_for`] for budgets and examples.
+    pub fn history_for(
+        &self,
+        cutoff: u32,
+        shoppers: &[u64],
+        max_bytes: usize,
+    ) -> Result<CsrMatrix> {
+        self.events.history_for(cutoff, shoppers, max_bytes)
+    }
+
+    /// Logical buffer budget for [`Self::history_session`], 12 bytes per product.
+    pub fn history_session_bytes(&self) -> usize {
+        self.events.history_session_bytes()
+    }
+
+    /// Reuse a single caller's count buffers across cutoffs and shoppers.
+    /// See [`PurchaseHistory::history_session`] for an example.
+    pub fn history_session(&self, max_bytes: usize) -> Result<HistorySession<'_>> {
+        self.events.history_session(max_bytes)
+    }
+}
+
+impl PurchaseHistory {
     /// Count distinct purchase days strictly before `cutoff` for a nonempty
     /// list of shopper IDs. Return one row per ID in the supplied order,
     /// preserving duplicates. Unknown shoppers and those with no earlier
@@ -35,9 +60,8 @@ impl PurchaseLog {
     /// its [`history`](super::Snapshot::history).
     ///
     /// ```
-    /// use tabrivet::{baskets::PurchaseLog, matrix::DenseMatrix};
-    /// let items = DenseMatrix::from_flat(1, vec![1.; 3])?;
-    /// let log = PurchaseLog::new(items, [(2, 7, 1), (4, 7, 1), (5, 8, 0)])?;
+    /// use tabrivet::baskets::PurchaseHistory;
+    /// let log = PurchaseHistory::new(3, [(2, 7, 1), (4, 7, 1), (5, 8, 0)])?;
     /// let rows = log.history_for(5, &[8, 7, 99, 7], 1024)?;
     /// assert_eq!(rows.shape(), (4, 3));
     /// assert!(rows.row_lengths().eq([0, 1, 0, 1]));
@@ -52,11 +76,11 @@ impl PurchaseLog {
         max_bytes: usize,
     ) -> Result<CsrMatrix> {
         ensure!(!shoppers.is_empty(), "expected at least one shopper ID");
-        let width = self.items.shape().0;
+        let width = self.item_count();
         let mut rows = CsrBuilder::with_row_capacity(shoppers.len(), width, max_bytes)?;
         let mut counts = vec![0u32; width];
         for &id in shoppers {
-            let past = self.events.past(id, cutoff);
+            let past = self.past(id, cutoff);
             rows.push_row(count_days(past, &mut counts, &mut Items::new()))?;
         }
         rows.finish()
@@ -66,7 +90,7 @@ impl PurchaseLog {
     /// and a potential `(product, days)` pair for each of 2–4,096 products.
     /// This excludes the shared log, stack and allocator overhead.
     pub fn history_session_bytes(&self) -> usize {
-        self.items.shape().0 * (size_of::<u32>() + size_of::<(u32, f32)>())
+        self.item_count() * (size_of::<u32>() + size_of::<(u32, f32)>())
     }
 
     /// Allocate once to look up individual shoppers at arbitrary cutoffs.
@@ -74,9 +98,8 @@ impl PurchaseLog {
     /// [`Self::history_for`] when you need to keep several rows together.
     ///
     /// ```
-    /// use tabrivet::{baskets::PurchaseLog, matrix::DenseMatrix};
-    /// let products = DenseMatrix::from_flat(1, vec![1.; 3])?;
-    /// let log = PurchaseLog::new(products, [(2, 7, 1), (4, 7, 1), (5, 8, 0)])?;
+    /// use tabrivet::baskets::PurchaseHistory;
+    /// let log = PurchaseHistory::new(3, [(2, 7, 1), (4, 7, 1), (5, 8, 0)])?;
     /// let mut reader = log.history_session(log.history_session_bytes())?;
     /// assert_eq!(reader.row(5, 7), [(1, 2.)]);
     /// assert!(reader.row(5, 8).is_empty()); // day 5 is still excluded
@@ -89,21 +112,22 @@ impl PurchaseLog {
             bytes <= max_bytes,
             "history session needs {bytes} bytes, budget is {max_bytes}"
         );
-        let width = self.items.shape().0;
+        let width = self.item_count();
         let mut entries = Vec::new();
         entries.try_reserve_exact(width)?;
         Ok(HistorySession {
-            events: &self.events,
+            events: self,
             counts: vec![0; width],
             entries,
         })
     }
 }
 
-/// Per-caller count and result buffers from [`PurchaseLog::history_session`].
+/// Per-caller count and result buffers from [`PurchaseHistory::history_session`]
+/// or [`PurchaseLog::history_session`].
 /// The log is shared. No previous answer is cached.
 pub struct HistorySession<'a> {
-    events: &'a Purchases,
+    events: &'a PurchaseHistory,
     counts: Vec<u32>,
     entries: Vec<(u32, f32)>,
 }
@@ -183,6 +207,9 @@ mod tests {
         let rows = wide.history_for(u32::MAX, &ids, 128)?;
         assert_eq!(rows.row(0)?, [(4095, 2.)]);
         assert_eq!(rows.row(1)?, [(1, 1.), (64, 1.)]);
+        assert_eq!(wide.purchases().purchased_items(last..u32::MAX)?, [1, 4095]);
+        let wide = wide.into_purchases();
+        assert_eq!(wide.history_for(u32::MAX, &ids, 128)?, rows);
         let mut reader = wide.history_session(49_152)?;
         for day in [u32::MAX, last, last + 1, 1, 0, u32::MAX] {
             let expected = wide.history_for(day, &ids, 128)?;

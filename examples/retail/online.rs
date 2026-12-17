@@ -5,7 +5,7 @@ use tabrivet::{IndexPrecision, matrix::CsrMatrix, ranking::SparseCosineIndex};
 
 pub struct Products {
     pub index: SparseCosineIndex,
-    original: Option<CsrMatrix>,
+    pub(super) original: Option<CsrMatrix>,
 }
 
 impl Products {

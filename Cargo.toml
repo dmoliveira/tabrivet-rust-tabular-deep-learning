@@ -80,6 +80,10 @@ name = "history_session"
 path = "benchmarks/native/history_session.rs"
 
 [[example]]
+name = "event_history"
+path = "benchmarks/native/event_history.rs"
+
+[[example]]
 name = "live_profiles"
 path = "benchmarks/native/live_profiles.rs"
 
