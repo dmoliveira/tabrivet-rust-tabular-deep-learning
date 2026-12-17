@@ -27,7 +27,7 @@ impl<'a> Scorer<'a> {
         inputs: Inputs<'_>,
         mut score: impl FnMut(&mut Self, Features<'_>) -> Result<T>,
     ) -> Result<Vec<T>> {
-        let columns = self.net.columns;
+        let columns = self.net.columns();
         let rows = inputs.rows(columns);
         let mut out = Vec::with_capacity(rows);
         for i in 0..rows {
@@ -46,19 +46,7 @@ impl<'a> Scorer<'a> {
         let members = self.profile.model.shared_members;
         for j in 0..members {
             let logits = self.net.forward(row, j)?;
-            let weights = &mut self.weights[..p.len()];
-            let mut dest = weights.iter_mut();
-            let (_, _, sum) = metrics::class_stats(logits, 1., |w| {
-                *dest.next().expect("one weight per class") = w;
-            });
-            for (value, &w) in p.iter_mut().zip(weights.iter()) {
-                let q = w / sum;
-                if j == 0 {
-                    *value = q;
-                } else {
-                    *value += q;
-                }
-            }
+            ensemble::accumulate_classes(p, &mut self.weights[..p.len()], logits, j);
         }
         ensemble::finish_class(p, members as f64)
     }

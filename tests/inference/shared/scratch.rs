@@ -141,9 +141,17 @@ fn request_local_scratch_matches_parallel_heads_across_both_inline_limits() -> R
                     let local = serial.temperature_scaled(&t)?;
                     let (rows, dense, sparse) = (&rows, &dense, &sparse);
                     Ok(scope.spawn(move || -> Result<()> {
+                        let expected = local.top_classes_sparse(sparse, k)?;
+                        crate::class_session::routes(
+                            local.class_session(k)?,
+                            rows,
+                            dense,
+                            sparse,
+                            &expected,
+                        )?;
                         assert_eq!(ranks(&local.top_classes_batch(rows, k)?), oracle);
                         assert_eq!(ranks(&local.top_classes_transformed(dense, k)?), oracle);
-                        assert_eq!(ranks(&local.top_classes_sparse(sparse, k)?), oracle);
+                        assert_eq!(ranks(&expected), oracle);
                         for i in 0..4 {
                             assert_eq!(ranks(&[local.top_classes(rows[i], k)?])[0], oracle[i]);
                         }

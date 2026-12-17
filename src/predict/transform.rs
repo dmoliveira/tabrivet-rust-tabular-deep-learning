@@ -126,7 +126,8 @@ impl Predictor {
     /// scales, knots, missing flags and category IDs. Width alone cannot verify them.
     ///
     /// The packed Rust kernel visits stored columns in ascending order.
-    /// With `torch`, load on CPU; larger models pack weights per call.
+    /// With `torch`, load on CPU; larger models pack weights per call
+    /// unless another caller already holds the packed model.
     pub fn predict_sparse(&self, inputs: &CsrMatrix) -> Result<Vec<Prediction>> {
         self.predict_sparse_at(inputs, 1.)
     }

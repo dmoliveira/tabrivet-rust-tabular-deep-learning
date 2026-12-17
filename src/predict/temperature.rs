@@ -224,7 +224,14 @@ pub struct TemperatureScaled<'a> {
     calibration_sha256: &'a str,
 }
 
-impl TemperatureScaled<'_> {
+impl<'a> TemperatureScaled<'a> {
+    /// Reuse a CPU workspace for [class shortlists](super::ClassSession).
+    /// As in [`Self::top_classes`], calibration changes probabilities but
+    /// never the selected labels or their order.
+    pub fn class_session(&self, k: usize) -> Result<super::ClassSession<'a>> {
+        super::ClassSession::new(std::slice::from_ref(self.model), k, self.scale)
+    }
+
     /// Score one row in schema order.
     pub fn predict(&self, row: Row<'_>) -> Result<Prediction> {
         self.model.predict_at(row, self.scale)

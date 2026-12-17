@@ -1,6 +1,6 @@
 //! Shared projections in fitted column order. A serial call borrows a
 //! single row of scratch, while each parallel shard owns its buffers.
-use super::{CsrMatrix, Layer, MAX_WIDTH, Profile, RowNetwork};
+use super::{CsrMatrix, Features, Layer, MAX_WIDTH, Profile, RowNetwork};
 use crate::config::MAX_CLASSES;
 use anyhow::{Result, ensure};
 
@@ -26,12 +26,6 @@ impl<'a> Inputs<'a> {
     }
 }
 
-#[derive(Clone, Copy)]
-pub(crate) enum Features<'a> {
-    Dense(&'a [f32]),
-    Sparse(&'a [(u32, f32)]),
-}
-
 impl Features<'_> {
     fn project(self, layer: &Layer, scales: &[f32], x: &mut [f32]) {
         x.copy_from_slice(&layer.bias);
@@ -45,9 +39,14 @@ impl Features<'_> {
             }
         };
         match self {
-            Self::Dense(values) => {
+            Self::Dense(values) | Self::Mixed(values, _) => {
                 for (j, &v) in values.iter().enumerate() {
                     add(j, v);
+                }
+                if let Self::Mixed(_, levels) = self {
+                    for &j in levels {
+                        add(j, 1.);
+                    }
                 }
             }
             Self::Sparse(pairs) => {
@@ -84,17 +83,15 @@ impl<const N: usize> Buffer<N> {
     }
 }
 
-/// Reuse both hidden buffers and the logits across all members and rows.
-pub(crate) struct Shared<'a> {
+/// Borrowed weights, independent of the caller's scratch storage.
+pub(crate) struct SharedLayers<'a> {
     trunk: &'a [Layer],
     heads: &'a [Layer],
     factors: &'a [f32],
-    pub(crate) columns: usize,
-    work: Buffer<{ 2 * MAX_WIDTH }>,
-    logits: [f32; MAX_CLASSES],
+    columns: usize,
 }
 
-impl<'a> Shared<'a> {
+impl<'a> SharedLayers<'a> {
     pub(crate) fn new(net: &'a RowNetwork, profile: &Profile) -> Self {
         let (trunk, heads) = net.layers.split_at(profile.model.blocks + 1);
         Self {
@@ -102,21 +99,49 @@ impl<'a> Shared<'a> {
             heads,
             factors: &net.factors,
             columns: profile.inputs(),
+        }
+    }
+
+    pub(crate) fn forward(
+        &self,
+        row: Features<'_>,
+        member: usize,
+        work: &mut [f32],
+        logits: &mut [f32],
+    ) -> Result<()> {
+        let first = &self.trunk[0];
+        let (x, delta) = work.split_at_mut(first.bias.len());
+        let begin = member * self.columns;
+        row.project(first, &self.factors[begin..begin + self.columns], x);
+        RowNetwork::residual(&self.trunk[1..], x, delta);
+        self.heads[member].output(x, logits)
+    }
+}
+
+/// Reuse both hidden buffers and the logits across all members and rows.
+pub(crate) struct Shared<'a> {
+    layers: SharedLayers<'a>,
+    work: Buffer<{ 2 * MAX_WIDTH }>,
+    logits: [f32; MAX_CLASSES],
+}
+
+impl<'a> Shared<'a> {
+    pub(crate) fn new(net: &'a RowNetwork, profile: &Profile) -> Self {
+        Self {
+            layers: SharedLayers::new(net, profile),
             work: Buffer::new(2 * profile.model.width),
             logits: [0.; MAX_CLASSES],
         }
     }
 
+    pub(crate) fn columns(&self) -> usize {
+        self.layers.columns
+    }
+
     pub(crate) fn forward(&mut self, row: Features<'_>, member: usize) -> Result<&[f32]> {
-        let first = &self.trunk[0];
-        let width = first.bias.len();
-        let (x, delta) = self.work.slice().split_at_mut(width);
-        let begin = member * self.columns;
-        row.project(first, &self.factors[begin..begin + self.columns], x);
-        RowNetwork::residual(&self.trunk[1..], x, delta);
-        let head = &self.heads[member];
-        let logits = &mut self.logits[..head.bias.len()];
-        head.output(x, logits)?;
+        let logits = &mut self.logits[..self.layers.heads[member].bias.len()];
+        self.layers
+            .forward(row, member, self.work.slice(), logits)?;
         Ok(logits)
     }
 }

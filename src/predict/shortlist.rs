@@ -1,11 +1,15 @@
 //! Fixed-size classifier shortlists. Rank raw logits or mean
 //! probabilities, retaining the full distribution's probabilities.
+mod session;
+pub use session::ClassSession;
+
 use super::{Embeddings, Predictor, Profile, Row, data, metrics, storage};
 #[cfg(not(feature = "torch"))]
 use super::{
     row::{Features, Inputs},
     shared::{scale_mean, serial::Scorer},
 };
+#[cfg(not(feature = "torch"))]
 use crate::config::MAX_CLASSES;
 use crate::matrix::{CsrMatrix, DenseMatrix};
 use anyhow::{Result, ensure};
@@ -40,7 +44,7 @@ fn rank<T: PartialOrd>(order: &mut [usize], scores: &[T], k: usize) {
 // The decoder already knows the winner, even when softmax rounded two
 // probabilities to the same value. Only longer lists need a selection.
 pub(super) fn prefix<'a>(
-    indices: &'a mut [usize; MAX_CLASSES],
+    indices: &'a mut [usize],
     scores: &[impl PartialOrd],
     best: usize,
     k: usize,
@@ -85,13 +89,32 @@ fn shared_top(
 impl Shortlist {
     #[cfg(not(feature = "torch"))]
     fn mean(&mut self, value: &mut metrics::Prediction, k: usize, scale: f64) -> &[ClassScore] {
-        let metrics::Prediction::Classification { probabilities, .. } = value else {
+        let metrics::Prediction::Classification {
+            prediction,
+            probabilities,
+        } = value
+        else {
             unreachable!("checked classification task")
         };
-        self.rank(probabilities, k);
-        super::shared::scale_mean(probabilities, scale);
+        self.select_mean(probabilities, *prediction, k, scale)
+    }
+
+    fn select_mean(
+        &mut self,
+        probabilities: &mut [f64],
+        best: usize,
+        k: usize,
+        scale: f64,
+    ) -> &[ClassScore] {
+        self.order
+            .resize(if k == 1 { 1 } else { probabilities.len() }, 0);
+        let order = prefix(&mut self.order, probabilities, best, k);
+        #[cfg(not(feature = "torch"))]
+        scale_mean(probabilities, scale);
+        #[cfg(feature = "torch")]
+        debug_assert_eq!(scale, 1.);
         self.result.clear();
-        self.result.extend(entries(&self.order[..k], probabilities));
+        self.result.extend(entries(order, probabilities));
         &self.result
     }
 

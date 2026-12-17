@@ -7,12 +7,21 @@ mod shared;
 #[cfg(test)]
 mod tests;
 #[cfg(not(feature = "torch"))]
-pub(crate) use shared::{Buffer, Features, Inputs, Shared};
+pub(crate) use shared::{Buffer, Inputs, Shared, SharedLayers};
 
 pub(crate) const MAX_COMPACT_INPUTS: usize = 256;
 pub(crate) const MAX_WIDTH: usize = 128;
 #[cfg(feature = "torch")]
 const MAX_FLOATS: usize = 65_536;
+
+/// Values for the first projection, always in fitted column order. A
+/// mixed row keeps just the active absolute IDs of its one-hot suffix.
+#[derive(Clone, Copy)]
+pub(crate) enum Features<'a> {
+    Dense(&'a [f32]),
+    Mixed(&'a [f32], &'a [usize]),
+    Sparse(&'a [(u32, f32)]),
+}
 
 struct Layer {
     // Store one contiguous row of output weights per input. The inner loop

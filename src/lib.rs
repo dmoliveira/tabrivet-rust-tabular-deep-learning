@@ -124,6 +124,9 @@
 //!   [`Ensemble::rank_session`] reuses one workspace across resident rankers.
 //! - [`Ensemble::top_classes_batch`] ranks classes after averaging all
 //!   probabilities. [`Ensemble::top_classes_csv`] exports one list per row.
+//! - [`Predictor::class_session`] and [`Ensemble::class_session`] reuse a
+//!   single workspace for repeated shortlists. [Consume a sparse batch](ClassSession::for_each_sparse)
+//!   without keeping every row's guesses in memory.
 //! - [`RankingScores`] and [`RankingCsv`] score another ranker's predictions
 //!   at multiple cutoffs, including MAP and graded NDCG.
 //! - [`ranking::report_recommendations`] checks relevance and catalog coverage together.
@@ -205,11 +208,11 @@ pub use metrics::{
     ReviewReport, ReviewTie, TopKAccuracy, WeightedReport, WeightedScores,
 };
 pub use predict::{
-    Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, Coverage,
-    DecisionMetrics, DecisionReport, Ensemble, EnsembleRankSession, ErrorCosts, NeighborClassifier,
-    NeighborComparison, NeighborMetrics, NeighborOptions, Predictor, RankSession, RankedRow,
-    Region, RetrievalOptions, RetrievalReport, Row, Temperature, TemperatureFit, TemperatureScaled,
-    Thresholded,
+    Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, ClassSession,
+    Coverage, DecisionMetrics, DecisionReport, Ensemble, EnsembleRankSession, ErrorCosts,
+    NeighborClassifier, NeighborComparison, NeighborMetrics, NeighborOptions, Predictor,
+    RankSession, RankedRow, Region, RetrievalOptions, RetrievalReport, Row, Temperature,
+    TemperatureFit, TemperatureScaled, Thresholded,
 };
 pub use ranking::{
     ExposureAtK, IndexPrecision, RankingAtK, RankingCsv, RankingCsvReport, RankingReport,

@@ -21,7 +21,7 @@ pub use ensemble::Ensemble;
 pub(crate) use numeric::FoldWriter;
 pub use rank::{EnsembleRankSession, RankSession, RankedRow};
 pub use retrieval::{RetrievalOptions, RetrievalReport};
-pub use shortlist::ClassScore;
+pub use shortlist::{ClassScore, ClassSession};
 pub use temperature::{Temperature, TemperatureFit, TemperatureScaled};
 pub use threshold::{
     BinaryDecision, BinaryThreshold, DecisionMetrics, DecisionReport, ErrorCosts, Thresholded,
@@ -42,6 +42,8 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use std::path::Path;
+#[cfg(feature = "torch")]
+use std::sync::{Arc, Mutex, Weak};
 
 /// A borrowed row for batch inference. Each slice follows its own schema order.
 /// Leave a slice empty when the corresponding feature list is empty.
@@ -108,6 +110,10 @@ pub struct Predictor {
     net: Network,
     #[cfg(feature = "torch")]
     single: Option<row::RowNetwork>,
+    // Large CPU weights are shared only while a packed caller is alive.
+    // Never use this cache to change the ordinary LibTorch prediction path.
+    #[cfg(feature = "torch")]
+    packed: Mutex<Weak<row::RowNetwork>>,
 }
 
 // GEMM can round identical rows differently depending on their position
@@ -116,7 +122,7 @@ pub struct Predictor {
 enum Kernel<'a> {
     Native(&'a row::RowNetwork),
     #[cfg(feature = "torch")]
-    Packed(row::RowNetwork),
+    Packed(Arc<row::RowNetwork>),
     #[cfg(feature = "torch")]
     Accelerator(&'a Network),
 }
@@ -130,7 +136,13 @@ impl<'a> Kernel<'a> {
         if let Some(net) = &model.single {
             Ok(Self::Native(net))
         } else if model.net.weights[0].device() == tch::Device::Cpu {
-            Ok(Self::Packed(row::RowNetwork::from_cpu(&model.net.weights)?))
+            let mut cache = model.packed.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(net) = cache.upgrade() {
+                return Ok(Self::Packed(net));
+            }
+            let net = Arc::new(row::RowNetwork::from_cpu(&model.net.weights)?);
+            *cache = Arc::downgrade(&net);
+            Ok(Self::Packed(net))
         } else {
             Ok(Self::Accelerator(&model.net))
         }
@@ -174,6 +186,7 @@ impl Predictor {
                 checkpoint_inputs: state.header.progress.map(|p| p.inputs),
                 net,
                 single,
+                packed: Mutex::default(),
             })
         })
     }

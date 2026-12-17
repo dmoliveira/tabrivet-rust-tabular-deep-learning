@@ -157,7 +157,7 @@ impl Ensemble {
     /// are averaged in `f64` in member order. One caller reuses one row of
     /// scratch space and at most `k` results, independent of query length.
     /// Uses the serial packed Rust CPU kernel, like [`Predictor::rank_session`].
-    /// With `torch`, uncached weights are packed once per session; LibTorch
+    /// With `torch`, overlapping sessions share packed weights; LibTorch
     /// batch operations can round close scores differently.
     ///
     /// ```no_run
@@ -486,6 +486,28 @@ pub(super) fn finish(sum: &mut Prediction, n: f64) -> Result<()> {
         }
     }
     Ok(())
+}
+
+// Per-row reduction for both independent fits and shared heads. Overwrite
+// every class on member zero, including after an interrupted previous row.
+pub(super) fn accumulate_classes(
+    sums: &mut [f64],
+    weights: &mut [f64],
+    logits: &[f32],
+    member: usize,
+) {
+    let mut dest = weights.iter_mut();
+    let (_, _, sum) = metrics::class_stats(logits, 1., |w| {
+        *dest.next().expect("one weight per class") = w;
+    });
+    for (value, &w) in sums.iter_mut().zip(weights.iter()) {
+        let q = w / sum;
+        if member == 0 {
+            *value = q;
+        } else {
+            *value += q;
+        }
+    }
 }
 
 pub(super) fn finish_class(probabilities: &mut [f64], n: f64) -> Result<usize> {

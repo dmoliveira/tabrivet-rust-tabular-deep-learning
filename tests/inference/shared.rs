@@ -269,6 +269,7 @@ fn shared_multiclass_keeps_raw_top_k_when_scaling_erases_the_tail() -> Result<()
         [2, 3, 1, 0]
     );
     assert_eq!([top[2].probability, top[3].probability], [0., 0.]);
+    assert_eq!(scaled.class_session(4)?.top_classes(row)?, top);
     let dense = model.transform_batch(&[row; 65])?;
     let parallel = Predictor::load(&path, Backend::Cpu)?.with_threads(2)?;
     for predictor in [&model, &parallel] {

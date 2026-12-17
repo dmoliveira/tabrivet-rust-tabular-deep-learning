@@ -14,6 +14,8 @@ use tabrivet::{
     ranking,
 };
 
+#[path = "inference/class_session.rs"]
+mod class_session;
 #[path = "inference/ensemble.rs"]
 mod ensemble;
 #[path = "inference/fold_export.rs"]

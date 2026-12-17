@@ -37,6 +37,9 @@ fn singleton_ranks_by_logits_but_scores_decoded_probabilities() -> Result<()> {
                     expected[..k]
                 );
                 assert!(list.iter().all(|s| s.probability == probabilities[0]));
+                if models.resident_members().is_some() {
+                    assert_eq!(models.class_session(k)?.top_classes(row)?, list);
+                }
             }
             let class = Prediction::Classification {
                 prediction: 1,
@@ -110,6 +113,9 @@ fn winner_can_be_absent_from_every_members_top_one() -> Result<()> {
     });
     let dense = a.transform_batch(&[row])?;
     let csr = a.transform_sparse(&[row], 128)?;
+    for k in 1..=3 {
+        assert_eq!(resident.class_session(k)?.top_classes(row)?, &expected[..k]);
+    }
     let streamed = Ensemble::stream(&paths)?;
     for (i, models) in [&resident, &streamed].into_iter().enumerate() {
         for k in 1..=3 {
@@ -148,6 +154,7 @@ fn winner_can_be_absent_from_every_members_top_one() -> Result<()> {
     }
     constant(&paths[1], "regression", &[0.])?;
     let regression = Ensemble::load(&paths[1..])?;
+    assert!(regression.class_session(1).is_err());
     assert!(regression.top_classes(row, 1).is_err());
     for err in [
         streamed.top_classes(row, 1).unwrap_err(),

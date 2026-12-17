@@ -181,6 +181,10 @@ name = "shared_alloc"
 path = "benchmarks/native/shared_alloc.rs"
 
 [[example]]
+name = "class_alloc"
+path = "benchmarks/native/class_alloc.rs"
+
+[[example]]
 name = "bundle"
 path = "benchmarks/native/bundle.rs"
 

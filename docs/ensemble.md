@@ -379,7 +379,7 @@ the [batch limits](predict.md#use-the-rust-api). The CPU session reuses
 one row of scratch space across members and keeps at most `k` results.
 This example retained **304 bytes** on a 64-bit Mac. That excludes
 weights, the caller’s rows, stack and allocator overhead. With `torch`,
-uncached weights are packed per session. LibTorch batch calls may round
+overlapping sessions share a packed copy of uncached weights. LibTorch batch calls may round
 close scores differently. For a streamed ensemble or a query larger than
 one batch, use `recommend_csv`.
 

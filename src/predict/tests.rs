@@ -122,6 +122,39 @@ fn single_cpu_kernel_matches_csv_transform_and_libtorch() -> Result<()> {
 }
 
 #[test]
+fn overlapping_sessions_share_large_cpu_weights_until_last_drop() -> Result<()> {
+    let model = predictor(Task::Multiclass, 129, 32, 1, Some(3))?;
+    let values = vec![Some(0.25); 129];
+    let row = Row::new(&values, &[]);
+    let sparse = model.transform_sparse(&[row], 2048)?;
+    let expected = model.top_classes_sparse(&sparse, 3)?;
+    let payload = model
+        .net
+        .weights
+        .iter()
+        .map(tch::Tensor::numel)
+        .sum::<usize>()
+        * size_of::<f32>();
+    let live = || model.packed.lock().unwrap().strong_count();
+    assert_eq!(live(), 0);
+    let mut a = model.class_session(3)?;
+    let mut b = model.class_session(1)?;
+    assert_eq!(live(), 2);
+    assert_eq!(a.packed_weight_bytes(), payload);
+    assert_eq!(b.packed_weight_bytes(), payload);
+    assert_eq!(a.top_classes(row)?, expected[0]);
+    assert!(model.compact().is_none());
+    drop(a);
+    assert_eq!(live(), 1);
+    assert_eq!(b.top_classes(row)?, &expected[0][..1]);
+    drop(b);
+    assert_eq!(live(), 0);
+    let small = predictor(Task::Binary, 4, 16, 1, None)?;
+    assert_eq!(small.class_session(1)?.packed_weight_bytes(), 0);
+    Ok(())
+}
+
+#[test]
 fn large_cpu_models_fall_back_to_libtorch() -> Result<()> {
     for (features, width, blocks, classes) in [
         (129, 32, 1, 3),

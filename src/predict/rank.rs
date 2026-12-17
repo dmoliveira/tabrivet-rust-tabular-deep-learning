@@ -127,8 +127,8 @@ impl Predictor {
     ///
     /// Scoring uses the serial packed Rust kernel, even with a thread pool.
     /// Share a native predictor and keep one session per caller. With
-    /// `torch`, load on CPU; a larger uncached network is packed once per
-    /// session. LibTorch batch operations can round close scores differently.
+    /// `torch`, load on CPU; overlapping sessions share a packed copy of
+    /// larger networks. LibTorch batch operations can round close scores differently.
     ///
     /// ```no_run
     /// # fn example(model: &tabrivet::Predictor) -> anyhow::Result<()> {
