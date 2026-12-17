@@ -72,6 +72,12 @@ In `runs/petals`, compare `probability_2` for the first validation flower.
 `first.csv` shows member 0’s estimate for virginica. `mean.csv` averages
 all three. [Check the calculation](ensemble.md#train-three-members-together).
 
+Run `cargo notebooks petals`. In [lesson 38](shared-ensemble.md#try-two-flowers),
+change `row` from `1` to `13`. All three members guessed the wrong species.
+Can averaging their probabilities fix the mistake?
+[Compare model sizes](shared-ensemble.md#compare-file-size-and-ram) for Digits:
+398,880 → 142,680 bytes. Did test log loss ↓ rise or fall?
+
 ## Adjust classifier probabilities
 
 Use a new folder, `runs/probabilities`, for a 26-letter classifier. Fit

@@ -44,6 +44,12 @@
 يعرض `first.csv` تقدير العضو ٠ لاحتمال أن تكون الزهرة من نوع virginica،
 ويعرض `mean.csv` [متوسط تقديرات الأعضاء الثلاثة](ensemble.md#train-three-members-together).
 
+شغّل <bdi dir="ltr">`cargo notebooks petals`</bdi>. في [الدرس ٣٨](shared-ensemble.md#try-two-flowers)،
+غيّر قيمة <bdi dir="ltr">`row`</bdi> من `1` إلى `13`. أخطأ الأعضاء الثلاثة في تحديد نوع الزهرة.
+هل يعطيك متوسط الاحتمالات النوع الصحيح؟
+[قارن أحجام النماذج](shared-ensemble.md#compare-file-size-and-ram) لبيانات <bdi dir="ltr">Digits</bdi>:
+<bdi dir="ltr">٣٩٨٬٨٨٠ → ١٤٢٬٦٨٠</bdi> بايت. هل ارتفعت الخسارة اللوغاريتمية ↓ على بيانات الاختبار أم انخفضت؟
+
 ### ضبط احتمالات التصنيف
 
 استخدم `calibration.csv` [لمعايرة احتمالات](classification.md#adjust-the-probabilities) نموذج التعرّف على الحروف.

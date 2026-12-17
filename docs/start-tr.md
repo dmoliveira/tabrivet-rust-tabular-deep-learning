@@ -53,6 +53,12 @@ oranını görmek için `top_k_accuracy` altında `k = 2` değerine bakın.
 değerlerini karşılaştırın. `first.csv`, 0 numaralı üyenin çiçeğin virginica
 olma olasılığına ilişkin tahminini, `mean.csv` ise [üç üyenin ortalamasını](ensemble.md#train-three-members-together) gösterir.
 
+`cargo notebooks petals` komutunu çalıştırın. [38. derste](shared-ensemble.md#try-two-flowers)
+`row` değerini `1` yerine `13` yapın. Üç üye de çiçeğin türünü yanlış tahmin etti.
+Olasılıkların ortalamasını alırsanız doğru türü bulabilir misiniz?
+Digits için [model boyutlarını karşılaştırın](shared-ensemble.md#compare-file-size-and-ram):
+398.880 → 142.680 bayt. Test verilerinde log kaybı ↓ arttı mı, azaldı mı?
+
 ### Sınıflandırma olasılıklarını ayarlayın
 
 Harf tanıma modelinin [olasılıklarını ayarlamak](classification.md#adjust-the-probabilities)

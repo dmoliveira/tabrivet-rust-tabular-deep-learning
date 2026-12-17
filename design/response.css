@@ -101,6 +101,16 @@
 .tr-response[data-shuffles] .tr-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 192px), 1fr)); }
 .tr-response[data-shuffles] .tr-bar[hidden] { display: none; }
 .tr-response[data-shuffles] label { grid-column: auto; }
+.tr-response:is([data-shared-choices],[data-shared-costs]) .tr-track [data-model="Single"] { background: var(--tr-copper); }
+.tr-response:is([data-shared-choices],[data-shared-costs]) .tr-track [data-model="Shared"] { background: var(--tr-accent); }
+.tr-response[data-shared-choices] .tr-controls { grid-template-columns: 1fr 1.45fr 1fr 1fr; }
+.tr-response.tr-paired[data-shared-choices] .tr-controls label { grid-column: auto; }
+@container (max-width: 640px) {
+  .tr-response[data-shared-choices] .tr-controls { grid-template-columns: 1fr 1.25fr; }
+}
+@container (max-width: 370px) {
+  .tr-response[data-shared-choices] .tr-controls { grid-template-columns: 1fr; }
+}
 .tr-response[data-shuffles] .tr-track [data-model="original"] { background: var(--tr-copper); }
 .tr-response[data-votes] .tr-track { display: flex; overflow: hidden; }
 .tr-response[data-votes] .tr-track span { border-radius: 0; }

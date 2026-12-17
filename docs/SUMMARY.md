@@ -24,6 +24,7 @@
 - [Weight individual rows](row-weights.md)
 - [Tune across seeds](tuning.md)
 - [Average three predictions](ensemble.md)
+- [Three predictions from one file](shared-ensemble.md)
 - [Split by person or by row?](folds.md)
 - [Compare cross-validation scores](cross-validation.md)
 - [Mix rows in a batch](packing.md)

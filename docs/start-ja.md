@@ -41,6 +41,12 @@
 `runs/petals` で、検証データの最初の花が virginica である確率（`probability_2`）を比べます。
 `first.csv` はメンバー 0 の予測、`mean.csv` は [3 メンバーの平均](ensemble.md#train-three-members-together) です。
 
+`cargo notebooks petals` を実行し、[第38課](shared-ensemble.md#try-two-flowers)で
+`row` を `1` から `13` に変えましょう。3 メンバーとも花の種類を間違えました。
+それぞれが出した確率を平均すると、正しい種類を当てられますか？
+Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compare-file-size-and-ram)。
+398,880 → 142,680 バイト。テストデータでのログ損失 ↓ は上がりましたか、下がりましたか？
+
 ### 分類確率を調整する
 
 英字を識別するモデルの[確率を校正](classification.md#adjust-the-probabilities)するには、`calibration.csv` を使います。クラスの順位は変わりません。評価専用の `test.csv` で校正前後の対数損失（**log loss ↓**）を比べます。値が小さいほど良い結果です。

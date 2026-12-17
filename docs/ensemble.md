@@ -13,6 +13,8 @@ networks passed both of our quality checks. They cost more to run.
 
 These results use **three independent fits**. To get three predictions
 from one model file, [train three members together](#train-three-members-together).
+Then [compare both designs](shared-ensemble.md) on the same sound,
+spam and digit rows.
 
 Have a list of candidates instead? [Average three ranking scores](#rank-the-mean-score)
 and export a shortlist for each diner.
@@ -112,7 +114,9 @@ flowers. The test flowers play no part in this exercise.
 
 Lower log loss and fewer bytes are better. Here one network did better on
 both. This tiny validation set illustrates the arithmetic; it cannot tell
-you which architecture to choose for another dataset.
+you which architecture to choose for another dataset. In
+[lesson 38 · Petals](shared-ensemble.md#try-two-flowers), check all 90
+probabilities for each ensemble and compare their saved files.
 
 ### Inspect a member in Rust
 

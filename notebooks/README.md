@@ -1,7 +1,7 @@
 # TabRivet · Rust notebooks
 
 Run a lesson with `cargo notebooks retail` from the checkout. Run all
-37 with `cargo notebooks`. Each uses included data, prints settings
+38 with `cargo notebooks`. Each uses included data, prints settings
 and charts, and saves models or search indexes and SVGs under `runs/lab.*/`.
 Cargo uses the repository lockfile. No notebook server is required.
 
@@ -47,6 +47,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [35 · Listeners](listeners.ipynb) | How does [counting each listener](../docs/weighted-evaluation.md) change the better prediction? | `listeners` |
 | [36 · Bus stops](stops.ipynb) | Should you [pool the trips or average the stops](../docs/cross-validation.md)? | `stops` |
 | [37 · Harbor](harbor.ipynb) | Which [lighthouse headline](../docs/story-search.md) comes first, and does it stay first after reopening the index? | `harbor` |
+| [38 · Petals](petals.ipynb) | Can [three members sharing one network](../docs/shared-ensemble.md) correct a mistake on flower 13? | `petals` |
 
 ## Read the output
 
@@ -155,6 +156,12 @@ In [Harbor](harbor.ipynb), compare the order in `bm25.svg` and
 Which two titles survive after you hide rows 0 and 2? Step 8 checks that
 both indexes reproduce their original CSVs. The runner counts **zero
 fits**: you built two indexes without training a model.
+
+In [Petals](petals.ipynb), check the average of the three probabilities
+for each species. Change `row` to `13` in step 5. Open `flower.svg`,
+then compare `loss.svg` with `bytes.svg`. The native CPU lesson fits
+three independent networks and one shared network. The first independent
+fit doubles as the single-network baseline.
 
 In [Clicks](clicks.ipynb), calculate a visitor’s behavior counts,
 fit a 17-section network and compare it with the last-section rule.

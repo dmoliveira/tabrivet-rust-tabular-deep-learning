@@ -8,7 +8,7 @@ data and prints the path to its `runs/lab.*/` folder.
 cargo notebooks classification
 ```
 
-Run `cargo notebooks` for all 37. Each prints settings, timings and
+Run `cargo notebooks` for all 38. Each prints settings, timings and
 charts, and saves an SVG you can open in a browser. No notebook server
 is required. [See runtime and RAM](#time-and-memory) or
 [set up the Rust kernel](#run-cell-by-cell).
@@ -345,7 +345,21 @@ is required. [See runtime and RAM](#time-and-memory) or
 <code>cargo notebooks harbor</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/harbor.ipynb">Open harbor ↗</a>
 </article>
+<article>
+<img class="tr-cover" src="assets/shared-ensemble.webp" width="1200" height="400" loading="lazy" alt="Three irises grow from the same stem.">
+<div class="tr-eyebrow">38 / Iris · Validation</div>
+<h3>Can three guesses fit in one file?</h3>
+<p>Check the averages for all 30 flowers. Which species did every shared member miss on flower 13?</p>
+<div class="tr-reading"><span>Separate <b>20,628 bytes</b></span><span>Shared <b>8,172 bytes</b></span></div>
+<code>cargo notebooks petals</code>
+<a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/petals.ipynb">Open petals ↗</a>
+</article>
 </div>
+
+In [lesson 38](shared-ensemble.md#try-two-flowers), change `row` from
+`1` to `13` in step 5. Compare `flower.svg` with the loss on all
+30 flowers in `loss.svg`. Which model would you keep if you had room
+for just **8,000 bytes**?
 
 In [lesson 37](story-search.md#try-three-queries), change the query in
 step 5 to `Harbor lighthouse`. Which two titles remain when you hide
@@ -480,16 +494,17 @@ omitted. For one lesson, use `cargo notebooks msweb` and open `lesson.json`.
 
 ### How long should I allow?
 
-In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-harbor.csv)
-on an Apple M5 Pro, the 37 lessons took **130.52 s** in total.
-**Harbor** built and checked two indexes in **43 ms**, using **4.69 MiB** at peak.
-**Hash buckets** had the highest peak RAM at **24.14 MiB**.
-**Tuning** took the longest: **16.52 s**.
+In [one run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/results/notebooks-petals.csv)
+on an Apple M5 Pro, the 38 lessons took **164.09 s** in total.
+**Petals** trained four networks in **3.52 s** including scoring and
+charting, using **7.75 MiB** at peak.
+**Similar letters** had the highest peak RAM at **22.77 MiB**.
+**Tuning** took the longest: **21.82 s**.
 Other work was running on this machine.
 
 <div class="tr-figures">
-<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson, lower is better. Harbor took 0.04 s and Tuning 16.52 s. All values follow.">
-<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM, lower is better. Harbor used 4.69 MiB and Hash buckets 24.14 MiB. All values follow.">
+<img src="assets/benchmark-lessons-time.svg" alt="Seconds per lesson ↓. Petals took 3.52 s and Tuning 21.82 s. All values follow.">
+<img src="assets/benchmark-lessons-ram.svg" alt="Peak process RAM ↓. Petals used 7.75 MiB and Similar letters 22.77 MiB. All values follow.">
 </div>
 
 {{#include ../design/lesson-times.md}}
@@ -498,10 +513,11 @@ Other work was running on this machine.
 **fresh process**. Seconds include preparation, fitting, evaluation and
 file writes, excluding compilation and checks. Peak RAM covers the process
 up to that point. Both text editors export their states after measurement.
-The **109 fits** include three logistic models in lessons 29 and 30.
+The **113 fits** include three logistic models in lessons 29 and 30.
 Lesson 21 also saves a separate count table. Lesson 37 builds two
-search indexes and counts zero fits.
-The **104 charts** exclude the two summary plots. For the cost of
+search indexes and counts zero fits. Lesson 38 reuses one of its
+three separate fits as the baseline and trains one shared network.
+The **107 charts** exclude the two summary plots. For the cost of
 reranking alone, see [six penalties on one and four threads](diversity.md#time-and-peak-ram).
 
 Regression, Retail and Microsoft Web include [ten paired shuffles](embeddings.md#try-a-different-shuffle)

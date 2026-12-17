@@ -65,8 +65,9 @@
     const caption = element("span", label);
     row.append(caption, track, value);
     plot.append(row);
-    return (fraction, text, nextLabel) => {
+    return (fraction, text, nextLabel, nextId) => {
       if (nextLabel !== undefined) caption.textContent = nextLabel;
+      if (nextId !== undefined) fill.dataset.model = nextId;
       fill.style.width = (100 * fraction) + "%";
       value.textContent = text;
     };
@@ -496,6 +497,53 @@
       const prefix = regression ? "Each prediction is on the left in dB. The bar shows how far it missed. " :
         `Probability of class ${row.actual} in seed order: ${row.members.map(chance).join(", ")}. Mean: ${chance(row.mean)}. `;
       story.textContent = prefix + `Across this split, the mean had lower ${error} on ${number(rows.lower)} rows, the same on ${number(rows.tie)} and higher on ${number(rows.higher)}.`;
+    }
+    draw();
+    root.hidden = false;
+  }
+  const ensembleNames = ["Single", "Separate", "Shared"];
+  function sharedChoices(root, datasets) {
+    if (location.pathname.endsWith("/print.html")) return;
+    root.classList.add("tr-paired");
+    const { choose, plot } = panel(root, draw);
+    const task = choose("Dataset", datasets.map((d, i) => [i, d.name]));
+    const pair = choose("Compare", [["H_vs_I", "Separate → Shared"],
+      ["H_vs_S", "Single → Shared"], ["I_vs_S", "Single → Separate"]]);
+    const split = choose("Split", [["validation", "Validation"], ["test", "Test"]]);
+    const measure = choose("Measure", [[0, "First loss"], [1, "Second loss"], [2, "File bytes"]]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), rule = element("p", undefined, "tr-meaning");
+    heading.append(title, element("span", "↓ Lower is better"));
+    plot.append(heading, rule);
+    const before = bar(plot, "", ""), after = bar(plot, "", "");
+    const result = element("strong", undefined, "tr-size"), detail = element("p");
+    plot.append(result, detail);
+    function draw() {
+      const d = datasets[task.selectedIndex], key = pair.value, k = measure.selectedIndex;
+      const [a, b] = [[1, 2], [0, 2], [0, 1]][pair.selectedIndex];
+      const state = d[split.value], p = state.comparisons[key];
+      const storage = key === "H_vs_I", size = k === 2, digits = size ? 0 : 6;
+      const values = s => size ? d.bytes : s.metrics.map(row => row[k]);
+      const x = values(state)[a], y = values(state)[b];
+      const limit = size ? Math.floor(3 * x / 5) : x * (storage ? 1.01 : k ? 1 : 0.99);
+      const max = Math.max(...[d.validation, d.test].flatMap(s => [values(s)[a], values(s)[b]]));
+      title.textContent = size ? "Deployed bytes" : d.metrics[k];
+      rule.textContent = size && !storage ? "File size does not decide a quality comparison with Single."
+        : `${ensembleNames[b]} must be at or below ${number(limit, digits)}. ` +
+          (size ? "Save at least 40% of the bytes." : storage ? "Allow a 1% increase."
+            : k ? "The second loss cannot rise." : "Improve the first loss by at least 1%.");
+      before(x / max, number(x, digits), ensembleNames[a], ensembleNames[a]);
+      after(y / max, number(y, digits), ensembleNames[b], ensembleNames[b]);
+      const change = 100 * (y - x) / x;
+      const verdict = size && !storage ? "For context" : y <= limit ? "Pass" : "Miss";
+      result.textContent = `${verdict} · ${change > 0 ? "+" : ""}${number(change, 2)}% · ` +
+        `All checks on ${split.value}: ${p.passes ? "pass" : "miss"}.`;
+      const r = p.rows;
+      detail.textContent = `${number(state.rows)} rows: ${number(r.lower)} lower, ${number(r.equal)} equal, ` +
+        `${number(r.higher)} higher ${d.name === "Airfoil" ? "absolute error" : "true-class log loss"}. ` +
+        `Selected on validation: ${d.selected[key] ? "yes" : "no"}. ` +
+        (split.value === "test" ? `Passes on both splits: ${d.recommended[key] ? "yes" : "no"}.`
+          : "Switch to Test to check the locked choice.");
     }
     draw();
     root.hidden = false;
@@ -2590,41 +2638,50 @@
   }
   // One TabRivet process is shared by two comparisons in each triple.
   // Round zero is the warm-up. The menu's zero selects the paired medians.
-  function engineCosts(root, { windows, order, batch }) {
+  function tripleCosts(root, { windows, order, batch }) {
     if (location.pathname.endsWith("/print.html")) return;
     root.classList.add("tr-paired");
+    const shared = root.hasAttribute("data-shared-costs");
+    const labels = shared ? ensembleNames : engines;
+    const colors = shared ? ensembleNames : ["TabRivet", "text", "bm25"];
+    const focus = shared ? 2 : 0, other = shared ? [0, 1] : [1, 2];
     const { choose, plot } = panel(root, draw);
-    const archive = choose("Archive", windows.map((w, i) => [i, w.name]));
+    const archive = choose(shared ? "Validation input" : "Archive", windows.map((w, i) =>
+      [i, shared ? `${w.name} · ${number(w.rows)} rows` : w.name]));
     archive.selectedIndex = windows.length - 1;
-    const measure = choose("Measure", [["operation_ms", "Operation"], ["build_ms", "Load and build"],
+    const measure = choose("Measure", shared ? [["predict_ms", "Predict + CSV"], ["load_ms", "Load"],
+      ["wall_ms", "Wall time"], ["peak_mib", "Peak RAM"]] : [["operation_ms", "Operation"], ["build_ms", "Load and build"],
       ["query_export_ms", "Search + CSV"], ["wall_ms", "Wall time"], ["peak_mib", "Peak RAM"]]);
     const round = choose("Round", [[0, "Median"], ...order.slice(1).map((_, i) => [i + 1, i + 1])]);
     const heading = element("div", undefined, "tr-plot-heading");
     const title = element("strong"), note = element("p", undefined, "tr-meaning");
     heading.append(title, element("span", "↓ Lower is better"));
     plot.append(heading, note);
-    const bars = engines.map((label, i) => bar(plot, ["TabRivet", "text", "bm25"][i], label));
+    const bars = labels.map((label, i) => bar(plot, colors[i], label));
     const delta = element("strong", undefined, "tr-size"), explanation = element("p");
     plot.append(delta, explanation);
     function draw() {
       const w = windows[archive.selectedIndex], key = measure.value, r = round.selectedIndex;
       const unit = key === "peak_mib" ? "MiB" : "ms";
       title.textContent = `${measure.selectedOptions[0].text} (${unit})`;
-      const sequence = r ? `round ${r}: ${order[r].map(i => engines[i]).join(" → ")}` : "median of six processes per engine";
-      note.textContent = `${w.name} · ${number(w.catalog)} titles · ${batch} queries · ${sequence}`;
-      const comparisons = [w.costs.tantivy[key], w.costs.bm25[key]];
+      const sequence = r ? `round ${r}: ${order[r].map(i => labels[i]).join(" → ")}`
+        : `median of six processes per ${shared ? "mode" : "engine"}`;
+      const workload = shared ? `${number(w.rows)} rows · ${w.copies}× validation` : `${number(w.catalog)} titles · ${batch} queries`;
+      note.textContent = `${w.name} · ${workload} · ${sequence}`;
+      const comparisons = shared ? [w.costs.single[key], w.costs.separate[key]] : [w.costs.tantivy[key], w.costs.bm25[key]];
       const max = Math.max(...comparisons.flatMap(m => m.pairs.flat()));
-      const values = [r ? comparisons[0].pairs[r - 1][1] : comparisons[0].current,
-        ...comparisons.map(m => r ? m.pairs[r - 1][0] : m.previous)];
+      const values = [];
+      values[focus] = r ? comparisons[0].pairs[r - 1][1] : comparisons[0].current;
+      comparisons.forEach((m, i) => { values[other[i]] = r ? m.pairs[r - 1][0] : m.previous; });
       bars.forEach((show, i) => show(values[i] / max, number(values[i], 3)));
       const changes = comparisons.map((m, i) => {
-        const diff = r ? values[0] - values[i + 1] : m.paired_delta;
-        return `vs ${engines[i + 1]}: ${diff > 0 ? "+" : ""}${number(diff, 3)} ${unit}`;
+        const diff = r ? values[focus] - values[other[i]] : m.paired_delta;
+        return `vs ${labels[other[i]]}: ${diff > 0 ? "+" : ""}${number(diff, 3)} ${unit}`;
       });
-      delta.textContent = `TabRivet ${r ? "change" : "median paired change"} · ${changes.join(" · ")}`;
+      delta.textContent = `${labels[focus]} ${r ? "change" : "median paired change"} · ${changes.join(" · ")}`;
       explanation.textContent = `All rounds use a scale from zero to ${number(max, 3)} ${unit}. ` +
-        (unit === "MiB" ? "Peak in bytes: " + values.map((v, i) => `${engines[i]} ${number(v * 1048576)}`).join(", ") + "."
-          : "Each change uses TabRivet minus the other engine in the same round.");
+        (unit === "MiB" ? "Peak in bytes: " + values.map((v, i) => `${labels[i]} ${number(v * 1048576)}`).join(", ") + "."
+          : `Each change uses ${labels[focus]} minus the other ${shared ? "mode" : "engine"} in the same round.`);
     }
     draw();
     root.hidden = false;
@@ -4877,6 +4934,7 @@
     if (root.hasAttribute("data-collision")) return collision(root, JSON.parse(source));
     if (root.hasAttribute("data-ensemble")) return ensemble(root, JSON.parse(source));
     if (root.hasAttribute("data-ensemble-cost")) return ensembleCost(root, JSON.parse(source));
+    if (root.hasAttribute("data-shared-choices")) return sharedChoices(root, JSON.parse(source));
     if (root.hasAttribute("data-ramps")) return ramps(root, JSON.parse(source));
     if (root.matches("[data-buckets],[data-rank-weighting],[data-piecewise]")) return pairedFits(root, JSON.parse(source));
     if (root.hasAttribute("data-ranked-lists")) return rankedLists(root, JSON.parse(source));
@@ -4917,7 +4975,7 @@
     if (root.hasAttribute("data-text-pair")) return textPair(root, JSON.parse(source));
     if (root.matches("[data-story-search],[data-stock-examples]")) return rankExamples(root, JSON.parse(source));
     if (root.hasAttribute("data-engine-ranks")) return engineRanks(root, JSON.parse(source));
-    if (root.hasAttribute("data-engine-costs")) return engineCosts(root, JSON.parse(source));
+    if (root.matches("[data-engine-costs],[data-shared-costs]")) return tripleCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-index-budget")) return indexBudget(root, JSON.parse(source));
     if (root.hasAttribute("data-build-costs")) return pairedProcesses(root, JSON.parse(source), {
       task: "Catalog and method", after: "Inline", name: s => s.name,

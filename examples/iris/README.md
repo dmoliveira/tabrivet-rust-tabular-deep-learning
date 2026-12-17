@@ -36,4 +36,6 @@ cargo run --locked --no-default-features --example shared -- runs/petals
 The [Rust example](../shared.rs) checks all 90 validation probabilities
 against the three members and compares both exports with the SDK. Try
 [flower 13](../../docs/ensemble.md#train-three-members-together) to see
-why averaging can still give the wrong answer.
+why averaging can still give the wrong answer. Run `cargo notebooks petals`
+for a [side-by-side comparison](../../notebooks/petals.ipynb) with three
+independent networks.

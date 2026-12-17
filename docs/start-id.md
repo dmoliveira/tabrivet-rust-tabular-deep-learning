@@ -54,6 +54,12 @@ Di `runs/petals`, bandingkan `probability_2` untuk bunga pertama pada data
 validasi. `first.csv` menunjukkan peluang bunga itu tergolong virginica
 menurut anggota 0. `mean.csv` berisi [rata-rata ketiga anggota](ensemble.md#train-three-members-together).
 
+Jalankan `cargo notebooks petals`. Di [pelajaran 38](shared-ensemble.md#try-two-flowers),
+ubah `row` dari `1` menjadi `13`. Ketiga anggota salah menebak jenis bunga.
+Apakah rata-rata probabilitas mereka memberi jawaban yang benar?
+[Bandingkan ukuran model](shared-ensemble.md#compare-file-size-and-ram) untuk Digits:
+398.880 → 142.680 bita. Apakah log loss ↓ pada data uji naik atau turun?
+
 ### Sesuaikan probabilitas klasifikasi
 
 Gunakan `calibration.csv` untuk [mengalibrasi probabilitas](classification.md#adjust-the-probabilities)

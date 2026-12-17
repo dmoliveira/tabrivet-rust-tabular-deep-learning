@@ -54,6 +54,12 @@ Vergleiche in `runs/petals` für die erste Blume im Validierungssatz den
 Wert `probability_2`. `first.csv` zeigt die Schätzung von Mitglied 0 für
 die Art virginica, `mean.csv` den [Mittelwert aller drei](ensemble.md#train-three-members-together).
 
+Führe `cargo notebooks petals` aus. Ändere in [Lektion 38](shared-ensemble.md#try-two-flowers)
+`row` von `1` auf `13`. Alle drei Mitglieder lagen bei der Blumenart falsch.
+Ergibt der Mittelwert ihrer Wahrscheinlichkeiten die richtige Art?
+[Vergleiche die Modellgrößen](shared-ensemble.md#compare-file-size-and-ram) für Digits:
+398.880 → 142.680 Byte. Ist der Log Loss ↓ auf den Testdaten gestiegen oder gesunken?
+
 ### Klassenwahrscheinlichkeiten anpassen
 
 [Kalibriere die Wahrscheinlichkeiten](classification.md#adjust-the-probabilities)

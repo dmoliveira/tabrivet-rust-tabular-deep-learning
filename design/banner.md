@@ -201,6 +201,13 @@ The Rust converter resized it to 1200 × 400 and checked all 480,000 RGB
 pixels after decoding the WebP. The interactive exercise uses the
 [nine invented trips](../examples/stops/train.csv).
 
+## Three members on one stem
+
+In [the shared ensemble](../docs/assets/shared-ensemble.webp), three
+different iris blooms grow from one stem. The Codex subscription image
+tool generated the 2172 × 724 illustration. The web version uses
+`cwebp -q 90 -m 6 -metadata none -resize 1200 400`.
+
 ## Three scores, one list
 
 The [three songbirds](../docs/assets/rank-ensemble.webp) sit on wires

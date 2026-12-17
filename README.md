@@ -121,8 +121,9 @@ to count affected rows once, even when several features change together.
 | [35 · Listeners](notebooks/listeners.ipynb) | [Give each listener a vote](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/weighted-evaluation.html) and see why two classifiers swap places | `cargo notebooks listeners` |
 | [36 · Bus stops](notebooks/stops.ipynb) | [Hold out an entire stop](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/cross-validation.html) and compare scores per window, fold and person | `cargo notebooks stops` |
 | [37 · Harbor](notebooks/harbor.ipynb) | [Search six titles](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/story-search.html), hide articles you’ve read and reopen two indexes | `cargo notebooks harbor` |
+| [38 · Petals](notebooks/petals.ipynb) | Check every Iris probability and [compare three fits with one shared network](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-ensemble.html) | `cargo notebooks petals` |
 
-Run all 37 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
+Run all 38 with `cargo notebooks`, or [work cell by cell](notebooks/README.md#work-cell-by-cell)
 with Evcxr. Each lesson shows the settings, draws SVG charts and reports
 [runtime and peak RAM](docs/notebooks.md#time-and-memory).
 The full run saves `lessons.csv`, `time.svg` and `ram.svg` for your machine.
@@ -613,6 +614,14 @@ The [Iris exercise](examples/iris/README.md#inspect-a-shared-ensemble)
 compares one member with the mean using `predict --member 0` and the
 [inference-only Rust SDK](examples/shared.rs). [See why all three missed
 flower 13](docs/ensemble.md#train-three-members-together).
+
+On Digits, [sharing the hidden weights](docs/shared-ensemble.md) cut
+deployed bytes ↓ from **398,880 to 142,680** versus three independent
+fits. Test mistakes ↓ fell from **64 to 60**, but log loss ↓ rose
+**8.70%**. On 24,608 validation rows, peak RAM ↓ went from **10.141 to
+9.805 MiB** and paired prediction time fell **0.12%**. None of the
+six workloads met our [speedup rule](benchmarks/shared-ensemble.md).
+Replay with `cargo xtask shared-ensemble --archive`.
 
 ## What if the visits have no order?
 

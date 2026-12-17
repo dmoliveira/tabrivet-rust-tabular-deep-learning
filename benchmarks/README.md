@@ -2649,6 +2649,7 @@ cargo xtask shared-ensemble --archive --json > shared.json
 [Results and reproduction](shared-ensemble.md) · [Frozen protocol](shared-ensemble-protocol.md)
 · [12 fits and process records](results/native-shared-ensemble.json)
 · [48 CSV exports](results/shared-ensemble.csv.gz)
+· [Check the quality limits](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-ensemble.html#check-the-quality-limits)
 
 Sharing the hidden layers reduced deployed bytes ↓ by **64.23–64.71%**
 versus three independent networks. None met both quality limits on both
@@ -6954,17 +6955,17 @@ code also reproduced both Abalone calibration files byte for byte.
 cargo notebooks --check --output runs/lesson-study
 ```
 
-[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-harbor.csv)
+[Time and RAM charts](../docs/notebooks.md#time-and-memory) · [Exact CSV](results/notebooks-petals.csv)
 
-The 37 lessons run sequentially in fresh processes. Training uses each
+The 38 lessons run sequentially in fresh processes. Training uses each
 recipe’s thread count. Choose a new directory. `lessons.csv`
 collects each child’s `lesson.json` into one table. The child measures
 lesson execution through the final output write, excluding compilation,
 startup, counting the artifacts, exporting editor states and writing the timing report. Peak RAM
 is process RSS at that point, in bytes and MiB. Unknown peaks stay blank.
 
-On the Apple M5 Pro we counted **109 fits** (106 best neural models and
-three logistic classifiers) and **104 lesson SVGs**.
+On the Apple M5 Pro we counted **113 fits** (110 best neural models and
+three logistic classifiers) and **107 lesson SVGs**.
 The history table in lesson 21 and two search indexes in lesson 37
 are separate from the model count.
 The two additional plots in the parent directory, `time.svg` and `ram.svg`,
@@ -6973,7 +6974,18 @@ counts and memory units, then verifies the manual’s table and figures.
 Other work ran on the machine during this session. Use these times as
 a guide for a single run, not a speed comparison against earlier suites.
 
-- The 37 lessons took **130.521 s**. [Harbor](../notebooks/harbor.ipynb)
+- The 38 lessons took **164.092 s**. [Petals](../notebooks/petals.ipynb)
+  took **3.520 s** with **8,126,464 bytes (7.75 MiB)** peak RSS.
+  All 86 earlier CSVs matched byte for byte. All 322 earlier tensor files
+  matched in decoded headers and exact payloads. Only the Candidates and
+  Hybrid timing plots changed among the previous 104 charts. The standalone
+  lesson reproduced all 12 Petals checkpoints and three plots.
+  Eight inference-only exports independently confirmed both probability
+  means on all 30 validation flowers × three species and all 16 plotted values.
+  Evcxr 0.23.0 ran all ten code cells. The four best models and three
+  SVGs matched Cargo, with a text alternative for each chart. Editing
+  the flower to 13, then 30 and back to 1 reproduced the original chart.
+- The [37 lessons through Harbor](results/notebooks-harbor.csv) took **130.521 s**. [Harbor](../notebooks/harbor.ipynb)
   took **43.443 ms** with **4,915,200 bytes (4.69 MiB)** peak RSS.
   All 82 shared lesson CSVs matched byte for byte after matching the
   generated Digits folder names. The 320 existing SafeTensors files

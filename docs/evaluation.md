@@ -81,6 +81,13 @@ Marketing batches of up to 64 rows, sharing the conversion cut warm
 time **21.59%** and p99 **21.38%**. Peak RAM fell **88 KiB**. On
 Abalone Scalar, average time improved but p99 rose **12.24%**.
 
+**Three members · [Share hidden weights](shared-ensemble.md).** On
+Digits, replacing three independent fits with one shared network reduced
+deployed bytes ↓ from **398,880 to 142,680** and mistakes ↓ from **64
+to 60**. Test log loss ↓ rose **8.70%**. On 24,608 validation rows,
+median peak RAM ↓ fell **10.141 → 9.805 MiB**. Prediction time fell in
+three of six rounds.
+
 **New review site · [Sentiment Labelled Sentences](sentiment.md#check-both-tests).**
 Train on 1,227 Amazon and IMDb sentences. On 999 Yelp sentences,
 words-only logistic regression averaged **0.51425 log loss ↓**. Adding

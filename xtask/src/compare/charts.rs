@@ -67,6 +67,7 @@ mod scans;
 mod search_budget;
 mod sections;
 mod sentiment;
+mod shared;
 mod shoppers;
 mod shuffles;
 mod signals;
@@ -236,6 +237,7 @@ fn labeled_panel(
                 "Shortcut" | "Exclude" => "trees",
                 "Tantivy" => "trees",
                 "bm25" => "dim",
+                "Separate" if group.bars[0].0 == "Single" => "dim",
                 "After" if group.bars.last().is_some_and(|bar| bar.0 == "Within") => "trees",
                 "Separate" | "Inputs" | "Single" | "All rows" | "Float32" | "Owned" | "Batch" => {
                     "trees"
@@ -527,6 +529,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(airfoil::figures(data, write)?);
     figures.extend(piecewise::figures(data, write)?);
     figures.extend(ensemble::figures(data, write)?);
+    figures.extend(shared::figures(data, write)?);
     figures.extend(weighted::figures(data, write)?);
     figures.extend(topics::figures(data, write)?);
     figures.extend(sentiment::figures(data, write)?);

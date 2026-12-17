@@ -3,7 +3,7 @@
 **Roadmap · 17 December 2026**
 
 The public alpha covers six supervised objectives on one machine. Start
-with the [37 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
+with the [38 Rust notebooks](notebooks.md) or [20 bundled datasets](recipes.md).
 The strongest evidence is for local training, evaluation and recovery.
 Recommendations cover new diners, [repeat purchases and discovery](repeats.md),
 [repeat probabilities with hashed keys](hash-buckets.md),
@@ -80,7 +80,9 @@ and accelerator changes still need broader testing.
   give good reasons to compare several model families and compute budgets.
   A small residual network makes a practical baseline. [Averaging three
   fits](ensemble.md) helped on Digits and Spambase under our quality
-  rule. Measure the extra time and memory before deploying them.
+  rule. [Sharing hidden weights](shared-ensemble.md) cut the deployed
+  bytes by over 64% versus three fits, but missed a quality limit on
+  each dataset. Compare time and memory before deploying either design.
 
 ## What to borrow
 
@@ -159,8 +161,8 @@ support table from the first release.
 The [paired quantile example](calibration.md#vary-the-width-by-row) measures
 coverage and interval width on Abalone. [Training-quantile ramps](piecewise.md)
 test one form of [numerical embedding](https://arxiv.org/abs/2203.05556).
-Next, compare [shared members](ensemble.md#train-three-members-together)
-with one network and [three independent fits](ensemble.md).
+For [shared members](shared-ensemble.md), the Digits results suggest
+testing probability calibration on a separate split before deployment.
 Consider a Transformer, multi-label outputs, survival analysis
 or a forecasting module only with suitable datasets, splits and evaluation
 rules. Prediction with time-ordered features alone does not establish

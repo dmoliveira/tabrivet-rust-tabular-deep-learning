@@ -13,7 +13,7 @@
 </section>
 
 <nav class="tr-facts" aria-label="Explore the playbook">
-<a href="notebooks.html"><b>37</b> Rust notebooks</a>
+<a href="notebooks.html"><b>38</b> Rust notebooks</a>
 <a href="atlas.html"><b>20</b> Bundled datasets</a>
 <a href="recipes.html#try-every-task"><b>26</b> Offline recipes</a>
 <a href="languages.html"><b>13</b> Languages</a>
@@ -46,6 +46,10 @@ Already trained a model? [Check the file and load it in Rust](bundles.md).
 <a class="tr-study" href="atlas.html">
 <img width="1200" height="400" src="assets/atlas.webp" alt="">
 <span><span class="tr-eyebrow">Benchmark atlas / 27 fits</span><strong>What counts as one example? →</strong>Choose a dataset. Count messages, phone calls or whole shopping lists, then compare scores, runtime and peak RAM.</span>
+</a>
+<a class="tr-study" href="shared-ensemble.html">
+<img width="1200" height="400" src="assets/shared-ensemble.webp" alt="">
+<span><span class="tr-eyebrow">Model size / Iris and Digits</span><strong>Can three guesses fit in one file? →</strong>Try two flowers. Then see why a smaller network got four more digits right but gave worse probabilities.</span>
 </a>
 <a class="tr-study" href="reviews.html">
 <img width="1200" height="400" src="assets/reviews.webp" alt="">

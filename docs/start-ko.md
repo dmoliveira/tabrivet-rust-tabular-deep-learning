@@ -41,6 +41,12 @@
 `runs/petals`에서 검증 데이터의 첫 번째 꽃이 virginica일 확률(`probability_2`)을 비교하세요.
 `first.csv`는 멤버 0의 예측값이고 `mean.csv`는 [세 멤버의 평균값](ensemble.md#train-three-members-together)입니다.
 
+`cargo notebooks petals`를 실행하세요. [38과](shared-ensemble.md#try-two-flowers)에서
+`row`를 `1`에서 `13`으로 바꿔 보세요. 세 멤버 모두 꽃의 종류를 틀렸습니다.
+각 멤버가 예측한 확률의 평균을 내면 꽃의 종류를 맞힐 수 있을까요?
+Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-size-and-ram).
+398,880 → 142,680바이트. 테스트 데이터에서 로그 손실 ↓은 늘었나요, 줄었나요?
+
 ### 분류 확률 조정하기
 
 `calibration.csv`로 영문자 인식 모델의 [예측 확률을 보정하세요](classification.md#adjust-the-probabilities).

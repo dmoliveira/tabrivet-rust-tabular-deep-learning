@@ -54,6 +54,12 @@ In `runs/petals`, confronta `probability_2` per il primo fiore di validazione.
 `first.csv` mostra la probabilità che sia virginica secondo il membro 0.
 `mean.csv` riporta [la media dei tre](ensemble.md#train-three-members-together).
 
+Esegui `cargo notebooks petals`. Nella [lezione 38](shared-ensemble.md#try-two-flowers),
+cambia `row` da `1` a `13`. Tutti e tre i membri hanno sbagliato specie.
+Se fai la media delle loro probabilità, ottieni la specie giusta?
+[Confronta le dimensioni dei modelli](shared-ensemble.md#compare-file-size-and-ram) per Digits:
+398.880 → 142.680 byte. La perdita logaritmica ↓ sui dati di test è salita o scesa?
+
 ### Regola le probabilità
 
 Per riconoscere le lettere, [calibra le probabilità](classification.md#adjust-the-probabilities)

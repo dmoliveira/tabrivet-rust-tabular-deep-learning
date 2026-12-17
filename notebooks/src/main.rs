@@ -31,6 +31,8 @@ mod links;
 mod listeners;
 mod motion;
 mod msweb;
+#[cfg(not(feature = "torch"))]
+mod petals;
 mod ramps;
 mod ranking;
 mod regression;
@@ -54,8 +56,8 @@ mod tuning;
 type Lesson = (&'static str, &'static str, fn(&Path) -> Result<()>);
 
 macro_rules! lessons {
-    ($($name:ident),+ $(,)?) => {
-        const LESSONS: &[Lesson] = &[$((
+    ($($(#[$attr:meta])* $name:ident),+ $(,)?) => {
+        const LESSONS: &[Lesson] = &[$($(#[$attr])* (
             stringify!($name),
             include_str!(concat!(stringify!($name), ".rs")),
             $name::run,
@@ -101,6 +103,8 @@ lessons!(
     listeners,
     stops,
     harbor,
+    #[cfg(not(feature = "torch"))]
+    petals,
 );
 
 #[derive(Parser)]
