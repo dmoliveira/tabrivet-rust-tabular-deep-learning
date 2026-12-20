@@ -489,6 +489,27 @@ rev=$(git rev-parse c52ed6f)
 Omit the last option to start from the raw archives. The earlier
 preparation's peak and wall are reported separately from the new run.
 
+**If pressure stops the second fit in a pair:** keep that attempt in
+place, including the partial checkpoint. Check the release hashes,
+guard record, split files and consecutive `verified` lines. Fingerprint
+the directory after review:
+
+```sh
+python3 -B benchmarks/bench_atlas/cycles/batch_recovery.py runs/atlas/native-003-retry
+```
+
+Run the collection command again with a fresh destination. Keep
+`--recover-tables` if the interrupted run used it. Add `--recover-pairs
+runs/atlas/native-003-retry --reviewed SHA256` with the reviewed digest.
+This needs the original release binaries and at least one complete pair.
+The collector checks each selected model, epoch history, test and probe
+export and request series. It copies only the inputs and complete pairs,
+then reruns both sides of the interrupted pair from the scheduled seed.
+The first side's completed measurement stays in the stopped directory.
+Its time, the partial training loop and the retained pairs count against
+the earlier process wall. Only complete back-to-back pairs enter the
+comparison.
+
 ## Replay the pass 004 batch reversals
 
 The [protocol](native-004.md) checks four native batch flags, three
