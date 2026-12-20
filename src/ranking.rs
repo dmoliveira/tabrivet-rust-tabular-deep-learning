@@ -10,6 +10,7 @@ mod exposure;
 mod interleave;
 mod next;
 mod quantized;
+pub mod ratings;
 mod recent;
 mod report;
 mod sampling;
