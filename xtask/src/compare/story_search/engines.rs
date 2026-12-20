@@ -16,7 +16,9 @@ use std::path::{Path, PathBuf};
 const FILE: &str = "native-story-engines.json.gz";
 const AUDITED: &str = "7e23ca934163e659e6cc92a156a9ce7c82d6f7212182ef323a1de7211175f1e4";
 const PROTOCOL: &str = "272070ef317a1e05730c59d36233bf0bfbec66b4951e4ccca7bf6ef8b2edc8b3";
-const LOCK: &str = "3a935239ac451b4c5635e0864d33ac1bbba3704fc9c878c10f4e246f19cd2a2b";
+// The archived plan binds the version of the local TabRivet path dependency too.
+const ARCHIVED_LOCK: &str = "3a935239ac451b4c5635e0864d33ac1bbba3704fc9c878c10f4e246f19cd2a2b";
+const LOCK: &str = "fa17c7cfabd8d490a89024aae12b3e0d8e431ead82fc8837270d668befc14516";
 const ISOLATION: &str = "2b0fea4a093d012e741542c11f587d25f94279d9dd9cef3169f81ccaba9a847d";
 const ENGINES: [&str; 3] = ["tabrivet", "tantivy", "bm25"];
 // Warm-up, then the six orders frozen in story-engines-protocol.md.
@@ -51,10 +53,10 @@ pub struct Args {
     json: bool,
 }
 
-fn plan() -> Value {
+fn plan(lock: &str) -> Value {
     json!({
         "version":1, "protocol_sha256":PROTOCOL, "story_search_sha256":super::AUDITED,
-        "build_guard_sha256":ISOLATION, "lock_sha256":LOCK, "engines":ENGINES,
+        "build_guard_sha256":ISOLATION, "lock_sha256":lock, "engines":ENGINES,
         "versions":{"tantivy":"0.27.0","bm25":"2.3.2"}, "workers":1, "release":true,
         "default_features":false, "top_k":10, "k1":1.2, "b":0.75,
         "splits":["validation","test"], "batch":BATCH, "batch_sha256":QUERIES,
@@ -274,8 +276,15 @@ fn original(prior: &super::topics::Study) -> Result<super::Study> {
 pub(in crate::compare) fn replay(dir: &Path) -> Result<Value> {
     let source = original(&inputs()?)?;
     let study: Study = builds::read(dir, FILE, AUDITED)?;
+    // `builds::read` checks the published directory. Recognize byte-identical
+    // copies elsewhere, without accepting the old lock for a new collection.
+    let lock = if dir == Path::new(RESULTS) || digest(&dir.join(FILE))? == AUDITED {
+        ARCHIVED_LOCK
+    } else {
+        LOCK
+    };
     ensure!(
-        study.plan == plan() && valid_hash(&study.worker_sha256) && study.cases.len() == 2,
+        study.plan == plan(lock) && valid_hash(&study.worker_sha256) && study.cases.len() == 2,
         "changed study plan, worker or window count"
     );
     let mut cases = Vec::new();

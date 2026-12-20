@@ -46,7 +46,7 @@ pub(super) fn run(input: &Path) -> Result<PathBuf> {
         ],
     )?;
     let mut study = Study {
-        plan: plan(),
+        plan: plan(super::LOCK),
         worker_sha256: digest(&worker)?,
         cases: vec![],
     };
