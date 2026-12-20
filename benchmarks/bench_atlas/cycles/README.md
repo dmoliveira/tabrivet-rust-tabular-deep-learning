@@ -24,7 +24,10 @@ All workloads finished on their first attempt with the standard allocator.
 The highest group sample was **4,337.8 MiB** on Fashion-MNIST. Dense
 HIGGS went from 2,551.2 to 1,205.4 MiB, but the job took 371.03 s
 versus 295.91 s. Preparation alone grew from 152.80 to 228.68 s;
-the [formatter study](../../atlas_higgs/format.md) isolates that step.
+the [faster CSV writer](../../atlas_higgs/format-scores.md) missed its
+memory limit. The [Fashion-MNIST reader](fashion-scores.md) cut median
+split-preparation peak from 2,267 to 601 MiB. The next full pass uses
+the checked byte reader and the pandas HIGGS writer.
 The [run log](002.md#run-log) starts after setup. An initial Cargo build
 exited 101 because the source snapshot omitted eight example files.
 Restoring the exact files from `82c5d54` fixed the build before collection.
@@ -179,6 +182,28 @@ number. The reporter accepts only `MallocLargeCache`, `MallocAggressiveMadvise`
 and `MallocSpaceEfficient` with string values `"0"` or `"1"`. It lists the
 settings alongside successful and failed attempts. This file documents the
 environment; set the variables separately when running the command.
+
+## Measure Fashion-MNIST preparation
+
+Check the [eight preparations](fashion-scores.md) offline with
+`python3 -B benchmarks/bench_atlas/cycles/fashion.py`. The [protocol](fashion.md)
+compares Python process peaks through split preparation. Four alternating
+pairs include source checks and writing the identical input files. The
+median paired wall increase was 2.8% of the original median.
+
+Use the pinned exports and Python environment from [Replay](#replay).
+Extract both readers into an existing private parent so later changes
+to the working checkout do not affect the comparison.
+
+```sh
+set -e
+git show 82c5d54:benchmarks/bench_atlas/splits.py > runs/atlas/original.py
+git show 8a74ca2:benchmarks/bench_atlas/splits.py > runs/atlas/byte.py
+"$PY" -B benchmarks/bench_atlas/cycles/fashion.py --atlas "$BENCH_ATLAS" \
+  --original runs/atlas/original.py --candidate runs/atlas/byte.py \
+  --collect runs/atlas/fashion-pairs
+python3 -B benchmarks/bench_atlas/cycles/fashion.py --input runs/atlas/fashion-pairs/fashion.json
+```
 
 ## Recheck Forest Cover margins
 
