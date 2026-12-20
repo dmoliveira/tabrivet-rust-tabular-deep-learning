@@ -33,7 +33,8 @@ including the ones that lost to a reference.
 * **Eight further sources with native work.** [HIGGS](../atlas_higgs/)
   has a separate three-engine pilot and an [exploratory dense run](scores.md#higgs-dense-follow-up)
   on the same 11 million rows. See the [memory and disk replay](../atlas_higgs/memory-scores.md).
-  [Amazon and RetailRocket](../atlas_events/),
+  [Amazon and RetailRocket](../atlas_events/) and their
+  [cross-visit comparison](../atlas_events/history-scores.md),
   [OTTO](../atlas_temporal/session.md) and its [next-item replay](../atlas_temporal/successors-scores.md),
   [SciFact](../scifact/),
   [SIFT and GloVe](../atlas_vectors/) test retrieval and recommendations;
@@ -69,11 +70,20 @@ python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
 python3 -B benchmarks/bench_atlas/ridge/summary.py
+python3 -B benchmarks/bench_atlas/ridge/wide.py
 python3 -B benchmarks/bench_atlas/cycles/trends.py
 python3 -B benchmarks/bench_atlas/cycles/bike.py
 python3 -B benchmarks/bench_atlas/cycles/margin_replay.py
+python3 -B benchmarks/bench_atlas/cycles/latency.py
+python3 -B benchmarks/bench_atlas/cycles/homes.py
+python3 -B benchmarks/bench_atlas/cycles/classifiers.py
+python3 -B benchmarks/bench_atlas/cycles/fashion.py
+python3 -B benchmarks/atlas_events/history.py
 python3 -B benchmarks/atlas_higgs/memory.py
+python3 -B benchmarks/atlas_higgs/format_study.py
+python3 -B benchmarks/atlas_temporal/m5_memory.py
 python3 -B benchmarks/atlas_temporal/successors.py
+python3 -B benchmarks/atlas_temporal/shared.py
 ```
 
 The checker validates protocol hashes, inventory, split structure, engine

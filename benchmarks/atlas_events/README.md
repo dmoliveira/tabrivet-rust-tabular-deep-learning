@@ -1,7 +1,48 @@
 # Full event replay
 
 [Frozen design](PROTOCOL.md) · [Amazon aggregates](amazon.json) ·
-[RetailRocket aggregates](rocket.json)
+[RetailRocket aggregates](rocket.json) · [Across visits](history-scores.md)
+
+## What changed when we used the shopper's history?
+
+On **RetailRocket**, recent products followed by likely next items
+increased Recall@20 from **0.19244 to 0.24729** against cosine. Of the
+13,615 additional hits, 10,916 were repeats and 2,699 were products new
+to the shopper. The transaction slice had just 57 new-product targets:
+11 hits against three. On **All Beauty** the new rule found six new
+products that cosine missed and lost five. A net gain of one hit gives
+little reason to switch there.
+
+| Source | Primary metric ↑ | Cosine | Recent | Recent + next | First-time hits in the same order |
+|---|---|---:|---:|---:|---:|
+| All Beauty | NDCG@10 | 0.008387 | 0.008066 | 0.008410 | 266 → 259 → 267 |
+| RetailRocket | Recall@20 | 0.192440 | 0.203741 | 0.247292 | 10,171 → 2,122 → 12,870 |
+
+All three methods use the same time cutoff and popularity fallback.
+For the two recency methods, keep the latest distinct available items
+from **earlier** timestamps. Only the last method inserts successors
+before popularity. Fit the index once on chronological pre-test histories.
+An unavailable last item has no successors, even if the shopper has
+other products in the catalogue.
+
+```rust
+use tabrivet::ranking::{NextItems, RecentItems};
+
+// Two shoppers, in chronological order within each history.
+let index = NextItems::fit(5, &[0, 3, 5], &[1, 0, 3, 0, 2], 3, 1024)?;
+let mut shelf = RecentItems::new(3)?;
+shelf.set_history(&[4, 0]); // oldest first; the current group is still hidden
+let popular = [0, 1, 2];
+assert_eq!(shelf.fill(&popular), [0, 4, 1]);
+assert_eq!(shelf.fill_from([index.after(0), &popular]), [0, 4, 2]);
+```
+
+The [scores and costs](history-scores.md) include eligible and ineligible
+targets, repeat and first-time hits, gains and losses and known-seed
+timings. These are exploratory comparisons on known holdouts. The
+[protocol](history.md) did not select a new default.
+
+## Popularity and cosine
 
 Native cosine improved both primary metrics in this replay. The Amazon
 gain was small: 12,962 of 14,212 requests used the popularity fallback.
@@ -54,24 +95,44 @@ python3 benchmarks/atlas_events/evaluate.py amazon --data-root ../BenchAtlas
 python3 benchmarks/atlas_events/evaluate.py rocket --data-root ../BenchAtlas
 ```
 
-For the paired study, build the same `main.rs` against `7ed8b30` and the
-current crate. For example, extract the previous source into a fresh
-ignored directory from this repository's history:
+For the [cross-visit study](history.md), use a fresh private directory.
+The first command checks the published report offline. The collector
+verifies the fixture, then the two archives in sequence. It retains
+individual recommendation lists and clocks locally. The recorded run
+used one thread, macOS AArch64 and Rust 1.100.1 with the repository's
+release profile.
 
 ```sh
-mkdir -p runs/events-old
+python3 -B benchmarks/atlas_events/history.py
+mkdir -p runs
+python3 -B benchmarks/atlas_events/history.py --atlas "${BENCH_ATLAS:-../BenchAtlas}" \
+  --collect runs/events-history --worker target/release/examples/atlas_events
+python3 -B benchmarks/atlas_events/history.py --input runs/events-history/history.json
+```
+
+For the [paired cosine study](paired.md), use the same cosine-only
+`main.rs` against both releases. The later history worker uses APIs
+introduced after `7ed8b30`.
+
+```sh
+set -e
+mkdir -p runs/events-old runs/events-new
 git archive 7ed8b30 | tar -x -C runs/events-old
-cp -R benchmarks/atlas_events runs/events-old/benchmarks/
+git archive 82c5d54 | tar -x -C runs/events-new
+mkdir -p runs/events-old/benchmarks/atlas_events
+cp runs/events-new/benchmarks/atlas_events/main.rs runs/events-old/benchmarks/atlas_events/
 cat >> runs/events-old/Cargo.toml <<'EOF'
 
 [[example]]
 name = "atlas_events"
 path = "benchmarks/atlas_events/main.rs"
 EOF
-cargo build --manifest-path runs/events-old/Cargo.toml --no-default-features \
-  --locked --release -j2 --example atlas_events
+for dir in runs/events-old runs/events-new; do
+  cargo build --manifest-path "$dir/Cargo.toml" --no-default-features \
+    --locked --release -j1 --target-dir "$dir/target" --example atlas_events
+done
 python3 benchmarks/atlas_events/paired.py \
-  runs/events-old/target/release/examples/atlas_events target/release/examples/atlas_events
+  runs/events-old/target/release/examples/atlas_events runs/events-new/target/release/examples/atlas_events
 ```
 
 Use a fresh output (`--out`), the same Cargo release profile on both sides,
@@ -97,7 +158,8 @@ each provider's terms. No downloads or extraction to disk.
 
 `bounds_utc` gives first event, validation start, test start and exclusive
 end. The fit combines `train` and `validation`. User and product keys must
-be present. Repeated events are retained; fitted pairs are deduplicated.
+be present. Cosine deduplicates fitted pairs. The transition index
+counts each adjacent product change within a shopper's history.
 `repeat_targets` counts distinct targets already observed for that user
 strictly earlier, including earlier test history. `cold_user` means absent
 at fit; such users can acquire known seeds later. `contains_unseen` includes
