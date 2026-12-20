@@ -7,7 +7,8 @@ import re
 from statistics import mean, pstdev
 
 from companions import SPECIAL, published_tracks, validate_tracks
-from cycle import COMPANIONS, EVENTS, EXAMPLES, JOBS, MAIN, VECTORS, attempts, completed, evidence, preflight
+from cycle import (COMPANIONS, EVENTS, EXAMPLES, JOBS, MAIN, VECTORS, attempts,
+                   check_fit_cpu, completed, evidence, preflight)
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
 from ieee_report import minimum_elapsed_ns
 
@@ -50,7 +51,8 @@ def clocks(folder, task):
             check(len(curve) == fit["epochs"] and fit["selected"] == 1 + curve.index(min(curve)),
                   "checkpoint drift")
             fit["minimum"] = min(curve)
-        check(all(row["fit"][key] == val for key, val in fit.items()), "fit record mismatch")
+        check(("cpu_s" in fit) == ("cpu_s" in row["fit"])
+              and all(row["fit"][key] == val for key, val in fit.items()), "fit record mismatch")
         scores = read(path / "score.json")
         check(scores["rows"] == task["partitions"]["test"]["rows"] and positive(scores["wall_s"]),
               "wrong test export length or wall time")
@@ -65,12 +67,14 @@ def scalar_scores(row):
 
 def trial(row):
     fit = row["fit"]
+    costs = {k: fit[k] for k in ("wall_s", "peak_rss_bytes")}
+    if "cpu_s" in fit:
+        costs["cpu_s"] = fit["cpu_s"]
     key = "content_sha256" if row["engine"] in ("native", "ramps") else "model_sha256"
     return dict(engine=row["engine"], seed=row["seed"], metrics=scalar_scores(row),
                 answers=row["answers_sha256"], model=fit[key], model_bytes=row["model_bytes"],
                 selected=fit.get("selected"), epochs=fit.get("epochs"),
-                fit={k: fit[k] for k in ("wall_s", "peak_rss_bytes")}, serving=row["serving"],
-                probe=row["probe"])
+                fit=costs, serving=row["serving"], probe=row["probe"])
 
 
 def supervised(task, original, folder):
@@ -120,10 +124,14 @@ def collect(root, reference):
     return data
 
 
-def validate_trial(row, old):
+def validate_trial(row, old, *, fit_cpu=None):
     expected = trial(old)
-    check(row.keys() == expected.keys() and all(row[k].keys() == expected[k].keys()
-          for k in ("metrics", "fit", "serving", "probe"))
+    fit_fields = expected["fit"].keys()
+    if fit_cpu is not None:
+        check_fit_cpu(row["fit"], fit_cpu)
+        fit_fields = fit_fields | {"cpu_s"}
+    check(row.keys() == expected.keys() and row["fit"].keys() == fit_fields
+          and all(row[k].keys() == expected[k].keys() for k in ("metrics", "serving", "probe"))
           and all(row[k] == expected[k] for k in ("engine", "seed")), "wrong trial or metrics")
     check(valid_sha(row["answers"]) and valid_sha(row["model"]), "missing score or model identity")
     scores = row["metrics"]
@@ -288,8 +296,15 @@ def check_manifest(manifest):
     # A pass exports runtime versions and build hashes, never a worker's
     # environment, file locations or unfiltered execution metadata.
     packages = manifest["packages"]
-    check(manifest.keys() == {"revision", "system", "python", "packages", "workers", "inventory",
-                              "samples", "baseline", "drivers", "guard_mib"}
+    fields = {"revision", "system", "python", "packages", "workers", "inventory",
+              "samples", "baseline", "drivers", "guard_mib"}
+    if "fit_cpu" in manifest:
+        fields.add("fit_cpu")
+        clock = manifest["fit_cpu"]
+        check(isinstance(clock, dict) and clock.keys() == {"clock", "logical_cpus"}
+              and clock["clock"] == "RUSAGE_CHILDREN" and type(clock["logical_cpus"]) is int
+              and clock["logical_cpus"] > 0, "fit CPU clock")
+    check(manifest.keys() == fields
           and len(manifest["system"]) == 2 and manifest["system"][0] in ("Darwin", "Linux")
           and re.fullmatch(r"[\w.-]{1,32}", manifest["system"][1])
           and packages.keys() == {"numpy", "pandas", "scipy", "scikit-learn", "duckdb", "h5py"}
@@ -339,7 +354,7 @@ def validate(data, reference, *, partial=False):
             seen.add(digest)
             walls = task["clocks"]["score_serve_s"]
             for row, base, (score_s, serve_s) in zip(task["runs"], old["runs"], walls, strict=True):
-                validate_trial(row, base)
+                validate_trial(row, base, fit_cpu=data["manifest"].get("fit_cpu"))
                 clock = row["serving"]
                 minimum = (clock["load_ns"] + clock["first_ns"]
                            + minimum_elapsed_ns(512, clock["single_ns"])

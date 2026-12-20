@@ -141,6 +141,34 @@ def costs(data, reference):
                f"| {100 * (after / before - 1):+.1f}% | {count}/{n} |")
 
 
+def fit_clocks(data, reference):
+    yield "## Where did the fit time go?"
+    yield ""
+    yield ("Seconds summed over supervised fit processes, including startup, input and model saving. "
+           "CPU is user plus system time charged to each worker. It excludes the supervising Python "
+           "driver and can exceed wall time with concurrent threads. A gap does not identify its cause.")
+    yield ""
+    yield "| Model | Fits | Wall s | User CPU s | System CPU s | Total CPU s |"
+    yield "|---|---:|---:|---:|---:|---:|"
+    for key, label in ENGINES.items():
+        fits = [row["fit"] for _, _, row, _ in compared(data, reference) if row["engine"] == key]
+        if fits:
+            wall = sum(f["wall_s"] for f in fits)
+            user, system = [sum(f["cpu_s"][k] for f in fits) for k in ("user", "system")]
+            yield f"| {label} | {len(fits)} | {wall:,.3f} | {user:,.3f} | {system:,.3f} | {user+system:,.3f} |"
+    flagged = [flag for flag in cost_flags(data, reference) if flag[3] == "Fit s"]
+    if flagged:
+        yield ""
+        yield ("Fit-wall flags only. Each column is a median across the same seeds. "
+               "The original study recorded wall time alone.")
+        yield ""
+        yield "| Track · split | Model | Original wall s | Fresh wall s | Fresh CPU s |"
+        yield "|---|---|---:|---:|---:|"
+        for group, name, engine, _, old, wall, _, _ in flagged:
+            cpu = median(sum(r["fit"]["cpu_s"].values()) for r in data[group][name]["runs"] if r["engine"] == engine)
+            yield f"| {group} · {NAMES[name]} | {ENGINES[engine]} | {old:,.3f} | {wall:,.3f} | {cpu:,.3f} |"
+
+
 def resources(data):
     yield "## Run log"
     yield ""
@@ -205,6 +233,9 @@ def render(data, reference, label, digest):
     yield ""
     yield from costs(data, reference)
     yield ""
+    if "fit_cpu" in meta:
+        yield from fit_clocks(data, reference)
+        yield ""
     yield from tables(data, reference)
     yield ""
     yield from tracks(data, reference["catalogue"])

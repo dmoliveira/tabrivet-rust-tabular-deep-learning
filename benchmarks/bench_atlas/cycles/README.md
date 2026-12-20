@@ -106,6 +106,21 @@ into paired latency claims. For an optimization, compare matched inputs in
 alternating fresh processes; require unchanged quality and disclose costs
 that got worse.
 
+### CPU time in supervised fits
+
+Passes with `fit_cpu` in the manifest also report user and system CPU
+seconds for each supervised fit. The serial driver reads
+`getrusage(RUSAGE_CHILDREN)` immediately before launching the worker and
+after waiting for it. This includes worker startup, reading inputs, training,
+validation and writing the model. It excludes split preparation, serving
+and the parent driver's own CPU time. One worker is reaped in each interval.
+The reported CPU time includes all its threads.
+
+Each report sums the two counters by model and shows the median per-fit
+CPU seconds beside each flagged fit wall time. The [cost screen](#cost-screen)
+still uses wall time. A wall/CPU gap alone cannot distinguish I/O waits,
+scheduling or other causes. Passes without this clock have no CPU estimate.
+
 ### Cost screen
 
 For each supervised split and engine, compare to the same seeds in the

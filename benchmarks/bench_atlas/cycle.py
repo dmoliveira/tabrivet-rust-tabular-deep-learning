@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import hashlib
 from importlib.metadata import version
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -55,6 +56,8 @@ def preflight(root, reference):
 
 
 def identity(args, env):
+    cpus = os.cpu_count()
+    check(cpus is not None and cpus > 0, "missing logical CPU count")
     release = Path(env["ATLAS_BIN"])
     files = {"cli": release / "tabrivet", "previous_cli": args.previous / "tabrivet",
              "previous_native": args.previous / "examples/atlas_native",
@@ -77,7 +80,18 @@ def identity(args, env):
                 python=platform.python_version(), packages=packages, workers=hashes,
                 inventory=sha(args.root / "inventory.json"), samples=sha(args.root / "samples.json"),
                 baseline=sha(HERE / "results.json"), drivers=drivers.hexdigest(),
-                guard_mib=[args.rss_mib, args.reserve_mib])
+                 guard_mib=[args.rss_mib, args.reserve_mib],
+                 fit_cpu=dict(clock="RUSAGE_CHILDREN", logical_cpus=cpus))
+
+
+def check_fit_cpu(fit, clock):
+    usage = fit.get("cpu_s")
+    # A library can use helper threads. Bound impossible totals by host
+    # capacity, allowing 10 ms for the accounting clock's resolution.
+    check(isinstance(usage, dict) and usage.keys() == {"user", "system"}
+          and all(type(v) in (float, int) and 0 <= v < math.inf for v in usage.values())
+          and 0 < sum(usage.values()) <= fit["wall_s"] * clock["logical_cpus"] + .01,
+          "invalid fit CPU measurement")
 
 
 def command(args, name, folder, release):
@@ -191,10 +205,16 @@ def collect(args, env):
         cmd = command(args, name, folder, Path(env["ATLAS_BIN"]))
         started = datetime.now(timezone.utc).isoformat()
         print(started, name, folder.name, flush=True)
-        stats = run_job(cmd, folder, env, args)
+        supervised = name in MAIN or name == "followup"
+        job_env = dict(env, ATLAS_FIT_CPU="1" if supervised else "0")
+        stats = run_job(cmd, folder, job_env, args)
         write(folder / "process.json", dict(started=started, **stats))
         check(stats["exit"] == 0 and not stats["stop"], f"{name}: {stats}")
         result = evidence(name, folder, reference)
+        if supervised:
+            for task in result.values():
+                for row in task["runs"]:
+                    check_fit_cpu(row["fit"], stamp["fit_cpu"])
         check(identity(args, env) == stamp, "pass identity changed")
         write(folder / "result.json", result)
         write(folder / "receipt.json", {"job": name, "pass": sha(manifest),

@@ -31,6 +31,21 @@ def run(*command, as_json=True, env=ENV):
     return value
 
 
+def fit_worker(invoke, *args):
+    """Charge only the one child reaped by this serial fit invocation."""
+    if os.environ.get("ATLAS_FIT_CPU") != "1":
+        return invoke(*args)
+    import resource
+
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
+    result = invoke(*args)
+    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    require("cpu_s" not in result, "ambiguous fit clock")
+    result["cpu_s"] = dict(user=after.ru_utime - before.ru_utime,
+                           system=after.ru_stime - before.ru_stime)
+    return result
+
+
 def write(path, data):
     with path.open("x", encoding="utf-8") as handle:
         json.dump(data, handle, allow_nan=False, indent=2)
@@ -52,13 +67,15 @@ def dense_fit(folder, info, seed, ramps, *, class_weights=None, width=None):
         config["training"]["class_weights"] = class_weights
     write(path, config)
     dest = folder / tag
-    result = run(CLI, "train", path, "--run", dest)
+    result = fit_worker(run, CLI, "train", path, "--run", dest)
     require(result["status"] in ("completed", "early_stopped"), "incomplete training")
     for key, part in [("train", "fit"), ("validation", "valid")]:
         require(result["inputs"][key]["sha256"] == info["partitions"][part]["csv_sha256"], "input drift")
     record = dict(wall_s=result["wall_s"], peak_rss_bytes=result["peak_rss_bytes"],
                   selected=result["best"]["epoch"], epochs=result["completed_epochs"],
                   validation=result["best"]["metrics"], recipe_sha256=digest(path))
+    if "cpu_s" in result:
+        record["cpu_s"] = result["cpu_s"]
     write(dest / "fit.json", record)
     print(info["id"], tag, record["epochs"], round(record["wall_s"], 3), flush=True)
 
@@ -150,6 +167,6 @@ def references(folder, info, *, include_ramps=True):
             continue
         dest, _, execute = worker(folder, entry)
         dest.mkdir()
-        report = execute("fit")
+        report = fit_worker(execute, "fit")
         write(dest / "fit.json", report)
         print(name, dest.name, report.get("epochs"), round(report["wall_s"], 3), flush=True)
