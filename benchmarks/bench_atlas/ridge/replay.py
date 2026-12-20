@@ -18,6 +18,7 @@ from atlas_paths import resolve
 from collect import run, write
 from evidence import check, read, sha
 from linear import matrix
+from request_clocks import request_clocks
 from summary import STUDY, TASKS, order, validate
 from verify import quality
 
@@ -41,20 +42,6 @@ def normal_residual(folder, width, params, alpha):
     gradient = x.T @ (errors - errors.mean()) - alpha * w
     initial = x.T @ (y - y.mean())
     return float(np.linalg.norm(gradient) / np.linalg.norm(initial))
-
-
-def request_clocks(raw):
-    # Tiny dot products can finish between clock ticks. Never drop such calls.
-    result = {key: raw[key] for key in ("peak_rss_bytes", "load_ns", "first_ns")}
-    elapsed = raw["load_ns"] + raw["first_ns"]
-    for key, n in (("single", 512), ("batch", 128)):
-        times = sorted(raw[key])
-        check(len(times) == n and all(type(t) is int and t >= 0 for t in times), "request schedule")
-        result[key + "_ns"] = [times[(q * n + 99) // 100 - 1] for q in (50, 95, 99)]
-        result[key + "_zeros"] = times.count(0)
-        elapsed += sum(times)
-    check(elapsed <= raw["wall_s"] * 1e9, "impossible request time")
-    return result
 
 
 def trial(binary, folder, task, engine, dest):

@@ -8,8 +8,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from evidence import check, read, sha, valid_sha
-from ieee_report import minimum_elapsed_ns
 from report import METRICS, NAMES, observations
+from request_clocks import clocks
 
 STUDY = HERE.parent / "results.json"
 TASKS = ("movies", "bike", "housing", "concrete", "mixtures", "energy_heat", "energy_cool", "ames")
@@ -18,17 +18,6 @@ ENGINES = ("rust", "lsqr")
 
 def order(task, pair):
     return ENGINES if (task + pair) % 2 == 0 else ENGINES[::-1]
-
-
-def clocks(s):
-    check(all(type(s[k]) is int and s[k] > 0 for k in ("peak_rss_bytes", "first_ns", "load_ns")),
-          "serving cost")
-    for key, n in (("single", 512), ("batch", 128)):
-        zeros = s[key + "_zeros"]
-        p50, p95, p99 = s[key + "_ns"]
-        check(all(type(t) is int for t in (zeros, p50, p95, p99))
-              and 0 <= zeros < (95 * n + 99) // 100 and (p50 == 0) == (zeros >= n // 2)
-              and 0 <= p50 <= p95 <= p99 and p95 > 0, "request quantiles or unresolved samples")
 
 
 def validate(data):
@@ -62,11 +51,7 @@ def validate(data):
             for run in pair.values():
                 check(0 < run["solver_s"] <= run["fit_s"] < math.inf and 0 < run["export_s"] < math.inf
                       and 0 < run["serve_s"] < math.inf and run["fit_peak_bytes"] > 0, "process cost")
-                s = run["serving"]
-                clocks(s)
-                minimum = (s["load_ns"] + s["first_ns"] + minimum_elapsed_ns(512, s["single_ns"])
-                           + minimum_elapsed_ns(128, s["batch_ns"]))
-                check(minimum <= 1e9 * run["serve_s"], "impossible request times")
+                check(clocks(run["serving"]) <= 1e9 * run["serve_s"], "impossible request times")
     return main
 
 
