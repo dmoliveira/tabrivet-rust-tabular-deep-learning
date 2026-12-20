@@ -249,6 +249,72 @@ fn strict_exports_consume_the_same_rows_and_exact_ids() -> Result<()> {
 }
 
 #[test]
+fn interleaved_groups_pool_losses_before_rmse_and_keep_exact_ids() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let input = dir.path().join("input.csv");
+    let text = "g,y,p,w\n01,1,0,0.5\n1,7,0,1\n01,3,0,0.5\n";
+    fs::write(&input, text)?;
+    let mut csv = PredictionCsv::new("y", PredictionColumns::Regression("p"));
+    let result = csv.report_equal_groups(&input, "g")?;
+    assert_eq!(result.group_column, "g");
+    assert_eq!(result.groups, 2);
+    assert_eq!(result.input_sha256, hex::encode(Sha256::digest(text)));
+    assert_eq!(result.scores_sha256, None);
+    let Metrics::Regression { rmse, mae, .. } = result.report.metrics else {
+        panic!()
+    };
+    close(rmse, 27_f64.sqrt());
+    close(mae, 4.5);
+    for bad in ["y", "p", "missing"] {
+        assert!(csv.report_equal_groups(&input, bad).is_err());
+    }
+    csv.weight_column = Some("w");
+    assert_eq!(csv.report(&input)?.report, result.report);
+    assert!(csv.report_equal_groups(&input, "g").is_err());
+    csv.weight_column = None;
+    fs::write(&input, "g,y,p\none,0,2\none,2,2")?;
+    let single = csv.report_equal_groups(&input, "g")?;
+    assert_eq!(single.groups, 1);
+    assert_eq!(single.report.weight_sum, 1.);
+    assert_eq!(single.report.metrics, csv.report(&input)?.report.metrics);
+    for invalid in ["", " one", "one ", "a\tb"] {
+        fs::write(&input, format!("g,y,p\none,0,2\n{invalid},2,2"))?;
+        assert!(csv.report_equal_groups(&input, "g").is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn equal_group_classification_checks_alignment_and_weights_confusion_counts() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let input = dir.path().join("input.csv");
+    let scores = dir.path().join("scores.csv");
+    fs::write(&input, "id,g,y\n1,\"a,b\",0\n2,c,1\n3,\"a,b\",0")?;
+    let text = "id,p0,p1\n1,1,0\n2,1,0\n3,1,0";
+    fs::write(&scores, text)?;
+    let mut csv = PredictionCsv::new("y", PredictionColumns::Probabilities(&["p0", "p1"]));
+    csv.row_id = Some("id");
+    csv.scores = Some(&scores);
+    let result = csv.report_equal_groups(&input, "g")?;
+    assert_eq!(
+        result.scores_sha256,
+        Some(hex::encode(Sha256::digest(text)))
+    );
+    let Metrics::Classification {
+        accuracy, macro_f1, ..
+    } = result.report.metrics
+    else {
+        panic!()
+    };
+    close(accuracy, 0.5);
+    close(macro_f1, 1. / 3.);
+    assert!(csv.report_equal_groups(&input, "id").is_err());
+    fs::write(&scores, "id,p0,p1\n1,1,0\n3,1,0\n2,1,0")?;
+    assert!(csv.report_equal_groups(&input, "g").is_err());
+    Ok(())
+}
+
+#[test]
 fn csv_rejects_invalid_or_overlapping_columns_even_at_zero_weight() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let input = dir.path().join("input.csv");

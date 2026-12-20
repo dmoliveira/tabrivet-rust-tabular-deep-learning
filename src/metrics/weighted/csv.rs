@@ -1,5 +1,5 @@
 use super::{WeightedReport, WeightedScores};
-use crate::data::{AlignedCsv, parse_weight};
+use crate::data::{AlignedCsv, GroupCounts, parse_weight};
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 use std::path::Path;
@@ -57,6 +57,19 @@ pub struct PredictionCsvReport {
     pub weight_column: Option<String>,
 }
 
+/// Pooled metrics with total weight one per distinct group. The report
+/// contains the group column name and count, never the individual IDs.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct EqualGroupReport {
+    #[serde(flatten)]
+    pub report: WeightedReport,
+    pub group_column: String,
+    pub groups: usize,
+    pub input_sha256: String,
+    /// `None` for a combined CSV.
+    pub scores_sha256: Option<String>,
+}
+
 impl<'a> PredictionCsv<'a> {
     /// Use a single file and unit weights by default.
     pub fn new(target: &'a str, prediction: PredictionColumns<'a>) -> Self {
@@ -75,20 +88,70 @@ impl<'a> PredictionCsv<'a> {
         self.report_aligned(AlignedCsv::open(input, self.scores, self.row_id)?, None)
     }
 
+    /// Give each group in the labeled input one vote, even if its rows
+    /// are interleaved. Cannot be combined with `weight_column`. Aggregates
+    /// rows with weights `1 / group_size` **before** computing metrics such
+    /// as RMSE or macro F1, not by averaging the finalized group metrics.
+    ///
+    /// Reads `input` twice and checks that its digest is unchanged. Reads
+    /// any separate `scores` once, applying the usual row alignment checks.
+    /// Uses the exact ID rules and memory bounds of [`crate::data::CsvFolds`]
+    /// with 1–262,144 groups and at most 1,000,000 rows per group.
+    ///
+    /// ```
+    /// use tabrivet::{Metrics, PredictionColumns, PredictionCsv};
+    /// let csv = PredictionCsv::new("minutes", PredictionColumns::Regression("forecast"));
+    /// let stops = csv.report_equal_groups("examples/stops/train.csv".as_ref(), "stop")?;
+    /// assert_eq!(stops.groups, 2);
+    /// assert!(matches!(stops.report.metrics, Metrics::Regression { rmse: 5., .. }));
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn report_equal_groups(&self, input: &Path, group: &str) -> Result<EqualGroupReport> {
+        ensure!(
+            self.weight_column.is_none(),
+            "equal groups cannot be combined with weight_column"
+        );
+        ensure!(group != self.target, "group column must differ from target");
+        let counts = GroupCounts::for_weights(input, group)?;
+        let csv = AlignedCsv::open(input, self.scores, self.row_id)?;
+        let scored = self.score(csv, None, Some((group, &counts)))?;
+        Ok(EqualGroupReport {
+            groups: counts.verified_len(&scored.input_sha256)?,
+            group_column: group.to_owned(),
+            report: scored.report,
+            input_sha256: scored.input_sha256,
+            scores_sha256: scored.scores_sha256,
+        })
+    }
+
     pub(crate) fn report_aligned(
         &self,
         csv: AlignedCsv<'_>,
         predicted_class: Option<usize>,
     ) -> Result<PredictionCsvReport> {
+        self.score(csv, predicted_class, None)
+    }
+
+    fn score(
+        &self,
+        csv: AlignedCsv<'_>,
+        predicted_class: Option<usize>,
+        groups: Option<(&str, &GroupCounts)>,
+    ) -> Result<PredictionCsvReport> {
         use PredictionColumns::*;
         let target = csv.label(self.target)?;
-        let weight = self
-            .weight_column
-            .map(|name| {
+        enum Source<'b> {
+            Explicit(&'b str),
+            Group(&'b GroupCounts),
+        }
+        let weight = match (self.weight_column, groups) {
+            (_, Some((name, counts))) => Some((csv.label(name)?, Source::Group(counts))),
+            (Some(name), None) => {
                 ensure!(name != self.target, "weight column must differ from target");
-                Ok::<_, anyhow::Error>((csv.label(name)?, name))
-            })
-            .transpose()?;
+                Some((csv.label(name)?, Source::Explicit(name)))
+            }
+            (None, None) => None,
+        };
         let (mut scores, names) = match &self.prediction {
             Regression(name) => (WeightedScores::regression(), std::slice::from_ref(name)),
             Poisson(name) => (WeightedScores::poisson(), std::slice::from_ref(name)),
@@ -103,16 +166,17 @@ impl<'a> PredictionCsv<'a> {
             let i = csv.score(name)?;
             ensure!(!indices.contains(&i), "duplicate prediction column {name}");
             ensure!(
-                csv.separate() || (i != target && weight.is_none_or(|(w, _)| w != i)),
-                "combined prediction columns must differ from target and weight"
+                csv.separate() || (i != target && weight.as_ref().is_none_or(|(w, _)| *w != i)),
+                "combined prediction columns must differ from target, weight and group"
             );
             indices.push(i);
         }
         let mut values = vec![0.; indices.len()];
         let (input_sha256, scores_sha256) = csv.visit(|row, fields, predictions| {
-            let w = match weight {
+            let w = match &weight {
                 None => 1.,
-                Some((i, name)) => parse_weight(fields.field(i), row, name)?,
+                Some((i, Source::Explicit(name))) => parse_weight(fields.field(*i), row, name)?,
+                Some((i, Source::Group(counts))) => counts.weight(fields.raw_field(*i), row)?,
             };
             let y = fields
                 .field(target)

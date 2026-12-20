@@ -148,27 +148,21 @@ pub(super) fn publish(
     Ok(())
 }
 
-impl CsvFolds {
-    /// Scan a UTF-8 CSV with a header. Group IDs need not be contiguous.
-    /// They must be nonempty, already trimmed, free of control characters
-    /// and at most 256 bytes. Case, leading zeros and Unicode spelling matter.
-    /// Supports 2–1,024 folds, up to 262,144 IDs and 16 MiB of distinct ID text.
-    pub fn from_csv(path: &Path, group: &str, folds: usize, seed: u64) -> Result<Self> {
-        Self::scan(path, group, folds, seed, |_, _| Ok(()))
-    }
+// Scoring needs the same exact IDs and bounds as partitioning, but does
+// not assign folds or require a second distinct group.
+pub(crate) struct GroupCounts {
+    input: Dataset,
+    groups: BTreeMap<String, Group>,
+    id_bytes: usize,
+}
 
+impl GroupCounts {
     fn scan(
         path: &Path,
         group: &str,
-        folds: usize,
-        seed: u64,
         mut visit: impl FnMut(u64, &str) -> Result<()>,
     ) -> Result<Self> {
-        ensure!((2..=1024).contains(&folds), "expected 2 to 1024 folds");
-        let path = path
-            .canonicalize()
-            .with_context(|| format!("cannot open {}", path.display()))?;
-        let mut rows = Rows::open(&path, group)?;
+        let mut rows = Rows::open(path, group)?;
         let mut groups = BTreeMap::<String, Group>::new();
         let mut id_bytes = 0;
         let mut index = 0;
@@ -192,12 +186,66 @@ impl CsvFolds {
             sha256: rows.decoder.into_sha256()?,
         };
         Ok(Self {
-            path,
             input,
+            groups,
+            id_bytes,
+        })
+    }
+
+    pub(crate) fn for_weights(path: &Path, group: &str) -> Result<Self> {
+        let counts = Self::scan(path, group, |_, _| Ok(()))?;
+        ensure!(
+            counts.groups.values().all(|g| g.rows <= 1_000_000),
+            "equal groups require at most 1000000 rows per group (minimum weight 1e-6)"
+        );
+        Ok(counts)
+    }
+
+    pub(crate) fn weight(&self, id: &str, row: u64) -> Result<f64> {
+        let group = self
+            .groups
+            .get(id)
+            .with_context(|| format!("data row {row}: group missing from first scan"))?;
+        Ok(1. / group.rows as f64)
+    }
+
+    pub(crate) fn verified_len(&self, digest: &str) -> Result<usize> {
+        ensure!(
+            self.input.sha256 == digest,
+            "input changed after counting groups"
+        );
+        Ok(self.groups.len())
+    }
+}
+
+impl CsvFolds {
+    /// Scan a UTF-8 CSV with a header. Group IDs need not be contiguous.
+    /// They must be nonempty, already trimmed, free of control characters
+    /// and at most 256 bytes. Case, leading zeros and Unicode spelling matter.
+    /// Supports 2–1,024 folds, up to 262,144 IDs and 16 MiB of distinct ID text.
+    pub fn from_csv(path: &Path, group: &str, folds: usize, seed: u64) -> Result<Self> {
+        Self::scan(path, group, folds, seed, |_, _| Ok(()))
+    }
+
+    fn scan(
+        path: &Path,
+        group: &str,
+        folds: usize,
+        seed: u64,
+        visit: impl FnMut(u64, &str) -> Result<()>,
+    ) -> Result<Self> {
+        ensure!((2..=1024).contains(&folds), "expected 2 to 1024 folds");
+        let path = path
+            .canonicalize()
+            .with_context(|| format!("cannot open {}", path.display()))?;
+        let counts = GroupCounts::scan(&path, group, visit)?;
+        Ok(Self {
+            path,
+            input: counts.input,
             group: group.into(),
             seed,
-            id_bytes,
-            plan: GroupFolds::assign(groups, folds, seed)?,
+            id_bytes: counts.id_bytes,
+            plan: GroupFolds::assign(counts.groups, folds, seed)?,
             config: None,
         })
     }

@@ -54,6 +54,7 @@ python3 -B benchmarks/bench_atlas/sensitivity_report.py
 python3 -B benchmarks/bench_atlas/ieee_report.py
 python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
+python3 -B benchmarks/bench_atlas/group_scoring.py
 ```
 
 The checker validates protocol hashes, inventory, split structure, engine
@@ -499,6 +500,42 @@ The offline checker verifies the 15 mean differences, the omission
 counts against their ranges and the three earlier scalar comparisons.
 Recomputing percentiles and equal-unit errors requires the private files.
 Only [aggregate numbers](stability.json) are published.
+
+### Score the exports with equal group weights
+
+To score your own predictions, keep the group IDs with the labels.
+Use a unique row ID in both files and preserve the order:
+
+```sh
+cargo tabrivet score-predictions labels.csv --target target --scores predictions.csv \
+  --prediction estimate --row-id id --equal-groups unit
+```
+
+To replay the [paired scoring study](group-scoring.md), use the same
+private files as above and a new output directory. This measures CSV
+scoring, including the extra scan to count groups. Use one host with
+no other benchmarks running. The collector starts 144 processes in
+sequence and verifies all 36 equal-unit RMSEs against `stability.json`.
+
+```sh
+cargo build --locked --release --no-default-features --bin tabrivet --target-dir runs/atlas/scorer
+"$PY" -B benchmarks/bench_atlas/group_scoring.py collect runs/atlas/scorer/release/tabrivet \
+  runs/atlas/followup runs/atlas/combined runs/atlas/scoring
+"$PY" -B benchmarks/bench_atlas/group_scoring.py collect --audit runs/atlas/scorer/release/tabrivet \
+  runs/atlas/followup runs/atlas/combined runs/atlas/scoring
+python3 -B benchmarks/bench_atlas/group_scoring.py --input runs/atlas/scoring/group-scoring.json
+```
+
+`--audit` reconstructs the exports in memory and checks their bytes,
+every group’s weight, all 144 private reports and the aggregate without
+running the CLI. The offline checker uses the aggregate alone.
+
+Keep the CSVs and individual reports private. [The aggregate](group-scoring.json)
+stores each pair in execution order as `[scoring seconds, wall seconds,
+peak RSS bytes]` for each mode. [Compare costs](../../design/bench-group-scoring.md)
+from explicit to automatic weights. Δ is automatic minus explicit, paired
+before aggregation. Each split uses the same rows across four models
+and three seeds.
 
 ## How to compare versions and costs
 

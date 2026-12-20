@@ -46,6 +46,7 @@ pub use describe::{
     CategoryBucket, CategoryChange, CategoryCounts, CategoryShift, CategorySummary, ColumnSummary,
     Correlation, Description, NumericSummary, RowShift, TargetSummary, describe, describe_csv,
 };
+pub(crate) use folds::GroupCounts;
 pub use folds::{
     CsvFolds, CsvTimeFolds, FoldSize, FoldSummary, GroupFolds, TimeAxis, TimeOrder, TimeSplit,
     TimeSummary, TimeWindow,

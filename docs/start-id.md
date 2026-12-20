@@ -774,7 +774,8 @@ meleset 1 menit setiap kali kita menunggu, sebanyak delapan kali.
 Di Hill, kita menunggu sekali dan perkiraan meleset 7 menit.
 **RMSE ↓** gabungan 2,517 menit, sedangkan rata-rata RMSE kedua halte
 4 menit. Jika bobot kedua halte disamakan sebelum menghitung akar
-kuadrat, hasilnya 5 menit. Ubah selisih di Hill menjadi 1 menit dalam
+kuadrat, hasilnya 5 menit. `--equal-groups stop` menghitung jumlah
+perjalanan di tiap halte. Ubah selisih di Hill menjadi 1 menit dalam
 latihan interaktif. Apakah ketiga hasilnya sama?
 
 ```sh

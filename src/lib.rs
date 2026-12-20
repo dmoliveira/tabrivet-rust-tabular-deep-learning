@@ -205,10 +205,11 @@ pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;
 pub use metrics::{
     ClassMetrics, ClassificationGroup, ClassificationReport, ClassificationScores, ConfidenceBin,
-    GroupedClassificationReport, GroupedClassificationScores, GroupedPermutationImportance,
-    Metrics, PermutationEffect, PermutationGroupEffect, PermutationImportance, PermutationOptions,
-    Prediction, PredictionColumns, PredictionCsv, PredictionCsvReport, ReviewAtPercent,
-    ReviewReport, ReviewTie, TopKAccuracy, WeightedReport, WeightedScores,
+    EqualGroupReport, GroupedClassificationReport, GroupedClassificationScores,
+    GroupedPermutationImportance, Metrics, PermutationEffect, PermutationGroupEffect,
+    PermutationImportance, PermutationOptions, Prediction, PredictionColumns, PredictionCsv,
+    PredictionCsvReport, ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy, WeightedReport,
+    WeightedScores,
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, ClassSession,

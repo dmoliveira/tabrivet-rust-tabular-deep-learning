@@ -111,7 +111,9 @@ For [weighted evaluation](weighted-evaluation.md), pass
 `Predictor::evaluate_weighted`. The column sets each row’s contribution
 to the summary metrics across all batches. For predictions from another
 tool, use [`score-predictions`](weighted-evaluation.md#score-another-librarys-predictions)
-or `PredictionCsv`. For a ranker use [`score-ranking`](rank-map.md).
+or `PredictionCsv`. To [give each participant one vote](weighted-evaluation.md#give-each-group-one-vote),
+use `--equal-groups subject` or `PredictionCsv::report_equal_groups`.
+For a ranker use [`score-ranking`](rank-map.md).
 
 For a [classifier report](classification.md), pass `evaluate --detailed`
 or call `Predictor::classification_report`. The report adds per-class

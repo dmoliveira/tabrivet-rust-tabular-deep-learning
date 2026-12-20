@@ -766,7 +766,8 @@ tabellone indica sempre 4 minuti di attesa per l’autobus. A Market
 sbaglia di 1 minuto tutte e otto le volte, a Hill di 7 minuti nell’unica
 attesa. L’**RMSE ↓** complessivo è di 2,517 minuti, la media degli RMSE
 delle due fermate è di 4 minuti. Se diamo lo stesso peso alle fermate
-prima di estrarre la radice quadrata, otteniamo 5 minuti. Nell’esercizio
+prima di estrarre la radice quadrata, otteniamo 5 minuti.
+`--equal-groups stop` conta le corse per ogni fermata. Nell’esercizio
 interattivo, porta l’errore a Hill a 1 minuto. I tre risultati coincidono?
 
 ```sh

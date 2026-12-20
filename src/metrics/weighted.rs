@@ -14,7 +14,7 @@ use crate::{
     model::Network,
 };
 use anyhow::{Result, bail, ensure};
-pub use csv::{PredictionColumns, PredictionCsv, PredictionCsvReport};
+pub use csv::{EqualGroupReport, PredictionColumns, PredictionCsv, PredictionCsvReport};
 use numeric::Numeric;
 use serde::Serialize;
 use std::path::Path;

@@ -774,7 +774,8 @@ Anzeige immer 4 Minuten Wartezeit an. Bei Market liegt sie achtmal um
 je 1 Minute daneben, bei Hill einmal um 7 Minuten. Der **RMSE ↓** aller
 Fahrten beträgt 2,517 Minuten, der Mittelwert der beiden Haltestellenwerte
 4 Minuten. Gewichten wir die Haltestellen vor dem Wurzelziehen gleich,
-erhalten wir 5 Minuten. Setze den Fehler bei Hill im interaktiven Beispiel
+erhalten wir 5 Minuten. `--equal-groups stop` zählt die Fahrten je
+Haltestelle. Setze den Fehler bei Hill im interaktiven Beispiel
 auf 1 Minute. Stimmen jetzt alle drei Ergebnisse überein?
 
 ```sh

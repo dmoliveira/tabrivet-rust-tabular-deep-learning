@@ -723,6 +723,7 @@ cargo run --no-default-features --example rank_session -- runs/dining/best.safet
 في محطة <span dir="ltr">Market</span> بلغ الخطأ دقيقة واحدة في كل مرة من المرات الثماني، وفي محطة <span dir="ltr">Hill</span> بلغ ٧ دقائق في المرة الوحيدة.
 للرحلات التسع معًا، تبلغ قيمة <span dir="ltr">**RMSE ↓**</span> نحو ٢٫٥١٧ دقيقة، ومتوسط قيمتَي المحطتين ٤ دقائق.
 إذا أعطينا المحطتين الوزن نفسه قبل حساب الجذر التربيعي، نحصل على ٥ دقائق.
+يحسب الخيار <span dir="ltr">`--equal-groups stop`</span> عدد الرحلات في كل محطة تلقائيًا.
 جرّب تغيير خطأ <span dir="ltr">Hill</span> إلى دقيقة واحدة في التمرين التفاعلي لترى كيف تتساوى النتائج الثلاث.
 
 <div dir="ltr">

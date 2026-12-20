@@ -757,7 +757,8 @@ siempre anuncia 4 minutos de espera para el autobús. En Market se equivoca
 por 1 minuto las ocho veces y en Hill por 7 la única vez. El **RMSE ↓**
 global es de 2,517 minutos. El promedio de los dos RMSE por parada es
 de 4 minutos. Si damos a cada parada el mismo peso antes de calcular
-la raíz cuadrada, obtenemos 5 minutos. En el ejercicio interactivo,
+la raíz cuadrada, obtenemos 5 minutos. `--equal-groups stop` cuenta
+los viajes de cada parada. En el ejercicio interactivo,
 cambia el error de Hill a 1 minuto. ¿Coinciden los tres resultados?
 
 ```sh

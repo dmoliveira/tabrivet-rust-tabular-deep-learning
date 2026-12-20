@@ -45,6 +45,10 @@ From the repository root, score the sign twice and run
 {{#include ../design/start.txt:stops}}
 ```
 
+The second command, `score-predictions … --equal-groups stop`, counts
+the trips at each stop. It gives the same **5 minutes** as using the
+prepared `share` column. [Try this with another library’s predictions](weighted-evaluation.md#give-each-group-one-vote).
+
 ## Predict at a new stop
 
 Replace the sign with a model. We want to know how it does at a stop

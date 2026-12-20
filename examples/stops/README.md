@@ -6,8 +6,12 @@ each of eight trips at Market and by **7** on the only trip at Hill.
 
 ```sh
 cargo tabrivet score-predictions examples/stops/train.csv --target minutes --prediction forecast
+cargo tabrivet score-predictions examples/stops/train.csv --target minutes --prediction forecast --equal-groups stop
 cargo tabrivet score-predictions examples/stops/train.csv --target minutes --prediction forecast --weight-column share
 ```
+
+The second command counts the trips at each stop. The third uses the
+same weights from `share`. Both give **5 minutes**.
 
 | How do we combine errors? | RMSE ↓ in minutes |
 | --- | ---: |

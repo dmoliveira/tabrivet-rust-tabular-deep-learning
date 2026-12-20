@@ -757,7 +757,8 @@ sempre indica 4 minutos de espera pelo ônibus. Em Market, o erro foi
 de 1 minuto nas oito vezes e, em Hill, de 7 minutos na única vez.
 O **RMSE ↓** geral é de 2,517 minutos e a média dos RMSE dos dois
 pontos é de 4 minutos. Se dermos o mesmo peso aos pontos antes de
-calcular a raiz quadrada, obtemos 5 minutos. No exercício interativo,
+calcular a raiz quadrada, obtemos 5 minutos. `--equal-groups stop`
+conta as viagens de cada ponto. No exercício interativo,
 mude o erro em Hill para 1 minuto. Os três resultados ficam iguais?
 
 ```sh

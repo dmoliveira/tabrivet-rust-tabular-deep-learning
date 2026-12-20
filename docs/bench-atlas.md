@@ -206,6 +206,9 @@ same weight as one tested once. The ramp model still beat the scalar
 model, **5.392 vs 5.808 MPa**. On Housing, a unit is a quarter-degree
 tile. Those tiles can also contain training rows.
 [See all ranges and omissions](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/combined-scores.md#how-much-does-the-test-mix-matter).
+For your own exports, `score-predictions --equal-groups mixture`
+[counts rows per mixture](weighted-evaluation.md#give-each-group-one-vote).
+It matched explicit weights for [all 36 prediction files](weighted-evaluation.md#what-does-counting-groups-cost).
 
 Switch to **Validation RMSE**. Ramps had the lowest
 mean validation error on grouped Concrete, but both tree versions did

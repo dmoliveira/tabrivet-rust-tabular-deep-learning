@@ -101,11 +101,13 @@ pub fn guide() -> Result<()> {
         fs::write(dir.join(format!("{steps:02}-{verb}.json")), &out.stdout)?;
         match verb {
             "score-predictions" if line.contains("examples/stops/") => {
-                let weighted = line.contains("--weight-column");
+                let weighted = line.contains("--equal-groups stop");
                 let expected = if weighted { 5. } else { (57.0_f64 / 9.).sqrt() };
                 let actual = report["rmse"].as_f64().context("missing bus RMSE")?;
                 ensure!(
                     report["rows"] == 9
+                        && (!weighted
+                            || (report["groups"] == 2 && report["group_column"] == "stop"))
                         && report["weight_sum"] == if weighted { 2. } else { 9. }
                         && (actual - expected).abs() < 1e-12,
                     "changed bus forecast or voting rule"

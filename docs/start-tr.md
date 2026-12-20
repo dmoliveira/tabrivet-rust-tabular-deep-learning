@@ -769,6 +769,7 @@ her birinde 1 dakika, Hill durağındaki tek seferde ise 7 dakika
 yanılıyoruz. Dokuz seferin tamamı için **RMSE ↓** 2,517 dakika, iki
 durağın RMSE değerlerinin ortalaması ise 4 dakika. Karekök almadan
 önce duraklara eşit ağırlık verirsek sonuç 5 dakika oluyor.
+`--equal-groups stop` her duraktaki sefer sayısını otomatik olarak hesaplar.
 Etkileşimli alıştırmada Hill’deki hatayı 1 dakikaya indirin.
 Üç sonuç da eşit mi?
 

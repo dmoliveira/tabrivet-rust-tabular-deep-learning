@@ -119,8 +119,9 @@ than a top-k shortlist.
 | `probability_0` through `probability_9` | `--classes 10` | Log loss ↓, accuracy ↑, macro F1 ↑ |
 | Named columns for classes 0 and 1 | `--probabilities other,spam` | The same three classifier scores |
 
-- Add `--weight-column NAME` for any row above. Omit it to give each
-  row weight one. `positive_rows` and `zero_rows` include every input
+- For any format above, choose `--weight-column NAME` for explicit
+  weights or `--equal-groups NAME` for equal total weight per group.
+  Omit both for one vote per row. `positive_rows` and `zero_rows` include every input
   row between them. `min_positive` and `max_weight` give the range.
 - Both files must have headers and matching row counts. By default,
   **row position is the only alignment check**. To catch a reorder, put
@@ -138,6 +139,33 @@ than a top-k shortlist.
   from 0 to 16,777,216. For a quantile strictly between 0 and 1, compare
   the weight fraction at or below the prediction with the requested level.
 
+### Give each group one vote
+
+When one person supplies many more observations than another, compare
+the score per row with the score per person. You only need the person
+ID on the labeled side. The same rule works for [bus stops](cross-validation.md#nine-trips-two-stops):
+
+```sh
+cargo tabrivet score-predictions examples/stops/train.csv --target minutes --prediction forecast --equal-groups stop
+```
+
+Market has eight trips and Hill has one. The scorer assigns each Market
+trip weight **1/8** and the Hill trip weight **1**. It pools the squared
+errors before taking the square root. The result is **5 minutes**,
+compared with **2.517** per trip or **4** if you average the two finished
+RMSEs. For macro F1, the scorer pools weighted confusion counts first.
+
+The first pass counts group IDs, even when the rows are interleaved.
+The second scores the rows and checks that the labeled file still has
+the same SHA-256. A separate `--scores` file is read once. The report
+adds `group_column` and `groups` (the count). Use a different column
+for `--row-id`, the target and each prediction in a combined file.
+
+Use nonempty IDs of at most 256 UTF-8 bytes, with no control characters
+or surrounding whitespace. `01` and `1` are different groups. The index
+holds up to 262,144 distinct IDs and 16 MiB of ID text. A group can
+have at most 1,000,000 rows because the minimum positive weight is 1e-6.
+
 ### Rust SDK
 
 `cargo run --locked --no-default-features --example weighted_evaluation`
@@ -153,6 +181,18 @@ For separate files set `csv.scores = Some(path)` and optionally
 [`Predictor`](predict.md#use-the-rust-api), call
 `model.evaluate_weighted(path, "listeners", 512)?`. Both return a
 `WeightedReport` directly or in the `.report` field.
+
+For automatic weights leave `weight_column` unset. This works in an
+inference-only build and returns an `EqualGroupReport`:
+
+```rust,ignore
+use tabrivet::{PredictionColumns, PredictionCsv};
+
+let csv = PredictionCsv::new("minutes", PredictionColumns::Regression("forecast"));
+let result = csv.report_equal_groups("examples/stops/train.csv".as_ref(), "stop")?;
+assert_eq!(result.groups, 2);
+assert_eq!(result.report.metrics.score(), 5.);
+```
 
 For values arriving one at a time, keep **one accumulator** across
 batches. `push` takes the actual value first, then the prediction and
@@ -285,7 +325,7 @@ Only the weighted run uses its values.
 
 **Model** means `evaluate`, including inference. **CSV** means
 `score-predictions` on probabilities or numbers already exported.
-Measurements go from **unit → group weights**. Wall time includes
+Measurements go from **unit → explicit weights**. Wall time includes
 startup and exit. The inner scoring timer covers reading and scoring
 the two CSVs. Plain `evaluate` has no matching inner timer.
 
@@ -329,3 +369,25 @@ The largest difference in Airfoil RMSE was **0.0000002435 dB**.
 No true-label probability in the native exports reached the log-loss
 floor. For model settings, timing outliers and the full verification
 procedure, see the [benchmark notes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/b1f0dcf/benchmarks/README.md#weighted-evaluation).
+
+## What does counting groups cost?
+
+`--equal-groups` gave **exactly the same scores** as a prepared weight
+column for all 36 [Bench Atlas exports](bench-atlas.md#do-ramps-still-help-with-extra-features).
+The extra scan added **0.101 ms** on grouped Concrete and **0.990 ms**
+on Housing, with **32 KiB** more peak RAM on each of the three tests
+(paired medians). If you already have the weights, the explicit column
+lets you skip that scan.
+
+{{#include ../design/bench-group-scoring.md}}
+
+These are **offline CSV scores**. Both modes read the same labels and
+predictions, checking row IDs. Score time covers reading and scoring.
+Wall time includes startup and exit, which can obscure small differences.
+Peak RSS covers the scoring process through the report. Preparing an
+explicit weight column and running the model are outside these times.
+
+We ran 144 fresh processes on the same Apple M5 Pro with an inference-only
+release build. Each pair ran in both orders. We took the median across
+orders per file, then across the 12 files per split. The four models and
+three seeds share test rows. [Replay the measurements and check every report](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/README.md#score-the-exports-with-equal-group-weights).

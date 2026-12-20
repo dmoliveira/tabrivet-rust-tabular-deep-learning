@@ -783,6 +783,7 @@ de 1 minute à chacune des huit attentes, et à Hill, de 7 minutes pour
 la seule attente. Le **RMSE ↓** global est de 2,517 minutes. La moyenne
 des RMSE des deux arrêts est de 4 minutes. En donnant le même poids aux
 deux arrêts avant de prendre la racine carrée, on obtient 5 minutes.
+L’option `--equal-groups stop` compte les trajets à chaque arrêt.
 Dans l’exercice interactif, ramenez l’erreur à Hill à 1 minute.
 Les trois résultats sont-ils identiques ?
 

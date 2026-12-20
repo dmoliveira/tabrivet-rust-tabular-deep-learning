@@ -30,7 +30,8 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 pub(crate) use weighted::evaluate_weighted;
 pub use weighted::{
-    PredictionColumns, PredictionCsv, PredictionCsvReport, WeightedReport, WeightedScores,
+    EqualGroupReport, PredictionColumns, PredictionCsv, PredictionCsvReport, WeightedReport,
+    WeightedScores,
 };
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

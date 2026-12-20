@@ -11,7 +11,11 @@ from splits import PARTS, resolve
 from stability_report import DRAWS, PAIRS, inputs, validate
 
 
-def groups(folder, task, prior):
+def groups(folder, task, original, prior):
+    for part in PARTS:
+        checked(folder / f"{part}.csv", task["partitions"][part]["csv_sha256"])
+        check(task["input"]["hashes"][part + ".y"] == original["input"]["hashes"][part + ".y"],
+              "different labels from the original split")
     if task["id"] == "housing":
         keys = units(folder, task)
     else:
@@ -30,26 +34,22 @@ def groups(folder, task, prior):
     return index
 
 
-def losses(args, task, models, index):
-    """One sum of squared errors per model, seed and test unit."""
+def score_files(args, task, models, index):
+    """Verify each saved score file before using it in a group comparison."""
     name = task["id"]
     folder = args.expanded / name
     y = np.fromfile(checked(folder / "test.y", task["input"]["hashes"]["test.y"]), "<f4").astype(float)
     check(y.shape == index.shape and np.isfinite(y).all(), "test targets")
-    sums = {}
     for key, fits_for_model in models.items():
         engine = "tree" if key in VERSIONS else "native"
         root = args.combined / engine / name if key in ("ramps", "3.2.0") else folder
-        errors = []
         for fit in fits_for_model:
             path = root / f'{engine}-{fit["seed"]}' / "score.bin"
             prediction = np.fromfile(checked(path, fit["answers_sha256"]), "<f8")
             check(prediction.shape == y.shape and np.isfinite(prediction).all(), "test prediction")
             squared = (y - prediction) ** 2
             check(abs(np.sqrt(squared.mean()) - fit["metrics"]["rmse"]) <= 1e-10, "full RMSE drift")
-            errors.append(np.bincount(index, weights=squared))
-        sums[key] = np.stack(errors, axis=1)
-    return sums
+            yield key, fit, y, prediction
 
 
 def sample(name, counts, sums):
@@ -85,13 +85,12 @@ def collect(args):
     for name, group in combined["tasks"].items():
         task, original = study["followup"][name], study["main"][name]
         folder = args.expanded / name
-        for part in PARTS:
-            checked(folder / f"{part}.csv", task["partitions"][part]["csv_sha256"])
-            check(task["input"]["hashes"][part + ".y"] == original["input"]["hashes"][part + ".y"],
-                  "different labels from the original split")
-        index = groups(folder, task, prior["tasks"][name])
+        index = groups(folder, task, original, prior["tasks"][name])
         deployments[name] = fits(task, group)
-        sums = losses(args, task, deployments[name], index)
+        errors = {k: [] for k in deployments[name]}
+        for key, _, y, prediction in score_files(args, task, deployments[name], index):
+            errors[key].append(np.bincount(index, weights=(y - prediction) ** 2))
+        sums = {key: np.stack(values, axis=1) for key, values in errors.items()}
         data["tasks"][name] = sample(name, np.bincount(index), sums)
         print(name, len(index), "rows,", data["tasks"][name]["units"], "units", flush=True)
     validate(data, deployments)

@@ -200,6 +200,6 @@ cargo notebooks listeners
 
 # ANCHOR: stops
 cargo tabrivet score-predictions examples/stops/train.csv --target minutes --prediction forecast
-cargo tabrivet score-predictions examples/stops/train.csv --target minutes --prediction forecast --weight-column share
+cargo tabrivet score-predictions examples/stops/train.csv --target minutes --prediction forecast --equal-groups stop
 cargo notebooks stops
 # ANCHOR_END: stops

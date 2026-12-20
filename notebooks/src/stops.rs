@@ -8,7 +8,7 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     // A sign always promises **4 minutes**. At Market it misses by 1 minute eight times. At Hill it misses by 7 minutes once. Should a busy stop count more? First score the sign. Then see how well a model predicts at a stop it has never seen.
 
     // ## 🚌 1 · Count trips or stops
-    // The `minutes` column is the actual wait. Each Market row has `share = 1/8`. Hill has one row with `share = 1`. With those weights each stop gets the same total say, even though Market has more trips.
+    // The `minutes` column is the actual wait. Count trips by `stop` to give each stop one vote. Check the result against `share`: 1/8 per Market trip and 1 for Hill’s only trip.
 
     use tabrivet::{
         Backend, Config, FoldOptions, PredictionColumns, PredictionCsv, Predictor, cross_validate,
@@ -18,8 +18,9 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     println!("{}", std::fs::read_to_string(&bus.data.train)?);
     let mut sign = PredictionCsv::new("minutes", PredictionColumns::Regression("forecast"));
     let trips = sign.report(&bus.data.train)?.report;
+    let stops = sign.report_equal_groups(&bus.data.train, "stop")?.report;
     sign.weight_column = Some("share");
-    let stops = sign.report(&bus.data.train)?.report;
+    assert_eq!(stops, sign.report(&bus.data.train)?.report);
     println!(
         "{} trips · {} stops",
         trips.metrics.rows(),

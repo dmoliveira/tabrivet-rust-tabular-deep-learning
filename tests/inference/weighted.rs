@@ -68,6 +68,35 @@ fn weighted_matches_replication_across_empty_batches_and_partial_tails() -> Resu
 }
 
 #[test]
+fn cli_scores_groups_from_labels_instead_of_a_weight_column() -> Result<()> {
+    let score = |extra: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_tabrivet"))
+            .args([
+                "score-predictions",
+                "examples/stops/train.csv",
+                "--target",
+                "minutes",
+                "--prediction",
+                "forecast",
+                "--equal-groups",
+                "stop",
+            ])
+            .args(extra)
+            .output()
+    };
+    let out = score(&[])?;
+    assert!(out.status.success(), "{out:?}");
+    let r: Value = serde_json::from_slice(&out.stdout)?;
+    assert_eq!(r["rows"], 9);
+    assert_eq!(r["group_column"], "stop");
+    assert_eq!(r["groups"], 2);
+    assert_eq!(r["weight_sum"], 2.);
+    assert_eq!(r["rmse"], 5.);
+    assert_eq!(score(&["--weight-column", "share"])?.status.code(), Some(2));
+    Ok(())
+}
+
+#[test]
 fn cli_weights_require_an_explicit_compatible_mode_and_match_exports() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let model = dir.path().join("model");

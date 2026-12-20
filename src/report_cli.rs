@@ -111,6 +111,9 @@ pub(super) struct ScorePredictions {
     /// Row weights in INPUT: zero or [1e-6, 1e6]. Defaults to unit weights.
     #[arg(long, value_name = "COLUMN")]
     weight_column: Option<String>,
+    /// Give each distinct group in INPUT one vote. Reads INPUT twice.
+    #[arg(long, value_name = "COLUMN", conflicts_with = "weight_column")]
+    equal_groups: Option<String>,
     /// Separate prediction CSV in exactly the same order as INPUT.
     #[arg(long, value_name = "FILE", value_parser = crate::input_path())]
     scores: Option<PathBuf>,
@@ -142,7 +145,10 @@ impl ScorePredictions {
             row_id: self.row_id.as_deref(),
         };
         let start = std::time::Instant::now();
-        print_measured(csv.report(&self.input)?, start)
+        match self.equal_groups {
+            Some(group) => print_measured(csv.report_equal_groups(&self.input, &group)?, start),
+            None => print_measured(csv.report(&self.input)?, start),
+        }
     }
 }
 
