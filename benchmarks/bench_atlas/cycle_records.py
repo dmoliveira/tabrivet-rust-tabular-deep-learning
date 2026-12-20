@@ -7,8 +7,8 @@ import re
 from statistics import mean, pstdev
 
 from companions import SPECIAL, published_tracks, validate_tracks
-from cycle import (COMPANIONS, EVENTS, EXAMPLES, JOBS, MAIN, VECTORS, attempts,
-                   check_fit_cpu, completed, evidence, preflight)
+from cycle import (COMPANIONS, EVENTS, EXAMPLES, JOBS, MAIN, VECTORS,
+                   check_fit_cpu, evidence, history, preflight)
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
 from ieee_report import minimum_elapsed_ns
 
@@ -104,11 +104,9 @@ def collect(root, reference):
     for name in ("samples", "inventory"):
         check(sha(root / f"{name}.json") == data["manifest"][name], f"changed {name}")
     for job in JOBS:
-        folder = completed(root, job)
-        for path in attempts(root, job):
-            if path != folder:
-                check(not (path / "receipt.json").exists(), f"duplicate result: {job}")
-                data["failures"].setdefault(job, []).append(process_record(path))
+        prior, folder = history(root, job)
+        if prior:
+            data["failures"][job] = [process_record(path) for path in prior]
         if folder is None:
             continue
         process = process_record(folder)

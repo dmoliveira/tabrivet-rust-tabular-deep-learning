@@ -228,6 +228,9 @@ On Linux the pressure check uses available host memory, not container limits.
 On failure inspect `tasks/JOB/attempt-*/stderr`, `stdout` and `process.json`.
 After resolving the cause, use `run --jobs JOB --retry`; this creates another
 attempt and preserves the earlier one. A complete receipt is never replaced.
+Keep the entire numbered sequence, including failed and interrupted attempts.
+Both resume and report collection reject missing attempt numbers, extra
+attempts after a receipt, and receipts pointing to a failed process.
 If a Darwin retry uses special allocator settings, record the environment
 before launching it in `tasks/JOB/allocator-NNN.json`, using the attempt
 number. The reporter accepts only `MallocLargeCache`, `MallocAggressiveMadvise`

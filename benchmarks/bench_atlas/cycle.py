@@ -156,18 +156,37 @@ def evidence(name, folder, reference):
 
 
 def attempts(root, name):
-    return sorted((root / "tasks" / name).glob("attempt-*"))
+    directory = root / "tasks" / name
+    found = set(directory.glob("attempt-*"))
+    ordered = [directory / f"attempt-{i+1:03}" for i in range(len(found))]
+    check(found == set(ordered) and all(p.is_dir() and not p.is_symlink() for p in ordered),
+          f"{name}: missing or invalid attempt directory")
+    return ordered
+
+
+def history(root, name):
+    """Return unsealed attempts in order and the sole, final receipt if present."""
+    folders = attempts(root, name)
+    for folder in folders:
+        receipt = folder / "receipt.json"
+        check(not receipt.is_symlink(), f"{name}: linked receipt")
+        if not receipt.exists():
+            continue
+        check(folder == folders[-1], f"{name}: attempt after sealed result")
+        process, result = folder / "process.json", folder / "result.json"
+        check(all(p.is_file() and not p.is_symlink() for p in (receipt, process, result)),
+              f"{name}: missing or linked evidence")
+        meta = read(receipt)
+        check(meta == {"job": name, "pass": sha(root / "pass.json"),
+                       "process": sha(process), "result": sha(result)}, f"{name}: receipt mismatch")
+        stats = read(process)
+        check(stats["exit"] == 0 and stats["stop"] is None, f"{name}: sealed failed attempt")
+        return folders[:-1], folder
+    return folders, None
 
 
 def completed(root, name):
-    for folder in attempts(root, name):
-        if (folder / "receipt.json").is_file():
-            meta = read(folder / "receipt.json")
-            check(meta["job"] == name and meta["pass"] == sha(root / "pass.json")
-                  and meta["process"] == sha(folder / "process.json")
-                  and meta["result"] == sha(folder / "result.json"), f"{name}: receipt mismatch")
-            return folder
-    return None
+    return history(root, name)[1]
 
 
 def run_job(cmd, folder, env, args):
@@ -192,10 +211,10 @@ def collect(args, env):
     else:
         write(manifest, stamp)
     for name in args.jobs or JOBS:
-        if completed(root, name):
+        prior, sealed = history(root, name)
+        if sealed:
             print(name, "already collected", flush=True)
             continue
-        prior = attempts(root, name)
         check(not prior or args.retry, f"inspect {name} before --retry")
         scratch = {"dense": 4096, "pilot": 1536}.get(name, 1024 if name in SCALE + ["fashion", "cover"] else 128)
         check(not pressure() and shutil.disk_usage(root).free > (args.reserve_mib + scratch) * MIB,
