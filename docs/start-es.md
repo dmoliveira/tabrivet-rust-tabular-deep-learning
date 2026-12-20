@@ -401,6 +401,10 @@ En el pliegue 0 se reservan 1078 ventanas de tres personas para la
 validación. Las 4884 ventanas de entrenamiento son de las otras 14 personas.
 [Compara la división por persona con el reparto aleatorio de filas](folds.md).
 
+En [`audit-labels`](time-folds.md#which-labels-are-missing), cambia
+`--test-start 20` por `--test-start 21`. ¿Qué entrega hace que el porcentaje
+de retrasos observados en la validación pase del 0 % al 50 %?
+
 En `time-folds`, la previsión de las 16:30 se hace a las 15:30.
 [Reduce ambos intervalos a cuatro filas](time-folds.md#move-the-clock).
 La última lectura que se usa para elegir el modelo llega a las 15:40,

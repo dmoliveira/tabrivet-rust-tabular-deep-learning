@@ -1,7 +1,42 @@
 use anyhow::{Context, Result};
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tabrivet::data::{CsvTimeFolds, TimeAxis, TimeOrder, TimeSplit};
+use tabrivet::data::{CsvTimeFolds, LabelAudit, TimeAxis, TimeOrder, TimeSplit};
+
+#[derive(clap::Args)]
+pub(super) struct AuditLabels {
+    /// UTF-8 CSV with a header, in any row order.
+    #[arg(value_parser = crate::input_path())]
+    input: PathBuf,
+    /// Prediction time column. Equal origins stay in the same window.
+    #[arg(long, value_name = "COLUMN")]
+    origin: String,
+    /// Label arrival time column. An arrival at a cutoff is excluded.
+    #[arg(long, value_name = "COLUMN")]
+    available: String,
+    /// Binary 0/1 column. Leave both target and arrival empty for unknown outcomes.
+    #[arg(long, value_name = "COLUMN")]
+    target: String,
+    /// First validation origin (inclusive). Earlier origins belong to fit.
+    #[arg(long, value_name = "TIME", allow_negative_numbers = true)]
+    validation_start: String,
+    /// First test origin (inclusive). Test includes every observed outcome.
+    #[arg(long, value_name = "TIME", allow_negative_numbers = true)]
+    test_start: String,
+    /// Fixed-width byte order or signed integer order for both columns and cutoffs.
+    #[arg(long, value_enum, default_value = "text")]
+    time_order: TimeOrder,
+}
+
+impl AuditLabels {
+    pub(super) fn run(self) -> Result<()> {
+        let start = Instant::now();
+        let mut audit = LabelAudit::new(self.origin, self.available, self.target);
+        audit.order = self.time_order;
+        let report = audit.report(&self.input, &self.validation_start, &self.test_start)?;
+        super::print_measured(report, start)
+    }
+}
 
 #[derive(clap::Args)]
 pub(super) struct Args {

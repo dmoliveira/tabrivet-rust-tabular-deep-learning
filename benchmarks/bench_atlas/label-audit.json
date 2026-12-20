@@ -1,0 +1,92 @@
+{
+  "protocol": "3e2b7a8e33b921268e45607fe9f58e45be968842173d3386576fcf269d12bb7e",
+  "study": "53c5d50a9e4250e5bc254d144f713255b52720670203df2594517fbb4cf9203a",
+  "cli": "98e0901a8f0a13d2334a6b7f3e7ade97b62915d4ce7bb545ddfadcae953ee1d1",
+  "input": {
+    "rows": 99441,
+    "sha256": "489901a22b7a6af72a66d729bafcee72ac832e75f64b5f077fedffe5f98858e1"
+  },
+  "costs": [
+    [
+      0.013382625,
+      0.6050386661663651,
+      3997696
+    ],
+    [
+      0.010987833,
+      0.0170240830630064,
+      3997696
+    ],
+    [
+      0.010004708,
+      0.0159100410528481,
+      3997696
+    ],
+    [
+      0.0089095,
+      0.014060332905501127,
+      3964928
+    ],
+    [
+      0.008742792,
+      0.013909957837313414,
+      3981312
+    ]
+  ],
+  "windows": {
+    "fit": {
+      "visible": {
+        "rows": 74850,
+        "positives": 5317,
+        "positive_rate": 0.07103540414161656
+      },
+      "excluded": {
+        "rows": 2124,
+        "positives": 542,
+        "positive_rate": 0.2551789077212806
+      },
+      "eventual": {
+        "rows": 76974,
+        "positives": 5859,
+        "positive_rate": 0.07611661080364798
+      },
+      "unobserved": 2578
+    },
+    "validation": {
+      "visible": {
+        "rows": 8271,
+        "positives": 34,
+        "positive_rate": 0.004110748398017169
+      },
+      "excluded": {
+        "rows": 1530,
+        "positives": 131,
+        "positive_rate": 0.08562091503267974
+      },
+      "eventual": {
+        "rows": 9801,
+        "positives": 165,
+        "positive_rate": 0.016835016835016835
+      },
+      "unobserved": 143
+    },
+    "test": {
+      "visible": {
+        "rows": 9695,
+        "positives": 510,
+        "positive_rate": 0.05260443527591542
+      },
+      "excluded": {
+        "rows": 0,
+        "positives": 0,
+        "positive_rate": null
+      },
+      "eventual": {
+        "rows": 9695,
+        "positives": 510,
+        "positive_rate": 0.05260443527591542
+      },
+      "unobserved": 250
+    }
+  }
+}

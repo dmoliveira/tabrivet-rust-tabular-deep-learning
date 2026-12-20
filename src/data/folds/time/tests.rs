@@ -2,6 +2,83 @@ use super::*;
 use crate::{Schema, Task, data::inspect};
 use std::fs;
 
+#[test]
+fn labels_follow_origin_even_if_arrivals_cross_both_cutoffs() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("labels.csv");
+    let audit = LabelAudit::new("placed", "observed", "late");
+    let header = "placed,observed,late\n";
+    let mut rows = [
+        "2026-03-01,2026-04-02,1",
+        "2026-01-10,2026-03-01,1",
+        "2026-02-01,2026-03-01,1",
+        "2026-02-01,2026-02-01,0",
+        "2026-01-10,2026-02-01,0",
+        "2026-02-28,,",
+        "2026-02-01,2026-02-27,1",
+    ];
+    let scan = |rows: &[&str]| -> Result<LabelReport> {
+        fs::write(&path, format!("{header}{}", rows.join("\n")))?;
+        audit.report(&path, "2026-02-01", "2026-03-01")
+    };
+    let report = scan(&rows)?;
+    assert_eq!(report.input.rows, 7);
+    assert_eq!(report.fit.visible.positive_rate, None);
+    assert_eq!(report.fit.excluded.rows, 2);
+    assert_eq!(report.fit.excluded.positive_rate, Some(0.5));
+    assert_eq!(report.validation.visible.positive_rate, Some(0.5));
+    assert_eq!(report.validation.eventual.positive_rate, Some(2. / 3.));
+    assert_eq!(report.validation.excluded.positives, 1);
+    assert_eq!(report.validation.unobserved, 1);
+    assert_eq!(report.test.visible.positives, 1);
+    assert_eq!(report.test.excluded.rows, 0);
+    rows.reverse();
+    let reversed = scan(&rows)?;
+    assert_ne!(reversed.input.sha256, report.input.sha256);
+    assert_eq!(reversed.fit, report.fit);
+    assert_eq!(reversed.validation, report.validation);
+    assert_eq!(reversed.test, report.test);
+    Ok(())
+}
+
+#[test]
+fn label_audit_rejects_ambiguous_outcomes_and_clocks() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("labels.csv");
+    let mut audit = LabelAudit::new("o", "a", "y");
+    for record in [
+        "",
+        "00,01",
+        "00,,1",
+        "00,01,",
+        "01,00,1",
+        "02,03,2",
+        "02,02,NaN",
+        "00, 0,0",
+        "1,12,1",
+        ",,",
+        "00,001,0",
+        "03,\"04\"x,1",
+    ] {
+        fs::write(&path, format!("o,a,y\n{record}"))?;
+        assert!(audit.report(&path, "01", "02").is_err(), "{record}");
+    }
+    fs::write(&path, "o,a,y\n00,01,0")?;
+    for (a, b) in [("01", "01"), ("02", "01"), ("1", "02"), ("01", "0\t")] {
+        assert!(audit.report(&path, a, b).is_err());
+    }
+    for bad in [
+        LabelAudit::new("o", "o", "y"),
+        LabelAudit::new("o", "a", "z"),
+    ] {
+        assert!(bad.report(&path, "01", "02").is_err());
+    }
+    audit.order = TimeOrder::Integer;
+    assert!(audit.report(&path, "01", "1").is_err());
+    assert!(audit.report(&path, "-1", "9223372036854775808").is_err());
+    Ok(())
+}
+
 // These ranges come from scikit-learn 1.8.0, independent of the Rust
 // implementation. See benchmarks/README.md for the replay recipe.
 #[test]

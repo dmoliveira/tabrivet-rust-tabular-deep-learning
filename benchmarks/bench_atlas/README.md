@@ -54,6 +54,7 @@ python3 -B benchmarks/bench_atlas/compact_report.py
 python3 -B benchmarks/bench_atlas/sensitivity_report.py
 python3 -B benchmarks/bench_atlas/ieee_report.py
 python3 -B benchmarks/bench_atlas/olist_report.py
+python3 -B benchmarks/bench_atlas/label_audit.py
 python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
@@ -441,6 +442,41 @@ timing samples without re-timing. It also produces a **post-hoc**
 seller diagnostic. No subgroup informed a fit or model choice.
 The [original aggregate](olist.json) and [diagnostic](olist-coverage.json)
 contain no individual purchases or seller IDs.
+
+### Audit delayed labels
+
+To check the cutoffs without fitting a model, use only the verified
+[Olist archive and receipt](#replay-olist), Python 3.11+ with its standard
+library and an inference-only CLI. Set the [data root](#get-one-edition)
+first. Pick a fresh output directory and keep it private.
+
+```sh
+cargo build --release --locked --no-default-features --bin tabrivet --target-dir runs/atlas/auditor
+bin=runs/atlas/auditor/release/tabrivet
+out=runs/atlas/label-audit
+python3 -B benchmarks/bench_atlas/label_audit.py collect "$bin" '@data/' "$out"
+python3 -B benchmarks/bench_atlas/label_audit.py collect --audit "$bin" '@data/' "$out"
+python3 -B benchmarks/bench_atlas/label_audit.py --input "$out/label-audit.json"
+```
+
+`collect` verifies the source, then projects purchase time, observed
+arrival time and a late flag for all **99,441** orders, in archive order.
+Both outcome fields are empty for the 2,971 purchases without an observed
+delivery. The [protocol](label-audit.md) compares five fresh processes
+with Python date arithmetic and the published Olist counts. `--audit`
+rebuilds the expected CSV in memory and checks every retained report
+without timing again. To inspect one Rust report directly:
+
+```sh
+"$bin" audit-labels "$out/labels.csv" --origin purchase --available arrival --target late \
+  --validation-start '2018-05-24 18:04:31' --test-start '2018-07-18 10:33:46'
+```
+
+The [aggregate](label-audit.json) stores `[scan seconds, process wall
+seconds, peak RSS bytes]` in launch order. The [table](../../design/bench-label-audit.md)
+shows late / observed deliveries, then the costs on the [recorded host](#rebuild-the-workers).
+Only **20.61%** of late validation deliveries were visible, compared with
+**85.48%** of on-time deliveries. [Try the Rust API and compare windows](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/time-folds.html#which-labels-are-missing).
 
 ## Replay version changes
 

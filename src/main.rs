@@ -300,6 +300,8 @@ enum Command {
 enum Preparation {
     /// Plan chronological splits or write one window with optional checkpoint selection.
     TimeFolds(time_cli::Args),
+    /// Count visible, delayed and missing binary labels at two time cutoffs.
+    AuditLabels(time_cli::AuditLabels),
     /// Plan whole-group validation folds or write one training/validation split.
     GroupFolds {
         /// YAML or TOML recipe. Only data.train is required under data.
@@ -741,6 +743,7 @@ fn main() -> Result<()> {
 fn prepare(command: Preparation) -> Result<()> {
     match command {
         Preparation::TimeFolds(args) => args.run(),
+        Preparation::AuditLabels(args) => args.run(),
         Preparation::GroupFolds {
             config,
             input,

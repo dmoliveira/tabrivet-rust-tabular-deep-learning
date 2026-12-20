@@ -1,5 +1,6 @@
 //! Expanding or capped training history, with optional early stopping.
 mod clock;
+mod labels;
 #[cfg(feature = "train")]
 mod snapshot;
 #[cfg(test)]
@@ -10,6 +11,7 @@ use crate::{Config, data::Dataset};
 use anyhow::{Context, Result, ensure};
 pub use clock::{TimeAxis, TimeOrder};
 use csv::Writer;
+pub use labels::{LabelAudit, LabelCounts, LabelReport, LabelWindow};
 use serde::{Deserialize, Serialize};
 use std::{
     ops::Range,

@@ -401,6 +401,10 @@ Her iki kümede de kimin verileri var? `group-folds` çıktısına bak.
 Eğitimdeki 4.884 zaman penceresinin tamamı diğer 14 kişiye aittir.
 [Kişiye göre gruplama ile satırları rastgele bölmeyi karşılaştır](folds.md).
 
+[`audit-labels`](time-folds.md#which-labels-are-missing) komutunda
+`--test-start 20` yerine `--test-start 21` yaz. Hangi teslimat,
+doğrulamada gözlenen gecikme oranını %0’dan %50’ye çıkarıyor?
+
 `time-folds` örneğinde 16:30 için tahmin 15:30’da yapılır.
 [Her iki aralığı da dört satıra indir](time-folds.md#move-the-clock).
 Model seçiminde kullanılan son ölçüm 15:40’ta, yani on dakika geç gelir.

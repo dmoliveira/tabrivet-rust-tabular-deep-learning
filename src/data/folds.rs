@@ -15,7 +15,10 @@ use std::{
     cmp::Reverse,
     collections::{BTreeMap, BinaryHeap},
 };
-pub use time::{CsvTimeFolds, TimeAxis, TimeOrder, TimeSplit, TimeSummary, TimeWindow};
+pub use time::{
+    CsvTimeFolds, LabelAudit, LabelCounts, LabelReport, LabelWindow, TimeAxis, TimeOrder,
+    TimeSplit, TimeSummary, TimeWindow,
+};
 
 /// Validation size when this fold is held out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]

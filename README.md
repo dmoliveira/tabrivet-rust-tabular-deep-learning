@@ -955,6 +955,16 @@ The [five-fit command with export](benchmarks/README.md#one-command-for-five-wee
 matched all 30,240 forecasts. With expanding history, median wall
 time ↓ was **1.85 s** and peak RSS ↓ was **13.125 MiB**.
 
+**Can you see the outcomes yet?** Run [`audit-labels`](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/time-folds.html#which-labels-are-missing)
+on six fictional orders. Change `--test-start 20` to `21`. The late
+delivery on day 20 now counts toward validation. In the
+[Olist replay](benchmarks/bench_atlas/README.md#audit-delayed-labels),
+only 34 of 165 late deliveries were visible at the cutoff.
+
+```sh
+cargo tabrivet audit-labels examples/shipments/clock.csv --origin purchase --available arrival --target late --time-order integer --validation-start 10 --test-start 20
+```
+
 If customers or participants have multiple rows, [keep each person in
 one fold](docs/tuning.md#keep-each-person-together). Preview the five
 splits, then train and score all five:

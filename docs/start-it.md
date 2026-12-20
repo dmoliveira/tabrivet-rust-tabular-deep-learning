@@ -407,6 +407,10 @@ Nel fold 0 si riservano alla validazione 1.078 finestre di tre persone.
 Le 4.884 finestre di addestramento provengono tutte dalle altre 14 persone.
 [Confronta la suddivisione per persona con quella casuale per riga](folds.md).
 
+In [`audit-labels`](time-folds.md#which-labels-are-missing), sostituisci
+`--test-start 20` con `--test-start 21`. Quale consegna fa salire dallo
+0% al 50% la quota di consegne in ritardo osservata in fase di validazione?
+
 In `time-folds` la previsione per le 16:30 si fa alle 15:30.
 [Riduci entrambi gli intervalli a quattro righe](time-folds.md#move-the-clock).
 L’ultima lettura usata per scegliere il modello arriva alle 15:40,

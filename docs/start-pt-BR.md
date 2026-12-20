@@ -400,6 +400,10 @@ Na partição 0, ficam reservadas para validação 1.078 janelas de três pessoa
 As 4.884 janelas de treinamento vêm todas das outras 14 pessoas.
 [Compare a divisão por pessoa com a divisão aleatória por linha](folds.md).
 
+Em [`audit-labels`](time-folds.md#which-labels-are-missing), troque
+`--test-start 20` por `--test-start 21`. Qual entrega faz a taxa de
+atrasos observada na validação subir de 0% para 50%?
+
 Em `time-folds`, a previsão para as 16:30 é feita às 15:30.
 [Reduza os dois intervalos para quatro linhas](time-folds.md#move-the-clock).
 A última leitura usada para escolher o modelo chega às 15:40,

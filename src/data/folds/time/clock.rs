@@ -19,7 +19,7 @@ pub enum TimeOrder {
 }
 
 impl TimeOrder {
-    fn compare(self, a: &str, b: &str) -> Result<Ordering> {
+    pub(super) fn compare(self, a: &str, b: &str) -> Result<Ordering> {
         match self {
             Self::Text => {
                 ensure!(a.len() == b.len(), "expected fixed-width time keys");
@@ -31,6 +31,14 @@ impl TimeOrder {
                 .cmp(&b.parse::<i64>().context("expected integer time")?)),
         }
     }
+}
+
+pub(super) fn check_key(key: &str) -> Result<()> {
+    ensure!(
+        !key.is_empty() && key.len() <= 256 && key.trim() == key && !key.contains(char::is_control),
+        "invalid time key"
+    );
+    Ok(())
 }
 
 /// Audit columns for [`super::CsvTimeFolds`]. Use one row per target
@@ -67,13 +75,7 @@ impl TimeAxis {
         let mut last_origin = String::new();
         Source::open(path, self)?.scan(|i, _, time, origin| {
             for key in std::iter::once(time).chain(origin) {
-                ensure!(
-                    !key.is_empty()
-                        && key.len() <= 256
-                        && key.trim() == key
-                        && !key.contains(char::is_control),
-                    "invalid time key"
-                );
+                check_key(key)?;
             }
             if i == 0 {
                 self.order.compare(time, time)?;

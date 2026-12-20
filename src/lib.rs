@@ -55,6 +55,8 @@
 //!   and writes separate training, checkpoint-selection and evaluation files.
 //!   With `train`, `CsvTimeFolds::backtest_with` trains and scores all
 //!   windows and can export the test predictions in chronological order.
+//! - [`data::LabelAudit`] counts delayed and missing binary outcomes
+//!   at two time cutoffs, even when labels arrive out of order.
 //! - [`FoldExport`] checks and rescores a saved grouped or chronological
 //!   export directly against the original CSV, even without `train`.
 //! - [`data::inspect`] validates both inputs and fits a training profile.

@@ -106,6 +106,10 @@ highest NDCG@10 for ranking. Each metric accumulates
 over records, including short final batches. Score only independent data
 when comparing models for release.
 
+If outcomes arrive later, [check which labels were visible](time-folds.md#which-labels-are-missing)
+when you chose the checkpoint. Compare the positive rates before and
+after all observed outcomes arrived.
+
 For [weighted evaluation](weighted-evaluation.md), pass
 `evaluate MODEL CSV --weight-column NAME` or call
 `Predictor::evaluate_weighted`. The column sets each row’s contribution

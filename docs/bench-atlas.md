@@ -291,6 +291,10 @@ were late, compared with 5.26% in test. We kept the original split and
 used the later arrivals only to check the cutoff. This comparison
 reuses a known test period.
 
+[Compare how often on-time and late labels were visible](time-folds.md#which-labels-are-missing).
+The Rust `audit-labels` command scanned all 99,441 purchases in a median
+**10.005 ms** at **3.812 MiB** peak RSS across five processes.
+
 With Route, the 64-row p95 was **46.06 µs** for optimized TabRivet and
 **187.98 µs** for in-place XGBoost. Serving peaked at **2.82 vs 7.85 MiB**.
 These calls start with encoded rows. Building the delivery history was

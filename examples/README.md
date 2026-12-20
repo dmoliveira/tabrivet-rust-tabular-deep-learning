@@ -15,6 +15,10 @@ For grouped cross-validation, [hold out a bus stop](stops/README.md).
 Start with nine invented trips, compare three ways to combine errors,
 then fit on one stop and test on the other.
 
+For delayed labels, [check six fictional orders](../docs/time-folds.md#which-labels-are-missing)
+in [clock.csv](shipments/clock.csv). Move the cutoff from day 20 to day 21.
+Which validation label becomes visible?
+
 For unlabeled titles, `cargo run --locked --no-default-features --example story_search`
 compares BM25 and TF-IDF on [six fictional harbor headlines](harbor/catalog.csv).
 Edit [search.yaml](harbor/search.yaml) to change the second search.

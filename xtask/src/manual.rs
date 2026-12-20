@@ -279,6 +279,17 @@ pub fn guide() -> Result<()> {
                     );
                 }
             }
+            "audit-labels" => {
+                let window = &report["validation"];
+                ensure!(
+                    report["input"]["rows"] == 6
+                        && window["visible"]["positive_rate"] == 0.0
+                        && window["excluded"]["positives"] == 1
+                        && window["eventual"]["positive_rate"] == 0.5
+                        && window["unobserved"] == 1,
+                    "unexpected validation labels at day 20"
+                );
+            }
             "time-folds" => {
                 let windows = report["windows"]
                     .as_array()
@@ -1210,8 +1221,9 @@ pub fn build(verify_published: bool) -> Result<()> {
             ensure!(
                 html.contains(example_command("cargo tabrivet time-folds ")?)
                     && html.contains(example_command("cargo tabrivet backtest ")?)
-                    && html.contains(example_command("cargo tabrivet score-folds ")?),
-                "{name}: missing weekly forecast preview, backtest or rescoring"
+                    && html.contains(example_command("cargo tabrivet score-folds ")?)
+                    && html.contains(example_command("cargo tabrivet audit-labels ")?),
+                "{name}: missing forecast or label audit example"
             );
         }
         if slug == "purchase-csv" {

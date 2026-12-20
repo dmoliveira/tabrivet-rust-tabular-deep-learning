@@ -25,6 +25,7 @@ CLI or Rust caller
 | `ensemble_cli.rs` | Choose a summary, diagnostic report or export and serialize the typed result with its model identities and timings |
 | `config.rs`, `device.rs` | Validate settings, reject unknown keys, select and probe devices |
 | `data/csv.rs`, `data/epoch.rs` | [Borrow validated CSV fields](#read-a-csv-row), verify training inputs and reconstruct shuffled batches |
+| `data/folds/time/labels.rs` | [Audit label availability](time-folds.md#which-labels-are-missing) in one CSV pass, even when outcomes arrive out of order |
 | `data/categories.rs`, `data/categories/hash.rs` | Fit exact levels or [bounded hash buckets](config.md#bound-a-large-category), then share slot lookup across dense, packed and CSR inputs |
 | `data/ranking_pairs.rs` | Count training comparisons and preview one shuffled query, including differences after preprocessing |
 | `data/describe.rs`, `data/describe/heatmap.rs` | Compare inputs without reading comparison labels, accumulate pairwise correlations and render SVG |

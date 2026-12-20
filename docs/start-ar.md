@@ -340,6 +340,8 @@
 
 هل تظهر بيانات أيّ شخص في المجموعتين؟ راجع نتيجة الأمر <span dir="ltr">`group-folds`</span>. في الطيّة ٠، نخصّص ١٬٠٧٨ فترة لثلاثة أشخاص للتحقّق. أمّا فترات التدريب البالغ عددها ٤٬٨٨٤ فكلّها تخصّ الأشخاص الـ١٤ الآخرين. [قارن بين التقسيم حسب الشخص وتوزيع الصفوف عشوائيًا](folds.md).
 
+في [<span dir="ltr">`audit-labels`</span>](time-folds.md#which-labels-are-missing)، غيّر <span dir="ltr">`--test-start 20`</span> إلى <span dir="ltr">`--test-start 21`</span>. أيّ طلب رفع نسبة التسليم المتأخّر التي رصدناها عند التحقّق من ٠٪ إلى ٥٠٪؟
+
 في مثال <span dir="ltr">`time-folds`</span>، نتنبّأ عند الساعة <span dir="ltr">١٥:٣٠</span> بقراءة الساعة <span dir="ltr">١٦:٣٠</span>. [قلّص كلّ فجوة إلى أربعة صفوف](time-folds.md#move-the-clock). عندئذٍ لا تصل آخر قراءة نستخدمها لاختيار النموذج إلّا عند الساعة <span dir="ltr">١٥:٤٠</span>، أي بعد موعد التنبّؤ بعشر دقائق.
 
 أعِد كلّ فجوة إلى خمسة صفوف وشغّل <span dir="ltr">`backtest`</span>. في [تقرير الأسابيع الخمسة](time-folds.md#fit-and-score-all-five-weeks)، قارن بين <span dir="ltr">`pooled`</span> و<span dir="ltr">`equal_fold`</span>. لماذا تتغيّر قيمة <span dir="ltr">RMSE ↓</span> من ٩٠٫٠٣ إلى ٨٩٫٦٠ واط ساعة، بينما تبقى قيمة <span dir="ltr">MAE ↓</span> عند ٤٨٫٥٨ واط ساعة؟

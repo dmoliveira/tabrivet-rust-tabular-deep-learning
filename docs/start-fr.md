@@ -417,6 +417,10 @@ Dans le pli 0, on réserve 1 078 fenêtres de trois personnes à la validation
 Les 4 884 fenêtres d’entraînement proviennent toutes des 14 autres personnes.
 [Comparez le découpage par personne à la répartition aléatoire des lignes](folds.md).
 
+Dans [`audit-labels`](time-folds.md#which-labels-are-missing), remplacez
+`--test-start 20` par `--test-start 21`. Quelle livraison fait passer
+le taux de retard observé en validation de 0 % à 50 % ?
+
 Dans `time-folds`, on fait la prévision de 16 h 30 à 15 h 30.
 [Réduisez les deux intervalles à quatre lignes](time-folds.md#move-the-clock).
 Le dernier relevé qui sert à choisir le modèle arrive à 15 h 40,

@@ -1,7 +1,6 @@
 """Read verified Bench Atlas exports in place. All generated data stays in scratch."""
 import hashlib
 import json
-import os
 from pathlib import Path
 from time import perf_counter
 
@@ -9,6 +8,8 @@ import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.model_selection import GroupShuffleSplit, train_test_split
+
+from atlas_paths import resolve
 
 PROFILES = "260d2698139324537d4cf7d5b81667c1847413270818a87bd769d3d1d4609398"
 CLASSES = dict(cancer=2, bank=2, fraud=2, fashion=10, cover=7, har=6, news=20, imdb=2)
@@ -30,15 +31,6 @@ def require(ok, message):
 def digest(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
-
-
-def resolve(path):
-    p = Path(path)
-    if p.parts[:1] != ("@data",):
-        return p.resolve()
-    root = Path(os.environ.get("TABRIVET_DATA_ROOT", ""))
-    require(root.is_absolute() and root.is_dir() and ".." not in p.parts, "check TABRIVET_DATA_ROOT")
-    return root.joinpath(*p.parts[1:])
 
 
 def profiles(atlas):

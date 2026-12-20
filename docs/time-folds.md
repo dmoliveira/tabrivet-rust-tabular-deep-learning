@@ -34,6 +34,7 @@ the next window’s first origin.
 Why **five**, if an hour is six steps? The reading at 15:30 is already
 available. Skip 15:40, 15:50, 16:00, 16:10 and 16:20. The first target
 is 16:30. If the meter reports late, allow for that delay too.
+If outcomes can arrive out of order, [audit their arrival times](#which-labels-are-missing).
 
 ## Preview five weeks
 
@@ -416,3 +417,87 @@ epoch or tree round for each fit.
 See the [data extraction, settings and scikit-learn check](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#five-later-weeks-of-electricity-readings).
 Source: Luis Candanedo, [UCI Appliances Energy Prediction](https://doi.org/10.24432/C5VC8G),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Which labels are missing?
+
+You’re choosing a model just before day 20. An order placed on day 10
+arrives late on day 20. Another, placed on day 12, already arrived on
+time. What late rate can you see when you choose the model?
+
+Try `audit-labels` on six fictional orders. Each row records the day of
+purchase, the day the outcome became known and a late flag.
+
+```csv
+{{#include ../examples/shipments/clock.csv}}
+```
+
+```sh
+cargo tabrivet audit-labels examples/shipments/clock.csv --origin purchase --available arrival --target late --time-order integer --validation-start 10 --test-start 20
+```
+
+Read `validation` in the JSON. **One label was visible**, and that order
+was on time. Change `--test-start` to `21`. Now both labels are visible:
+the late rate goes from **0% to 50%**. The third validation order still
+has no outcome.
+
+- **Origin** assigns the window. Before day 10 is `fit`, days 10 through
+  19 are `validation`, and day 20 onward is `test` in the first run.
+  Equal origins stay together. Rows can be in any order.
+- **Availability** decides which labels count. A label must arrive at or
+  after its origin and **strictly before** the next window to be `visible`.
+  An arrival on the boundary is `excluded`. Here we take a snapshot just
+  before the cutoff. The [meter example](#move-the-clock) instead uses a
+  reading as soon as it arrives. Test has no closing cutoff.
+- **Outcome** must be `0` or `1`. Leave both arrival and outcome empty
+  for `unobserved`. These rows never count as negatives. `eventual` combines
+  visible and excluded labels. Each `positive_rate` is `null` when its
+  denominator is zero.
+
+Use three distinct columns. Omit `--time-order integer` for fixed-width
+text such as `YYYY-MM-DD HH:MM:SS`. Use the same time zone, width and
+precision for both columns and cutoffs. Rust compares bytes without
+parsing dates. Integer clocks accept signed 64-bit ticks.
+
+The Rust API works without `train`. It reads a strict UTF-8 CSV once,
+keeps counts and a file digest, and writes no split.
+
+```rust
+use std::path::Path;
+use tabrivet::data::{LabelAudit, TimeOrder};
+
+let mut audit = LabelAudit::new("purchase", "arrival", "late");
+audit.order = TimeOrder::Integer;
+let file = Path::new("examples/shipments/clock.csv");
+let window = audit.report(file, "10", "20")?.validation;
+assert_eq!(window.visible.positive_rate, Some(0.0));
+assert_eq!(window.eventual.positive_rate, Some(0.5));
+assert_eq!(window.unobserved, 1);
+```
+
+### Did the cutoff hide more late orders?
+
+On [Olist](bench-atlas.md#which-orders-will-arrive-late), the validation
+cutoff kept **85.48% of on-time deliveries** but only **20.61% of late
+deliveries**. Switch to **Fit** to compare the earlier window. Each bar
+uses all observed deliveries of that kind as its denominator.
+
+<div class="tr-response" data-label-audit role="group" aria-label="Olist delivery labels visible by outcome" hidden>
+<template><!--
+{{#include ../benchmarks/bench_atlas/label-audit.json}}
+--></template>
+</div>
+
+The table shows **late / delivered**. *No label* counts purchases
+without an observed delivery, including cancellations. The 131 excluded
+late orders help explain the validation sample. Using them to select
+the model would have required knowing the future.
+
+{{#include ../design/bench-label-audit.md}}
+
+We ran the inference-only CLI on all **99,441 purchases** in source
+order. Scan time covers reading, checking, hashing and counting a
+4,117,124-byte CSV. Wall time includes launching the process. The
+first launch took 605 ms end to end, including 13.38 ms for the scan.
+Peak RSS covers the process. The measurements exclude archive extraction,
+CSV creation and model inference.
+[Replay the audit](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/README.md#audit-delayed-labels).

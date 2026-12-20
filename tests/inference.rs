@@ -22,6 +22,8 @@ mod dataset_root;
 mod ensemble;
 #[path = "inference/fold_export.rs"]
 mod fold_export;
+#[path = "inference/label_audit.rs"]
+mod label_audit;
 #[path = "inference/piecewise.rs"]
 mod piecewise;
 #[cfg(not(feature = "torch"))]

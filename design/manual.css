@@ -922,6 +922,9 @@ body, .menu-title, .sidebar, .content {
 .tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-olist],[data-bench-refit],[data-bench-combined]) .tr-plot { margin-bottom: 0; font-variant-numeric: tabular-nums; }
 .tr-response[data-bench-combined] .tr-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 198px), 1fr)); }
 .tr-response:is([data-bench-ieee],[data-bench-olist]) .tr-bar + .tr-plot-heading { margin-top: 24px; }
+.tr-response[data-label-audit] .tr-controls { grid-template-columns: minmax(0, 1fr); }
+.tr-response[data-label-audit] .tr-plot { margin-bottom: 0; }
+.tr-response[data-label-audit] .tr-bar { grid-template-columns: 4.5em minmax(0, 1fr) 4.5em; gap: 8px; }
 .tr-test-ranges { border-top: 1px solid var(--tr-rule); margin-top: 20px; padding-top: 16px; }
 .tr-test-range { margin-top: 15px; color: var(--tr-accent); }
 .tr-test-range[data-model="ramps"] { color: var(--tr-blue); }
@@ -945,7 +948,7 @@ body, .menu-title, .sidebar, .content {
 @container (max-width: 510px) {
   .tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-olist],[data-bench-refit]) .tr-controls { grid-template-columns: 1fr; }
 }
-@media print { .tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-olist],[data-bench-refit],[data-bench-combined]) { display: none; } }
+@media print { .tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-olist],[data-bench-refit],[data-bench-combined],[data-label-audit]) { display: none; } }
 .tr-response[data-atlas] { font-variant-numeric: tabular-nums; }
 .tr-response[data-atlas] .tr-controls { grid-template-columns: minmax(0, 2fr) minmax(128px, 1fr); }
 .tr-response[data-atlas] .tr-plot { margin: 16px 0 0; padding-top: 16px; }

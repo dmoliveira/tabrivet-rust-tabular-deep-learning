@@ -411,6 +411,10 @@ In Fold 0 sind 1.078 Zeitfenster von drei Personen für die Validierung
 reserviert. Alle 4.884 Trainingsfenster stammen von den übrigen 14 Personen.
 [Vergleiche die Aufteilung nach Personen mit der zufälligen Verteilung der Zeilen](folds.md).
 
+Ändere bei [`audit-labels`](time-folds.md#which-labels-are-missing)
+`--test-start 20` in `--test-start 21`. Durch welche Lieferung steigt
+der Anteil verspäteter Lieferungen in der Validierung von 0 % auf 50 %?
+
 In `time-folds` erstellst du um 15:30 Uhr die Vorhersage für 16:30 Uhr.
 [Verkürze beide Abstände auf vier Zeilen](time-folds.md#move-the-clock).
 Der letzte Messwert für die Modellauswahl liegt erst um 15:40 Uhr vor,

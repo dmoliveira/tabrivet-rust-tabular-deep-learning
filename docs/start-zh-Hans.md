@@ -315,6 +315,8 @@ CSR 可以跳过的 300,039 个分数对应哪些顾客？
 
 谁的数据同时出现在训练集和验证集中？查看 `group-folds` 的输出。第 0 折留出三个人的 1,078 个窗口用于验证。训练用的 4,884 个窗口全部来自其余 14 人。[比较按人分组和按行随机划分的结果](folds.md)。
 
+在 [`audit-labels`](time-folds.md#which-labels-are-missing) 中，把 `--test-start 20` 改为 `--test-start 21`。哪笔订单的送达结果让验证时观察到的延迟送达率从 0% 升到 50%？
+
 在 `time-folds` 示例中，我们在 15:30 预测 16:30 的读数。[把两处间隔都缩短为 4 行](time-folds.md#move-the-clock)。这时，用于选择模型的最后一个读数要到 15:40 才能拿到，晚了 10 分钟。
 
 把两处间隔都恢复为 5 行，运行 `backtest`。在[五周的报告](time-folds.md#fit-and-score-all-five-weeks)中比较 `pooled` 和 `equal_fold`。为什么 RMSE ↓ 从 90.03 Wh 变为 89.60 Wh，而 MAE ↓ 仍是 48.58 Wh？

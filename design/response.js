@@ -324,6 +324,30 @@
     draw();
     root.hidden = false;
   }
+  function labelAudit(root, { windows }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const period = choose("Purchase window", [["fit", "Fit"], ["validation", "Validation"], ["test", "Test"]]);
+    period.value = "validation";
+    function draw() {
+      const { visible, eventual, unobserved } = windows[period.value];
+      const heading = element("div", undefined, "tr-plot-heading");
+      heading.append(element("strong", "Share of labels visible"),
+        element("span", period.value === "test" ? "No closing cutoff" : "Before the next window"));
+      plot.replaceChildren(heading);
+      const rate = (id, label, seen, total) => {
+        const fraction = seen / total;
+        bar(plot, id, label)(fraction, `${number(100 * fraction, 2)}%`);
+        return `${number(seen)} of ${number(total)}`;
+      };
+      const onTime = rate("network", "On time", visible.rows - visible.positives, eventual.rows - eventual.positives);
+      const late = rate("text", "Late", visible.positives, eventual.positives);
+      plot.append(element("p", `Visible: ${onTime} on-time deliveries and ${late} late deliveries. ` +
+        `${number(unobserved)} purchases had no label.`, "tr-size"));
+    }
+    draw();
+    root.hidden = false;
+  }
   function benchRefit(root, tasks) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
@@ -6487,6 +6511,7 @@
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-atlas")) return benchAtlas(root, JSON.parse(source));
     if (root.matches("[data-bench-ieee], [data-bench-olist]")) return benchQueue(root, JSON.parse(source));
+    if (root.hasAttribute("data-label-audit")) return labelAudit(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-refit")) return benchRefit(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-combined")) return benchCombined(root, JSON.parse(source));
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));

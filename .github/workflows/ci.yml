@@ -37,6 +37,7 @@ jobs:
           python3 -B benchmarks/bench_atlas/sensitivity_report.py
           python3 -B benchmarks/bench_atlas/ieee_report.py
           python3 -B benchmarks/bench_atlas/olist_report.py
+          python3 -B benchmarks/bench_atlas/label_audit.py
           python3 -B benchmarks/bench_atlas/refit_report.py
           python3 -B benchmarks/bench_atlas/combined_report.py
           python3 -B benchmarks/bench_atlas/group_scoring.py
