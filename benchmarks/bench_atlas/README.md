@@ -6,6 +6,7 @@
 [Width 64 on Apple silicon](width64/) · [32 vs 64 units](compact-scores.md) ·
 [Test sample sensitivity](sensitivity-scores.md) · [IEEE-CIS fraud](ieee-scores.md) ·
 [Olist deliveries](olist-scores.md) ·
+[Four weeks for labels](olist-wait-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
 [Notebook](compare.ipynb)
 
@@ -55,6 +56,7 @@ python3 -B benchmarks/bench_atlas/sensitivity_report.py
 python3 -B benchmarks/bench_atlas/ieee_report.py
 python3 -B benchmarks/bench_atlas/olist_report.py
 python3 -B benchmarks/bench_atlas/label_audit.py
+python3 -B benchmarks/bench_atlas/olist_wait_report.py
 python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
@@ -477,6 +479,51 @@ seconds, peak RSS bytes]` in launch order. The [table](../../design/bench-label-
 shows late / observed deliveries, then the costs on the [recorded host](#rebuild-the-workers).
 Only **20.61%** of late validation deliveries were visible, compared with
 **85.48%** of on-time deliveries. [Try the Rust API and compare windows](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/time-folds.html#which-labels-are-missing).
+
+### Leave four weeks for deliveries
+
+How many late orders would become visible if you waited four weeks?
+In [the new validation window](olist-wait.md), **439 of 533** were
+visible at its close and **505** by the first test purchase. Moving
+the purchase window earlier changed which orders counted, too.
+[Compare both schedules](olist-wait-scores.md) on identical test orders.
+
+Use the verified [Olist archive](#replay-olist), the `bin` from
+[the label audit](#audit-delayed-labels), and the original
+[worker builds](#rebuild-the-workers) and Python environment. Use fresh
+directories. All gap purchases stay out, including orders that arrived
+quickly. The two recipes use the same ordered IDs and targets. No prior
+deliveries enter either model.
+
+```sh
+cargo build --locked --release --example atlas_native
+export RAYON_NUM_THREADS=1
+wait_study=runs/atlas/olist-wait
+wait_pairs=runs/atlas/olist-wait-pairs
+wait_run() {
+  "$PY" -B benchmarks/bench_atlas/olist_wait.py "$@" --data '@data/' --auditor "$bin"
+}
+for arm in original route; do
+  wait_run fit "$arm" "$wait_study" --previous runs/atlas/5e70b7e/target/release \
+    --old-xgb runs/atlas/old-xgb --xgb runs/atlas/xgb
+done
+wait_run serve "$wait_study" --output "$wait_pairs" --xgb runs/atlas/xgb \
+  --optimized target/release/examples/atlas_native --header /absolute/path/to/c_api.h
+wait_run audit "$wait_study" --input "$wait_pairs/olist-wait.json"
+python3 -B benchmarks/bench_atlas/olist_wait_report.py --input "$wait_pairs/olist-wait.json"
+```
+
+`audit` reconstructs both tables from the ZIP, checks the time windows
+against `audit-labels` and validates the retained checkpoints, test
+predictions, queues and timing records. Keep `timings.json` beside the
+private results. The [first-run receipt](olist-wait-receipt.json) pins the
+[aggregate](olist-wait.json) and the private timing manifest. The report
+rejects changes to the split or encoded inputs and lists any prediction
+files that differ on replay. A process must allow enough time for all
+512 single and 128 batch requests at its recorded percentiles.
+
+The host was busy. Route TabRivet had lower batch p95 on two seeds and
+XGBoost on the third. [Switch between seeds and schedules](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html#what-if-we-wait-four-weeks).
 
 ## Replay version changes
 

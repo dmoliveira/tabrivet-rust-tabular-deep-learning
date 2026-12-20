@@ -71,6 +71,13 @@ def validate(data, main, *, published=False):
     validate_pairs(data)
 
 
+def minimum_elapsed_ns(count, percentiles):
+    """Both workers use nearest rank. Count each interval of the sorted samples once."""
+    p50, p95, p99 = percentiles
+    i, j, k = ((count * q + 99) // 100 - 1 for q in (50, 95, 99))
+    return (j - i) * p50 + (k - j) * p95 + (count - k) * p99
+
+
 def validate_pairs(data):
     """Common binary serving checks for IEEE-CIS and Olist."""
     for key, trials in data["trials"].items():
@@ -87,12 +94,18 @@ def validate_pairs(data):
                     check(probe["optimized_sha256"] == probe["scores"], "optimized test scores")
             for order, pair in zip(ORDERS, trial["pairs"], strict=True):
                 check(tuple(pair) == order, "worker order")
-                for record in pair.values():
+                for engine, record in pair.items():
                     clocks(record)
-                    times = [record["first_ns"], *record["single_ns"], *record["batch_ns"]]
-                    check(all(type(n) is int and 0 < n <= record["wall_s"] * 1e9 for n in times)
-                          and math.isfinite(record["wall_s"]) and type(record["peak_rss_bytes"]) is int,
+                    single, batch = record["single_ns"], record["batch_ns"]
+                    startup = [record["first_ns"]]
+                    if engine == "native":
+                        startup.append(record["load_ns"])
+                    wall = record["wall_s"]
+                    check(all(type(n) is int and n > 0 for n in (*startup, *single, *batch, record["peak_rss_bytes"]))
+                          and type(wall) in (int, float) and math.isfinite(wall),
                           "invalid serving cost")
+                    minimum = sum(startup) + minimum_elapsed_ns(512, single) + minimum_elapsed_ns(128, batch)
+                    check(minimum <= wall * 1e9, "sequential serving requests exceed process wall time")
 
 
 def decisions(arms):
@@ -125,7 +138,7 @@ def costs(trials, engine):
 
 
 def chart(data, labels=ARMS, *, include_original=False):
-    test = data["arms"]["history"]["partitions"]["test"]
+    test = data["arms"]["original"]["partitions"]["test"]
     series = {}
     for key in data["arms"] if include_original else data["trials"]:
         series[labels[key]] = {}
@@ -157,7 +170,7 @@ def training(arms, labels, primary):
 
 
 def review(arms, labels, keys):
-    test = arms["history"]["partitions"]["test"]
+    test = arms["original"]["partitions"]["test"]
     budget, positives = test["rows"] // 100, test["counts"][1]
     yield "| Inputs | Model | Hits by seed ↑ | Mean hits ↑ | Recall ↑ | Precision ↑ |"
     yield "|---|---|---:|---:|---:|---:|"

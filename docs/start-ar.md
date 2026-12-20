@@ -152,6 +152,8 @@
 في [Olist](bench-atlas.md#which-orders-will-arrive-late)، أيّ نموذج يحقق
 أعلى قيمة لمقياس **Average precision**؟ وهل يكتشف أيضًا أكبر عدد من
 الطلبات المتأخرة عند مراجعة ٩٦ طلبًا؟
+كم طلبًا متأخرًا إضافيًا أمكن رصده بعد
+[أربعة أسابيع](bench-atlas.md#what-if-we-wait-four-weeks)؟
 
 في [Concrete](bench-atlas.md#what-if-you-train-again)، اختر **Seed 123**.
 أيّ إصدار من XGBoost يحقق قيمة RMSE أقل؟ قارنه مع **Ramps 32**.

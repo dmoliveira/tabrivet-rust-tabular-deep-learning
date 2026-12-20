@@ -571,6 +571,8 @@ if you can review only 1% of transactions?
 On [Olist](bench-atlas.md#which-orders-will-arrive-late), which model
 has the highest **Average precision**? Does it also find the most late
 orders in 96 reviews?
+How many more late deliveries became visible after
+[four weeks](bench-atlas.md#what-if-we-wait-four-weeks)?
 
 On [Concrete](bench-atlas.md#what-if-you-train-again), select **Seed 123**.
 Which XGBoost version has lower RMSE? How does it compare with **Ramps 32**?

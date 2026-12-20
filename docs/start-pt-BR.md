@@ -169,6 +169,8 @@ No [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), compare
 No [Olist](bench-atlas.md#which-orders-will-arrive-late), qual modelo
 tem a maior **Average precision**? Ele também identifica mais atrasos
 quando você só pode analisar 96 pedidos?
+Quantas entregas atrasadas a mais foram registradas após esperar
+[quatro semanas](bench-atlas.md#what-if-we-wait-four-weeks)?
 
 Em [Concrete](bench-atlas.md#what-if-you-train-again), escolha **Seed 123**.
 Qual versão do XGBoost tem o menor RMSE? Compare com **Ramps 32**.

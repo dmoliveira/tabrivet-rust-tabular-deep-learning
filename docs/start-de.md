@@ -171,6 +171,8 @@ nur 1 % aller Zahlungen prüfen kannst?
 Welches Modell erreicht bei [Olist](bench-atlas.md#which-orders-will-arrive-late)
 die höchste **Average precision**? Erkennt es auch die meisten verspäteten
 Lieferungen, wenn du nur 96 Bestellungen prüfst?
+Wie viele weitere verspätete Lieferungen waren nach
+[vier Wochen](bench-atlas.md#what-if-we-wait-four-weeks) bekannt?
 
 Wähle bei [Concrete](bench-atlas.md#what-if-you-train-again) **Seed 123**.
 Welche XGBoost-Version hat den niedrigeren RMSE? Vergleiche sie mit **Ramps 32**.

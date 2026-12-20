@@ -501,3 +501,7 @@ first launch took 605 ms end to end, including 13.38 ms for the scan.
 Peak RSS covers the process. The measurements exclude archive extraction,
 CSV creation and model inference.
 [Replay the audit](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/README.md#audit-delayed-labels).
+
+[What happens if you wait four weeks?](bench-atlas.md#what-if-we-wait-four-weeks)
+Compare how many labels became visible for the same purchases with how
+the different training schedules changed test scores.

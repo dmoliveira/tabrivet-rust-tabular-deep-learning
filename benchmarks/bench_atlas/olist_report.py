@@ -67,18 +67,22 @@ def validate(data, main, *, published=False):
               and (task["features"], task["input"]["width"], task["missing"]) == shapes[key]
               and all(p["counts"] == base["partitions"][part]["counts"]
                       for part, p in task["partitions"].items()), "Olist split or input drift")
-        for engine in MODELS:
-            runs = rows(task, engine)
-            check([r["seed"] for r in runs] == ([None] if engine == "linear" else SEEDS), "seed order")
-            for r in runs:
-                m, f, hits = r["metrics"], r["fit"], r["review_hits"]
-                check(0 <= m["ap"] <= 1 and 0 <= m["auc"] <= 1 and type(hits) is int
-                      and 0 <= hits <= min(test["rows"] // 100, test["counts"][1]), "ranking or review count")
-                if engine != "linear":
-                    loss = f["validation"]["log_loss"] if engine == "native" else f["minimum"]
-                    check(0 <= m["log_loss"] < math.inf and 0 <= loss < math.inf
-                          and f["epochs"] <= (12 if engine == "native" else 200), "log loss or budget")
+        validate_runs(task, test)
     validate_pairs(data)
+
+
+def validate_runs(task, test):
+    for engine in MODELS:
+        runs = rows(task, engine)
+        check([r["seed"] for r in runs] == ([None] if engine == "linear" else SEEDS), "seed order")
+        for r in runs:
+            m, f, hits = r["metrics"], r["fit"], r["review_hits"]
+            check(0 <= m["ap"] <= 1 and 0 <= m["auc"] <= 1 and type(hits) is int
+                  and 0 <= hits <= min(test["rows"] // 100, test["counts"][1]), "ranking or review count")
+            if engine != "linear":
+                loss = f["validation"]["log_loss"] if engine == "native" else f["minimum"]
+                check(0 <= m["log_loss"] < math.inf and 0 <= loss < math.inf
+                      and f["epochs"] <= (12 if engine == "native" else 200), "log loss or budget")
 
 
 def validate_slices(data, coverage, path):
@@ -113,7 +117,7 @@ def decisions(arms):
 
 def chart(data):
     queue = queue_chart(data, ARMS, include_original=True)
-    queue["total"] = data["windows"]["test"]["visible"]
+    queue["total"] = data["arms"]["original"]["partitions"]["test"]["rows"]
     for key, task in data["arms"].items():
         for engine, label in MODELS.items():
             runs = rows(task, engine)

@@ -146,6 +146,8 @@ Digits के लिए [मॉडलों के आकार की तुल
 [Olist](bench-atlas.md#which-orders-will-arrive-late) में किस मॉडल का
 **Average precision** सबसे ज़्यादा है? क्या सिर्फ़ 96 ऑर्डर की जाँच करने पर
 भी वही मॉडल सबसे ज़्यादा देरी से पहुँचने वाले ऑर्डर पहचानता है?
+[चार हफ़्ते](bench-atlas.md#what-if-we-wait-four-weeks) इंतज़ार करने पर
+देरी से पहुँचे कितने और ऑर्डर का पता चला?
 
 [Concrete](bench-atlas.md#what-if-you-train-again) में **Seed 123** चुनें।
 XGBoost के किस संस्करण का RMSE कम है? इसकी तुलना **Ramps 32** से करें।

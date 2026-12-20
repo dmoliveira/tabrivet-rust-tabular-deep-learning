@@ -171,6 +171,7 @@ yalnızca %1’ini inceleyebiliyorsanız işlem geçmişi işe yarıyor mu?
 [Olist](bench-atlas.md#which-orders-will-arrive-late) verilerinde
 **Average precision** değeri en yüksek olan model hangisi? Yalnızca
 96 siparişi inceleyebildiğinizde de en çok gecikmeyi bu model mi buluyor?
+[Dört hafta](bench-atlas.md#what-if-we-wait-four-weeks) bekleyince kaç gecikmeli teslimat daha ortaya çıktı?
 
 [Concrete](bench-atlas.md#what-if-you-train-again) için **Seed 123** seçin.
 Hangi XGBoost sürümünün RMSE değeri daha düşük? **Ramps 32** ile karşılaştırın.

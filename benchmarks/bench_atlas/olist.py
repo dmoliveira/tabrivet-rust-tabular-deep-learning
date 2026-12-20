@@ -23,14 +23,14 @@ from tables import prepare_table
 from verify import clock_summary, ranking, record
 
 
-def bindings(args):
+def bindings(args, protocol="olist.md"):
     api = read(HERE / "direct.json")
     libs = [p / "xgboost/lib" / Path(os.environ["ATLAS_XGBOOST"]).name for p in (args.old_xgb, args.xgb)]
     check(all(digest(p) == api["libraries"][v] for p, v in zip(libs, VERSIONS, strict=True))
           and Path(os.environ["ATLAS_XGBOOST"]).samefile(libs[1]), "tree library changed")
     workers = dict(original=NATIVE, dmatrix=TREE, cli=CLI, previous=args.previous / CLI.name)
     check(digest(workers["previous"]) != digest(CLI), "expected distinct CLI revisions")
-    return dict(protocol=sha(HERE / "olist.md"), main=sha(HERE / "results.json"),
+    return dict(protocol=sha(HERE / protocol), main=sha(HERE / "results.json"),
                 workers={k: digest(p) for k, p in workers.items()})
 
 
@@ -145,6 +145,11 @@ def assemble(args):
 
 def serve(args):
     data = assemble(args)
+    serve_pairs(args, data, ("route", "history"), "olist.json", validate)
+
+
+def serve_pairs(args, data, arms, filename, validator):
+    """Keep the serving schedule and raw timing receipts identical across Olist schedules."""
     api = read(HERE / "direct.json")
     check(args.header.name == "c_api.h" and digest(args.header) == api["header_sha256"], "C API header")
     out = args.output
@@ -153,17 +158,17 @@ def serve(args):
     check(lib == api["libraries"]["3.4.1"], "serving runtime")
     data.update(library=lib, header=api["header_sha256"], trials={})
     data["workers"].update(optimized=digest(args.optimized), direct=digest(direct))
-    for arm in ("route", "history"):
+    for arm in arms:
         data["trials"][arm] = [probe(args.study / arm, data["arms"][arm], out / arm / str(seed),
                                      seed, args.optimized) for seed in SEEDS]
     measure_pairs(data["trials"], out, args.optimized, direct)
     check(digest(args.optimized) == data["workers"]["optimized"] and digest(direct) == data["workers"]["direct"],
           "serving worker changed")
-    validate(data, read(HERE / "results.json"))
-    with (out / "olist.json").open("x", encoding="utf-8") as handle:
+    validator(data, read(HERE / "results.json"))
+    with (out / filename).open("x", encoding="utf-8") as handle:
         json.dump(data, handle, allow_nan=False, separators=(",", ":"))
         handle.write("\n")
-    write(out / "timings.json", timing_receipt(out / "olist.json", data))
+    write(out / "timings.json", timing_receipt(out / filename, data))
 
 
 def timing_receipt(path, data):

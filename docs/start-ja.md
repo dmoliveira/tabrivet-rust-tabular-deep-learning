@@ -143,6 +143,7 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 [Olist](bench-atlas.md#which-orders-will-arrive-late) で **Average precision** が
 最も高いモデルはどれですか？確認できる注文が 96 件だけの場合も、
 そのモデルが最も多くの配送遅延を見つけますか？
+[4週間](bench-atlas.md#what-if-we-wait-four-weeks)待つと、配送の遅れを新たに何件確認できましたか？
 
 [Concrete](bench-atlas.md#what-if-you-train-again) で **Seed 123** を選びます。
 RMSE が小さいのは XGBoost のどちらのバージョンですか？ **Ramps 32** とも比べてみましょう。

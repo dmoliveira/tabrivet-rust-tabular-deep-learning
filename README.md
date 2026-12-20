@@ -965,6 +965,12 @@ only 34 of 165 late deliveries were visible at the cutoff.
 cargo tabrivet audit-labels examples/shipments/clock.csv --origin purchase --available arrival --target late --time-order integer --validation-start 10 --test-start 20
 ```
 
+[What if we wait four weeks?](benchmarks/bench_atlas/olist-wait-scores.md)
+For an earlier set of validation orders, waiting revealed 66 more late
+deliveries. Both models improved on the same 9,695 test orders. TabRivet
+won all three Route comparisons on average precision, but XGBoost with
+the original inputs led overall.
+
 If customers or participants have multiple rows, [keep each person in
 one fold](docs/tuning.md#keep-each-person-together). Preview the five
 splits, then train and score all five:

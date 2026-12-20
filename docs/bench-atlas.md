@@ -301,6 +301,43 @@ These calls start with encoded rows. Building the delivery history was
 a separate pass: **0.156 s** and **2.80 MiB** for 167,666 events.
 [See the cutoff counts, per-seed scores, seller coverage and timings](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/olist-scores.md).
 
+## What if we wait four weeks?
+
+**XGBoost gained the most.** On the same 9,695 test purchases,
+its average precision with Original inputs rose from 0.07244 to
+**0.10982**. TabRivet improved from 0.04651 to 0.05644 on Original
+and from 0.06423 to **0.06665** on Route. Route TabRivet beat Route
+XGBoost (0.06233) on all three seeds, but its log loss rose from
+0.23553 to 0.24649.
+
+Switch to **Late orders found**. In the four-week comparison, Route
+TabRivet caught **13.3** late deliveries per 96 reviews on average,
+ahead of Original XGBoost at **12.7**. That’s the same number TabRivet
+found before. The earlier Route ridge model caught 14.
+
+<div class="tr-response" data-bench-wait role="group" aria-label="Olist purchase schedules and four-week observation periods" hidden>
+<template><!--
+{{#include ../design/bench-olist-wait.json}}
+--></template>
+</div>
+
+**Which part did waiting change?** We moved validation purchases four
+weeks earlier, ending on 20 June. That window already had **439** visible
+late deliveries when purchases closed. Waiting until 18 July revealed
+**66 more**, bringing coverage from **82.36% to 94.75%** of the same
+533 late deliveries. The original window had only 34 visible late orders.
+
+We also stopped taking training purchases four weeks before validation.
+Fit size fell from 74,850 to 63,661. The models saw different dates and
+fewer recent orders, so the score changes cannot tell us what waiting
+alone would do. We kept this separate from the original benchmark.
+
+**Compare timings within the four-week run.** On Route, 64-row p95
+was 226.90 µs for TabRivet and 433.58 µs for in-place XGBoost. Peak RSS
+was 2.84 and 6.40 MiB. The host was busy. Switch to **Seed 123**:
+XGBoost had the lower batch p95 on that pair.
+[See the schedule, checkpoint choices and all 14 fits](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/olist-wait-scores.md).
+
 ## Scores by split
 
 These **34 splits** come from **28 sources**. We ran 196 fits, then 31

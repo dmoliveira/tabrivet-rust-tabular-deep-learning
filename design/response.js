@@ -271,8 +271,9 @@
   function benchQueue(root, { budget, positives, series, total }) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
-    const orders = root.hasAttribute("data-bench-olist");
-    const task = orders ? "Delivery" : "Fraud";
+    const waiting = root.hasAttribute("data-bench-wait");
+    const orders = waiting || root.hasAttribute("data-bench-olist");
+    const task = waiting ? "Schedule" : orders ? "Delivery" : "Fraud";
     const measure = choose(`${task} comparison`, [
       ["hits", orders ? "Late orders found ↑" : "Frauds found ↑"],
       ["recall", "Recall at 1% ↑"], ["precision", "Precision at 1% ↑"],
@@ -309,7 +310,8 @@
       let note = "Ridge uses one fit per input set.";
       if (serving) {
         note = "Optimized Rust and in-place XGBoost. Medians of four processes per seed. Encoded inputs exclude history updates.";
-        if (orders) note += " Only Route and Prior deliveries were timed together.";
+        if (waiting) note += " Only the four-week models were timed together. The host was busy.";
+        else if (orders) note += " Only Route and Prior deliveries were timed together.";
       } else if (key === "hits") {
         note = `Review ${number(budget)} ${orders ? "orders" : "rows"}. Precision divides hits by ${number(budget)} reviews, recall by ${number(positives)} ${orders ? "late orders" : "frauds"}. ` + note;
       } else if (orders && key === "ap") {
@@ -6510,7 +6512,7 @@
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-atlas")) return benchAtlas(root, JSON.parse(source));
-    if (root.matches("[data-bench-ieee], [data-bench-olist]")) return benchQueue(root, JSON.parse(source));
+    if (root.matches("[data-bench-ieee], [data-bench-olist], [data-bench-wait]")) return benchQueue(root, JSON.parse(source));
     if (root.hasAttribute("data-label-audit")) return labelAudit(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-refit")) return benchRefit(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-combined")) return benchCombined(root, JSON.parse(source));

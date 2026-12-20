@@ -145,6 +145,7 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 [Olist](bench-atlas.md#which-orders-will-arrive-late)에서 **Average precision**이
 가장 높은 모델은 무엇인가요? 주문 96건만 검토할 수 있을 때도 이 모델이
 배송 지연을 가장 많이 찾아낼까요?
+[4주](bench-atlas.md#what-if-we-wait-four-weeks)를 더 기다리면 배송 지연을 몇 건 더 확인할 수 있나요?
 
 [Concrete](bench-atlas.md#what-if-you-train-again)에서 **Seed 123**을 선택하세요.
 어느 XGBoost 버전의 RMSE가 더 낮나요? **Ramps 32**와도 비교해 보세요.

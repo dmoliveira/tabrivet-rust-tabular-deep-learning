@@ -173,6 +173,8 @@ l’1% delle transazioni?
 Su [Olist](bench-atlas.md#which-orders-will-arrive-late), quale modello
 ottiene il valore più alto di **Average precision**? È anche quello che
 individua più ritardi se puoi controllare solo 96 ordini?
+Quante altre consegne in ritardo sono emerse aspettando
+[quattro settimane](bench-atlas.md#what-if-we-wait-four-weeks)?
 
 Su [Concrete](bench-atlas.md#what-if-you-train-again), scegli **Seed 123**.
 Quale versione di XGBoost ha l’RMSE più basso? Confrontala con **Ramps 32**.
