@@ -89,7 +89,11 @@ order. Run ECG, Bike, Concrete, grouped Concrete (`mixtures`) and Housing
 before `followup`. Those five keep their private split files; other supervised
 jobs discard scratch after verification. Never publish the run directory.
 
-Keep at least 5 GiB free for scratch, in addition to the build and datasets.
+Plan for at least 6 GiB free for scratch, in addition to the build and datasets.
+Dense HIGGS needs about 2.9 GiB of temporary CSV. The runner requires
+4 GiB above the disk reserve before it starts this job. It owns the compact
+scratch directory, so a stopped worker can leave its receipts and logs
+without stranding gigabytes of partial temporary inputs.
 The runner takes an exclusive lock on the pass and samples group RSS, host
 pressure and free space about once per second. It stops the isolated job on
 pressure, at `--rss-mib 4608`, below `--reserve-mib 1024` or after `--timeout

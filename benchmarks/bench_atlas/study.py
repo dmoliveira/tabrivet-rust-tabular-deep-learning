@@ -59,7 +59,10 @@ def main():
     parser.add_argument("--old-xgb", type=resolve, required=True, help="unpacked 3.2.0 wheel directory")
     parser.add_argument("--xgb", type=resolve, required=True, help="unpacked 3.4.1 wheel directory")
     parser.add_argument("--compact", action="store_true", help="retain only aggregate JSON on disk")
+    parser.add_argument("--scratch-parent", type=resolve, help="parent for temporary compact inputs")
     args = parser.parse_args()
+    if args.scratch_parent and not args.compact:
+        parser.error("--scratch-parent requires --compact")
     args.data = args.data or args.atlas / "data"
     args.root.mkdir(parents=True, exist_ok=True)
     binaries = [CLI, NATIVE, TREE, args.previous / CLI.name, args.previous / "examples" / NATIVE.name,
@@ -81,7 +84,7 @@ def main():
             continue
         # Scratch belongs exclusively to this invocation. Preserve all aggregate
         # records (including partial fit reports on error), never copy data rows.
-        with TemporaryDirectory(dir=args.root, prefix=f".{name}-") as tmp:
+        with TemporaryDirectory(dir=args.scratch_parent or args.root, prefix=f".{name}-") as tmp:
             folder = Path(tmp) / name
             try:
                 run_task(args, name, folder)

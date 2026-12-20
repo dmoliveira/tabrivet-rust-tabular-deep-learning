@@ -97,9 +97,12 @@ if __name__ == "__main__":
     parser.add_argument("output", type=resolve)
     parser.add_argument("--previous", type=resolve, required=True)
     parser.add_argument("--compact", action="store_true")
+    parser.add_argument("--scratch-parent", type=resolve, help="parent for temporary compact inputs")
     args = parser.parse_args()
+    if args.scratch_parent and not args.compact:
+        parser.error("--scratch-parent requires --compact")
     args.output.mkdir(parents=True)
-    scratch = TemporaryDirectory(dir=args.output) if args.compact else nullcontext(args.output)
+    scratch = TemporaryDirectory(dir=args.scratch_parent or args.output) if args.compact else nullcontext(args.output)
     with scratch as path:
         folder = Path(path) / "higgs"
         folder.mkdir()

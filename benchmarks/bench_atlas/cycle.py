@@ -1,7 +1,6 @@
 """Collect a resumable Bench Atlas pass. Run in a dedicated private directory."""
 import argparse
 from datetime import datetime, timezone
-import fcntl
 import hashlib
 from importlib.metadata import version
 import json
@@ -12,6 +11,7 @@ import re
 import shutil
 import signal
 import sys
+from tempfile import TemporaryDirectory
 
 from atlas_paths import resolve
 from companions import BENCH, SPECIAL
@@ -69,7 +69,7 @@ def identity(args, env):
     drivers = hashlib.sha256()
     for directory in [HERE, BENCH / "scifact", *sorted(BENCH.glob("atlas_*"))]:
         for path in sorted(directory.glob("*.py")):
-            if path.name.startswith("cycle"):
+            if path.name in ("cycle_report.py", "cycle_records.py", "cycle_tracks.py"):
                 continue
             drivers.update(path.relative_to(BENCH).as_posix().encode())
             drivers.update(bytes.fromhex(sha(path)))
@@ -155,6 +155,17 @@ def completed(root, name):
     return None
 
 
+def run_job(cmd, folder, env, args):
+    limits = dict(timeout_s=args.timeout, rss_mib=args.rss_mib, reserve_mib=args.reserve_mib)
+    command_line = [sys.executable, "-B", *cmd]
+    if "--compact" not in cmd:
+        return run(command_line, folder, env, **limits)
+    # A worker killed by a resource guard cannot run its own finally blocks.
+    # Keep stdout, diagnostics and completed measurements outside scratch.
+    with TemporaryDirectory(dir=folder, prefix=".scratch-") as parent:
+        return run([*command_line, "--scratch-parent", parent], folder, env, **limits)
+
+
 def collect(args, env):
     root = args.root
     reference = read(HERE / "results.json")
@@ -171,7 +182,7 @@ def collect(args, env):
             continue
         prior = attempts(root, name)
         check(not prior or args.retry, f"inspect {name} before --retry")
-        scratch = 3072 if name == "dense" else 1024 if name in SCALE + ["fashion", "cover"] else 128
+        scratch = 4096 if name == "dense" else 1024 if name in SCALE + ["fashion", "cover"] else 128
         check(not pressure() and shutil.disk_usage(root).free > (args.reserve_mib + scratch) * MIB,
               f"{name}: insufficient host headroom")
         folder = root / "tasks" / name / f"attempt-{len(prior)+1:03}"
@@ -179,8 +190,7 @@ def collect(args, env):
         cmd = command(args, name, folder, Path(env["ATLAS_BIN"]))
         started = datetime.now(timezone.utc).isoformat()
         print(started, name, folder.name, flush=True)
-        stats = run([sys.executable, "-B", *cmd], folder, env, timeout_s=args.timeout,
-                    rss_mib=args.rss_mib, reserve_mib=args.reserve_mib)
+        stats = run_job(cmd, folder, env, args)
         write(folder / "process.json", dict(started=started, **stats))
         check(stats["exit"] == 0 and not stats["stop"], f"{name}: {stats}")
         result = evidence(name, folder, reference)
@@ -194,6 +204,8 @@ def collect(args, env):
 
 
 def main():
+    import fcntl
+
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("root", type=resolve)
     cli.add_argument("--jobs", nargs="+", choices=JOBS)
