@@ -231,8 +231,11 @@ Keep the first report and its failed-attempt history when a later pass
 changes an answer.
 
 With no arguments, `cycle_report.py` checks all archived pairs offline using
-only standard-library Python 3.11+. It rejects reused job receipts and
-overlapping pass intervals. It cross-checks schedules, quality and resource
+only standard-library Python 3.11+. It rejects reused job receipts, duplicate
+split-clock digests and overlapping pass intervals. Each split digest covers
+the private fit, score and serving records for all its models. The checker
+also rejects unexpected fields in runtime and supervised records before
+publication. It cross-checks schedules, quality and resource
 limits, then regenerates the Markdown and its SHA-256
 link to the aggregate. Rechecking raw scores, request samples or row order
 requires the private run or a new replay.

@@ -122,7 +122,8 @@ def collect(root, reference):
 
 def validate_trial(row, old):
     expected = trial(old)
-    check(row.keys() == expected.keys() and row["metrics"].keys() == expected["metrics"].keys()
+    check(row.keys() == expected.keys() and all(row[k].keys() == expected[k].keys()
+          for k in ("metrics", "fit", "serving", "probe"))
           and all(row[k] == expected[k] for k in ("engine", "seed")), "wrong trial or metrics")
     check(valid_sha(row["answers"]) and valid_sha(row["model"]), "missing score or model identity")
     scores = row["metrics"]
@@ -145,9 +146,11 @@ def validate_trial(row, old):
               and 1 <= row["selected"] <= row["epochs"] <= (200 if row["engine"] == "tree" else 80),
               "checkpoint")
     probe = row["probe"]
-    check(probe["decisions_changed"] == 0 and math.isfinite(probe["max_abs"])
+    check(type(probe["decisions_changed"]) is int and probe["decisions_changed"] == 0
+          and type(probe["max_abs"]) in (int, float) and math.isfinite(probe["max_abs"])
           and 0 <= probe["max_abs"] and type(probe["outside_tolerance"]) is int
           and 0 <= probe["outside_tolerance"] <= 129 * max(1, len(old["metrics"].get("confusion", [])))
+          and (not probe["outside_tolerance"] or probe["max_abs"] > 1e-6)
           and (row["engine"] == "linear" or probe == expected["probe"]), "probe mismatch")
     serve = row["serving"]
     check(positive(row["fit"]["wall_s"]) and all(type(v) is int and v > 0 for v in (
@@ -281,12 +284,19 @@ def check_processes(data):
     check(all(a[1] <= b[0] for a, b in zip(intervals, intervals[1:])), "overlapping jobs")
 
 
-def validate(data, reference, *, partial=False):
-    manifest = data["manifest"]
-    check(set(data) == {"manifest", "samples", "processes", "failures", "main", "followup", "companions"}
+def check_manifest(manifest):
+    # A pass exports runtime versions and build hashes, never a worker's
+    # environment, file locations or unfiltered execution metadata.
+    packages = manifest["packages"]
+    check(manifest.keys() == {"revision", "system", "python", "packages", "workers", "inventory",
+                              "samples", "baseline", "drivers", "guard_mib"}
+          and len(manifest["system"]) == 2 and manifest["system"][0] in ("Darwin", "Linux")
+          and re.fullmatch(r"[\w.-]{1,32}", manifest["system"][1])
+          and packages.keys() == {"numpy", "pandas", "scipy", "scikit-learn", "duckdb", "h5py"}
+          and all(re.fullmatch(r"\d[\w.+-]{0,63}", v) for v in (manifest["python"], *packages.values()))
           and re.fullmatch("[0-9a-f]{40}", manifest["revision"])
           and manifest["baseline"] == sha(HERE / "results.json")
-          and manifest["packages"]["scikit-learn"] == "1.8.0"
+          and packages["scikit-learn"] == "1.8.0"
           and len(manifest["guard_mib"]) == 2
           and all(type(n) is int and n > 0 for n in manifest["guard_mib"])
           and all(valid_sha(manifest[k]) for k in ("inventory", "samples", "drivers")), "pass identity")
@@ -294,6 +304,12 @@ def validate(data, reference, *, partial=False):
     check(set(workers) == {"cli", "previous_cli", "previous_native", *EXAMPLES, "3.4.1", "3.2.0"}
           and all(map(valid_sha, workers.values())) and workers["cli"] != workers["previous_cli"]
           and workers["3.2.0"] != workers["3.4.1"], "release identities")
+
+
+def validate(data, reference, *, partial=False):
+    check(set(data) == {"manifest", "samples", "processes", "failures", "main", "followup", "companions"},
+          "unexpected pass fields")
+    check_manifest(data["manifest"])
     samples = read(HERE / "samples.json")
     check(data["samples"].keys() == samples.keys(), "parser coverage")
     for key, row in data["samples"].items():
@@ -308,12 +324,19 @@ def validate(data, reference, *, partial=False):
     check(data["failures"].keys() <= set(JOBS) and all(data["failures"].values()), "failure ledger")
     companions(data, reference)
     check_processes(data)
+    check(len({p["receipt"] for p in data["processes"].values()}) == len(jobs), "reused job receipt")
+    seen = set()
     for group in ("main", "followup"):
         for name, task in data[group].items():
             old = reference[group][name]
-            check(task["primary"] == old["primary"] and positive(task["preparation_s"])
+            check(task.keys() == {"primary", "inputs", "clocks", "preparation_s", "runs"}
+                  and task["clocks"].keys() == {"sha256", "score_serve_s"}
+                  and task["primary"] == old["primary"] and positive(task["preparation_s"])
                   and signature(old) == task["inputs"]
                   and valid_sha(task["clocks"]["sha256"]), f"{name}: inputs or clocks")
+            digest = task["clocks"]["sha256"]
+            check(digest not in seen, f"{name}: reused split clocks")
+            seen.add(digest)
             walls = task["clocks"]["score_serve_s"]
             for row, base, (score_s, serve_s) in zip(task["runs"], old["runs"], walls, strict=True):
                 validate_trial(row, base)

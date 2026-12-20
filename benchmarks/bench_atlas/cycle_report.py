@@ -238,6 +238,7 @@ def report(data, reference, label, *, preview=False):
 def archive(paths, reference):
     """Yield verified reports in time order, rejecting duplicate or overlapping work."""
     receipts = set()
+    clocks = set()
     previous = None
     for path in paths:
         data = read(path)
@@ -247,6 +248,11 @@ def archive(paths, reference):
         for record in data["processes"].values():
             check(record["receipt"] not in receipts, f"{path.name}: reused job receipt")
             receipts.add(record["receipt"])
+        for group in ("main", "followup"):
+            for task in data[group].values():
+                digest = task["clocks"]["sha256"]
+                check(digest not in clocks, f"{path.name}: reused split clocks")
+                clocks.add(digest)
         attempts = [*data["processes"].values(),
                     *(p for failures in data["failures"].values() for p in failures if p)]
         starts = [datetime.fromisoformat(p["started"]) for p in attempts]
