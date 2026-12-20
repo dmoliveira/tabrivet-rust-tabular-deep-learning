@@ -55,20 +55,26 @@ def inputs(folders, refs):
 
 
 def restore(args, refs, builds):
+    from batch_recovery import recover
     from collect import encoded, worker, write as write_recipe
     from splits import recipe
 
+    curves, fits, targets = {}, [], []
+    saved, recovery = {}, {}
+    if args.recover_fits:
+        saved, curves["credit"], recovery["recovered"] = recover(
+            args.recover_fits, args.reviewed, args.measure, refs, os.cpu_count())
     # Let each table reader and its allocator exit before starting a fit.
     for name in replay.TREES:
         folder = args.measure / name
-        subprocess.run([sys.executable, "-B", Path(__file__), name, args.data, folder],
-                       check=True, timeout=900)
+        if not saved:
+            subprocess.run([sys.executable, "-B", Path(__file__), name, args.data, folder],
+                           check=True, timeout=900)
         task, native, _ = refs[name + "-42"]
         info = split(folder, task)
-        write_recipe(folder / "native-42.yaml", recipe(info, 42, False))
+        if not saved:
+            write_recipe(folder / "native-42.yaml", recipe(info, 42, False))
         check(sha(folder / "native-42.yaml") == native["fit"]["recipe_sha256"], "recipe drift")
-
-    curves, fits, targets = {}, [], []
 
     def fit(name, arm, dest):
         task, native, _ = refs[name + "-42"]
@@ -81,8 +87,13 @@ def restore(args, refs, builds):
     for block, order in replay.fit_order():
         pair = {}
         for arm in order:
-            dest = "credit/native-42" if (block, arm) == (1, "004") else f"fit-{block}-{arm}"
-            pair[arm] = fit("credit", arm, args.measure / dest)
+            key = replay.fit_location(block, arm)
+            dest = args.measure / key
+            if key in saved:
+                pair[arm] = saved[key]
+                targets.append(("credit", arm, dest, pair[arm]))
+            else:
+                pair[arm] = fit("credit", arm, dest)
         fits.append(dict(block=block, case="credit-42", pair=pair))
         print("Home Credit", block, "verified", flush=True)
     ieee = fit("ieee", "004", args.measure / "ieee/native-42")
@@ -110,7 +121,7 @@ def restore(args, refs, builds):
         output = export(args.measure / name, dest, builds[arm] / "examples/atlas_native",
                         dest / "best.safetensors", task, native)
         record["answers"] = output["answers"]
-    return dict(curves=curves, fits=fits, ieee=ieee, trees=trees)
+    return dict(curves=curves, fits=fits, ieee=ieee, trees=trees, **recovery)
 
 
 def command(exe, action, folder, model, task, ref, dest):
@@ -215,6 +226,8 @@ def collect(args):
     cmd = [sys.executable, "-B", replay.HERE / "native_004.py", "--measure", root,
            "--atlas", args.atlas, "--data", args.data or args.atlas / "data", "--study", args.study,
            "--original", args.original, "--current", args.current]
+    if args.recover_fits:
+        cmd.extend(["--recover-fits", args.recover_fits, "--reviewed", args.reviewed])
     proc = guarded(cmd, root, env, timeout_s=5400, rss_mib=4608, reserve_mib=1024)
     write(root / "process.json", proc)
     check(proc["exit"] == 0 and proc["stop"] is None, str(proc))

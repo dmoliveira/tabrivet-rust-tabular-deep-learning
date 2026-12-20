@@ -514,6 +514,25 @@ Use an empty destination name and at least 8 GiB free. Add `--data
 '@data/'` for a separate `TABRIVET_DATA_ROOT`. Keep the per-worker files
 private. The second command checks the aggregate and prints the report.
 
+**If pressure interrupts the first fit of a new Home Credit pair:**
+keep the stopped directory intact. Check the original worker hashes,
+the guard record and the completed pairs in the log. The inventory
+command hashes all files, including the interrupted checkpoint:
+
+```sh
+python3 -B benchmarks/bench_atlas/cycles/batch_recovery.py runs/atlas/native-004
+```
+
+Use a new `--collect` destination and add `--recover-fits
+runs/atlas/native-004 --reviewed SHA256` with the reviewed digest.
+The collector rechecks both tables and the completed pairs, copies
+their input files, logs, fit records and selected weights, then starts
+the interrupted pair from seed 42. It verifies all test exports before
+timing any requests. The report charges the retained fit times to the
+stopped process group. This recovery path requires at least one complete
+pair and a partial epoch history for the next fit. It rejects a completed
+first fit in that next pair, or any existing prediction or serving data.
+
 ## Recheck ESC-50 training memory
 
 Fold 2 reported a 74.00 MiB XGBoost worker peak in the original study

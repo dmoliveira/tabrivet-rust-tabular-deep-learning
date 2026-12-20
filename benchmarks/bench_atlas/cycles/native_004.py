@@ -34,6 +34,7 @@ TREES = {
     "ieee": "9e8ebbe3fd948f9a4fcdfbd97ed1d91499fa1c3216f63b59ba5e80fa6025a507",
 }
 SAVED = "baef4dab8c1341ab6229a647aca605fe86fcf4edd040cbddbace2604a858e3fa"
+RECOVERED = "5cadb28a38ef0efbecf88d4cabcc9f588dcdcbf749adf9feac3c1e988977724b"
 
 
 def cases(name):
@@ -61,16 +62,45 @@ def fit_order():
         yield block, order
 
 
-def check_fit(row, ref, curve, cpus):
+def fit_location(block, arm):
+    # The first pass-004 fit is also the model used in all serving triples.
+    return "credit/native-42" if (block, arm) == (1, "004") else f"fit-{block}-{arm}"
+
+
+def check_fit_record(row, ref, curve, cpus):
     fit = ref["fit"]
-    check(row.keys() == {"selected", "model", "trace", "wall_s", "cpu_s", "loop_s", "peak_bytes", "answers"}
+    check(row.keys() == {"selected", "model", "trace", "wall_s", "cpu_s", "loop_s", "peak_bytes"}
           and row["trace"] == fingerprint(curve) and type(row["selected"]) is int
           and row["selected"] == fit["selected"]
-          and row["model"] == fit["content_sha256"] and row["answers"] == ref["answers_sha256"],
-          "training identity")
+          and row["model"] == fit["content_sha256"], "training identity")
     check(positive(row["wall_s"]) and positive(row["loop_s"]) and row["loop_s"] <= row["wall_s"]
           and positive(row["cpu_s"]) and row["cpu_s"] <= row["wall_s"] * cpus + .01
           and type(row["peak_bytes"]) is int and row["peak_bytes"] > 0, "fit clocks")
+
+
+def check_fit(row, ref, curve, cpus):
+    measured = row.copy()
+    check(measured.pop("answers", None) == ref["answers_sha256"], "fit export changed")
+    check_fit_record(measured, ref, curve, cpus)
+    return measured
+
+
+def check_recovery(note, saved, epochs):
+    stop = note["process"]
+    check(stop.keys() == {"exit", "stop", "wall_s", "samples", "sampled_group_bytes", "minimum_free_bytes"}
+          and type(stop["exit"]) is int and stop["exit"] != 0 and stop["stop"] == "host pressure"
+          and positive(stop["wall_s"]) and stop["wall_s"] <= 5402
+          and all(type(stop[k]) is int and stop[k] > 0 for k in ("samples", "sampled_group_bytes", "minimum_free_bytes"))
+          and stop["sampled_group_bytes"] < 4608*MIB and stop["minimum_free_bytes"] >= 1024*MIB,
+          "previous guard stop")
+    prep = note["preparation_s"]
+    check(note.keys() == {"source", "process", "pairs", "fits", "preparation_s", "epochs", "loop_s"}
+          and valid_sha(note["source"]) and note["fits"] == fingerprint(saved)
+          and type(note["pairs"]) is int and 0 < note["pairs"] < 6 and len(saved) == 2 * note["pairs"]
+          and type(note["epochs"]) is int and 0 < note["epochs"] < epochs and positive(note["loop_s"])
+          and prep.keys() == TREES.keys() and all(map(positive, prep.values()))
+          and fsum([*prep.values(), *(r["wall_s"] for r in saved.values()), note["loop_s"]]) <= stop["wall_s"],
+          "recovered fits or previous clock")
 
 
 def check_call(row, seen, served, cpu):
@@ -96,8 +126,11 @@ def check_call(row, seen, served, cpu):
 
 def validate(data, *, published=False):
     history = read(PASS)["manifest"]
-    check(data.keys() == {"protocol", "study", "pass_004", "splits", "workers", "runtime", "curves", "trees",
-                          "fits", "ieee", "exports", "triples", "process"}
+    fields = {"protocol", "study", "pass_004", "splits", "workers", "runtime", "curves", "trees",
+              "fits", "ieee", "exports", "triples", "process"}
+    if "recovered" in data:
+        fields.add("recovered")
+    check(data.keys() == fields
           and data["protocol"] == sha(PROTOCOL) and data["study"] == sha(STUDY)
           and data["pass_004"] == sha(PASS) and data["splits"] == SPLITS and data["trees"] == TREES,
           "study, split or tree validation drift")
@@ -123,12 +156,22 @@ def validate(data, *, published=False):
               and min(curve) == fit["validation"]["log_loss"], "validation minimum")
     check_fit(data["ieee"], refs["ieee-42"][1], data["curves"]["ieee"], cpu["logical_cpus"])
     walls = [data["ieee"]["wall_s"]]
+    retained = {}
+    pairs = data.get("recovered", {}).get("pairs", 0)
+    check(type(pairs) is int and 0 <= pairs < 6, "invalid recovery prefix")
     for rec, (block, order) in zip(data["fits"], fit_order(), strict=True):
         check(rec.keys() == {"block", "case", "pair"} and type(rec["block"]) is int and rec["case"] == "credit-42"
               and rec["block"] == block and tuple(rec["pair"]) == order, "fit order")
-        for row in rec["pair"].values():
-            check_fit(row, refs["credit-42"][1], data["curves"]["credit"], cpu["logical_cpus"])
-            walls.append(row["wall_s"])
+        for arm, row in rec["pair"].items():
+            fit = check_fit(row, refs["credit-42"][1], data["curves"]["credit"], cpu["logical_cpus"])
+            if block <= pairs:
+                retained[fit_location(block, arm)] = fit
+            else:
+                walls.append(row["wall_s"])
+    if "recovered" in data:
+        check_recovery(data["recovered"], retained, len(data["curves"]["credit"]))
+        if published:
+            check(fingerprint(data["recovered"]) == RECOVERED, "changed pressure stop or retained fits")
     saved = {}
     check(data["exports"].keys() == refs.keys(), "export coverage")
     for tag, (task, native, tree) in refs.items():
@@ -206,6 +249,14 @@ def render(data):
     yield ("Fit includes startup and input. The loop includes validation and checkpointing. "
            "All 12 fits agreed on losses, selection, content and predictions. "
            "The IEEE-CIS native fit and two tree refits only restored missing models.")
+    if "recovered" in data:
+        note = data["recovered"]
+        p = note["process"]
+        yield ""
+        yield (f'Host memory pressure stopped the first process group after {p["wall_s"]:.2f} s '
+               f'({p["sampled_group_bytes"]/MIB:,.2f} MiB sampled peak). The first {note["pairs"]} pairs '
+               f'keep their original clocks and checkpoints. The next fit stopped after {note["epochs"]} '
+               'complete epochs. It restarted from seed 42. All exports and serving calls ran after restart.')
     yield ""
     yield "## Serving · six processes per seed and worker"
     yield ""
@@ -243,8 +294,9 @@ def render(data):
     yield ""
     p = data["process"]
     zeros = sum(row[k+"_zeros"] for t in data["triples"] for row in t["pair"].values() for k in ("single", "batch"))
+    group = "Restarted group" if "recovered" in data else "Group"
     yield (f'Checked 24 full exports (647,121 rows) and 18,576 probe rows. The 48 triples '
-           f'include all 92,160 requests ({zeros} zero ticks). Sampled group peak '
+           f'include all 92,160 requests ({zeros} zero ticks). {group} sampled peak '
            f'{p["sampled_group_bytes"]/MIB:,.2f} MiB in {p["wall_s"]:,.2f} s. These trials '
            'reuse known models and tests. A miss does not establish equivalence or explain a slow request.')
     yield ""
@@ -259,7 +311,12 @@ if __name__ == "__main__":
         mode.add_argument("--" + action, type=resolve)
     for option in ("atlas", "data", "study", "original", "current"):
         cli.add_argument("--" + option, type=resolve)
+    cli.add_argument("--recover-fits", type=resolve)
+    cli.add_argument("--reviewed", help="verified SHA-256 of the stopped file inventory")
     args = cli.parse_args()
+    if bool(args.recover_fits) != bool(args.reviewed) or (
+            args.reviewed and (not valid_sha(args.reviewed) or not (args.collect or args.measure))):
+        cli.error("use --recover-fits with --reviewed on a new collection")
     if args.collect or args.measure:
         if not all((args.atlas, args.study, args.original, args.current)):
             cli.error("need --atlas, --study, --original and --current")
