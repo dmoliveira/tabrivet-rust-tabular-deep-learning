@@ -46,6 +46,7 @@ fn project(splits: &mut [String; 4], test: bool, id: usize, areas: &mut Vec<usiz
 
 pub fn msweb(root: &Path) -> Result<()> {
     let archive = crate::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/4/anonymous+microsoft+web+data.zip",
         "MSWEB_ARCHIVE",
         "e91b27d314c2e553cd1600af0a370d41c88f855fbb4fef46eac162298d798fb8",

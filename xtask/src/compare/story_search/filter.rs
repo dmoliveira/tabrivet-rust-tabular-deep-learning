@@ -45,7 +45,7 @@ const FLAGS: [&str; 2] = ["--release", "--no-default-features"];
 #[derive(clap::Args)]
 pub struct Args {
     /// Folder containing the prepared validation.csv and test.csv.
-    #[arg(long, required_unless_present = "archive", conflicts_with = "archive")]
+    #[arg(long, required_unless_present = "archive", conflicts_with = "archive", value_parser = crate::datasets::input_path())]
     news: Option<PathBuf>,
     /// Replay the saved observations without titles or index files.
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS)]

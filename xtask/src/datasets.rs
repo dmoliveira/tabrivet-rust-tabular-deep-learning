@@ -1,7 +1,39 @@
 //! Rebuild compact examples from verified UCI tables.
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
-use std::{fs, io::Read, path::Path};
+use std::{
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+};
+
+#[path = "../../src/config/dataset.rs"]
+mod dataset;
+
+pub(crate) fn root() -> Result<PathBuf> {
+    Ok(dataset::configured_root()?.unwrap_or_else(|| "data".into()))
+}
+
+/// Only implicit data directories move. Keep explicit paths, bundled
+/// examples and the logical filenames used by published manifests intact.
+pub(crate) fn directory(explicit: Option<PathBuf>, name: &str) -> Result<PathBuf> {
+    if let Some(path) = explicit {
+        return dataset::dataset_path(path);
+    }
+    Ok(root()?.join(name))
+}
+
+// A large download or nested workbook belongs on the destination
+// filesystem, including when the user supplied a one-off override.
+pub(crate) fn scratch(root: &Path) -> Result<fs::File> {
+    fs::create_dir_all(root)?;
+    Ok(tempfile::tempfile_in(root)?)
+}
+
+pub(crate) fn input_path() -> impl clap::builder::TypedValueParser<Value = PathBuf> {
+    use clap::builder::{PathBufValueParser, TypedValueParser};
+    PathBufValueParser::new().try_map(dataset::dataset_path)
+}
 
 mod airfoil;
 mod bank;
@@ -60,7 +92,7 @@ pub fn prepare(root: &Path) -> Result<()> {
             table.archive
         );
         let variable = format!("{}_ARCHIVE", table.name.to_ascii_uppercase());
-        let file = super::install::archive(&url, &variable, table.sha256)?;
+        let file = super::install::archive(root, &url, &variable, table.sha256)?;
         let mut zip = zip::ZipArchive::new(file)?;
         let mut data = String::new();
         zip.by_name(table.member)?.read_to_string(&mut data)?;
@@ -94,6 +126,7 @@ pub fn prepare(root: &Path) -> Result<()> {
 
 pub fn letters(root: &Path) -> Result<()> {
     let file = super::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/59/letter+recognition.zip",
         "LETTERS_ARCHIVE",
         "3b5f07a334697b6cace4fbae22940393a18fee596e73f68d97ce5973d52dc60f",
@@ -188,7 +221,7 @@ fn save<const N: usize>(
 
 pub fn daily_bikes(root: &Path) -> Result<()> {
     fs::create_dir_all(root)?;
-    let mut zip = super::install::bike_archive()?;
+    let mut zip = super::install::bike_archive(root)?;
     let mut csv = csv::Reader::from_reader(zip.by_name("day.csv")?);
     let header = csv.headers()?.clone();
     // casual + registered is the target. Drop both before inference or training.
@@ -234,6 +267,7 @@ pub fn daily_bikes(root: &Path) -> Result<()> {
 
 pub fn maintenance(root: &Path) -> Result<()> {
     let file = super::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/601/ai4i+2020+predictive+maintenance+dataset.zip",
         "AI4I_ARCHIVE",
         "f601f14294bcf190f9d720676b7f0aea46a26cde9ab8ebc7b4f8174d9d26b252",
@@ -290,8 +324,9 @@ pub fn maintenance(root: &Path) -> Result<()> {
 pub(crate) const RESTAURANTS_SHA256: &str =
     "dc61ec3779db8d3bd2cde8d65abf87dc07e9b22ae94f9b9ad6375d57f627e333";
 
-pub(crate) fn restaurant_archive() -> Result<zip::ZipArchive<fs::File>> {
+pub(crate) fn restaurant_archive(root: &Path) -> Result<zip::ZipArchive<fs::File>> {
     let file = super::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/232/restaurant+consumer+data.zip",
         "RESTAURANTS_ARCHIVE",
         RESTAURANTS_SHA256,
@@ -301,7 +336,7 @@ pub(crate) fn restaurant_archive() -> Result<zip::ZipArchive<fs::File>> {
 
 pub fn restaurants(root: &Path) -> Result<()> {
     use std::collections::BTreeMap;
-    let mut zip = restaurant_archive()?;
+    let mut zip = restaurant_archive(root)?;
     // The venue table contains non-UTF-8 names. Decode only selected fields.
     let mut project = |name: &str, columns: &[&str]| -> Result<BTreeMap<String, Vec<String>>> {
         let mut csv = csv::Reader::from_reader(zip.by_name(name)?);

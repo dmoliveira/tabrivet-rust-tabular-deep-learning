@@ -17,9 +17,53 @@ tabrivet init price.yaml --task regression --train train.csv \
 tabrivet check price.yaml
 ```
 
-Paths are relative to the config file. `init` protects existing files.
+Relative paths start beside the config file. `init` protects existing files.
 In the guided form enter `-` for no numeric columns. Leave the categorical
 prompt blank for a numeric table. You can write a template before getting data.
+
+### Use an external drive
+
+Set `TABRIVET_DATA_ROOT` in your shell to an **existing absolute directory**.
+Keep the drive name in that setting. You can share the same recipe across
+machines by writing `@data/` before the path inside that directory.
+
+```sh
+export TABRIVET_DATA_ROOT="/path/to/My Datasets"
+cargo xtask data-root
+cargo xtask bike
+cargo tabrivet check '@data/bike/seed-7.toml'
+```
+
+In PowerShell use `$env:TABRIVET_DATA_ROOT = 'E:\My Datasets'`.
+`cargo xtask bike` prepares or verifies `bike/` under that root.
+The other [dataset commands](recipes.md#choose-where-to-store-downloads)
+use the same layout. To keep the recipe in your project instead:
+
+```sh
+cargo tabrivet init rentals.yaml --infer --target cnt \
+  --train '@data/bike/train.csv' --validation '@data/bike/validation.csv'
+cargo tabrivet check rentals.yaml
+```
+
+`init` keeps the marker in the file. Quote it in hand-written YAML:
+
+```yaml
+data:
+  train: "@data/bike/train.csv"
+  validation: "@data/bike/validation.csv"
+```
+
+You can mix these inputs with ordinary absolute paths and files beside the
+recipe. The marker works for tabular and text recipes, fold inputs and CLI
+CSV arguments such as `predict` and `evaluate`. In Rust, `Config::load`
+resolves recipe inputs; for a separate file use
+`tabrivet::config::dataset_path("@data/bike/test.csv")?`.
+Output paths such as `--run` and `--output` are literal. A run's saved
+config contains resolved paths for recovery, so share the original recipe.
+
+If the drive moves, change the setting before reading the recipe again.
+A missing root fails early. `@data/` requires the setting and rejects `..`.
+Use `./@data/` for a literal folder named `@data` beside a recipe.
 
 ### Suggest inputs from CSV
 

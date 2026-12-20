@@ -20,7 +20,11 @@ use std::{
 };
 
 #[derive(Parser)]
-#[command(name = "cargo xtask", about = "TabRivet repository tools")]
+#[command(
+    name = "cargo xtask",
+    about = "TabRivet repository tools",
+    after_help = "Set TABRIVET_DATA_ROOT to an existing absolute directory to replace data/ for dataset preparation. Explicit directories take precedence."
+)]
 struct Args {
     #[command(subcommand)]
     action: Action,
@@ -36,6 +40,8 @@ enum Action {
     Audit,
     /// Show the Cargo shortcuts and available Rust workflows.
     Targets,
+    /// Print the directory used for prepared datasets (default: data).
+    DataRoot,
     /// Fit and score one bundled Iris classifier.
     Demo,
     /// Run the translated quickstart commands and check their results offline.
@@ -62,97 +68,97 @@ enum Action {
 enum Prepare {
     /// Prepare the verified UCI Bike Sharing splits and training recipes.
     Bike {
-        #[arg(default_value = "data/bike")]
-        directory: PathBuf,
+        /// Override the bike directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Rebuild the four-way Abalone and Banknote splits from verified UCI archives.
     CalibrationData {
-        #[arg(default_value = "data/calibration")]
-        directory: PathBuf,
+        /// Override the calibration directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Rebuild or verify the four UCI Letter Recognition splits.
     Letters {
-        #[arg(default_value = "data/recognition")]
-        directory: PathBuf,
+        /// Override the recognition directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Rebuild UCI handwritten digits, retaining the original writer-held-out test set.
     Digits {
-        #[arg(default_value = "data/recognition")]
-        directory: PathBuf,
+        /// Override the recognition directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Prepare one-hour-ahead forecasts from the UCI appliance meter.
     Energy {
-        #[arg(default_value = "data/signals")]
-        directory: PathBuf,
+        /// Override the signals directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Rebuild or verify UCI Airfoil Self-Noise, keeping each frequency sweep intact.
     Airfoil {
-        #[arg(default_value = "data/acoustics")]
-        directory: PathBuf,
+        /// Override the acoustics directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Summarize UCI smartphone sensor windows and hold out whole people.
     Motion {
-        #[arg(default_value = "data/signals")]
-        directory: PathBuf,
+        /// Override the signals directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Prepare UCI News headlines in time order, excluding earlier stories and near copies.
     News {
-        #[arg(default_value = "data/text")]
-        directory: PathBuf,
+        /// Override the text directory under the dataset root.
+        directory: Option<PathBuf>,
         /// Also decode the July–August 2014 test period.
         #[arg(long)]
         include_test: bool,
     },
     /// Group movie and product review sentences by their bag of words.
     Sentences {
-        #[arg(default_value = "data/text")]
-        directory: PathBuf,
+        /// Override the text directory under the dataset root.
+        directory: Option<PathBuf>,
         /// Also decode held-out source labels and the Yelp target domain.
         #[arg(long)]
         include_test: bool,
     },
     /// Group equal UCI Spambase message features before splitting.
     Spam {
-        #[arg(default_value = "data/review")]
-        directory: PathBuf,
+        /// Override the review directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Preserve call order and remove post-call fields from UCI Bank Marketing.
     Bank {
-        #[arg(default_value = "data/review")]
-        directory: PathBuf,
+        /// Override the review directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Prepare or verify chronological daily rental counts for Poisson regression.
     DailyBikes {
-        #[arg(default_value = "data/daily")]
-        directory: PathBuf,
+        /// Override the daily directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Rebuild or verify UCI restaurant ratings split by diner.
     Restaurants {
-        #[arg(default_value = "data/dining")]
-        directory: PathBuf,
+        /// Override the dining directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Rebuild the Online Retail product catalog and purchase history.
     Retail {
-        #[arg(default_value = "data/shopping")]
-        directory: PathBuf,
+        /// Override the shopping directory under the dataset root.
+        directory: Option<PathBuf>,
         /// Keep every product with a known description before April in retail-full/.
         #[arg(long)]
         all_items: bool,
     },
     /// Rebuild or verify next-section predictions from the UCI MSNBC click log.
     Msnbc {
-        #[arg(default_value = "data/clicks")]
-        directory: PathBuf,
+        /// Override the clicks directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Rebuild or verify the UCI Microsoft Web hidden-area recommendation task.
     Msweb {
-        #[arg(default_value = "data/web")]
-        directory: PathBuf,
+        /// Override the web directory under the dataset root.
+        directory: Option<PathBuf>,
     },
     /// Prepare the ordered AI4I rare-event splits without IDs or failure modes.
     Maintenance {
-        #[arg(default_value = "data/industry")]
-        directory: PathBuf,
+        /// Override the industry directory under the dataset root.
+        directory: Option<PathBuf>,
     },
 }
 
@@ -171,25 +177,25 @@ enum Experiment {
     /// Check dense, streamed and sparse retail shortlists in fresh processes.
     Candidates {
         /// Prepared catalog and events. Use data/shopping/retail-full after retail --all-items.
-        #[arg(default_value = "examples/retail")]
+        #[arg(default_value = "examples/retail", value_parser = datasets::input_path())]
         directory: PathBuf,
     },
     /// Compare dense and sparse co-purchase graphs with 10 and 50 neighbors.
     Related {
         /// Prepared catalog and events. Use data/shopping/retail-full after retail --all-items.
-        #[arg(default_value = "examples/retail")]
+        #[arg(default_value = "examples/retail", value_parser = datasets::input_path())]
         directory: PathBuf,
     },
     /// Compare text, shared buyers and hybrid recommendations in three time windows.
     Hybrid {
         /// Prepared catalog and events. Use data/shopping/retail-full after retail --all-items.
-        #[arg(default_value = "examples/retail")]
+        #[arg(default_value = "examples/retail", value_parser = datasets::input_path())]
         directory: PathBuf,
     },
     /// Compare reusable hybrid retrieval with separate matrices, one and four threads.
     Index {
         /// Prepared catalog and events. Use data/shopping/retail-full after retail --all-items.
-        #[arg(default_value = "examples/retail")]
+        #[arg(default_value = "examples/retail", value_parser = datasets::input_path())]
         directory: PathBuf,
     },
     /// Time warm hybrid requests for 1, 4 and 16 shoppers unseen by the graph.
@@ -242,7 +248,7 @@ enum Reports {
         /// Retail best.safetensors, e.g. from `cargo notebooks candidates`.
         model: PathBuf,
         /// Prepared catalog and events used for this model.
-        #[arg(long, default_value = "examples/retail")]
+        #[arg(long, default_value = "examples/retail", value_parser = datasets::input_path())]
         data: PathBuf,
     },
     /// Run validation benchmarks, optionally against a live XGBoost library.
@@ -468,6 +474,10 @@ fn main() -> Result<()> {
     match action {
         Action::Check => check(),
         Action::TestTorch => test_torch(),
+        Action::DataRoot => {
+            println!("{}", env::current_dir()?.join(datasets::root()?).display());
+            Ok(())
+        }
         Action::Audit => run(with_path(Path::new(".deps/bin"))?.arg("audit")),
         Action::Targets => {
             println!(
@@ -488,19 +498,25 @@ fn main() -> Result<()> {
 }
 
 fn prepare(command: Prepare) -> Result<()> {
+    use datasets::directory as dest;
     match command {
-        Prepare::Bike { directory } => install::bike(&directory),
-        Prepare::CalibrationData { directory } => datasets::prepare(&directory),
-        Prepare::Letters { directory } => datasets::letters(&directory),
-        Prepare::Digits { directory } => datasets::digits(&directory),
-        Prepare::Energy { directory } => datasets::energy(&directory),
-        Prepare::Airfoil { directory } => datasets::airfoil(&directory),
-        Prepare::Motion { directory } => datasets::motion(&directory),
+        Prepare::Bike { directory } => install::bike(&dest(directory, "bike")?),
+        Prepare::CalibrationData { directory } => {
+            datasets::prepare(&dest(directory, "calibration")?)
+        }
+        Prepare::Letters { directory } => datasets::letters(&dest(directory, "recognition")?),
+        Prepare::Digits { directory } => datasets::digits(&dest(directory, "recognition")?),
+        Prepare::Energy { directory } => datasets::energy(&dest(directory, "signals")?),
+        Prepare::Airfoil { directory } => datasets::airfoil(&dest(directory, "acoustics")?),
+        Prepare::Motion { directory } => datasets::motion(&dest(directory, "signals")?),
         Prepare::News {
             directory,
             include_test,
         } => {
-            println!("{:#}", datasets::news::prepare(&directory, include_test)?);
+            println!(
+                "{:#}",
+                datasets::news::prepare(&dest(directory, "text")?, include_test)?
+            );
             Ok(())
         }
         Prepare::Sentences {
@@ -509,21 +525,21 @@ fn prepare(command: Prepare) -> Result<()> {
         } => {
             println!(
                 "{:#}",
-                datasets::sentences::prepare(&directory, include_test)?
+                datasets::sentences::prepare(&dest(directory, "text")?, include_test)?
             );
             Ok(())
         }
-        Prepare::Spam { directory } => datasets::spam(&directory),
-        Prepare::Bank { directory } => datasets::bank(&directory),
-        Prepare::DailyBikes { directory } => datasets::daily_bikes(&directory),
-        Prepare::Restaurants { directory } => datasets::restaurants(&directory),
+        Prepare::Spam { directory } => datasets::spam(&dest(directory, "review")?),
+        Prepare::Bank { directory } => datasets::bank(&dest(directory, "review")?),
+        Prepare::DailyBikes { directory } => datasets::daily_bikes(&dest(directory, "daily")?),
+        Prepare::Restaurants { directory } => datasets::restaurants(&dest(directory, "dining")?),
         Prepare::Retail {
             directory,
             all_items,
-        } => datasets::retail(&directory, all_items),
-        Prepare::Msnbc { directory } => datasets::msnbc(&directory),
-        Prepare::Msweb { directory } => datasets::msweb(&directory),
-        Prepare::Maintenance { directory } => datasets::maintenance(&directory),
+        } => datasets::retail(&dest(directory, "shopping")?, all_items),
+        Prepare::Msnbc { directory } => datasets::msnbc(&dest(directory, "clicks")?),
+        Prepare::Msweb { directory } => datasets::msweb(&dest(directory, "web")?),
+        Prepare::Maintenance { directory } => datasets::maintenance(&dest(directory, "industry")?),
     }
 }
 

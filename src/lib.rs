@@ -35,7 +35,8 @@
 //!
 //! # Choose an entry point
 //!
-//! - [`config::Config::load`] resolves CSV paths against the YAML or TOML file.
+//! - [`config::Config::load`] resolves CSV paths beside the YAML or TOML file.
+//!   Use [`config::dataset_path`] for `@data/` paths on an external drive.
 //! - [`StoppingGrid::preview`] compares checkpoint choices from a saved log.
 //!   Use [`config::Training::preview_stopping`] for a sequence of validation losses.
 //! - With `train`, `Grid::plan` previews the settings and fit count for

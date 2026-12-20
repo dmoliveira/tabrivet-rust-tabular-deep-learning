@@ -15,6 +15,14 @@ pub(super) use trace::{read, read_lists};
 pub(super) const DRAWS: usize = 10_000;
 pub(super) const SEED: u64 = 42;
 pub(super) const INPUTS: [&str; 2] = ["examples/retail", "data/shopping/retail-full"];
+// INPUTS is also part of the archived reference. Resolve the local path
+// only when opening a file or launching a fresh worker.
+pub(super) fn input_dir(catalog: usize) -> Result<std::path::PathBuf> {
+    match INPUTS[catalog].strip_prefix("data/") {
+        Some(relative) => crate::datasets::directory(None, relative),
+        None => Ok(INPUTS[catalog].into()),
+    }
+}
 pub(super) const WIDTHS: [usize; 2] = [128, 2877];
 pub(super) const GRAPH_CASES: [(usize, Cohort); 4] = [
     (0, Cohort::All),

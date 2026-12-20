@@ -47,7 +47,7 @@ pub(super) fn collect(
     let mut samples = vec![];
     let mut stream = vec![];
     for (round, name) in schedule() {
-        let mut cmd = command(bin, i, "time");
+        let mut cmd = command(bin, i, "time")?;
         cmd.arg(name);
         if times.is_some() {
             cmd.arg("--calls");

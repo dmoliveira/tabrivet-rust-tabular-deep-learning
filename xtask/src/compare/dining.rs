@@ -139,7 +139,7 @@ fn distance(u: &Profile, v: &Profile) -> f64 {
 }
 
 fn prepare(out: &Path) -> Result<(BTreeMap<String, Split>, Vec<Visit>)> {
-    let mut zip = datasets::restaurant_archive()?;
+    let mut zip = datasets::restaurant_archive(out)?;
     let mut seen = BTreeSet::new();
     let mut splits = BTreeMap::new();
     let mut validation = Vec::new();

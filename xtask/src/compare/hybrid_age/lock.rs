@@ -59,7 +59,7 @@ fn sources() -> Result<[Value; 4]> {
 }
 
 fn check_input(catalog: usize, input: &Value) -> Result<()> {
-    let dir = Path::new(INPUTS[catalog]);
+    let dir = purchases::input_dir(catalog)?;
     ensure!(
         dir.is_dir(),
         "prepare {} with cargo xtask retail --all-items",
@@ -216,7 +216,7 @@ impl Lock {
         let worker_sha256 = digest(bin)?;
         let mut rehearsal: [[Value; WINDOWS.len()]; CASES.len()] = Default::default();
         for (case, windows) in rehearsal.iter_mut().enumerate() {
-            *windows = serde_json::from_value(invoke(&mut command(bin, case, "rehearse"))?)?;
+            *windows = serde_json::from_value(invoke(&mut command(bin, case, "rehearse")?)?)?;
         }
         let lock = Self {
             protocol_sha256: PLAN.into(),

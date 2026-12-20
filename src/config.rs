@@ -1,5 +1,7 @@
 //! Versioned YAML and TOML experiments. Unknown fields are errors.
+mod dataset;
 mod stopping;
+pub use dataset::dataset_path;
 pub use stopping::StoppingPreview;
 pub(crate) use stopping::StoppingRule;
 
@@ -717,6 +719,8 @@ impl Config {
     }
 
     /// Read a versioned file, reject invalid budgets and resolve data paths.
+    /// Ordinary relative paths start beside the recipe. A leading `@data/`
+    /// selects the external root described by [`dataset_path`].
     /// To check the contents of the CSV files use [`crate::data::inspect`].
     /// For a recipe with only `data.train`, use
     /// [`crate::data::CsvTimeFolds::from_recipe`] or [`crate::data::CsvFolds::from_recipe`].
@@ -744,7 +748,7 @@ impl Config {
 /// Resolve relative inputs beside the actual recipe, including when the
 /// caller opened it via a symlink. Each workflow selects the CSVs it needs.
 pub(crate) fn read_recipe<T: serde::de::DeserializeOwned>(path: &Path) -> Result<(T, PathBuf)> {
-    let mut path = path
+    let mut path = dataset_path(path)?
         .canonicalize()
         .with_context(|| format!("cannot open config {}", path.display()))?;
     let recipe = read_settings(&path)?;
@@ -754,7 +758,7 @@ pub(crate) fn read_recipe<T: serde::de::DeserializeOwned>(path: &Path) -> Result
 
 pub(crate) fn resolve_csv(base: &Path, input: &Path) -> Result<PathBuf> {
     let path = base
-        .join(input)
+        .join(dataset_path(input)?)
         .canonicalize()
         .with_context(|| format!("cannot locate {}", input.display()))?;
     ensure!(path.is_file(), "{} must be a regular file", path.display());

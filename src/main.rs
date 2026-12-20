@@ -24,7 +24,11 @@ use tabrivet::{
 };
 
 #[derive(Parser)]
-#[command(name = "tabrivet", version)]
+#[command(
+    name = "tabrivet",
+    version,
+    after_help = "For recipe and input CSV paths, @data/ refers to the existing absolute directory in TABRIVET_DATA_ROOT."
+)]
 #[cfg_attr(
     not(feature = "train"),
     command(about = "Verify, evaluate and predict with tabular neural networks on CPU")
@@ -67,11 +71,17 @@ impl RunArgs {
     }
 }
 
+fn input_path() -> impl clap::builder::TypedValueParser<Value = PathBuf> {
+    use clap::builder::{PathBufValueParser, TypedValueParser};
+    PathBufValueParser::new().try_map(tabrivet::config::dataset_path)
+}
+
 #[derive(Args)]
 struct Scoring {
     /// Path to best.safetensors or a checkpoint with current weights.
     model: PathBuf,
-    /// Input CSV file with a header.
+    /// Input CSV with a header. Use @data/ for paths under TABRIVET_DATA_ROOT.
+    #[arg(value_parser = input_path())]
     input: PathBuf,
     #[arg(long, value_enum, default_value = "cpu")]
     device: Backend,
@@ -177,7 +187,7 @@ struct ClassifyNeighbors {
     #[command(flatten)]
     scoring: Scoring,
     /// Labeled training CSV. Keep the query rows out of this file.
-    #[arg(long)]
+    #[arg(long, value_parser = input_path())]
     reference: PathBuf,
     /// Closest training rows to vote, capped at the reference size.
     #[arg(long, default_value_t = 3)]
@@ -296,7 +306,7 @@ enum Preparation {
         #[arg(required_unless_present = "input", conflicts_with = "input")]
         config: Option<PathBuf>,
         /// Alternatively, split a raw CSV without a recipe.
-        #[arg(long, requires = "group")]
+        #[arg(long, requires = "group", value_parser = input_path())]
         input: Option<PathBuf>,
         /// Customer, subject or query ID. Defaults to the configured ranking group.
         #[arg(long)]
@@ -340,7 +350,7 @@ enum Preparation {
     Describe {
         config: PathBuf,
         /// Compare this CSV instead of validation. Only feature columns are needed.
-        #[arg(long)]
+        #[arg(long, value_parser = input_path())]
         compare: Option<PathBuf>,
         /// Pearson correlations on training rows only (2–32 numeric names).
         #[arg(long, value_delimiter = ',', value_name = "COLUMNS")]
@@ -356,7 +366,7 @@ enum Preparation {
     Baseline {
         config: PathBuf,
         /// Use this labeled CSV instead of validation.
-        #[arg(long)]
+        #[arg(long, value_parser = input_path())]
         compare: Option<PathBuf>,
     },
 }
@@ -601,7 +611,7 @@ enum Serving {
         #[command(flatten)]
         scoring: Scoring,
         /// One-row CSV using the model's feature columns.
-        #[arg(long)]
+        #[arg(long, value_parser = input_path())]
         query: PathBuf,
         /// Candidate ID column in the input CSV.
         #[arg(long)]
@@ -614,7 +624,7 @@ enum Serving {
         #[command(flatten)]
         retrieval: Retrieval,
         /// One or more rows with the model's feature columns.
-        #[arg(long)]
+        #[arg(long, value_parser = input_path())]
         query: PathBuf,
         /// Optional ID column in the query CSV.
         #[arg(long)]

@@ -33,13 +33,14 @@ fn ids(zip: &mut zip::ZipArchive<fs::File>, name: &str) -> Result<Vec<u8>> {
 
 pub fn motion(root: &Path) -> Result<()> {
     let file = crate::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/240/human+activity+recognition+using+smartphones.zip",
         "MOTION_ARCHIVE",
         "c00b803081a5c797cd5e4b83700a9810b38d53d9d84e01917e090e1fdbc81031",
     )?;
     let mut outer = zip::ZipArchive::new(file)?;
     // Seek in a temporary file rather than buffering a 61 MB nested archive.
-    let mut inner = tempfile::tempfile()?;
+    let mut inner = super::scratch(root)?;
     io::copy(&mut outer.by_name("UCI HAR Dataset.zip")?, &mut inner)?;
     inner.rewind()?;
     let mut zip = zip::ZipArchive::new(inner)?;

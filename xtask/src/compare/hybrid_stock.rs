@@ -42,7 +42,7 @@ const STRIDE: usize = 4;
 #[derive(clap::Args)]
 pub struct Args {
     /// Prepared 2,877-product directory. Also run the bundled 128 products.
-    #[arg(long, required_unless_present = "archive", conflicts_with = "archive")]
+    #[arg(long, required_unless_present = "archive", conflicts_with = "archive", value_parser = crate::datasets::input_path())]
     full: Option<PathBuf>,
     /// Replay a saved study without the purchase CSVs or worker.
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS)]

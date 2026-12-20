@@ -65,11 +65,11 @@ fn selected(
         .filter(move |&(name, _)| only.map_or(hourly || name != "hourly-bike", |id| name == id))
 }
 
-fn source(name: &str) -> PathBuf {
+fn source(name: &str) -> Result<PathBuf> {
     if name == "hourly-bike" {
-        "data/bike".into()
+        crate::datasets::directory(None, "bike")
     } else {
-        Path::new("examples").join(name)
+        Ok(Path::new("examples").join(name))
     }
 }
 
@@ -84,7 +84,7 @@ fn input_hash(name: &str, file: &str) -> Result<String> {
             .find_map(|(hash, p)| (p == path).then(|| hash.to_owned()))
             .context("unknown hourly file");
     }
-    digest(&source(name).join(file))
+    digest(&source(name)?.join(file))
 }
 
 pub(super) fn compact_inputs(name: &str, test: bool) -> Result<BTreeMap<String, String>> {
@@ -481,7 +481,10 @@ pub(super) fn prepare(playbook: &Path, name: &str, table: &Path, test: bool) -> 
 fn collect(args: &Args) -> Result<PathBuf> {
     let datasets = || selected(args.only.as_deref(), args.hourly);
     if datasets().any(|(name, _)| name == "hourly-bike") {
-        ensure!(source("hourly-bike").is_dir(), "run cargo xtask bike first");
+        ensure!(
+            source("hourly-bike")?.is_dir(),
+            "run cargo xtask bike first"
+        );
     }
     let cli = build("tabrivet", true)?;
     let playbook = datasets()
@@ -509,7 +512,7 @@ fn collect(args: &Args) -> Result<PathBuf> {
             )?;
             table
         } else {
-            source(name)
+            source(name)?
         };
         for file in files {
             let fit = measure(&cli, &input, &dir, name, file, args.include_test)

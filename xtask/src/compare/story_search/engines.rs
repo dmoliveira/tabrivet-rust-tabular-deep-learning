@@ -41,7 +41,7 @@ const WORDS: [(usize, usize, usize); 2] = [(513406, 22485, 0), (614879, 25298, 0
 #[derive(clap::Args)]
 pub struct Args {
     /// Prepared News directory. Fresh comparisons require Unix ps.
-    #[arg(long, required_unless_present = "archive", conflicts_with = "archive")]
+    #[arg(long, required_unless_present = "archive", conflicts_with = "archive", value_parser = crate::datasets::input_path())]
     news: Option<PathBuf>,
     /// Replay both windows offline without building external engines.
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS)]

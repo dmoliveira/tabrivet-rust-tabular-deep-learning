@@ -51,6 +51,7 @@ pub(super) struct Predict {
     /// SafeTensors file from fit-history.
     history: PathBuf,
     /// Input CSV. The next event may be omitted.
+    #[arg(value_parser = crate::input_path())]
     input: PathBuf,
     /// Positive pseudocount contributed by the shorter history at each depth.
     #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]

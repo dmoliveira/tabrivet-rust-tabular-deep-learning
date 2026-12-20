@@ -57,12 +57,13 @@ fn collect(row: &[DataRef<'_>; 8], items: &mut BTreeMap<String, Product>) -> Res
 
 pub fn retail(root: &Path, all_items: bool) -> Result<()> {
     let archive = crate::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/352/online+retail.zip",
         "RETAIL_ARCHIVE",
         "f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b",
     )?;
     let mut zip = zip::ZipArchive::new(archive)?;
-    let mut workbook = tempfile::tempfile()?;
+    let mut workbook = super::scratch(root)?;
     io::copy(&mut zip.by_name("Online Retail.xlsx")?, &mut workbook)?;
     workbook.rewind()?;
     let mut xlsx = Xlsx::new(workbook)?;

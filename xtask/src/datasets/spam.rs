@@ -18,6 +18,7 @@ const HEADER: &str = "word_freq_make,word_freq_address,word_freq_all,word_freq_3
 
 pub fn spam(root: &Path) -> Result<()> {
     let file = crate::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/94/spambase.zip",
         "SPAM_ARCHIVE",
         "813ac1df8effac70463c09c9c4b11e8803eefcab54771af66150852bcdcd1636",

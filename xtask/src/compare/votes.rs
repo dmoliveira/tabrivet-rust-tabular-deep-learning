@@ -24,7 +24,7 @@ pub struct Args {
     #[arg(long, requires = "playbook")]
     test: Option<PathBuf>,
     /// Additional Online Retail catalog, e.g. data/shopping/retail-full.
-    #[arg(long, requires = "playbook")]
+    #[arg(long, requires = "playbook", value_parser = crate::datasets::input_path())]
     expanded: Option<PathBuf>,
     /// Replay the recorded visitor comparisons and timings offline.
     #[arg(long)]

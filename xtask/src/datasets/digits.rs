@@ -4,6 +4,7 @@ use std::{collections::HashMap, fs, io::Read, path::Path};
 
 pub fn digits(root: &Path) -> Result<()> {
     let file = crate::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/80/optical+recognition+of+handwritten+digits.zip",
         "DIGITS_ARCHIVE",
         "0d7b054fea010270e9b3f06411c654c5e59547732ad626381980baffe0a23fb0",

@@ -104,7 +104,7 @@ pub(super) fn run(library: Option<&Path>, test: bool) -> Result<PathBuf> {
     let root = output_dir("sentiment.")?;
     println!("Saving sentiment study in {}", root.display());
     std::io::copy(
-        &mut sentences::archive()?,
+        &mut sentences::archive(&root)?,
         &mut File::create_new(root.join("sentences.zip"))?,
     )?;
     let mut s = Study {

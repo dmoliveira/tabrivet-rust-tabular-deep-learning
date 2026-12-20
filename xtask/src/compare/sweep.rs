@@ -19,7 +19,7 @@ use std::{
 #[derive(clap::Args)]
 pub struct Args {
     /// Also measure a larger prepared catalog, e.g. data/shopping/retail-full.
-    #[arg(long, conflicts_with = "archive")]
+    #[arg(long, conflicts_with = "archive", value_parser = crate::datasets::input_path())]
     expanded: Option<PathBuf>,
     /// Read the two recorded catalogs without loading any workers.
     #[arg(long)]

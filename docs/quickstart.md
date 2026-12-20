@@ -529,7 +529,9 @@ On the same altered shells, mean validation RMSE (lower is better) fell
 from 2.058 rings with standard scaling to 2.017 with robust scaling.
 All three seeds favored robust scaling.
 
-For a larger example, predict how many bikes people rent in an hour:
+For a larger example, predict how many bikes people rent in an hour.
+If you [use an external drive](config.md#use-an-external-drive), replace
+`data/bike/` with `@data/bike/` in the two input paths below.
 
 ```sh
 cargo xtask bike

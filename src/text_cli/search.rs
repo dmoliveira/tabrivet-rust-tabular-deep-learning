@@ -12,6 +12,7 @@ use tabrivet::{
 #[derive(Args)]
 pub(crate) struct Catalog {
     /// Catalog CSV in tie-breaking order.
+    #[arg(value_parser = crate::input_path())]
     catalog: PathBuf,
     /// Text column in the catalog and any query CSV.
     #[arg(long, default_value = "text")]
@@ -59,7 +60,7 @@ pub(crate) struct Saved {
 #[derive(Args)]
 pub(crate) struct Results {
     /// Limit matches to a CSV with one column, index (sorted unique zero-based IDs).
-    #[arg(long)]
+    #[arg(long, value_parser = crate::input_path())]
     within: Option<PathBuf>,
     /// Maximum positive matches per query (1–65,536).
     #[arg(long, default_value_t = 10)]
@@ -76,7 +77,7 @@ pub(crate) enum Action {
         #[command(flatten)]
         input: Catalog,
         /// Query CSV. Omit to find other rows for each catalog entry.
-        #[arg(long)]
+        #[arg(long, value_parser = crate::input_path())]
         query: Option<PathBuf>,
         #[command(flatten)]
         results: Results,
@@ -94,6 +95,7 @@ pub(crate) enum Action {
         #[command(flatten)]
         saved: Saved,
         /// Separate query CSV. Self-matches are eligible.
+        #[arg(value_parser = crate::input_path())]
         queries: PathBuf,
         /// Query column. Defaults to the saved catalog column, or `text`.
         #[arg(long)]

@@ -1,7 +1,7 @@
 //! One log per process. Include setup even when it replaces work at query time.
 use super::{
     digest,
-    purchases::{INPUTS, WIDTHS},
+    purchases::{WIDTHS, input_dir},
     read_json, save,
     trials::{self, Metric, SIDES, Trial, metric},
     valid_hash,
@@ -156,9 +156,10 @@ fn measure(previous: &Path) -> Result<PathBuf> {
             digest(&previous)? == previous_sha256 && digest(&current)? == current_sha256,
             "changed worker"
         );
-        for (i, dir) in INPUTS.iter().enumerate() {
+        for i in 0..WIDTHS.len() {
+            let dir = input_dir(i)?;
             for file in ["events", "catalog"] {
-                let path = Path::new(dir).join(format!("{file}.csv"));
+                let path = dir.join(format!("{file}.csv"));
                 ensure!(
                     digest(&path)? == inputs[i][format!("{file}_sha256")],
                     "changed input: {}",
@@ -182,7 +183,7 @@ fn measure(previous: &Path) -> Result<PathBuf> {
                 &current
             });
             cmd.env("RAYON_NUM_THREADS", "1")
-                .arg(INPUTS[case.catalog])
+                .arg(input_dir(case.catalog)?)
                 .arg(case.name.to_ascii_lowercase());
             if case.decay {
                 cmd.arg("--decay");

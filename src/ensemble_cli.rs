@@ -8,6 +8,7 @@ use tabrivet::{Ensemble, RankingReport, Task};
 #[derive(clap::Args)]
 pub(super) struct Options {
     /// Input CSV, with the target column when evaluating.
+    #[arg(value_parser = crate::input_path())]
     input: PathBuf,
     /// Repeat once per distinct model, in the order to average.
     #[arg(long = "model", required = true, value_name = "FILE")]

@@ -7,7 +7,9 @@ mod quality;
 use super::{
     buyer_design::*,
     digest, document, invoke,
-    purchases::{BUDGET, DRAWS, GRAPH_CASES as CASES, INPUTS, POOL, Query, SEED, WIDTHS, hash},
+    purchases::{
+        BUDGET, DRAWS, GRAPH_CASES as CASES, INPUTS, POOL, Query, SEED, WIDTHS, hash, input_dir,
+    },
     read_json, save, valid_hash,
 };
 use anyhow::{Context, Result, ensure};
@@ -64,11 +66,12 @@ fn worker() -> Result<PathBuf> {
     crate::artifact("buyer_bm25", &["--release", "--no-default-features"])
 }
 
-fn command(bin: &Path, catalog: usize, stage: &str, arg: &str) -> Command {
+fn command(bin: &Path, catalog: usize, stage: &str, arg: &str) -> Result<Command> {
     let mut cmd = Command::new(bin);
     cmd.env("RAYON_NUM_THREADS", "1")
-        .args([INPUTS[catalog], stage, arg]);
-    cmd
+        .arg(input_dir(catalog)?)
+        .args([stage, arg]);
+    Ok(cmd)
 }
 
 #[derive(Serialize, Deserialize, PartialEq)]
@@ -92,7 +95,7 @@ impl Lock {
         fs::copy(&bin, &copy)?;
         let mut rehearsal: [Value; CASES.len()] = Default::default();
         for (w, (catalog, cohort)) in rehearsal.iter_mut().zip(CASES) {
-            *w = invoke(&mut command(&bin, catalog, "rehearse", cohort.name()))?;
+            *w = invoke(&mut command(&bin, catalog, "rehearse", cohort.name())?)?;
         }
         let lock = Self {
             protocol_sha256: PLAN.into(),

@@ -4,6 +4,30 @@ Twenty datasets ship with the source. Run these commands from the repository
 root. [Install the CLI](install.md) to use `tabrivet` below, or replace
 `tabrivet` with `cargo tabrivet`.
 
+## Choose where to store downloads
+
+To keep extra datasets on a second drive, [set `TABRIVET_DATA_ROOT`](config.md#use-an-external-drive)
+to an existing folder there. Check the destination before downloading:
+
+```sh
+cargo xtask data-root
+cargo xtask retail --all-items
+cargo xtask candidates '@data/shopping/retail-full'
+```
+
+The 17 preparation commands use the same subfolders as `data/` in a
+checkout. For example, `retail --all-items` writes `shopping/retail-full/`,
+`news` writes `text/news/`, and `bike` writes `bike/`. Downloads and
+temporary workbooks use the destination drive. An explicit destination,
+such as `cargo xtask retail "scratch/my catalog" --all-items`, takes
+precedence and puts `retail-full/` inside that folder.
+
+With the setting unset, preparation defaults to `data/`. A configured
+but unavailable folder stops preparation instead of filling the local
+disk. To reuse existing splits, copy their subfolders to the new root
+and verify them there. Bundled `examples/`, build files and `runs/`
+have their own locations.
+
 ## Try every task
 
 ```sh

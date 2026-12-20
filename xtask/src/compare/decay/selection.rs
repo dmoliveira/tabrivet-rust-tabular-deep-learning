@@ -22,10 +22,10 @@ fn source() -> Result<Value> {
 
 fn inputs(reference: &Value, local: bool) -> Result<[Value; 2]> {
     let mut inputs = [Value::Null, Value::Null];
-    for (i, dir) in INPUTS.into_iter().enumerate() {
+    for (i, input) in inputs.iter_mut().enumerate() {
         let r = &reference["cases"][i];
         if local || i == 0 {
-            let dir = Path::new(dir);
+            let dir = purchases::input_dir(i)?;
             ensure!(
                 dir.is_dir(),
                 "prepare {} with cargo xtask retail --all-items",
@@ -39,7 +39,7 @@ fn inputs(reference: &Value, local: bool) -> Result<[Value; 2]> {
                 );
             }
         }
-        inputs[i] = json!({"products":WIDTHS[i],"catalog_sha256":r["catalog_sha256"],"events_sha256":r["events_sha256"]});
+        *input = json!({"products":WIDTHS[i],"catalog_sha256":r["catalog_sha256"],"events_sha256":r["events_sha256"]});
     }
     Ok(inputs)
 }
@@ -138,9 +138,9 @@ impl Lock {
         let reference = source()?;
         let ids = inputs(&reference, true)?;
         let worker_sha256 = digest(bin)?;
-        let selection = serde_json::from_value(invoke(&mut command(bin, 1, "select"))?)?;
+        let selection = serde_json::from_value(invoke(&mut command(bin, 1, "select")?)?)?;
         let (means, weights) = choose(&selection)?;
-        let rehearse = |i| invoke(command(bin, i, "rehearse").arg(weight_arg(weights)));
+        let rehearse = |i| invoke(command(bin, i, "rehearse")?.arg(weight_arg(weights)));
         let rehearsal = [rehearse(0)?, rehearse(1)?];
         ensure!(
             ids == inputs(&reference, true)? && worker_sha256 == digest(bin)?,

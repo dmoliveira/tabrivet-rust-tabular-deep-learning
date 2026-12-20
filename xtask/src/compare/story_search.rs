@@ -23,7 +23,7 @@ const METHODS: [&str; 2] = ["tfidf", "bm25"];
 #[derive(clap::Args)]
 pub struct Args {
     /// Folder with validation.csv and test.csv from `cargo xtask news --include-test`.
-    #[arg(long, required_unless_present = "archive", conflicts_with = "archive")]
+    #[arg(long, required_unless_present = "archive", conflicts_with = "archive", value_parser = crate::datasets::input_path())]
     news: Option<PathBuf>,
     /// Rebuild rankings and timings without titles or model files.
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS)]

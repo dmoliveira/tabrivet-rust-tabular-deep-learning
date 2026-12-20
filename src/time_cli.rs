@@ -13,7 +13,7 @@ pub(super) struct Args {
     )]
     config: Option<PathBuf>,
     /// Alternatively, split a raw CSV without a training recipe.
-    #[arg(long)]
+    #[arg(long, value_parser = crate::input_path())]
     input: Option<PathBuf>,
     #[command(flatten)]
     windows: Windows,

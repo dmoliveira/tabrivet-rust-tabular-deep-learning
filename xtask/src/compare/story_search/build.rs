@@ -23,7 +23,7 @@ const CONTROL_ROWS: usize = 32768;
 #[derive(clap::Args)]
 pub struct Args {
     /// Prepared News directory. Fresh schedules require Unix ps and a 64-bit target.
-    #[arg(long, required_unless_present = "archive", conflicts_with = "archive")]
+    #[arg(long, required_unless_present = "archive", conflicts_with = "archive", value_parser = crate::datasets::input_path())]
     news: Option<PathBuf>,
     /// Directory with the previous tabrivet and story_alloc release executables.
     #[arg(long, required_unless_present = "archive", conflicts_with = "archive")]

@@ -9,6 +9,7 @@ const SPLITS: [&str; 3] = ["train", "validation", "test"];
 
 pub fn airfoil(root: &Path) -> Result<()> {
     let file = crate::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/291/airfoil+self+noise.zip",
         "AIRFOIL_ARCHIVE",
         "5c7767ba53ad827d3f48ba1eb9434117f4892df8f10bc4c99e118a9e8a7ae07c",

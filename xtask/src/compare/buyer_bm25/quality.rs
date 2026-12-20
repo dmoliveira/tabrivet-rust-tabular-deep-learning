@@ -99,7 +99,7 @@ pub(super) fn collect(dir: &Path) -> Result<()> {
     let run = |i: usize| -> Result<Case> {
         let (c, cohort) = CASES[i];
         let trace = path(dir, i, "json.gz");
-        let report = invoke(command(&bin, c, "holdout", cohort.name()).arg(&trace))?;
+        let report = invoke(command(&bin, c, "holdout", cohort.name())?.arg(&trace))?;
         save(&path(dir, i, "report.json"), &report)?;
         refs.check_case(i, &report)
             .with_context(|| format!("October case {i}"))?;

@@ -28,7 +28,7 @@ pub(super) fn collect(bin: &Path, i: usize, report: &Value, calls: bool) -> Resu
     for (round, mode) in schedule() {
         let idx = usize::from(mode == "decay");
         let weight = report["weights"][idx].as_f64().context("missing bonus")? as f32;
-        let mut cmd = command(bin, i, "time");
+        let mut cmd = command(bin, i, "time")?;
         cmd.arg(mode).arg(weight.to_string());
         if calls {
             cmd.arg("--calls");

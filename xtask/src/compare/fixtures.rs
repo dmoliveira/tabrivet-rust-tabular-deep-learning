@@ -235,9 +235,9 @@ fn fit(
     test: bool,
 ) -> Result<Value> {
     let config = if task == "regression" {
-        format!("data/bike/seed-{seed}.toml")
+        crate::datasets::directory(None, "bike")?.join(format!("seed-{seed}.toml"))
     } else {
-        format!("examples/iris/{task}.toml")
+        Path::new("examples/iris").join(format!("{task}.toml"))
     };
     let mut command = Command::new(trainer);
     command.arg(config).arg(dir).arg(seed.to_string());
@@ -317,7 +317,7 @@ pub fn prepare(args: &Args, out: &Path, tree: Option<&Worker>) -> Result<Vec<Pai
     let root = args.reuse.clone().unwrap_or_else(|| out.join("pairs"));
     let trainer = if args.reuse.is_none() {
         if args.includes("regression") {
-            crate::install::bike(Path::new("data/bike"))?;
+            crate::install::bike(&crate::datasets::directory(None, "bike")?)?;
         }
         if tree.is_none() && (args.includes("binary") || args.includes("multiclass")) {
             for (name, expected) in [

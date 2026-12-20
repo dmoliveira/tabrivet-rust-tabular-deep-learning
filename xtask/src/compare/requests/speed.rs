@@ -39,7 +39,7 @@ pub struct Args {
     #[arg(long, required_unless_present = "archive")]
     previous: Option<PathBuf>,
     /// Prepared Retail-full catalog and events.
-    #[arg(long, required_unless_present = "archive")]
+    #[arg(long, required_unless_present = "archive", value_parser = crate::datasets::input_path())]
     directory: Option<PathBuf>,
     /// Verify the published comparison offline, or pass a local run directory.
     #[arg(long, num_args=0..=1, default_missing_value="benchmarks/results", conflicts_with_all = ["previous", "directory"])]

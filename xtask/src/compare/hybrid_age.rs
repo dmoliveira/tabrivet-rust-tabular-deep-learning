@@ -8,9 +8,7 @@ mod replay;
 
 use super::{
     buyer_design, digest, invoke,
-    purchases::{
-        self, BUDGET, DRAWS, GRAPH_CASES as CASES, HALF_LIFE, INPUTS, POOL, SEED, WIDTHS, hash,
-    },
+    purchases::{self, BUDGET, DRAWS, GRAPH_CASES as CASES, HALF_LIFE, POOL, SEED, WIDTHS, hash},
     read_json, save, valid_hash,
 };
 use crate::{artifact, output_dir};
@@ -104,7 +102,7 @@ fn collect(dir: &Path) -> Result<()> {
         let (c, cohort) = CASES[i];
         let trace = path(dir, i, "json.gz");
         let samples = path(dir, i, "u64.gz");
-        let report = invoke(command(&bin, i, "holdout").arg(&trace))?;
+        let report = invoke(command(&bin, i, "holdout")?.arg(&trace))?;
         // Preserve the scored report independently of later timing jobs.
         save(&path(dir, i, "report.json"), &report)?;
         lock::check_window(&report, i, FINAL)?;
@@ -149,12 +147,13 @@ fn worker() -> Result<PathBuf> {
     artifact("hybrid_age", &["--release", "--no-default-features"])
 }
 
-fn command(bin: &Path, case: usize, stage: &str) -> Command {
+fn command(bin: &Path, case: usize, stage: &str) -> Result<Command> {
     let (catalog, cohort) = CASES[case];
     let mut cmd = Command::new(bin);
     cmd.env("RAYON_NUM_THREADS", "1")
-        .args([INPUTS[catalog], cohort.name(), stage]);
-    cmd
+        .arg(purchases::input_dir(catalog)?)
+        .args([cohort.name(), stage]);
+    Ok(cmd)
 }
 
 fn count(v: &Value) -> Result<u64> {

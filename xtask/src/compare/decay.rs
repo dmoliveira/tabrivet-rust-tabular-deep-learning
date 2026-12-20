@@ -8,7 +8,7 @@ mod selection;
 
 use super::{
     digest, invoke,
-    purchases::{self, BUDGET, DRAWS, HALF_LIFE, INPUTS, POOL, Query, SEED, WIDTHS, hash, passes},
+    purchases::{self, BUDGET, DRAWS, HALF_LIFE, POOL, Query, SEED, WIDTHS, hash, passes},
     read_json, save, valid_hash,
 };
 use crate::{artifact, output_dir};
@@ -119,7 +119,7 @@ fn collect(dir: &Path) -> Result<()> {
         let width = WIDTHS[i];
         let path = trace_path(dir, width);
         let report = invoke(
-            command(&bin, i, "holdout")
+            command(&bin, i, "holdout")?
                 .arg(weight_arg(lock.weights))
                 .arg(&path),
         )?;
@@ -161,10 +161,12 @@ fn worker() -> Result<PathBuf> {
     artifact("decay_study", &["--release", "--no-default-features"])
 }
 
-fn command(bin: &Path, i: usize, stage: &str) -> Command {
+fn command(bin: &Path, i: usize, stage: &str) -> Result<Command> {
     let mut cmd = Command::new(bin);
-    cmd.env("RAYON_NUM_THREADS", "1").args([INPUTS[i], stage]);
-    cmd
+    cmd.env("RAYON_NUM_THREADS", "1")
+        .arg(purchases::input_dir(i)?)
+        .arg(stage);
+    Ok(cmd)
 }
 
 fn weight_arg(weights: [f32; 3]) -> String {

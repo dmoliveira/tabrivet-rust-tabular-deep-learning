@@ -99,9 +99,10 @@ impl Controls {
     }
 
     pub fn check_files(&self) -> Result<()> {
-        for (i, root) in INPUTS.into_iter().enumerate() {
+        for i in 0..WIDTHS.len() {
+            let root = input_dir(i)?;
             for file in ["catalog", "events"] {
-                let path = Path::new(root).join(format!("{file}.csv"));
+                let path = root.join(format!("{file}.csv"));
                 ensure!(
                     digest(&path)? == self.inputs[i][format!("{file}_sha256")],
                     "changed {}",

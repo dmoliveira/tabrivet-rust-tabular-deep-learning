@@ -9,6 +9,7 @@ const WEEK: usize = 7 * DAY;
 
 pub fn energy(root: &Path) -> Result<()> {
     let file = crate::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/374/appliances+energy+prediction.zip",
         "ENERGY_ARCHIVE",
         "2fccf354445d886e7917620b0195db1f3e3e34d5a067a93b844694a4c561255a",

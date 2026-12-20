@@ -16,6 +16,8 @@ use tabrivet::{
 
 #[path = "inference/class_session.rs"]
 mod class_session;
+#[path = "inference/dataset_root.rs"]
+mod dataset_root;
 #[path = "inference/ensemble.rs"]
 mod ensemble;
 #[path = "inference/fold_export.rs"]

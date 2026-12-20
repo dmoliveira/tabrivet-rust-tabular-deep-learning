@@ -12,6 +12,7 @@ const OUTPUT: &str = "age,job,marital,education,default,housing,loan,contact,mon
 
 pub fn bank(root: &Path) -> Result<()> {
     let file = crate::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/222/bank+marketing.zip",
         "BANK_ARCHIVE",
         "e0bf5f5de5b846e2f18e9d90606637267d46dfa260e0f17bb12e605db5efbeb4",

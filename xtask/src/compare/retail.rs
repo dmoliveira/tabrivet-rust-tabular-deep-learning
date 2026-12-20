@@ -22,7 +22,7 @@ pub(super) const SPARSE_REPORTS: [&str; 2] = [
 #[derive(clap::Args)]
 pub(crate) struct Args {
     /// Full Retail extraction from `cargo xtask retail --all-items`. Timing requires 64-bit Unix with ps.
-    #[arg(long, required_unless_present = "archive", conflicts_with = "archive")]
+    #[arg(long, required_unless_present = "archive", conflicts_with = "archive", value_parser = crate::datasets::input_path())]
     full: Option<PathBuf>,
     /// Replay the published results or a local run directory offline.
     #[arg(long, num_args = 0..=1, default_missing_value = RESULTS)]

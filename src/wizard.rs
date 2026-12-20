@@ -10,7 +10,7 @@ use tabrivet::{Config, RankWeighting, Schema, TargetScaling, Task, data};
 
 #[derive(Args)]
 pub struct Init {
-    /// New .yaml, .yml or .toml file. CSV paths are relative to this file.
+    /// New .yaml, .yml or .toml file. CSVs are relative to it or use @data/ with TABRIVET_DATA_ROOT.
     #[arg(default_value = "tabrivet.toml")]
     path: PathBuf,
     /// Prompt for each field. Press Enter to keep a suggested value.
@@ -193,7 +193,8 @@ impl Init {
             {
                 exclude.push(name.clone());
             }
-            data::infer_features(&base.join(&train), &mut schema, &exclude)?;
+            let input = tabrivet::config::dataset_path(&train)?;
+            data::infer_features(&base.join(input), &mut schema, &exclude)?;
             eprintln!("Review inputs for IDs and other labels before training.");
         }
         let mut config = Config::new(schema, train, validation);

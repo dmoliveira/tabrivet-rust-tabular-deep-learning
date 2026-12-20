@@ -37,7 +37,15 @@ fn verify(input: impl Read, digest: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn archive(url: &str, variable: &str, digest: &str) -> Result<File> {
+pub fn archive(root: &Path, url: &str, variable: &str, digest: &str) -> Result<File> {
+    fetch(url, variable, digest, Some(root))
+}
+
+fn tool_archive(url: &str, variable: &str, digest: &str) -> Result<File> {
+    fetch(url, variable, digest, None)
+}
+
+fn fetch(url: &str, variable: &str, digest: &str, scratch: Option<&Path>) -> Result<File> {
     let mut file = if let Some(path) = env::var_os(variable).filter(|s| !s.is_empty()) {
         File::open(&path).with_context(|| format!("opening {path:?}"))?
     } else {
@@ -48,7 +56,10 @@ pub fn archive(url: &str, variable: &str, digest: &str) -> Result<File> {
             .build()
             .new_agent();
         eprintln!("Fetching {url}");
-        let mut archive = tempfile::tempfile()?;
+        let mut archive = match scratch {
+            Some(root) => crate::datasets::scratch(root)?,
+            None => tempfile::tempfile()?,
+        };
         let response = agent.get(url).call().with_context(|| {
             format!("download failed; set {variable} to a verified local archive")
         })?;
@@ -81,8 +92,9 @@ fn verify_bike(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn bike_archive() -> Result<zip::ZipArchive<File>> {
+pub fn bike_archive(root: &Path) -> Result<zip::ZipArchive<File>> {
     let file = archive(
+        root,
         "https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip",
         "BIKE_ARCHIVE",
         "b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401",
@@ -98,7 +110,7 @@ pub fn bike(dir: &Path) -> Result<()> {
         let parent = dir.parent().context("expected a destination directory")?;
         fs::create_dir_all(parent)?;
         let temp = tempfile::tempdir_in(parent)?;
-        let mut zip = bike_archive()?;
+        let mut zip = bike_archive(temp.path())?;
         let source = temp.path().join("hour.csv");
         io::copy(
             &mut zip.by_name("hour.csv")?,
@@ -140,7 +152,7 @@ pub fn mdbook() -> Result<PathBuf> {
         let work = tempfile::tempdir_in(".deps")?;
         let url =
             format!("https://github.com/rust-lang/mdBook/releases/download/v0.5.4/{name}.tar.gz");
-        let file = archive(&url, "MDBOOK_ARCHIVE", hash)?;
+        let file = tool_archive(&url, "MDBOOK_ARCHIVE", hash)?;
         tar::Archive::new(flate2::read::GzDecoder::new(file)).unpack(work.path())?;
         fs::rename(work.path().join("mdbook"), &bin)?;
     }
@@ -191,7 +203,7 @@ pub fn lean() -> Result<()> {
         let url = format!(
             "https://github.com/leanprover/lean4/releases/download/v{version}/{name}.tar.zst"
         );
-        let file = archive(&url, "LEAN_ARCHIVE", hash)?;
+        let file = tool_archive(&url, "LEAN_ARCHIVE", hash)?;
         let decoder = ruzstd::decoding::StreamingDecoder::new(BufReader::new(file))?;
         tar::Archive::new(decoder).unpack(work.path())?;
         let extracted = work.path().join(name);
@@ -224,7 +236,7 @@ pub fn torch() -> Result<()> {
     if !installed(dir, hash)? {
         let work = tempfile::tempdir_in(".deps")?;
         let url = format!("https://download.pytorch.org/libtorch/cpu/{name}");
-        let file = archive(&url, "LIBTORCH_ARCHIVE", hash)?;
+        let file = tool_archive(&url, "LIBTORCH_ARCHIVE", hash)?;
         zip::ZipArchive::new(file)?.extract(work.path())?;
         publish(&work.path().join("libtorch"), dir, hash)?;
     }

@@ -19,7 +19,7 @@ use std::{
 #[derive(clap::Args)]
 pub struct Args {
     /// Prepared catalog and events. Use data/shopping/retail-full after retail --all-items.
-    #[arg(default_value = "examples/retail")]
+    #[arg(default_value = "examples/retail", value_parser = crate::datasets::input_path())]
     directory: PathBuf,
     /// Verify a saved runs/requests.* folder and read its timings without running any workers.
     #[arg(long, conflicts_with = "directory")]

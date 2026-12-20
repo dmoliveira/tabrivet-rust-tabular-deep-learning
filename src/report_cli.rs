@@ -39,6 +39,7 @@ impl PreviewStopping {
 #[derive(Args)]
 pub(super) struct ScoreRanking {
     /// Labeled candidates in ascending UTF-8 query ID order.
+    #[arg(value_parser = crate::input_path())]
     input: PathBuf,
     /// Query ID column.
     #[arg(long, value_name = "COLUMN")]
@@ -50,7 +51,7 @@ pub(super) struct ScoreRanking {
     #[arg(long, value_name = "COLUMN", default_value = "score")]
     score: String,
     /// Read scores from this CSV in the same row order instead of INPUT.
-    #[arg(long, value_name = "FILE")]
+    #[arg(long, value_name = "FILE", value_parser = crate::input_path())]
     scores: Option<PathBuf>,
     /// Check exact candidate IDs in both files. Otherwise rows pair by position alone.
     #[arg(long, requires = "scores", value_name = "COLUMN")]
@@ -87,6 +88,7 @@ impl ScoreRanking {
     .args(["prediction", "classes", "probabilities"]).required(true)))]
 pub(super) struct ScorePredictions {
     /// Labeled CSV, optionally including the predictions.
+    #[arg(value_parser = crate::input_path())]
     input: PathBuf,
     /// Actual value or zero-based class ID.
     #[arg(long, value_name = "COLUMN")]
@@ -110,7 +112,7 @@ pub(super) struct ScorePredictions {
     #[arg(long, value_name = "COLUMN")]
     weight_column: Option<String>,
     /// Separate prediction CSV in exactly the same order as INPUT.
-    #[arg(long, value_name = "FILE")]
+    #[arg(long, value_name = "FILE", value_parser = crate::input_path())]
     scores: Option<PathBuf>,
     /// Check exact IDs in both files. Otherwise rows pair by position alone.
     #[arg(long, requires = "scores", value_name = "COLUMN")]
@@ -149,6 +151,7 @@ pub(super) struct ScoreFolds {
     /// Completed run containing report.json and out-of-fold.csv.
     run: PathBuf,
     /// Original data.train CSV, including the history before a backtest.
+    #[arg(value_parser = crate::input_path())]
     input: PathBuf,
     /// Original target column. The report supplies the objective.
     #[arg(long, value_name = "COLUMN")]

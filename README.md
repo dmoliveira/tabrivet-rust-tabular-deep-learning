@@ -282,6 +282,10 @@ or run `cargo xtask atlas --archive --only energy` for [recorded scores,
 row counts, runtime and peak RAM](benchmarks/README.md#dataset-atlas).
 Use `--only bank` for later calls, or omit the filter for all 27 fits.
 
+For larger downloads, [choose a dataset drive](docs/config.md#use-an-external-drive)
+with `TABRIVET_DATA_ROOT`. Check it with `cargo xtask data-root` and
+use paths like `"@data/bike/train.csv"` in portable recipes.
+
 `cargo playbook` fits 25 models for the 24 default recipes. Run
 `cargo playbook --peer-votes` for the alternative Web ranker or
 `cargo playbook --shopper-votes` for [similar shoppers](docs/shoppers.md).

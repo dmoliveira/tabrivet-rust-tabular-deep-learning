@@ -65,6 +65,7 @@ pub(super) struct Data {
     /// Sparse SafeTensors classifier.
     model: PathBuf,
     /// CSV with a text column.
+    #[arg(value_parser = crate::input_path())]
     input: PathBuf,
     #[arg(long, default_value = "text")]
     text: String,

@@ -23,12 +23,12 @@ const MEMBERS: [(&str, &str); 3] = [
     ("yelp", "sentiment labelled sentences/yelp_labelled.txt"),
 ];
 
-pub(crate) fn archive() -> Result<File> {
-    crate::install::archive(URL, "SENTENCES_ARCHIVE", SHA256)
+pub(crate) fn archive(root: &Path) -> Result<File> {
+    crate::install::archive(root, URL, "SENTENCES_ARCHIVE", SHA256)
 }
 
 pub(crate) fn prepare(root: &Path, include_test: bool) -> Result<Value> {
-    let mut zip = zip::ZipArchive::new(archive()?)?;
+    let mut zip = zip::ZipArchive::new(archive(root)?)?;
     fs::create_dir_all(root)?;
     let stage = tempfile::tempdir_in(root)?;
     let summary = write_splits(&mut zip, stage.path(), include_test, 1000)?;

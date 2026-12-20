@@ -117,7 +117,7 @@ pub(super) fn collect(dir: &Path, study: &Study) -> Result<()> {
             let index = archive.pairs.len();
             let attempts = schedule::collect::<_, 2>(&log, true, round, |side| {
                 ensure!(digest(&bin)? == study.worker_sha256, "changed executable");
-                let (mut process, output) = atlas::worker(&command(&bin, c, "time", order[side]))?;
+                let (mut process, output) = atlas::worker(&command(&bin, c, "time", order[side])?)?;
                 if !cfg!(any(target_os = "linux", target_os = "macos")) {
                     process.peak_rss_bytes = None;
                 }

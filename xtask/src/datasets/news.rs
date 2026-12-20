@@ -23,14 +23,14 @@ pub(crate) const BLOCKED: [usize; 3] = [0, 714, 1_194];
 pub(crate) const KEPT: [usize; 3] = [253_441, 67_257, 80_508];
 pub(crate) const KEPT_STORIES: [usize; 3] = [4_697, 1_125, 1_383];
 
-pub(crate) fn archive() -> Result<File> {
-    crate::install::archive(URL, "NEWS_ARCHIVE", SHA256)
+pub(crate) fn archive(root: &Path) -> Result<File> {
+    crate::install::archive(root, URL, "NEWS_ARCHIVE", SHA256)
 }
 
 /// Pass false for validation. Explicitly opting in later can add test.csv
 /// only after the existing train and validation files have been verified.
 pub(crate) fn prepare(root: &Path, include_test: bool) -> Result<Value> {
-    let mut zip = zip::ZipArchive::new(archive()?)?;
+    let mut zip = zip::ZipArchive::new(archive(root)?)?;
     let member = zip.by_name("newsCorpora.csv")?;
     ensure!(member.size() == MEMBER_BYTES, "unexpected news member size");
     let (mut corpus, raw) = read(BufReader::new(member), include_test)?;

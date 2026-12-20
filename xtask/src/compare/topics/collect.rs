@@ -105,7 +105,7 @@ pub(super) fn run(library: Option<&Path>, test: bool) -> Result<PathBuf> {
     println!("Saving News study in {}", root.display());
     // Verify/download once before timing. Both stages recheck the same bytes.
     std::io::copy(
-        &mut news::archive()?,
+        &mut news::archive(&root)?,
         &mut File::create_new(root.join("news.zip"))?,
     )?;
     workers.prepare_news(&root, false, &mut study)?;

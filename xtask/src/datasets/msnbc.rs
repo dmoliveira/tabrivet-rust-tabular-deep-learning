@@ -13,6 +13,7 @@ const SECTIONS: &str = "frontpage news tech local opinion on-air misc weather ms
 
 pub fn msnbc(root: &Path) -> Result<()> {
     let archive = crate::install::archive(
+        root,
         "https://archive.ics.uci.edu/static/public/133/msnbc+com+anonymous+web+data.zip",
         "MSNBC_ARCHIVE",
         "c5b8295caef74a6ed592e743c1c92c488e44a1e3c0287ed6940f3778a83df708",
