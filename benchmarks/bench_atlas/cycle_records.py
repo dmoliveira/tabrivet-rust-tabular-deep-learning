@@ -10,6 +10,7 @@ from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint, po
 from cycle_timeline import PROCESS_CLOCK, check_order, finish, observe_handoff, utc
 from cycles.companion_times import phases as companion_phases
 from cycles.event_replay import check_replay
+from cycles.scifact_replay import check_scifact
 from cycles.session_replay import check_sessions
 from cycles.vector_replay import check_search
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
@@ -209,8 +210,7 @@ def companions(data, reference):
             check(all(rec[k] == old[k] for k in ("rows", "shards", "positives", "categorical_nulls",
                                                   "numeric_nulls", "log_loss", "fit_s")), key)
         elif key == "beir":
-            check(rec["sha256"]["worker"] == data["manifest"]["workers"]["scifact_direct"]
-                  and rec["queries"] == 300 and rec["documents"] == 5183, "SciFact identity")
+            check_scifact(rec, old, data["manifest"], data["processes"][key]["wall_s"])
         elif key == "pilot":
             check(rec["rows"] == old["rows"] and rec["positives"] == old["positives"]
                   and rec["engines"]["xgboost"]["version"] == "3.4.1"

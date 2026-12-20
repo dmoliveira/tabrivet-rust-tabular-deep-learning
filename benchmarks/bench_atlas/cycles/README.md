@@ -176,6 +176,17 @@ into paired latency claims. For an optimization, compare matched inputs in
 alternating fresh processes; require unchanged quality and disclose costs
 that got worse.
 
+**SciFact.** The [direct BM25 worker](../../scifact/direct.md) checks
+all 300 top-100 lists against a separate scan. Each pass must reproduce
+the [direct ranking digest](../../scifact/direct.json) (IDs and score
+bits) and all four quality metrics. The 5,183 documents yield 35,948
+terms, 276,425 UTF-8 term bytes and 633,949 distinct term/document
+pairs. With 64-bit offsets and 24-byte string headers the logical index
+uses 6,498,361 bytes. Worker peak RSS also includes construction and
+query buffers. The query percentiles cover three timed rounds after one
+warm-up round. The checker bounds build time plus the minimum time for
+900 serial calls by the job wall. It does not infer a mean from p95.
+
 When the manifest includes `request_hashes`, each supervised job seals its
 fit, export and serving records before the next job starts. Compare the
 whole fit record with the result, allowing for model hashes added at export.
