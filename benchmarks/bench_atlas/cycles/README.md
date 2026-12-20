@@ -32,10 +32,12 @@ respectively. These are separate runs on a shared host.
   fell from 65.792 to 63.834 µs and 288.292 to 190.792 µs respectively.
   The [paired protocol](native-003.md) checks both release orders.
 * **18 recurring flags.** The [Bike](bike-serving-scores.md) and
-  [seven-split](recurring.md) protocols cover all 17 recurring serving
-  flags. XGBoost fit RSS on [ESC-50 fold 2](esc-memory-scores.md) crossed both
-  thresholds in all three passes, as did XGBoost batch p95 on Ames and
-  Housing and single-row p95 on Housing.
+  [seven-split](recurring-scores.md) replays covered all 17 recurring
+  serving flags. None reproduced on both pass builds across 396 processes
+  and 253,440 timed requests. XGBoost fit RSS on
+  [ESC-50 fold 2](esc-memory-scores.md) crossed both thresholds in all
+  three passes, as did XGBoost batch p95 on Ames and Housing and single-row
+  p95 on Housing. The paired replays do not explain those earlier peaks.
 * **Largest relative increase.** On the [expanded Bike split](003.md#exploratory-follow-up--known-tests),
   sklearn batch p95 rose from 31.875 to 852.208 µs versus the original.
   Its median rose from 31.041 to 49.958 µs. This flag was absent in
@@ -360,6 +362,33 @@ python3 -B benchmarks/bench_atlas/cycles/bike_serving.py \
 The first launch stopped at the host pressure check before starting
 any workers. All 72 fresh processes ran after pressure returned to normal.
 The sampled group peak was 183.45 MiB under a 768 MiB ceiling.
+
+### Seven more splits
+
+Of the [other 14 recurring flags](recurring-scores.md), only ridge on
+Energy heating crossed the [paired thresholds](recurring.md) against
+either build. Its single-row p95 was 20.188 → 43.750 → 21.730 µs.
+Build 002 crossed in two of three pairs in each order. Build 003, using
+the same script, crossed in one of three original-first pairs and none
+of the reverse pairs. Housing's XGBoost batch p95, flagged in three full
+passes, stayed between 230 and 233 µs across the three replay medians.
+
+Run the first command offline. To measure, use `serve_three` above with
+the original MovieLens, Housing, grouped Concrete, Energy heating and
+cooling, Ames and ECG5000 directories. MovieLens needs all three CSR
+probe files: `probe.ptr`, `probe.col` and `probe.f32`. Keep all saved
+models, full test scores and probe outputs in place.
+
+```sh
+python3 -B benchmarks/bench_atlas/cycles/recurring.py
+serve_three recurring recurring
+python3 -B benchmarks/bench_atlas/cycles/recurring.py \
+  --input runs/atlas/recurring/recurring.json
+```
+
+Host pressure blocked the first launch before measurement. The retry
+ran all 324 processes in 170.62 s. Sampled group RSS peaked at 183.33 MiB
+under a 768 MiB ceiling. The tables use each worker's high-water RSS.
 
 ## Recheck ESC-50 training memory
 
