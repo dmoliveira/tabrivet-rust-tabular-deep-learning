@@ -13,6 +13,7 @@ from cycle_tracks import rows
 from cycles.durations import durations
 from cycles.engines import chart as engine_chart, engines
 from cycles.recommendations import chart as recommendation_chart, recommendations
+from cycles.sessions import chart as session_chart, sessions
 from evidence import check, read
 
 MEMORY = {"m5": "M5", "dense": "HIGGS dense", "pilot": "HIGGS pilot", "fashion": "Fashion-MNIST",
@@ -211,7 +212,8 @@ def render(passes, reference):
            "[Compare p50, p95 and p99 on flagged requests](serving.md). "
            "[Compare job times, retries and gaps](durations.md). "
            "[Compare TabRivet to each reference engine](engines.md). "
-           "[Separate cosine search from popularity fallback](recommendations.md).")
+           "[Separate cosine search from popularity fallback](recommendations.md). "
+           "[Compare repeat and new-product hits on OTTO](sessions.md).")
     yield ""
     yield "## Resource-intensive jobs"
     yield ""
@@ -274,7 +276,8 @@ if __name__ == "__main__":
                          ("durations.md", durations(verified)), ("memory.svg", memory_chart(verified)),
                          ("engines.md", engines(verified)), ("engines.svg", engine_chart(verified)),
                          ("recommendations.md", recommendations(verified)),
-                         ("recommendations.svg", recommendation_chart(verified))):
+                         ("recommendations.svg", recommendation_chart(verified)),
+                         ("sessions.md", sessions(verified)), ("sessions.svg", session_chart(verified))):
         text = "\n".join(lines) + "\n"
         dest = HERE / name
         if args.write:

@@ -3,6 +3,7 @@
 [History across passes](trends.md) tracks changes in models, checkpoints and
 predictions. Compare [TabRivet with each reference engine](engines.md),
 [cosine search with popularity fallback](recommendations.md),
+[OTTO repeat and new-product hits](sessions.md),
 [time by job and processing step](durations.md),
 [HIGGS and temporal timings](durations.md#inside-the-companion-jobs),
 [p50, p95 and p99 on flagged requests](serving.md),
@@ -654,7 +655,9 @@ must fit **twice** the search wall. The job includes one build and one
 search wall, plus transfer and verification.
 
 For the three HIGGS jobs and six temporal jobs, it checks that
-the measured phases fit their enclosing timers. For OTTO list generation,
+the measured phases fit their enclosing timers. It recomputes
+OTTO recall from clicks, carts and orders and reconciles popularity,
+recent hits and repeat counts across workers. For OTTO list generation,
 the total time must also cover the minimum implied by the block p50,
 p95 and p99. It then regenerates the Markdown and its SHA-256
 link to the aggregate. Rechecking raw scores, request samples or row order
@@ -663,6 +666,6 @@ requires the private run or a new replay.
 After reviewing and adding a new pair here, run
 `python3 -B benchmarks/bench_atlas/cycles/trends.py --write` to rebuild
 the history, job durations, serving percentiles, [engine comparisons](engines.md),
-[recommendation routes](recommendations.md) and charts.
+[recommendation routes](recommendations.md), [session results](sessions.md) and charts.
 With no arguments this checks every pair and all summaries
 offline. Number reports in time order, starting at `001` without gaps.
