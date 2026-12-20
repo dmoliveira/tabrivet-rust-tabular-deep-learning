@@ -71,6 +71,7 @@ python3 -B benchmarks/bench_atlas/group_scoring.py
 python3 -B benchmarks/bench_atlas/ridge/summary.py
 python3 -B benchmarks/bench_atlas/cycles/trends.py
 python3 -B benchmarks/bench_atlas/cycles/bike.py
+python3 -B benchmarks/bench_atlas/cycles/margin_replay.py
 python3 -B benchmarks/atlas_higgs/memory.py
 python3 -B benchmarks/atlas_temporal/successors.py
 ```
@@ -853,6 +854,14 @@ calculation lay within 0.000002 of both. The largest absolute linear
 difference on Housing was $0.03125, within tolerance. No speed win is
 inferred from the flagged measurement. Reproduce the minimal batch check
 locally with `"$PY" -B benchmarks/bench_atlas/margins.py runs/atlas/main/cover`.
+
+The [full Forest Cover check](cycles/margins-scores.md) compared one-row
+and 64-row requests on all 116,203 test rows. In float32, 4,086 of 813,421
+margins exceeded tolerance. **No predicted class changed.** The 64-row
+path matched the full export exactly. Widening the same inputs and weights
+to float64 brought the single-versus-batch differences within tolerance.
+Each widened path still had 34 margins outside tolerance against the
+original float32 export.
 
 An early inventory reader assumed all sample receipts had the same keys.
 The corrected reader verified all output files. A RelBench relation lost

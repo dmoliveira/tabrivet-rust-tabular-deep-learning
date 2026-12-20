@@ -9,8 +9,10 @@ track, split, engine and cost cross both thresholds in consecutive passes.
 | [001 · 20 Dec 2026](001.md) · [JSON](001.json) | `81a7af8` | 58/58 | 0/227 | 0/33 | [12](001.md#cost-increases-to-investigate) |
 
 **Pass 001.** All 227 model and test-output digests matched. The reference
-ridge model on Forest Cover again had one probe margin outside tolerance
-without a class change. Both native training flags were on Bike Sharing.
+ridge model on Forest Cover again had one probe margin outside tolerance.
+The [full holdout replay](margins-scores.md) found 4,086 float32 margins
+outside tolerance across request sizes, with no class changes.
+Both native training flags were on Bike Sharing.
 Neither met the [predeclared rule](bike.md) on the [24 paired replays](bike-scores.md):
 median fit was 1.530 → 1.421 s for scalar inputs and 1.509 → 1.474 s
 for ramps. That leaves the cause of the first slowdown unresolved.
@@ -155,6 +157,27 @@ number. The reporter accepts only `MallocLargeCache`, `MallocAggressiveMadvise`
 and `MallocSpaceEfficient` with string values `"0"` or `"1"`. It lists the
 settings alongside successful and failed attempts. This file documents the
 environment; set the variables separately when running the command.
+
+## Recheck Forest Cover margins
+
+Run `python3 -B benchmarks/bench_atlas/cycles/margin_replay.py` to check the
+[aggregate](margins.json) offline. To recompute it, keep the original
+noncompact Forest Cover split, including the sklearn model and score files.
+Use the [pinned Python environment](../README.md#rebuild-the-workers).
+The measured NumPy build used Apple Accelerate on macOS AArch64.
+`threadpoolctl` listed no managed BLAS libraries; the worker set the
+single-thread environment before importing NumPy.
+
+```sh
+"$PY" -B benchmarks/bench_atlas/cycles/margin_replay.py \
+  --cover runs/atlas/main/cover --output runs/atlas/cover-margins.json
+```
+
+The [protocol](margins.md) fixes the tolerance and requests. The original
+[repeated-row diagnostic](../margins.py) compares repeated copies against
+one row. This replay compares **different contiguous rows** against a full
+export. On the 64 probes, batches of 8, 16 and 64 matched that export, but
+32 did not. There is no single size above which all calls agreed.
 
 ## Generate and verify a report
 
