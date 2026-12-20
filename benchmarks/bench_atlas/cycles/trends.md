@@ -1,13 +1,35 @@
 # Bench Atlas · full-pass history
 
-Each linked report covers 50 catalogue entries: 44 full-data evaluations, five parser checks and one missing archive. Changes are relative to the [original scores](../scores.md). The three digest and metric columns count affected fits out of 227. The companion column counts changed primary values before rounding, out of 33 method rows.
+Each linked report covers 50 catalogue entries: 44 full-data evaluations, five parser checks and one missing archive. Changes are relative to the [original scores](../scores.md). Models, checkpoints, predictions and metrics count affected fits out of 227. The companion column counts changed primary values before rounding, out of 33 method rows.
 
-| Pass | Revision | Models | Prediction files | Scalar metrics | Companion | Native flags | Other flags | Failed attempts |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| [001](001.md) | `81a7af8b` | 0 | 0 | 0 | 0 | 2 | 10 | 2 |
-| [002](002.md) | `82c5d542` | 0 | 0 | 0 | 0 | 2 | 38 | 0 |
+| Pass | Revision | Models | Checkpoints | Prediction files | Scalar metrics | Companion | Native flags | Other flags | Failed attempts |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [001](001.md) | `81a7af8b` | 0 | 0 | 0 | 0 | 0 | 2 | 10 | 2 |
+| [002](002.md) | `82c5d542` | 0 | 0 | 0 | 0 | 0 | 2 | 38 | 0 |
 
 Flags count [supervised cost increases](README.md#cost-screen) by split, engine and cost. Native includes numeric ramps. Other flags are XGBoost and sklearn. Failed attempts count workload attempts, excluding setup. Click a pass number for the full scores, worker peaks, serving latency and retry log.
+
+## Resource-intensive jobs
+
+![Highest sampled memory across seven large jobs per pass. Full numbers in each linked run log.](memory.svg)
+
+Successful process groups only. Each entry shows **highest sampled MiB / whole-job seconds**. An asterisk identifies a special allocator. Group samples are not worker high-water marks. Separate runs on a shared host cannot measure an isolated speedup.
+
+| Pass | M5 | HIGGS pilot | HIGGS dense | Fashion-MNIST | Highest group sample · MiB | Lowest free disk · MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| [001](001.md#run-log) | 3,245.2 / 42.2 | 3,817.4 / 255.8 \* | 2,551.2 / 295.9 | 3,385.3 / 980.2 | pilot · 3,817.4 | 1,577.6 |
+| [002](002.md#run-log) | 660.9 / 3.9 | 3,033.1 / 127.9 | 1,205.4 / 371.0 | 4,337.8 / 655.8 | fashion · 4,337.8 | 5,018.3 |
+
+### Preparation versus training
+
+Preparation covers the split and its files. Fashion-MNIST fit times sum the three native fits and the three XGBoost fits separately. sklearn and dense HIGGS each have one fit. The whole job also includes encoding, export and compatibility checks.
+
+| Pass | Fashion prep s | Native fits s | XGBoost fits s | sklearn fit s | Dense HIGGS prep s | Native fit s |
+|---|---:|---:|---:|---:|---:|---:|
+| 001 | 9.99 | 61.29 | 879.78 | 14.84 | 152.80 | 136.23 |
+| 002 | 4.52 | 35.62 | 590.25 | 12.22 | 228.68 | 134.75 |
+
+[M5 paired study](../../atlas_temporal/#lower-memory-m5-evaluation) · [HIGGS bounded replay](../../atlas_higgs/memory-scores.md) · [Fashion reader pairs](fashion-scores.md)
 
 ## Which costs keep crossing the threshold?
 
@@ -56,13 +78,4 @@ Of **40** flags in pass 002, **7** also crossed both limits in the preceding pas
 | main · MovieLens 100K | XGBoost | 64 rows µs | 291.125 → 518.084 | 3/3 | 002 | 1 |
 | main · MovieLens 100K | XGBoost | One row µs | 18.833 → 30.958 | 2/3 | 002 | 1 |
 
-## Resource-intensive jobs
-
-Successful process groups only. Each entry shows **highest sampled MiB / whole-job seconds**. An asterisk identifies a special allocator. Group samples are not worker high-water marks. Separate runs on a shared host cannot measure an isolated speedup.
-
-| Pass | M5 | HIGGS pilot | HIGGS dense | Highest group sample · MiB | Lowest free disk · MiB |
-|---|---:|---:|---:|---:|---:|
-| [001](001.md#run-log) | 3,245.2 / 42.2 | 3,817.4 / 255.8 \* | 2,551.2 / 295.9 | pilot · 3,817.4 | 1,577.6 |
-| [002](002.md#run-log) | 660.9 / 3.9 | 3,033.1 / 127.9 | 1,205.4 / 371.0 | fashion · 4,337.8 | 5,018.3 |
-
-[M5 paired study](../../atlas_temporal/#lower-memory-m5-evaluation) · [HIGGS bounded replay](../../atlas_higgs/memory-scores.md) · [Bike pairs](bike-scores.md)
+[Bike pairs](bike-scores.md) · [Bank and HAR](classifiers-scores.md) · [Cancer and Fashion](latency-scores.md) · [Housing and Ames](homes-scores.md)

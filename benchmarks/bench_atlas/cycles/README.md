@@ -1,8 +1,10 @@
 # Bench Atlas · full passes
 
-[History across passes](trends.md) tracks changes in models and predictions,
-recurring costs and the highest memory samples. A flag recurs when the same
-track, split, engine and cost cross both thresholds in consecutive passes.
+[History across passes](trends.md) tracks changes in models, checkpoints and
+predictions. Compare [peak group samples](memory.svg) and
+[preparation versus training](trends.md#preparation-versus-training).
+A flag recurs when the same track, split, engine and cost cross both
+thresholds in consecutive passes.
 
 | Pass · UTC | Rust release | Jobs | Changed supervised scores | Changed companion primary values | Cost flags |
 |---|---|---:|---:|---:|---:|
@@ -337,6 +339,7 @@ link to the aggregate. Rechecking raw scores, request samples or row order
 requires the private run or a new replay.
 
 After reviewing and adding a new pair here, run
-`python3 -B benchmarks/bench_atlas/cycles/trends.py --write` to rebuild just
-the history. With no arguments this checks every pair and the history
-offline. Number the reports in time order, starting at `001` without gaps.
+`python3 -B benchmarks/bench_atlas/cycles/trends.py --write` to rebuild
+the history and memory chart. With no arguments this checks every pair and
+both summaries offline. Number the reports in time order, starting at `001`
+without gaps.

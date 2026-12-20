@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1032 280" role="img" aria-labelledby="title desc">
+<title id="title">Peak sampled group memory by pass, in MiB</title>
+<desc id="desc">Every track runs from zero to 4,608 MiB. Numbers are the largest process-group sample in each successful job. Failed attempts and individual worker peaks are in the pass reports.</desc>
+<rect width="1032" height="280" fill="#f6f8fb" rx="12"/>
+<g font-family="system-ui,sans-serif" fill="#172e49">
+<text x="26" y="36" font-size="23" font-weight="700">Highest group sample · MiB</text>
+<text x="26" y="63" font-size="16" fill="#465c70">Successful jobs only · Each track spans 0–4,608 MiB</text>
+<g font-size="15" font-weight="600" text-anchor="middle">
+<text x="48" y="102">Pass</text>
+<text x="154" y="102">M5</text>
+<text x="286" y="102">HIGGS dense</text>
+<text x="418" y="102">HIGGS pilot</text>
+<text x="550" y="102">Fashion-MNIST</text>
+<text x="682" y="102">Porto Seguro</text>
+<text x="814" y="102">Santander</text>
+<text x="946" y="102">Home Credit</text>
+</g>
+<rect x="14" y="116" width="1004" height="60" rx="6" fill="#ffffff"/>
+<text x="48" y="152" font-size="17" font-weight="700" text-anchor="middle">001</text>
+<text x="154" y="141" font-size="17" text-anchor="middle">3,245.2</text>
+<rect x="100" y="152" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="100" y="152" width="76.06" height="9" rx="3" fill="#08766d"/>
+<text x="286" y="141" font-size="17" text-anchor="middle">2,551.2</text>
+<rect x="232" y="152" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="232" y="152" width="59.79" height="9" rx="3" fill="#08766d"/>
+<text x="418" y="141" font-size="17" text-anchor="middle">3,817.4*</text>
+<rect x="364" y="152" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="364" y="152" width="89.47" height="9" rx="3" fill="#08766d"/>
+<text x="550" y="141" font-size="17" text-anchor="middle">3,385.3</text>
+<rect x="496" y="152" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="496" y="152" width="79.34" height="9" rx="3" fill="#08766d"/>
+<text x="682" y="141" font-size="17" text-anchor="middle">3,571.6</text>
+<rect x="628" y="152" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="628" y="152" width="83.71" height="9" rx="3" fill="#08766d"/>
+<text x="814" y="141" font-size="17" text-anchor="middle">3,064.2</text>
+<rect x="760" y="152" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="760" y="152" width="71.82" height="9" rx="3" fill="#08766d"/>
+<text x="946" y="141" font-size="17" text-anchor="middle">3,040.2</text>
+<rect x="892" y="152" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="892" y="152" width="71.25" height="9" rx="3" fill="#08766d"/>
+<rect x="14" y="178" width="1004" height="60" rx="6" fill="#edf2f7"/>
+<text x="48" y="214" font-size="17" font-weight="700" text-anchor="middle">002</text>
+<text x="154" y="203" font-size="17" text-anchor="middle">660.9</text>
+<rect x="100" y="214" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="100" y="214" width="15.49" height="9" rx="3" fill="#08766d"/>
+<text x="286" y="203" font-size="17" text-anchor="middle">1,205.4</text>
+<rect x="232" y="214" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="232" y="214" width="28.25" height="9" rx="3" fill="#08766d"/>
+<text x="418" y="203" font-size="17" text-anchor="middle">3,033.1</text>
+<rect x="364" y="214" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="364" y="214" width="71.09" height="9" rx="3" fill="#08766d"/>
+<text x="550" y="203" font-size="17" text-anchor="middle">4,337.8</text>
+<rect x="496" y="214" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="496" y="214" width="101.67" height="9" rx="3" fill="#08766d"/>
+<text x="682" y="203" font-size="17" text-anchor="middle">3,567.0</text>
+<rect x="628" y="214" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="628" y="214" width="83.60" height="9" rx="3" fill="#08766d"/>
+<text x="814" y="203" font-size="17" text-anchor="middle">3,076.7</text>
+<rect x="760" y="214" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="760" y="214" width="72.11" height="9" rx="3" fill="#08766d"/>
+<text x="946" y="203" font-size="17" text-anchor="middle">3,030.0</text>
+<rect x="892" y="214" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="892" y="214" width="71.02" height="9" rx="3" fill="#08766d"/>
+<text x="26" y="267" font-size="14" fill="#465c70">* Nonstandard allocator. A dash means no sample was taken.</text>
+</g></svg>
