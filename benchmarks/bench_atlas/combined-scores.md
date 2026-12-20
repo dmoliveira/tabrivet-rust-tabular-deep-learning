@@ -5,7 +5,8 @@
 Exploratory on known tests. Nine new TabRivet fits and nine XGBoost 3.2.0
 fits, plus the [original expanded controls](scores.md). Same validation
 and test rows for every recipe within each split. The two Concrete splits
-share source rows. Lower is better throughout.
+share source rows. Lower errors and costs are better.
+For signed differences, see [how much the test mix matters](#how-much-does-the-test-mix-matter).
 
 ## Test RMSE by input set
 
@@ -88,3 +89,60 @@ the protocol requires all three to call a recipe faster.
 | Concrete · grouped | TabRivet ramps | 0.584 | 28.458 / 29.458 / 29.729 | 29.458 | +6.521 | 32.417 | 2.84 | 3/3 | 3/3 |
 | Concrete · grouped | XGBoost 3.2.0 | 13.624 | 42.396 / 38.354 / 48.312 | 42.396 | +19.020 | 52.104 | 6.13 | — | — |
 | Concrete · grouped | XGBoost 3.4.1 | 6.542 | 39.666 / 37.396 / 47.312 | 39.666 | +16.896 | 56.250 | 6.31 | — | — |
+
+## How much does the test mix matter?
+
+[Method](stability.md) · [Aggregate checks](stability.json) · [Replay](README.md#vary-the-expanded-test-sample)
+
+**Positive favors the first model**: the second model’s mean RMSE minus the first’s.
+Each pair uses the same test units and three seeds. A unit is one mixture at
+all its recorded ages, or a quarter-degree tile on Housing’s random test.
+The first two checks keep each row’s weight. The last gives every unit equal
+weight, however many rows it contains.
+
+* **Middle 95%**: resample whole units 2,000 times with replacement.
+  A range crossing zero leaves the ordering uncertain for these saved models.
+* **Omit one**: smallest and largest gaps after leaving one unit out at a time.
+  The count includes ties and reversals of the full-test mean, not changes
+  to the earlier two-part seed rule. No units were removed from the main test.
+* **Equal units**: average squared error within each unit, then across units,
+  take the square root, then average the three seed scores.
+
+These checks vary a known test. They do not measure retraining uncertainty.
+The scalar vs 3.4.1 rows reproduce the [earlier ranges](sensitivity-scores.md).
+
+### Housing · 307 quarter-degree tiles · USD
+
+Equal-unit RMSE ↓: TabRivet scalar 49,175.92 · TabRivet ramps 49,932.38 · XGBoost 3.2.0 43,494.33 · XGBoost 3.4.1 43,493.21.
+
+| First vs second | Full gap | Middle 95% | Omit one | Ties or reversals | Equal-unit gap |
+|---|---:|---:|---:|---:|---:|
+| TabRivet ramps vs TabRivet scalar | -210.64 | -823.51 to +297.72 | -327.71 to -104.85 | 0/307 | -756.46 |
+| TabRivet ramps vs XGBoost 3.2.0 | -3,255.53 | -4,862.23 to -1,880.96 | -3,581.73 to -2,940.32 | 0/307 | -6,438.06 |
+| TabRivet ramps vs XGBoost 3.4.1 | -3,093.39 | -4,707.26 to -1,798.44 | -3,338.26 to -2,775.54 | 0/307 | -6,439.18 |
+| XGBoost 3.4.1 vs XGBoost 3.2.0 | -162.14 | -550.61 to +247.64 | -256.39 to -107.16 | 0/307 | +1.12 |
+| TabRivet scalar vs XGBoost 3.4.1 | -2,882.74 | -4,349.90 to -1,691.59 | -3,130.22 to -2,555.15 | 0/307 | -5,682.72 |
+
+### Concrete · random · 160 mixtures · MPa
+
+Equal-unit RMSE ↓: TabRivet scalar 5.63650 · TabRivet ramps 6.03367 · XGBoost 3.2.0 4.91766 · XGBoost 3.4.1 5.09420.
+
+| First vs second | Full gap | Middle 95% | Omit one | Ties or reversals | Equal-unit gap |
+|---|---:|---:|---:|---:|---:|
+| TabRivet ramps vs TabRivet scalar | -0.46688 | -0.96450 to +0.04327 | -0.54000 to -0.33976 | 0/160 | -0.39717 |
+| TabRivet ramps vs XGBoost 3.2.0 | -1.21932 | -1.84902 to -0.59080 | -1.36450 to -1.09185 | 0/160 | -1.11600 |
+| TabRivet ramps vs XGBoost 3.4.1 | -1.06452 | -1.83659 to -0.26410 | -1.27908 to -0.91877 | 0/160 | -0.93946 |
+| XGBoost 3.4.1 vs XGBoost 3.2.0 | -0.15480 | -0.39464 to +0.08860 | -0.18435 to -0.08542 | 0/160 | -0.17654 |
+| TabRivet scalar vs XGBoost 3.4.1 | -0.59764 | -1.23378 to +0.00361 | -0.74472 to -0.49032 | 0/160 | -0.54229 |
+
+### Concrete · grouped · 86 mixtures · MPa
+
+Equal-unit RMSE ↓: TabRivet scalar 5.80776 · TabRivet ramps 5.39203 · XGBoost 3.2.0 4.98255 · XGBoost 3.4.1 5.05194.
+
+| First vs second | Full gap | Middle 95% | Omit one | Ties or reversals | Equal-unit gap |
+|---|---:|---:|---:|---:|---:|
+| TabRivet ramps vs TabRivet scalar | +0.36299 | -0.28964 to +0.99933 | +0.25704 to +0.56194 | 0/86 | +0.41573 |
+| TabRivet ramps vs XGBoost 3.2.0 | -0.24021 | -1.07811 to +0.58564 | -0.39264 to -0.01240 | 0/86 | -0.40948 |
+| TabRivet ramps vs XGBoost 3.4.1 | -0.23020 | -1.04939 to +0.55117 | -0.39270 to -0.00269 | 0/86 | -0.34009 |
+| XGBoost 3.4.1 vs XGBoost 3.2.0 | -0.01000 | -0.20474 to +0.16631 | -0.04312 to +0.05319 | 5/86 | -0.06939 |
+| TabRivet scalar vs XGBoost 3.4.1 | -0.59319 | -1.31192 to +0.13683 | -0.75321 to -0.47457 | 0/86 | -0.75582 |

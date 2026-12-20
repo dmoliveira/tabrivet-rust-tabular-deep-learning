@@ -477,6 +477,29 @@ each selected tree’s round count and recomputes validation RMSE from
 every checkpoint (relative tolerance `1e-12` for Rust, one float32 epsilon
 for XGBoost). Keep all private artifacts together for these checks.
 
+### Vary the expanded test sample
+
+On grouped Concrete, the ramp network beat scalar TabRivet after every
+single-mixture omission. But the middle 95% of the differences across
+2,000 resamples of whole mixtures included zero. Both XGBoost versions
+beat ramps on the complete test. Their own ordering reversed in five
+of the 86 omissions. [Compare the three checks](combined-scores.md#how-much-does-the-test-mix-matter).
+
+The [retrospective analysis](stability.md) reads the expanded CSVs,
+test labels and 36 saved prediction files from the previous section.
+Use NumPy 2.3.5 and the original score file hashes. No model is run.
+
+```sh
+"$PY" -B benchmarks/bench_atlas/stability.py runs/atlas/followup \
+  runs/atlas/combined runs/atlas/stability.json
+python3 -B benchmarks/bench_atlas/combined_report.py --stability runs/atlas/stability.json
+```
+
+The offline checker verifies the 15 mean differences, the omission
+counts against their ranges and the three earlier scalar comparisons.
+Recomputing percentiles and equal-unit errors requires the private files.
+Only [aggregate numbers](stability.json) are published.
+
 ## How to compare versions and costs
 
 * Only validation chose the earliest minimum log loss or RMSE. No refit

@@ -8,6 +8,7 @@ from statistics import mean, median, pstdev
 from compact_report import by_seed, clocks, numbers
 from evidence import HERE, SEEDS, VERSIONS, check, read, sha, valid_sha
 from report import DESIGN, NAMES
+import stability_report as stability
 
 TASKS = ("housing", "concrete", "mixtures")
 MODELS = {"scalar": "TabRivet scalar", "ramps": "TabRivet ramps", **{v: f"XGBoost {v}" for v in VERSIONS}}
@@ -27,7 +28,8 @@ def fits(task, group):
     def archived(r):
         f = r["fit"]
         return dict(seed=r["seed"], model=f.get("content_sha256", f.get("model_sha256")),
-                    metrics=r["metrics"], model_bytes=r["model_bytes"], wall_s=f["wall_s"],
+                    metrics=r["metrics"], answers_sha256=r["answers_sha256"],
+                    model_bytes=r["model_bytes"], wall_s=f["wall_s"],
                     peak_rss_bytes=f["peak_rss_bytes"], selected=f["selected"],
                     validation=f["minimum"] if "minimum" in f else f["validation"]["rmse"])
     return {"scalar": [archived(r) for r in controls(task, "native")],
@@ -112,7 +114,10 @@ def series(rows, group, key):
     return {k: [(mean if k in quality else median)(v), *v] for k, v in {**quality, **costs}.items()}
 
 
-def chart(data, study):
+def chart(data, study, samples=None):
+    deployments = {name: fits(study["followup"][name], group) for name, group in data["tasks"].items()}
+    if samples is not None:
+        stability.validate(samples, deployments)
     out = {}
     for name, group in data["tasks"].items():
         task = study["followup"][name]
@@ -120,7 +125,12 @@ def chart(data, study):
                          test=task["partitions"]["test"]["rows"], valid=task["partitions"]["valid"]["rows"],
                          scalar=task["input"]["width"],
                          ramps=group["width"], models={
-                             MODELS[k]: series(rows, group, k) for k, rows in fits(task, group).items()})
+                             MODELS[k]: series(rows, group, k) for k, rows in deployments[name].items()})
+        if samples is not None:
+            result = samples["tasks"][name]
+            out[name]["paired"] = stability.ranges(result, name)
+            for key, scores in result["equal"].items():
+                out[name]["models"][MODELS[key]]["equal"] = [mean(scores), *scores]
     return out
 
 
@@ -136,7 +146,7 @@ def decisions(models):
     return improves("scalar"), all(improves(v) for v in VERSIONS)
 
 
-def report(data, study, view):
+def report(data, study, view, samples=None):
     yield "# Do ramps and domain features work better together?"
     yield ""
     yield "[Protocol](combined.md) · [Aggregate measurements](combined.json) · [Replay](README.md#combine-ramps-and-domain-features)"
@@ -144,7 +154,9 @@ def report(data, study, view):
     yield "Exploratory on known tests. Nine new TabRivet fits and nine XGBoost 3.2.0"
     yield "fits, plus the [original expanded controls](scores.md). Same validation"
     yield "and test rows for every recipe within each split. The two Concrete splits"
-    yield "share source rows. Lower is better throughout."
+    yield "share source rows. Lower errors and costs are better."
+    if samples is not None:
+        yield "For signed differences, see [how much the test mix matters](#how-much-does-the-test-mix-matter)."
     yield ""
     yield "## Test RMSE by input set"
     yield ""
@@ -221,19 +233,24 @@ def report(data, study, view):
             single, tail = (Decimal(str(s[k][0])) for k in ("single", "tail"))
             yield (f'| {item["label"]} | {title} | {single:.3f} | {numbers(batch[1:], 3)} '
                    f'| {batch[0]:.3f} | {Decimal(str(delta)):+.3f} | {tail:.3f} | {s["rss"][0]:.2f} | {counts} |')
+    if samples is not None:
+        yield from stability.report(samples, view, MODELS)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, help="print a private replay")
-    parser.add_argument("--write", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--input", type=Path, help="print a private fit and serving replay")
+    mode.add_argument("--stability", type=Path, help="print a resampling replay for the published fits")
+    mode.add_argument("--write", action="store_true")
     args = parser.parse_args()
     study = read(HERE / "results.json")
     data = read(args.input or HERE / "combined.json")
     validate(data, study, published=not args.input)
-    view = chart(data, study)
-    text = "\n".join(report(data, study, view)) + "\n"
-    if args.input:
+    samples = None if args.input else read(args.stability or HERE / "stability.json")
+    view = chart(data, study, samples)
+    text = "\n".join(report(data, study, view, samples)) + "\n"
+    if args.input or args.stability:
         print(text, end="")
     else:
         for file, body in ((HERE / "combined-scores.md", text),
@@ -242,4 +259,4 @@ if __name__ == "__main__":
                 file.write_text(body, encoding="utf-8")
             else:
                 check(file.read_text(encoding="utf-8") == body, f"stale {file.name}")
-        print("Expanded inputs: 18 new fits, 36 deployments, 288 serving processes and chart verified")
+        print("Expanded inputs: 18 new fits, 36 deployments, 288 serving processes, 15 paired ranges and chart verified")

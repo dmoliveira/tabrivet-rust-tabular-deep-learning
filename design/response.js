@@ -120,18 +120,20 @@
     draw();
     root.hidden = false;
   }
-  function testRanges(plot, paired, names, digits) {
+  function testRanges(plot, paired, names, digits, expanded = false) {
     const block = element("div", undefined, "tr-test-ranges");
     const heading = element("div", undefined, "tr-plot-heading");
-    heading.append(element("strong", "Score gap vs XGBoost"), element("span", `${number(paired.count)} ${paired.unit}`));
-    block.append(heading, element("p", `The dot shows the observed gap. The line covers the middle 95% of ${number(paired.draws)} paired resamples. Positive favors TabRivet.`));
+    const title = expanded ? "RMSE saved by ramps" : "Score gap vs XGBoost";
+    const winner = expanded ? "TabRivet ramps" : "TabRivet";
+    heading.append(element("strong", title), element("span", `${number(paired.count)} ${paired.unit}`));
+    block.append(heading, element("p", `The dot shows the observed gap. The line covers the middle 95% of ${number(paired.draws)} paired resamples. Positive favors ${winner}.`));
     const scale = Math.max(...Object.values(paired.gaps).flat().map(Math.abs)) || 1;
     const position = x => `${50 + 48 * x / scale}%`;
     const signed = x => (x > 0 ? "+" : "") + number(x, digits);
     for (const [key, [value, low, high]] of Object.entries(paired.gaps)) {
       const row = element("div", undefined, "tr-test-range");
       const caption = element("div");
-      caption.append(element("strong", `${names[key]} ${signed(value)}`),
+      caption.append(element("strong", `${expanded ? "vs " : ""}${names[key]} ${signed(value)}`),
         element("span", `${signed(low)} to ${signed(high)}` + (low <= 0 && high >= 0 ? " · includes zero" : "")));
       const track = element("div");
       track.setAttribute("aria-hidden", "true");
@@ -144,7 +146,8 @@
     }
     const axis = element("div", undefined, "tr-test-axis");
     axis.setAttribute("aria-hidden", "true");
-    axis.append(element("span", "← XGBoost"), element("span", "0"), element("span", "TabRivet →"));
+    axis.append(element("span", expanded ? "← Other model" : "← XGBoost"), element("span", "0"),
+      element("span", expanded ? "Ramps →" : "TabRivet →"));
     block.append(axis);
     plot.append(block);
   }
@@ -230,7 +233,7 @@
     const { choose, plot } = panel(root, draw);
     const split = choose("Expanded split", Object.entries(tasks).map(([key, t]) => [key, t.label]));
     const measure = choose("Expanded measure", [
-      ["rmse", "Test RMSE"], ["validation", "Validation RMSE"], ["mae", "Test MAE"],
+      ["rmse", "Test RMSE"], ["equal", "Equal-unit RMSE"], ["validation", "Validation RMSE"], ["mae", "Test MAE"],
       ["single", "1 row p95 · µs"], ["batch", "64 rows p95 · µs"], ["tail", "64 rows p99 · µs"],
       ["rss", "Serve peak · MiB"], ["fit", "Fit wall · s"], ["peak", "Fit peak · MiB"],
     ]);
@@ -240,7 +243,7 @@
     split.value = "mixtures";
     function draw() {
       const t = tasks[split.value], key = measure.value, i = seed.selectedIndex;
-      const score = ["rmse", "validation", "mae"].includes(key);
+      const score = ["rmse", "equal", "validation", "mae"].includes(key);
       const fit = ["fit", "peak"].includes(key);
       const digits = score ? (t.unit === "USD" ? 2 : 5) : 3;
       const label = i ? `Seed ${seed.value}` : score ? "Mean · 3 seeds" : "Median · 3 seeds";
@@ -253,7 +256,11 @@
         const value = row[key][i];
         bar(plot, colors[model], model)(value / max, number(value, digits));
       }
-      const note = score ? `${number(t.valid)} validation rows select the checkpoint. ${number(t.test)} rows measure test error.` :
+      if (key === "rmse" && !i) {
+        testRanges(plot, t.paired, { scalar: "TabRivet scalar", "3.2.0": "XGBoost 3.2.0", "3.4.1": "XGBoost 3.4.1" }, digits, true);
+      }
+      const note = key === "equal" ? `Each of ${number(t.paired.count)} ${t.paired.unit} counts equally, regardless of its share of the ${number(t.test)} test rows.` :
+        score ? `${number(t.valid)} validation rows select the checkpoint. ${number(t.test)} rows measure test error.` :
         fit ? "Separate training runs under different loads. TabRivet includes CSV processing and checkpoints." :
           "Encoded validation rows. Median of eight worker orders per seed. XGBoost uses the in-place C API.";
       plot.append(element("p", `${note} ${t.scalar} scalar channels; ${t.ramps} with ramps.`, "tr-size"));
