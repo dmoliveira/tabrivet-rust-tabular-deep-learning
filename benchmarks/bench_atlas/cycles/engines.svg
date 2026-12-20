@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 390" role="img" aria-labelledby="title desc">
+<title id="title">Pass 003 · main splits where TabRivet led</title>
+<desc id="desc">Higher counts favor TabRivet. Compare the mean primary score and five median costs separately on 34 splits. The table gives exact counts.</desc>
+<rect width="830" height="390" rx="12" fill="#f6f8fb"/>
+<g font-family="system-ui,sans-serif" fill="#172e49">
+<text x="24" y="38" font-size="22" font-weight="700">Pass 003 · where TabRivet led</text>
+<text x="24" y="66" font-size="16">Better score or lower cost · splits out of 34</text>
+<text x="24" y="141" font-size="16">Primary score</text>
+<text x="24" y="185" font-size="16">Fit wall</text>
+<text x="24" y="229" font-size="16">Fit RSS</text>
+<text x="24" y="273" font-size="16">One-row p95</text>
+<text x="24" y="317" font-size="16">Batch-64 p95</text>
+<text x="24" y="361" font-size="16">Serve RSS</text>
+<text x="170" y="102" font-size="17" font-weight="600" fill="#08766d">Against XGBoost</text>
+<rect x="170" y="124" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="170" y="124" width="105.0" height="20" rx="3" fill="#08766d"/>
+<text x="438" y="141" font-size="16" font-weight="600">14</text>
+<rect x="170" y="168" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="170" y="168" width="120.0" height="20" rx="3" fill="#08766d"/>
+<text x="438" y="185" font-size="16" font-weight="600">16</text>
+<rect x="170" y="212" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="170" y="212" width="232.5" height="20" rx="3" fill="#08766d"/>
+<text x="438" y="229" font-size="16" font-weight="600">31</text>
+<rect x="170" y="256" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="170" y="256" width="255.0" height="20" rx="3" fill="#08766d"/>
+<text x="438" y="273" font-size="16" font-weight="600">34</text>
+<rect x="170" y="300" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="170" y="300" width="255.0" height="20" rx="3" fill="#08766d"/>
+<text x="438" y="317" font-size="16" font-weight="600">34</text>
+<rect x="170" y="344" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="170" y="344" width="255.0" height="20" rx="3" fill="#08766d"/>
+<text x="438" y="361" font-size="16" font-weight="600">34</text>
+<text x="498" y="102" font-size="17" font-weight="600" fill="#355ba7">Against sklearn</text>
+<rect x="498" y="124" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="498" y="124" width="187.5" height="20" rx="3" fill="#355ba7"/>
+<text x="766" y="141" font-size="16" font-weight="600">25</text>
+<rect x="498" y="168" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="498" y="168" width="105.0" height="20" rx="3" fill="#355ba7"/>
+<text x="766" y="185" font-size="16" font-weight="600">14</text>
+<rect x="498" y="212" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="498" y="212" width="255.0" height="20" rx="3" fill="#355ba7"/>
+<text x="766" y="229" font-size="16" font-weight="600">34</text>
+<rect x="498" y="256" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="498" y="256" width="255.0" height="20" rx="3" fill="#355ba7"/>
+<text x="766" y="273" font-size="16" font-weight="600">34</text>
+<rect x="498" y="300" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="498" y="300" width="60.0" height="20" rx="3" fill="#355ba7"/>
+<text x="766" y="317" font-size="16" font-weight="600">8</text>
+<rect x="498" y="344" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="498" y="344" width="255.0" height="20" rx="3" fill="#355ba7"/>
+<text x="766" y="361" font-size="16" font-weight="600">34</text>
+</g></svg>

@@ -1,7 +1,8 @@
 # Bench Atlas · full passes
 
 [History across passes](trends.md) tracks changes in models, checkpoints and
-predictions. Compare [time by job and processing step](durations.md),
+predictions. Compare [TabRivet with each reference engine](engines.md),
+[time by job and processing step](durations.md),
 [HIGGS and temporal timings](durations.md#inside-the-companion-jobs),
 [p50, p95 and p99 on flagged requests](serving.md),
 [peak group samples](memory.svg) and
@@ -492,6 +493,6 @@ requires the private run or a new replay.
 
 After reviewing and adding a new pair here, run
 `python3 -B benchmarks/bench_atlas/cycles/trends.py --write` to rebuild
-the history, job durations, serving percentiles and memory chart. With no
-arguments this checks every pair and all summaries offline. Number reports
-in time order, starting at `001` without gaps.
+the history, job durations, serving percentiles, [engine comparisons](engines.md)
+and both charts. With no arguments this checks every pair and all summaries
+offline. Number reports in time order, starting at `001` without gaps.

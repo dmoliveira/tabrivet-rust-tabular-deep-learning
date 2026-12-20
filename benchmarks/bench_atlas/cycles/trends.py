@@ -11,6 +11,7 @@ from companions import published_tracks
 from cycle_report import ENGINES, MIB, NAMES, archive, compared, cost_flags
 from cycle_tracks import rows
 from cycles.durations import durations
+from cycles.engines import chart as engine_chart, engines
 from evidence import check, read
 
 MEMORY = {"m5": "M5", "dense": "HIGGS dense", "pilot": "HIGGS pilot", "fashion": "Fashion-MNIST",
@@ -207,7 +208,8 @@ def render(passes, reference):
            "attempts count workload attempts, excluding setup. Click a pass number for the "
            "full scores, worker peaks, serving latency and retry log. "
            "[Compare p50, p95 and p99 on flagged requests](serving.md). "
-           "[Compare job times, retries and gaps](durations.md).")
+           "[Compare job times, retries and gaps](durations.md). "
+           "[Compare TabRivet to each reference engine](engines.md).")
     yield ""
     yield "## Resource-intensive jobs"
     yield ""
@@ -260,14 +262,15 @@ def render(passes, reference):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="regenerate history, job times, percentiles and memory chart")
+    parser.add_argument("--write", action="store_true", help="regenerate history, job times, engine comparisons and charts")
     args = parser.parse_args()
     base = read(HERE.parent / "results.json")
     files = sorted(HERE.glob("[0-9][0-9][0-9].json"))
     check(files and [p.stem for p in files] == [f"{i:03}" for i in range(1, len(files)+1)], "pass numbering")
     verified = dict(archive(files, base))
     for name, lines in (("trends.md", render(verified, base)), ("serving.md", serving(verified, base)),
-                         ("durations.md", durations(verified)), ("memory.svg", memory_chart(verified))):
+                         ("durations.md", durations(verified)), ("memory.svg", memory_chart(verified)),
+                         ("engines.md", engines(verified)), ("engines.svg", engine_chart(verified))):
         text = "\n".join(lines) + "\n"
         dest = HERE / name
         if args.write:
