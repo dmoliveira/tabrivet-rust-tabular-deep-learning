@@ -8,6 +8,7 @@ mod discovery;
 mod diversity;
 mod exposure;
 mod interleave;
+mod next;
 mod quantized;
 mod recent;
 mod report;
@@ -22,6 +23,7 @@ pub use diversity::{Diversifier, Overlap};
 pub use exposure::{ExposureAtK, RecommendationReport, report_recommendations};
 pub(crate) use interleave::Slots;
 pub use interleave::interleave_lists;
+pub use next::NextItems;
 pub use recent::RecentItems;
 pub(crate) use report::RankMetrics;
 pub use report::{

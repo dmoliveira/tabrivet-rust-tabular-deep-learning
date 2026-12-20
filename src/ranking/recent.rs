@@ -51,13 +51,25 @@ impl RecentItems {
     /// same recent prefix. A short or empty fallback may leave vacant slots.
     /// Before the first history this just takes distinct fallback IDs.
     pub fn fill(&mut self, fallback: &[u32]) -> &[u32] {
+        self.fill_from([fallback])
+    }
+
+    /// Fill from several best-first lists in priority order. Reuse the
+    /// same history for alternative lists without joining them in memory.
+    /// For example, try [`super::NextItems::after`] before popularity.
+    pub fn fill_from<'a>(&mut self, sources: impl IntoIterator<Item = &'a [u32]>) -> &[u32] {
         if !self.seen.is_empty() {
             for id in &self.items[self.recent..] {
                 self.seen.remove(id);
             }
         }
         self.items.truncate(self.recent);
-        self.extend(fallback.iter().copied());
+        for list in sources {
+            self.extend(list.iter().copied());
+            if self.items.len() == self.k {
+                break;
+            }
+        }
         &self.items
     }
 
@@ -106,6 +118,8 @@ mod tests {
             let filled = &[102, 0, u32::MAX][..k.min(3)];
             assert_eq!(shelf.fill(&[0, 0, 102, u32::MAX]), filled);
             assert_eq!(shelf.fill(&[0, u32::MAX]), filled);
+            assert_eq!(shelf.fill_from([&[102, 0][..], &[0, u32::MAX]]), filled);
+            assert_eq!(shelf.fill_from([]), [102]);
             assert!(shelf.set_history(&[]).is_empty());
             assert_eq!(shelf.fill(&[u32::MAX]), [u32::MAX]);
         }
