@@ -1,38 +1,10 @@
 //! OTTO: retain only the labelled prefixes and their offsets; no dense item pairs.
+mod session_data;
 use anyhow::{Result, ensure};
-use serde::Deserialize;
 use serde_json::json;
-use std::io::{self, BufRead};
+use session_data::{BLOCK, EVENTS, K, KINDS, SESSIONS};
 use std::time::Instant;
-use tabrivet::ranking::{RecentItems, interleave_lists, top_k};
-
-const SESSIONS: usize = 12_899_779;
-const EVENTS: usize = 216_716_096;
-const K: usize = 20;
-const BLOCK: usize = 4096;
-const KINDS: [&str; 3] = ["clicks", "carts", "orders"];
-
-#[derive(Deserialize)]
-struct Session {
-    session: usize,
-    events: Vec<Event>,
-}
-
-#[derive(Deserialize)]
-struct Event {
-    aid: u32,
-    ts: u64,
-    #[serde(rename = "type")]
-    kind: Kind,
-}
-
-#[derive(Deserialize, Clone, Copy)]
-#[serde(rename_all = "lowercase")]
-enum Kind {
-    Clicks,
-    Carts,
-    Orders,
-}
+use tabrivet::ranking::{RecentItems, interleave_lists};
 
 #[derive(Default)]
 struct Hits {
@@ -90,44 +62,11 @@ impl Hits {
 fn main() -> Result<()> {
     let fill = std::env::args().nth(1).as_deref() == Some("--fill");
     let start = Instant::now();
-    let mut counts = KINDS.map(|_| vec![0.; 2_000_000]);
-    let mut items = Vec::with_capacity(EVENTS - SESSIONS);
-    let mut targets = Vec::with_capacity(SESSIONS);
-    let mut offsets = Vec::with_capacity(SESSIONS + 1);
-    offsets.push(0);
-    let mut tied = 0;
-    let mut line = String::new();
-    let mut input = io::stdin().lock();
-    while input.read_line(&mut line)? != 0 {
-        let Session {
-            session,
-            mut events,
-        } = serde_json::from_str(&line)?;
-        ensure!(session == targets.len() && session < SESSIONS && events.len() >= 2);
-        ensure!(events.windows(2).all(|p| p[0].ts <= p[1].ts));
-        ensure!(events.iter().all(|e| (e.aid as usize) < counts[0].len()));
-        let last = events.pop().unwrap();
-        tied += usize::from(events.last().unwrap().ts == last.ts);
-        targets.push((last.kind as usize, last.aid));
-        if !fill {
-            events.reverse();
-        }
-        for e in events {
-            counts[e.kind as usize][e.aid as usize] += 1.;
-            items.push(e.aid);
-        }
-        offsets.push(items.len());
-        line.clear();
-    }
-    ensure!(targets.len() == SESSIONS && items.len() == EVENTS - SESSIONS);
-    let mut top = Vec::new();
-    for freq in counts {
-        let ids = top_k(&freq, K)?;
-        ensure!(freq[ids[K - 1]] > 0.);
-        top.push(ids.into_iter().map(|i| i as u32).collect::<Vec<_>>());
-    }
+    let data = session_data::read(!fill)?;
     let fit_s = start.elapsed().as_secs_f64();
-    let prefix = |i: usize| &items[offsets[i]..offsets[i + 1]];
+    let prefix = |i| data.prefix(i);
+    let top = &data.top;
+    let targets = &data.targets;
     let mut hits = KINDS.map(|_| Hits::default());
     let mut times = Vec::new();
     let mut shelf = RecentItems::new(K)?;
@@ -138,7 +77,7 @@ fn main() -> Result<()> {
         if fill {
             for (i, output) in (begin..end).zip(&mut buffer) {
                 shelf.set_history(prefix(i));
-                for (list, pop) in output.iter_mut().zip(&top) {
+                for (list, pop) in output.iter_mut().zip(top) {
                     list.copy_from_slice(shelf.fill(pop));
                 }
             }
@@ -155,7 +94,7 @@ fn main() -> Result<()> {
             continue;
         }
         let mut lists = Vec::with_capacity(3);
-        for pop in &top {
+        for pop in top {
             lists.push(
                 interleave_lists((begin..end).map(prefix), (begin..end).map(|_| pop), 5, K)?
                     .collect::<Vec<_>>(),
@@ -184,8 +123,8 @@ fn main() -> Result<()> {
     }
     times.sort_unstable();
     let latency = [50, 95, 99].map(|p| times[(times.len() * p).div_ceil(100) - 1]);
-    let result = json!({"sessions":SESSIONS, "events":EVENTS, "fit_events":items.len(),
-        "equal_time_boundaries":tied, "fit_s":fit_s, "blocks":times.len(), "block_ns":latency,
+    let result = json!({"sessions":SESSIONS, "events":EVENTS, "fit_events":data.items.len(),
+        "equal_time_boundaries":data.tied, "fit_s":fit_s, "blocks":times.len(), "block_ns":latency,
         "mix_sessions_s":SESSIONS as f64*1e9/times.iter().sum::<u64>() as f64,
         "peak_bytes":proc_memstat::snapshot().peak_rss, "per_type":report,
         "weighted_recall20":{"pop":weighted[0],"recent":weighted[1],"mix":weighted[2]}});

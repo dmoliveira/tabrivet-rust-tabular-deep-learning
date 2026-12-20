@@ -70,6 +70,10 @@ name = "atlas_sessions"
 path = "benchmarks/atlas_temporal/session.rs"
 
 [[example]]
+name = "atlas_successors"
+path = "benchmarks/atlas_temporal/successors.rs"
+
+[[example]]
 name = "atlas_higgs"
 path = "benchmarks/atlas_higgs/main.rs"
 required-features = ["train"]
