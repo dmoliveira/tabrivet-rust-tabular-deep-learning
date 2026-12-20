@@ -22,6 +22,44 @@ or mismatched counts. Only aggregate results leave memory.
 * **Criteo Click Logs**: parse every column in the one supplied shard, check
   schema, labels, missingness and RAM. No dictionary, classifier or log loss.
 
+## Finding new products on OTTO
+
+On the same 12,899,779 session endings, **weighted Recall@20 rose from
+0.867053 to 0.900179**. Keep the 20 most recent distinct products. When
+there's room, try the products most often seen next after the last one,
+then fall back to popularity for the action. The index uses adjacent
+product changes within training prefixes only.
+
+Both methods kept all 5,145,937 recent-item hits. On products unseen in
+that session, the new lists gained 1,460,703 hits and lost 27,632.
+They found **1,703 of 15,488** new-product orders, up from **80**. The
+tradeoff was 98.99 MiB of retained index storage and lower throughput:
+3.75 → 1.87 million sessions/s for three lists per session. These were
+known targets with a session-local cutoff. A later session can contribute
+training events after an earlier session's target.
+
+[Action scores and costs](successors-scores.md) · [Protocol](successors.md) ·
+[Aggregate](successors.json) · [Rust example](../../src/ranking/next.rs)
+
+`NextItems::fit` takes chronological item IDs and session offsets. Set the
+allocation limit with `NextItems::fit_bytes`. At prediction time, pass
+`next.after(last_item)` and the action's popularity list to
+`RecentItems::fill_from` in that order. Each call starts at the same
+recent history, so the three actions can reuse one buffer.
+
+Verify the archived measurements or run the full guarded comparison with
+Python 3.11+ on macOS or Linux. The replay needs the local OTTO archive
+and a new output directory. The guard limits sampled group RSS to 4,608 MiB
+and reserves 1,024 MiB of disk. The worker budgets 1 GiB for index building.
+
+```sh
+python3 -B benchmarks/atlas_temporal/successors.py
+cargo build --locked --release -j1 --example atlas_successors
+mkdir -p runs
+python3 -B benchmarks/atlas_temporal/successors.py --atlas "${BENCH_ATLAS:-../BenchAtlas}" \
+  --collect runs/otto-next --worker target/release/examples/atlas_successors
+```
+
 ## Lower-memory M5 evaluation
 
 Scoring up to 512 groups at a time reduced median peak RSS by **79.67%**

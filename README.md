@@ -1274,6 +1274,11 @@ reduced heating RMSE from **5.27 to 3.87** and cooling RMSE from **5.99 to 4.20*
 versus the scalar network. The network had lower error on the other six
 [regression splits](benchmarks/bench_atlas/ridge/scores.md).
 
+On [12.9 million OTTO sessions](benchmarks/atlas_temporal/successors-scores.md),
+filling open slots with likely next products raised weighted Recall@20 from
+**0.8671 to 0.9002**. It kept every recent-item hit, but throughput fell from
+3.75 to 1.87 million sessions/s. [Try the Rust index](benchmarks/atlas_temporal/#finding-new-products-on-otto).
+
 ### Prediction quality · held-out test
 
 Native Rust vs XGBoost 3.4.1 trees. Same input rows, different training

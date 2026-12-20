@@ -48,6 +48,7 @@ jobs:
           python3 -B benchmarks/bench_atlas/cycle_report.py
           python3 -B benchmarks/atlas_higgs/memory.py
           python3 -B benchmarks/atlas_temporal/m5_memory.py
+          python3 -B benchmarks/atlas_temporal/successors.py
       - name: Exercise the multilingual quickstarts on six datasets
         run: cargo xtask guide
       - name: Verify notebook cells and run the Rust lessons
