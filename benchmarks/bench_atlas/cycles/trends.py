@@ -1,7 +1,9 @@
 """Check complete pass reports together and summarize recurring cost and quality flags."""
 import argparse
 from pathlib import Path
+from statistics import median
 import sys
+from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -100,7 +102,82 @@ def flagged(history):
         a, b, count, n = current[key]
         labels = ", ".join(label for label, flags in history.items() if key in flags)
         yield (f"| {group} · {NAMES[name]} | {ENGINES[engine]} | {unit} | {a:,.3f} → {b:,.3f} "
-               f"| {count}/{n} | {labels} | {streak(key)} |")
+                f"| {count}/{n} | {labels} | {streak(key)} |")
+
+
+class ServingFlag(NamedTuple):
+    group: str
+    name: str
+    engine: str
+    rows: int
+    original: list[float]
+    fresh: list[float]
+    higher: int
+    seeds: int
+
+    @property
+    def spread(self):
+        return self.fresh[1] / self.fresh[0]
+
+
+def request_times(data, reference):
+    """Pair each serving flag with the same workers' p50 and p99, without pooling requests."""
+    sizes = {"One row µs": ("single_ns", 1), "64 rows µs": ("batch_ns", 64)}
+    for group, name, engine, unit, before, after, _, n in cost_flags(data, reference):
+        if unit not in sizes:
+            continue
+        key, rows = sizes[unit]
+        clocks = [{r["seed"]: r["serving"][key] for r in source[group][name]["runs"] if r["engine"] == engine}
+                  for source in (reference, data)]
+        old, fresh = clocks
+        check(old.keys() == fresh.keys() and len(old) == n, "serving seed mismatch")
+        a, b = [[median(v)/1000 for v in zip(*values.values(), strict=True)] for values in clocks]
+        check((a[1], b[1]) == (before, after), "flag and serving times disagree")
+        higher = sum(fresh[seed][0] > old[seed][0] for seed in old)
+        yield ServingFlag(group, name, engine, rows, a, b, higher, n)
+
+
+def serving(passes, reference):
+    yield "# Serving flags · typical and slow requests"
+    yield ""
+    yield ("A higher p95 can coincide with a lower median. These tables show every warm request "
+           "size that crossed the [p95 screen](README.md#cost-screen). The other percentiles "
+           "describe those flags; they do not change the decision. Compare each pass to the "
+           "[original study](../results.json).")
+    yield ""
+    yield "| Pass | One-row flags | Batch-64 flags | p50 unchanged or lower | p99 higher | Largest fresh p95 / p50 |"
+    yield "|---|---:|---:|---:|---:|---:|"
+    for label, data in passes.items():
+        flags = list(request_times(data, reference))
+        singles = sum(r.rows == 1 for r in flags)
+        lower = sum(r.fresh[0] <= r.original[0] for r in flags)
+        higher = sum(r.fresh[2] > r.original[2] for r in flags)
+        widest = max((r.spread for r in flags), default=None)
+        ratio = "—" if widest is None else f"{widest:.2f}×"
+        yield f"| [{label}]({label}.md) | {singles} | {len(flags)-singles} | {lower} | {higher} | {ratio} |"
+    yield ""
+    yield ("Counts are split × engine × request size, with main and follow-up splits kept separate. "
+           "Each process contributes nearest ranks from 512 rotating singles or 128 batches of 64. "
+           "For batches p95 is the seventh slowest request and p99 the second slowest. "
+           "For each percentile take the median over seeds, never a pooled sample. "
+           "A large spread alone cannot identify its cause.")
+    yield ""
+    yield f"## Pass {label} · original → fresh, µs per request"
+    yield ""
+    if not flags:
+        yield "No warm p95 crossed the screen in this pass."
+        return
+    yield ("Sorted by fresh p95 divided by fresh p50. The last column counts matching seeds "
+           "with a higher p50, even if the increase was small. sklearn has one deterministic fit.")
+    yield ""
+    yield "| Track · split | Engine | Rows | p50 | p95 | p99 | Fresh p95 / p50 | p50 higher |"
+    yield "|---|---|---:|---:|---:|---:|---:|---:|"
+    for r in sorted(flags, key=lambda r: -r.spread):
+        spans = " | ".join(f"{x:,.3f} → {y:,.3f}" for x, y in zip(r.original, r.fresh, strict=True))
+        yield (f"| {r.group} · {NAMES[r.name]} | {ENGINES[r.engine]} | {r.rows} | {spans} | "
+               f"{r.spread:.2f}× | {r.higher}/{r.seeds} |")
+    yield ""
+    yield "[Cost history](trends.md) · [Clock definitions](README.md#reading-the-clocks)"
 
 
 def render(passes, reference):
@@ -127,7 +204,8 @@ def render(passes, reference):
     yield ("Flags count [supervised cost increases](README.md#cost-screen) by split, engine and "
            "cost. Native includes numeric ramps. Other flags are XGBoost and sklearn. Failed "
            "attempts count workload attempts, excluding setup. Click a pass number for the "
-           "full scores, worker peaks, serving latency and retry log.")
+           "full scores, worker peaks, serving latency and retry log. "
+           "[Compare p50, p95 and p99 on flagged requests](serving.md).")
     yield ""
     yield "## Resource-intensive jobs"
     yield ""
@@ -180,13 +258,14 @@ def render(passes, reference):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="regenerate the combined history and memory chart")
+    parser.add_argument("--write", action="store_true", help="regenerate history, serving percentiles and memory chart")
     args = parser.parse_args()
     base = read(HERE.parent / "results.json")
     files = sorted(HERE.glob("[0-9][0-9][0-9].json"))
     check(files and [p.stem for p in files] == [f"{i:03}" for i in range(1, len(files)+1)], "pass numbering")
     verified = dict(archive(files, base))
-    for name, lines in (("trends.md", render(verified, base)), ("memory.svg", memory_chart(verified))):
+    for name, lines in (("trends.md", render(verified, base)), ("serving.md", serving(verified, base)),
+                        ("memory.svg", memory_chart(verified))):
         text = "\n".join(lines) + "\n"
         dest = HERE / name
         if args.write:
