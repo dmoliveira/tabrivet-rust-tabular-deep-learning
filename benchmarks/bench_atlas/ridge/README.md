@@ -2,6 +2,13 @@
 
 [Eight-split results](scores.md) · [Protocol](protocol.md) · [Aggregate measurements](results.json)
 
+On macOS AArch64, dense fits with at least 128 columns process four rows
+together. On Ames the median solve fell from **141.45 to 65.46 ms**, with
+the same 299 steps and 5.20 MiB median process peak. All 84 pairs in the
+[operator comparison](wide-scores.md) returned identical parameters and
+predictions. This measures the Rust solver; the earlier LSQR comparison
+used the scalar implementation.
+
 Use a linear baseline when a continuous target may extrapolate beyond the
 training groups. Ridge shrinks the slopes while leaving the intercept free.
 Choose the penalty using training and validation data. `alpha` applies to
@@ -63,3 +70,35 @@ The [protocol](protocol.md) fixes the schedules, tolerances and comparison
 rules. The collector checks every input against the original study before
 training. Only the aggregate JSON and generated report are public. Keep
 the local files private, including per-row outputs and MovieLens data.
+
+## Reproduce the wide operator comparison
+
+Run `python3 -B benchmarks/bench_atlas/ridge/wide.py` to check the
+[84 pairs](wide.json) offline. For new measurements, keep the eight
+encoded splits above. Use macOS AArch64, Rust 1.100.1 and the pinned
+Python environment. Build both workers from `82c5d54`, replacing only
+the candidate operator. Use new directories and run one build at a time.
+
+```sh
+set -e
+builds="$PWD/runs/atlas/ridge-builds"
+mkdir "$builds"
+for arm in base four; do
+  src="$builds/$arm"
+  mkdir "$src"
+  git archive 82c5d54 | tar -x -C "$src"
+  if [ "$arm" = four ]; then
+    git show 6b9c47b:src/matrix/ridge/fit.rs > "$src/src/matrix/ridge/fit.rs"
+  fi
+  cargo build --locked --release -j1 --manifest-path "$src/Cargo.toml" \
+    --target-dir "$src/target" --example atlas_ridge
+done
+"$PY" -B benchmarks/bench_atlas/ridge/wide.py --study runs/atlas/main \
+  --builds "$builds" --collect runs/atlas/ridge-wide
+python3 -B benchmarks/bench_atlas/ridge/wide.py --input runs/atlas/ridge-wide/wide.json
+```
+
+The [protocol](wide.md) sets the threshold and the six alternating
+pairs per workload. The collector checks both sources and the input
+hashes, including the six synthetic matrices it generates. The narrow
+and sparse cases check for slowdowns outside the optimized path.
