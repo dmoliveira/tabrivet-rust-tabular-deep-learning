@@ -143,6 +143,10 @@ Digits के लिए [मॉडलों के आकार की तुल
 **Frauds found** और **ROC-AUC** की तुलना करें। अगर आप सिर्फ़ 1% लेन-देन
 की जाँच कर सकते हैं, तो क्या पिछले लेन-देन की जानकारी मदद करती है?
 
+[Olist](bench-atlas.md#which-orders-will-arrive-late) में किस मॉडल का
+**Average precision** सबसे ज़्यादा है? क्या सिर्फ़ 96 ऑर्डर की जाँच करने पर
+भी वही मॉडल सबसे ज़्यादा देरी से पहुँचने वाले ऑर्डर पहचानता है?
+
 [Concrete](bench-atlas.md#what-if-you-train-again) में **Seed 123** चुनें।
 XGBoost के किस संस्करण का RMSE कम है? इसकी तुलना **Ramps 32** से करें।
 [नए मिश्रणों](bench-atlas.md#do-ramps-still-help-with-extra-features) के लिए

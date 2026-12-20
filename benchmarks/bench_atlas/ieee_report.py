@@ -68,6 +68,11 @@ def validate(data, main, *, published=False):
                 check(hits is None if key == "original" else
                       type(hits) is int and 0 <= hits <= min(test["rows"] // 100, test["counts"][1]),
                       "review budget")
+    validate_pairs(data)
+
+
+def validate_pairs(data):
+    """Common binary serving checks for IEEE-CIS and Olist."""
     for key, trials in data["trials"].items():
         task = data["arms"][key]
         for i, (seed, trial) in enumerate(zip(SEEDS, trials, strict=True)):
@@ -84,7 +89,10 @@ def validate(data, main, *, published=False):
                 check(tuple(pair) == order, "worker order")
                 for record in pair.values():
                     clocks(record)
-                    check(record["wall_s"] > 0, "missing serving cost")
+                    times = [record["first_ns"], *record["single_ns"], *record["batch_ns"]]
+                    check(all(type(n) is int and 0 < n <= record["wall_s"] * 1e9 for n in times)
+                          and math.isfinite(record["wall_s"]) and type(record["peak_rss_bytes"]) is int,
+                          "invalid serving cost")
 
 
 def decisions(arms):
@@ -116,22 +124,85 @@ def costs(trials, engine):
                 rss=by_seed(lambda r: r["peak_rss_bytes"] / 2**20))
 
 
-def chart(data):
+def chart(data, labels=ARMS, *, include_original=False):
     test = data["arms"]["history"]["partitions"]["test"]
     series = {}
-    for key, trials in data["trials"].items():
-        series[ARMS[key]] = {}
+    for key in data["arms"] if include_original else data["trials"]:
+        series[labels[key]] = {}
         for engine, name in MODELS.items():
             runs = rows(data["arms"][key], engine)
             values = dict(hits=[r["review_hits"] for r in runs],
                           auc=[r["metrics"]["auc"] for r in runs],
                           ap=[r["metrics"]["ap"] for r in runs])
-            if engine != "linear":
-                values.update(costs(trials, engine))
-            series[ARMS[key]][name] = {
+            if engine != "linear" and key in data["trials"]:
+                values.update(costs(data["trials"][key], engine))
+            series[labels[key]][name] = {
                 k: [(mean if k in ("hits", "auc", "ap") else median)(v), *v] for k, v in values.items()
             }
     return dict(budget=test["rows"] // 100, positives=test["counts"][1], series=series)
+
+
+def training(arms, labels, primary):
+    secondary = "ap" if primary == "auc" else "auc"
+    for key, task in arms.items():
+        for engine, name in MODELS.items():
+            runs = rows(task, engine)
+            scores = [r["metrics"][primary] for r in runs]
+            spread = f" ± {pstdev(scores):.5f}" if len(runs) > 1 else ""
+            metrics = [f'{mean(r["metrics"][m] for r in runs):.5f}' if m in runs[0]["metrics"] else "—"
+                       for m in (secondary, "accuracy", "log_loss")]
+            wall, rss = [median(r["fit"][m] for r in runs) for m in ("wall_s", "peak_rss_bytes")]
+            yield (f"| {labels[key]} | {name} | {numbers(scores, 5)} | {mean(scores):.5f}{spread} | "
+                   f"{' | '.join(metrics)} | {wall:.3f} | {rss / 2**20:.2f} |")
+
+
+def review(arms, labels, keys):
+    test = arms["history"]["partitions"]["test"]
+    budget, positives = test["rows"] // 100, test["counts"][1]
+    yield "| Inputs | Model | Hits by seed ↑ | Mean hits ↑ | Recall ↑ | Precision ↑ |"
+    yield "|---|---|---:|---:|---:|---:|"
+    for key in keys:
+        for engine, name in MODELS.items():
+            hits = [r["review_hits"] for r in rows(arms[key], engine)]
+            avg = mean(hits)
+            yield (f"| {labels[key]} | {name} | {numbers(hits, 0)} | {avg:.1f} | "
+                   f"{avg / positives:.2%} | {avg / budget:.2%} |")
+
+
+def serving(data, labels, published):
+    yield "## Paired serving"
+    yield ""
+    if published:
+        yield "Apple M5 Pro, 64 GiB RAM, macOS 26.4.1."
+    yield "First 64 encoded test rows, optimized TabRivet and in-place XGBoost 3.4.1."
+    yield "One CPU thread. Times in µs per request ↓. Four alternating pairs per"
+    yield "seed, 512 timed singles and 128 timed batches per process after 64 warm-ups per size."
+    yield "Medians within seed, then across seeds. Peak = process high-water RSS. No history"
+    yield "lookup, CSV parsing, normalization or network time. The primary study’s separate"
+    yield "DMatrix and pre-optimization measurements are in `arms`, these pairs in `trials`."
+    yield ""
+    yield "| Inputs | Model | 1 p95 by seed | 1 p95 | 64 p95 by seed | 64 p95 | 64 p99 | Peak MiB |"
+    yield "|---|---|---:|---:|---:|---:|---:|---:|"
+    for key, trials in data["trials"].items():
+        for engine in ("native", "tree"):
+            c = costs(trials, engine)
+            yield (f'| {labels[key]} | {MODELS[engine]} | {numbers(c["single"], 3)} | {median(c["single"]):.3f} '
+                   f'| {numbers(c["batch"], 3)} | {median(c["batch"]):.3f} | {median(c["tail"]):.3f} '
+                   f'| {median(c["rss"]):.2f} |')
+    yield ""
+    yield "All six optimized networks reproduced the complete test score files. Each Rust serving"
+    yield "process exported 129 responses for comparison. Each C API response was checked, including"
+    yield "warm-ups. The saved trees also matched under XGBoost 3.2.0 and 3.4.1. Across Rust CLI"
+    yield "builds the same checkpoints gave byte-identical CSVs."
+
+
+def preparation(arms, labels):
+    yield "| Inputs | Features → channels | Missing cells | Matches | Prepare s | Encode s |"
+    yield "|---|---:|---:|---:|---:|---:|"
+    for key, t in arms.items():
+        encode = sum(r["wall_s"] for r in t["input"]["encoding"].values())
+        yield (f'| {labels[key]} | {t["features"]} → {t["input"]["width"]} | {t["missing"]:,} | '
+               f'{t["test_matching_outer_train"]:,} | {t["preparation_s"]:.3f} | {encode:.3f} |')
 
 
 def report(data, *, published=False):
@@ -169,16 +240,7 @@ def report(data, *, published=False):
     yield ""
     yield "| Inputs | Model | ROC-AUC by seed ↑ | Mean ± SD | AP ↑ | Accuracy ↑ | Log loss ↓ | Fit s | Fit MiB |"
     yield "|---|---|---:|---:|---:|---:|---:|---:|---:|"
-    for key, task in arms.items():
-        for engine, name in MODELS.items():
-            runs = rows(task, engine)
-            auc = [r["metrics"]["auc"] for r in runs]
-            spread = f" ± {pstdev(auc):.5f}" if len(runs) > 1 else ""
-            metrics = [f'{mean(r["metrics"][m] for r in runs):.5f}' if m in runs[0]["metrics"] else "—"
-                       for m in ("ap", "accuracy", "log_loss")]
-            wall, rss = [median(r["fit"][m] for r in runs) for m in ("wall_s", "peak_rss_bytes")]
-            yield (f"| {ARMS[key]} | {name} | {numbers(auc, 5)} | {mean(auc):.5f}{spread} | "
-                   f"{' | '.join(metrics)} | {wall:.3f} | {rss / 2**20:.2f} |")
+    yield from training(arms, ARMS, "auc")
     yield ""
     yield "## Review the top 1%"
     yield ""
@@ -187,39 +249,9 @@ def report(data, *, published=False):
     yield f"Recall divides hits by all {frauds:,} frauds. Precision divides by the {budget:,} reviews."
     yield "The original screen did not retain the scores needed to reconstruct that queue."
     yield ""
-    yield "| Inputs | Model | Hits by seed ↑ | Mean hits ↑ | Recall ↑ | Precision ↑ |"
-    yield "|---|---|---:|---:|---:|---:|"
-    for key in data["trials"]:
-        for engine, name in MODELS.items():
-            hits = [r["review_hits"] for r in rows(arms[key], engine)]
-            avg = mean(hits)
-            yield (f"| {ARMS[key]} | {name} | {numbers(hits, 0)} | {avg:.1f} | "
-                   f"{avg / frauds:.2%} | {avg / budget:.2%} |")
+    yield from review(arms, ARMS, data["trials"])
     yield ""
-    yield "## Paired serving"
-    yield ""
-    if published:
-        yield "Apple M5 Pro, 64 GiB RAM, macOS 26.4.1."
-    yield "First 64 encoded test rows, optimized TabRivet and in-place XGBoost 3.4.1."
-    yield "One CPU thread. Times in µs per request ↓. Four alternating pairs per"
-    yield "seed, 512 timed singles and 128 timed batches per process after 64 warm-ups per size."
-    yield "Medians within seed, then across seeds. Peak = process high-water RSS. No history"
-    yield "lookup, CSV parsing, normalization or network time. The primary study’s separate"
-    yield "DMatrix and pre-optimization measurements are in `arms`, these pairs in `trials`."
-    yield ""
-    yield "| Inputs | Model | 1 p95 by seed | 1 p95 | 64 p95 by seed | 64 p95 | 64 p99 | Peak MiB |"
-    yield "|---|---|---:|---:|---:|---:|---:|---:|"
-    for key, trials in data["trials"].items():
-        for engine in ("native", "tree"):
-            c = costs(trials, engine)
-            yield (f'| {ARMS[key]} | {MODELS[engine]} | {numbers(c["single"], 3)} | {median(c["single"]):.3f} '
-                   f'| {numbers(c["batch"], 3)} | {median(c["batch"]):.3f} | {median(c["tail"]):.3f} '
-                   f'| {median(c["rss"]):.2f} |')
-    yield ""
-    yield "All six optimized networks reproduced the complete test score files. Each Rust serving"
-    yield "process exported 129 responses for comparison. Each C API response was checked, including"
-    yield "warm-ups. The saved trees also matched under XGBoost 3.2.0 and 3.4.1. Across Rust CLI"
-    yield "builds the same checkpoints gave byte-identical CSVs."
+    yield from serving(data, ARMS, published)
     yield ""
     yield "## Preparation and history state"
     yield ""
@@ -228,12 +260,7 @@ def report(data, *, published=False):
     yield "Encoding is a separate CSV-to-float32 export. Matches count test feature hashes seen"
     yield "in fit or validation, excluding the target."
     yield ""
-    yield "| Inputs | Features → channels | Missing cells | Matches | Prepare s | Encode s |"
-    yield "|---|---:|---:|---:|---:|---:|"
-    for key, t in arms.items():
-        encode = sum(r["wall_s"] for r in t["input"]["encoding"].values())
-        yield (f'| {ARMS[key]} | {t["features"]} → {t["input"]["width"]} | {t["missing"]:,} | '
-               f'{t["test_matching_outer_train"]:,} | {t["preparation_s"]:.3f} | {encode:.3f} |')
+    yield from preparation(arms, ARMS)
     prior = data["prior"]
     yield ""
     yield (f'The Rust history process took **{prior["wall_s"]:.3f} s** for {prior["rows"]:,} events '

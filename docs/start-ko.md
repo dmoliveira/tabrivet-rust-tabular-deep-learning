@@ -142,6 +142,10 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 **Frauds found**와 **ROC-AUC**를 비교해 보세요. 전체 거래의 1%만 검토할 수
 있을 때도 거래 이력이 사기 탐지에 도움이 될까요?
 
+[Olist](bench-atlas.md#which-orders-will-arrive-late)에서 **Average precision**이
+가장 높은 모델은 무엇인가요? 주문 96건만 검토할 수 있을 때도 이 모델이
+배송 지연을 가장 많이 찾아낼까요?
+
 [Concrete](bench-atlas.md#what-if-you-train-again)에서 **Seed 123**을 선택하세요.
 어느 XGBoost 버전의 RMSE가 더 낮나요? **Ramps 32**와도 비교해 보세요.
 [새로운 배합](bench-atlas.md#do-ramps-still-help-with-extra-features)에서는

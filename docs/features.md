@@ -206,6 +206,26 @@ must be made at once, stop recording at the forecast cutoff and use
 `before` for each future time. The map holds one summary per key; budget
 for that state in addition to the model.
 
+An order’s delivery time is unknown at purchase. Query at purchase,
+then record the duration when the parcel arrives. Use the same time
+unit for both events. A delivery at the exact query time stays hidden:
+
+```rust
+use tabrivet::features::PriorEvents;
+
+let mut deliveries = PriorEvents::new(100_000);
+let seller = 27_u32;
+assert!(deliveries.before(&seller, 10)?.is_none()); // purchase
+deliveries.observe(seller, 14, 4.0)?;               // delivered after four days
+assert!(deliveries.before(&seller, 14)?.is_none());
+assert_eq!(deliveries.before(&seller, 15)?.unwrap().mean, 4.0);
+```
+
+In the [Olist experiment](bench-atlas.md#which-orders-will-arrive-late),
+we stopped recording deliveries before validation. The
+[Rust example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/native/bench_atlas/deliveries.rs)
+queries three histories per purchase: seller, state pair and postal area.
+
 ### Summarize a signal window
 
 ```rust

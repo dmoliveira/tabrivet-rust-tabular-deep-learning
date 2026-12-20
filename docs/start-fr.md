@@ -171,6 +171,10 @@ Sur [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), comparez
 **Frauds found** et **ROC-AUC**. L’historique est-il utile si vous ne
 pouvez examiner que 1 % des transactions ?
 
+Sur [Olist](bench-atlas.md#which-orders-will-arrive-late), quel modèle
+obtient le meilleur score **Average precision** ? Détecte-t-il aussi le
+plus de retards si vous ne vérifiez que 96 commandes ?
+
 Dans [Concrete](bench-atlas.md#what-if-you-train-again), choisissez **Seed 123**.
 Quelle version de XGBoost a la RMSE la plus faible ? Comparez-la à **Ramps 32**.
 Pour les [mélanges inédits](bench-atlas.md#do-ramps-still-help-with-extra-features),

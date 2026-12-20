@@ -568,6 +568,10 @@ On [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), switch
 between **Frauds found** and **ROC-AUC**. Does transaction history help
 if you can review only 1% of transactions?
 
+On [Olist](bench-atlas.md#which-orders-will-arrive-late), which model
+has the highest **Average precision**? Does it also find the most late
+orders in 96 reviews?
+
 On [Concrete](bench-atlas.md#what-if-you-train-again), select **Seed 123**.
 Which XGBoost version has lower RMSE? How does it compare with **Ramps 32**?
 For [unseen mixtures](bench-atlas.md#do-ramps-still-help-with-extra-features),

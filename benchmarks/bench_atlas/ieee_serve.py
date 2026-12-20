@@ -77,20 +77,25 @@ def collect(args):
             prepare(args.study / key, arms[key], args.output / key / str(seed), seed, args.optimized)
             for seed in SEEDS
         ]
-    for key, trials in data["trials"].items():
-        for trial in trials:
-            root = args.output / key / str(trial["seed"])
-            for i, order in enumerate(ORDERS):
-                trial["pairs"].append({
-                    engine: measure(root / engine, engine, trial["probes"][engine], 2,
-                                    args.optimized, direct, f"pair-{i}") for engine in order
-                })
+    measure_pairs(data["trials"], args.output, args.optimized, direct)
     check((workers["optimized"], workers["direct"]) == (digest(args.optimized), digest(direct)),
           "serving worker changed")
     validate(data, main)
     with (args.output / "ieee.json").open("x") as output:
         json.dump(data, output, allow_nan=False, separators=(",", ":"))
         output.write("\n")
+
+
+def measure_pairs(groups, output, optimized, direct):
+    """Use the same alternating worker schedule on both binary tasks."""
+    for key, trials in groups.items():
+        for trial in trials:
+            root = output / key / str(trial["seed"])
+            for i, order in enumerate(ORDERS):
+                trial["pairs"].append({
+                    engine: measure(root / engine, engine, trial["probes"][engine], 2,
+                                     optimized, direct, f"pair-{i}") for engine in order
+                })
 
 
 if __name__ == "__main__":

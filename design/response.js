@@ -268,26 +268,34 @@
     draw();
     root.hidden = false;
   }
-  function benchIeee(root, { budget, positives, series }) {
+  function benchQueue(root, { budget, positives, series, total }) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
-    const measure = choose("Fraud comparison", [
-      ["hits", "Frauds found ↑"], ["recall", "Recall at 1% ↑"], ["precision", "Precision at 1% ↑"],
-      ["auc", "ROC-AUC ↑"], ["ap", "Average precision ↑"], ["single", "1 row p95 · µs ↓"],
+    const orders = root.hasAttribute("data-bench-olist");
+    const task = orders ? "Delivery" : "Fraud";
+    const measure = choose(`${task} comparison`, [
+      ["hits", orders ? "Late orders found ↑" : "Frauds found ↑"],
+      ["recall", "Recall at 1% ↑"], ["precision", "Precision at 1% ↑"],
+      ["auc", "ROC-AUC ↑"], ["ap", "Average precision ↑"],
+      ...(orders ? [["accuracy", "Accuracy ↑"], ["log_loss", "Log loss ↓"]] : []),
+      ["single", "1 row p95 · µs ↓"],
       ["batch", "64 rows p95 · µs ↓"], ["tail", "64 rows p99 · µs ↓"], ["rss", "Serve peak · MiB ↓"],
     ]);
-    const seed = choose("Fraud model seed", [["all", "Summary"], ...pairedSeeds]);
+    if (orders) measure.value = "ap";
+    const seed = choose(`${task} model seed`, [["all", "Summary"], ...pairedSeeds]);
     function draw() {
       const metric = measure.value, index = seed.selectedIndex;
       const ratio = metric === "precision" || metric === "recall";
       const key = ratio ? "hits" : metric;
-      const serving = !["hits", "auc", "ap"].includes(key);
+      const serving = ["single", "batch", "tail", "rss"].includes(key);
       const values = Object.values(series).flatMap(group => Object.values(group).flatMap(r => r[key] || []));
-      const scale = serving ? Math.max(...values) : key !== "hits" ? 1 : metric === "recall" ? positives : budget;
+      const scale = serving || (orders && key === "ap") ? Math.max(...values) :
+        key !== "hits" ? 1 : metric === "recall" ? positives : budget;
       const label = index ? `Seed ${seed.value}` : serving ? "Median · 3 seeds" : "Mean · 3 seeds";
       const digits = serving ? 3 : key === "hits" ? (index ? 0 : 1) : 5;
       plot.replaceChildren();
       for (const [title, group] of Object.entries(series)) {
+        if (!Object.values(group).some(record => record[key])) continue;
         const heading = element("div", undefined, "tr-plot-heading");
         heading.append(element("strong", title), element("span", label));
         plot.append(heading);
@@ -298,10 +306,19 @@
           bar(plot, name, name)(value / scale, text);
         }
       }
-      const note = serving ?
-        "Optimized Rust and in-place XGBoost. Medians of four processes per seed. Encoded inputs exclude history updates." :
-        (key === "hits" ? `Review ${number(budget)} rows. Precision divides hits by ${number(budget)} reviews, recall by ${number(positives)} frauds. ` : "") +
-        "Ridge uses one fit per input set.";
+      let note = "Ridge uses one fit per input set.";
+      if (serving) {
+        note = "Optimized Rust and in-place XGBoost. Medians of four processes per seed. Encoded inputs exclude history updates.";
+        if (orders) note += " Only Route and Prior deliveries were timed together.";
+      } else if (key === "hits") {
+        note = `Review ${number(budget)} ${orders ? "orders" : "rows"}. Precision divides hits by ${number(budget)} reviews, recall by ${number(positives)} ${orders ? "late orders" : "frauds"}. ` + note;
+      } else if (orders && key === "ap") {
+        note = `Bars span 0 to ${number(scale, 5)} across all seeds. A constant score gives ${number(positives / total, 5)}. ` + note;
+      } else if (key === "log_loss") {
+        note = "Ridge returns margins, so it has no probability log loss.";
+      } else if (key === "accuracy") {
+        note = `Predicting every order on time gives ${number(1 - positives / total, 5)}. ` + note;
+      }
       plot.append(element("p", note, "tr-size"));
     }
     draw();
@@ -6469,7 +6486,7 @@
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-atlas")) return benchAtlas(root, JSON.parse(source));
-    if (root.hasAttribute("data-bench-ieee")) return benchIeee(root, JSON.parse(source));
+    if (root.matches("[data-bench-ieee], [data-bench-olist]")) return benchQueue(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-refit")) return benchRefit(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-combined")) return benchCombined(root, JSON.parse(source));
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));

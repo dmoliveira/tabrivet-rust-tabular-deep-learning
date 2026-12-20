@@ -140,6 +140,10 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 **Frauds found** と **ROC-AUC** を比べてください。取引の 1% しか確認できない
 場合でも、取引履歴は不正の検出に役立ちますか？
 
+[Olist](bench-atlas.md#which-orders-will-arrive-late) で **Average precision** が
+最も高いモデルはどれですか？確認できる注文が 96 件だけの場合も、
+そのモデルが最も多くの配送遅延を見つけますか？
+
 [Concrete](bench-atlas.md#what-if-you-train-again) で **Seed 123** を選びます。
 RMSE が小さいのは XGBoost のどちらのバージョンですか？ **Ramps 32** とも比べてみましょう。
 [未知の配合](bench-atlas.md#do-ramps-still-help-with-extra-features)では、

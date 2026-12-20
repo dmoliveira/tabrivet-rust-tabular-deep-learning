@@ -5,6 +5,7 @@
 [Per-fit aggregates](results.json) · [In-place serving](direct.md) ·
 [Width 64 on Apple silicon](width64/) · [32 vs 64 units](compact-scores.md) ·
 [Test sample sensitivity](sensitivity-scores.md) · [IEEE-CIS fraud](ieee-scores.md) ·
+[Olist deliveries](olist-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
 [Notebook](compare.ipynb)
 
@@ -52,6 +53,7 @@ python3 -B benchmarks/bench_atlas/width64/summary.py
 python3 -B benchmarks/bench_atlas/compact_report.py
 python3 -B benchmarks/bench_atlas/sensitivity_report.py
 python3 -B benchmarks/bench_atlas/ieee_report.py
+python3 -B benchmarks/bench_atlas/olist_report.py
 python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
@@ -352,6 +354,93 @@ The offline checker compares the published Rust worker digests with the
 width study. Local rebuilds can have different hashes; the private replay
 requires distinct CLI binaries and consistent workers across input sets.
 Use the listed revisions to make a cross-version claim.
+
+## Replay Olist
+
+**Which orders will arrive late?** [Route details](olist.md) raised
+TabRivet average precision from 0.04651 to 0.06423. Adding the time
+taken by prior deliveries brought it down to 0.05637. Original XGBoost
+led on AP (0.07244), while Route ridge caught the most late orders in
+96 reviews. [Read the results](olist-scores.md) or
+[compare the seeds](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html#which-orders-will-arrive-late).
+
+Use the [data root](#get-one-edition), [worker environment](#rebuild-the-workers),
+[`study` function](#run-and-inspect) and [3.4.1 header](direct.md#replay)
+above. Follow the [Olist access terms](https://github.com/dmoliveira/bench-atlas/tree/0b742aab4769b17891922229da1ce40b525a969d/docs/datasets/olist).
+The collector reads orders, customers, items and sellers directly from
+`raw/olist/brazilian-ecommerce/olist.zip` (44,717,580 bytes) and verifies
+the receipt. Keep the seed-42 screen **without** `--compact`. Use fresh
+directories. The exact replay checks the recorded macOS wheel hashes
+and original model and prediction identities.
+
+```sh
+make -C "$BENCH_ATLAS" download ID=olist DATA_DIR="$TABRIVET_DATA_ROOT"
+make -C "$BENCH_ATLAS" verify ID=olist DATA_DIR="$TABRIVET_DATA_ROOT"
+study olist
+cargo build --locked --release --no-default-features --example atlas_deliveries
+cargo build --locked --release --example atlas_native
+fit_olist() {
+  arm=$1
+  shift
+  "$PY" -B benchmarks/bench_atlas/olist.py fit "$arm" runs/atlas/olist "$@" \
+    --data '@data/' --previous runs/atlas/5e70b7e/target/release \
+    --old-xgb runs/atlas/old-xgb --xgb runs/atlas/xgb
+}
+fit_olist original
+fit_olist route
+fit_olist history --history target/release/examples/atlas_deliveries
+```
+
+`original` adds seeds 7 and 123. Its seed-42 and ridge results keep the
+published costs after checking the local fits. The changed inputs use
+all three seeds and one ridge control each. The validation window starts
+at `2018-05-24 18:04:31`, test at `2018-07-18 10:33:46`. The earlier
+the purchase, the more time an order has to arrive before the next cutoff.
+The validation window had 165 eventual late deliveries but only **34**
+available for checkpoint selection. We keep those boundaries for comparison.
+
+Inspect `runs/atlas/olist/route/native-42.yaml`. The following excerpt
+shows the two state columns and the numerical inputs. Training learns
+normalization and category levels from the 74,850 fit orders only.
+
+```yaml
+schema:
+  task: binary
+  target: target
+  features: [weekday, hour, promised_days, weekdays, items, price, freight, sellers, freight_share, local, near]
+  categorical: [customer_state, seller_state]
+```
+
+The [Rust worker](../native/bench_atlas/deliveries.rs) queries histories
+at purchase and updates them only on a fit delivery, using
+[`PriorEvents::before`](../../docs/features.md#use-only-earlier-events).
+The Python adapter checks every count and mean with a binary search
+over sorted delivery times before shuffling fit rows. It never inserts
+validation or test outcomes. Stop other benchmarks before timing:
+
+```sh
+pairs=runs/atlas/olist-pairs
+"$PY" -B benchmarks/bench_atlas/olist.py serve runs/atlas/olist \
+  --original runs/atlas/main/olist --output "$pairs" \
+  --optimized target/release/examples/atlas_native \
+  --header /absolute/path/to/c_api.h --xgb runs/atlas/xgb
+"$PY" -B benchmarks/bench_atlas/olist.py audit runs/atlas/olist \
+  --original runs/atlas/main/olist --input "$pairs/olist.json" \
+  --output "$pairs/olist-coverage.json"
+python3 -B benchmarks/bench_atlas/olist_report.py \
+  --input "$pairs/olist.json" --coverage "$pairs/olist-coverage.json"
+```
+
+`serve` checks all six optimized networks on 9,695 test orders, then runs
+48 sequential processes and pins their raw timing records in `timings.json`.
+For the published run we created this receipt during the audit, after
+collection. It protects the retained files from subsequent drift.
+`audit` asks `tabrivet inspect` to verify the full tensor payloads,
+compares shared route columns row by row, and checks predictions and
+timing samples without re-timing. It also produces a **post-hoc**
+seller diagnostic. No subgroup informed a fit or model choice.
+The [original aggregate](olist.json) and [diagnostic](olist-coverage.json)
+contain no individual purchases or seller IDs.
 
 ## Replay version changes
 

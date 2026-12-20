@@ -137,6 +137,9 @@
 在 [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch) 中对比
 **Frauds found** 和 **ROC-AUC**。如果只能审核 1% 的交易，利用交易历史能发现更多欺诈吗？
 
+在 [Olist](bench-atlas.md#which-orders-will-arrive-late) 中，哪个模型的
+**Average precision** 最高？如果只能审核 96 笔订单，它发现的延迟送达订单也最多吗？
+
 在 [Concrete](bench-atlas.md#what-if-you-train-again) 中选择 **Seed 123**。
 哪个版本的 XGBoost 的 RMSE 更低？再和 **Ramps 32** 比一比。
 对于[未见过的配比](bench-atlas.md#do-ramps-still-help-with-extra-features)，

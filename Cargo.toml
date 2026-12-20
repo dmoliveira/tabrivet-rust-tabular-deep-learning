@@ -37,6 +37,10 @@ name = "atlas_prior"
 path = "benchmarks/native/bench_atlas/prior.rs"
 
 [[example]]
+name = "atlas_deliveries"
+path = "benchmarks/native/bench_atlas/deliveries.rs"
+
+[[example]]
 name = "scifact"
 path = "benchmarks/scifact/main.rs"
 

@@ -169,6 +169,10 @@ Di [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), bandingkan
 **Frauds found** dan **ROC-AUC**. Apakah riwayat transaksi membantu jika
 Anda hanya bisa memeriksa 1% transaksi?
 
+Di [Olist](bench-atlas.md#which-orders-will-arrive-late), model mana yang
+memiliki nilai **Average precision** tertinggi? Apakah model itu juga
+menemukan paling banyak keterlambatan jika Anda hanya memeriksa 96 pesanan?
+
 Di [Concrete](bench-atlas.md#what-if-you-train-again), pilih **Seed 123**.
 Versi XGBoost mana yang RMSE-nya lebih rendah? Bandingkan dengan **Ramps 32**.
 Untuk [campuran baru](bench-atlas.md#do-ramps-still-help-with-extra-features),

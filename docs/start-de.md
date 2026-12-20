@@ -168,6 +168,10 @@ Vergleiche bei [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch)
 **Frauds found** und **ROC-AUC**. Helfen frühere Transaktionen, wenn du
 nur 1 % aller Zahlungen prüfen kannst?
 
+Welches Modell erreicht bei [Olist](bench-atlas.md#which-orders-will-arrive-late)
+die höchste **Average precision**? Erkennt es auch die meisten verspäteten
+Lieferungen, wenn du nur 96 Bestellungen prüfst?
+
 Wähle bei [Concrete](bench-atlas.md#what-if-you-train-again) **Seed 123**.
 Welche XGBoost-Version hat den niedrigeren RMSE? Vergleiche sie mit **Ramps 32**.
 Hat bei [neuen Mischungen](bench-atlas.md#do-ramps-still-help-with-extra-features)

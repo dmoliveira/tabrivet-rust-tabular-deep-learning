@@ -256,6 +256,47 @@ versus **124.21 µs** for in-place XGBoost. Serving peaked at **2.95 vs
 transactions took **0.187 s** and peaked at **123.66 MiB**.
 [See all three input sets, per-seed results and costs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/ieee-scores.md).
 
+## Which orders will arrive late?
+
+On **Olist**, a team can review 96 of 9,695 purchases. With route
+details, TabRivet flagged **13.3 late orders** on average, up from **5.3**
+with the original inputs. Ridge caught **14**. Switch from **Late orders
+found** to **Average precision** (AP) to see how the ranking changes
+when you consider the whole list.
+
+<div class="tr-response" data-bench-olist role="group" aria-label="Olist late deliveries at purchase" hidden>
+<template><!--
+{{#include ../design/bench-olist.json}}
+--></template>
+</div>
+
+**Route** uses the first seller’s state, the customer’s state, weekdays
+until the promised date and order details such as freight share. TabRivet
+AP rose from **0.04651 to 0.06423** across three seeds. It beat XGBoost
+on those inputs (0.04903) every time. XGBoost with the original inputs
+still led at **0.07244**. TabRivet’s log loss got worse, from 0.22790
+to 0.23553. Always predicting “on time” already gets 94.74% accuracy.
+
+**Prior deliveries** adds the number and mean duration of earlier
+deliveries, plus the difference between the promise and that mean.
+Rust [records a delivery only when it arrives](features.md#use-only-earlier-events).
+History stops before validation. Adding it lowered TabRivet AP to
+**0.05637** and reduced the number of late orders found on every seed.
+
+**The validation cutoff missed 131 of 165 late deliveries.** For an
+order to count, it had to arrive before the next window. That left
+34 late orders out of 8,271 (0.41%) for checkpoint selection. Even
+after all 9,801 observed deliveries in that window arrived, only 1.68%
+were late, compared with 5.26% in test. We kept the original split and
+used the later arrivals only to check the cutoff. This comparison
+reuses a known test period.
+
+With Route, the 64-row p95 was **46.06 µs** for optimized TabRivet and
+**187.98 µs** for in-place XGBoost. Serving peaked at **2.82 vs 7.85 MiB**.
+These calls start with encoded rows. Building the delivery history was
+a separate pass: **0.156 s** and **2.80 MiB** for 167,666 events.
+[See the cutoff counts, per-seed scores, seller coverage and timings](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/olist-scores.md).
+
 ## Scores by split
 
 These **34 splits** come from **28 sources**. We ran 196 fits, then 31
@@ -302,7 +343,7 @@ Porto Seguro uses Gini = 2 × ROC-AUC − 1. [More metric definitions](metrics.m
 * **Class imbalance.** Fraud has 36 validation and just 75 positive test
   cases out of 56,962. Calling every test case negative already gets
   99.87% accuracy. Native AP was 0.81504 versus 0.79934 for trees, while
-  trees had lower log loss. On Olist, a delivery had to finish before the
+  trees had lower log loss. On [Olist](#which-orders-will-arrive-late), a delivery had to finish before the
   next boundary to enter fit or validation. That removed 3,654 orders
   beyond the 2,971 unobserved outcomes. Only 34 validation orders were
   late. Native AP of 0.04624 fell below the 5.26% test prevalence.

@@ -149,6 +149,10 @@
 **Frauds found** و**ROC-AUC**. هل يساعد سجل المعاملات في كشف المزيد من
 حالات الاحتيال إذا كنت تستطيع مراجعة ١٪ فقط من المعاملات؟
 
+في [Olist](bench-atlas.md#which-orders-will-arrive-late)، أيّ نموذج يحقق
+أعلى قيمة لمقياس **Average precision**؟ وهل يكتشف أيضًا أكبر عدد من
+الطلبات المتأخرة عند مراجعة ٩٦ طلبًا؟
+
 في [Concrete](bench-atlas.md#what-if-you-train-again)، اختر **Seed 123**.
 أيّ إصدار من XGBoost يحقق قيمة RMSE أقل؟ قارنه مع **Ramps 32**.
 عند تقييم [خلطات جديدة](bench-atlas.md#do-ramps-still-help-with-extra-features)،
