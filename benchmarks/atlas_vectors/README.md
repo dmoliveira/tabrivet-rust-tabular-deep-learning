@@ -1,6 +1,7 @@
 # Bench Atlas vector retrieval
 
 [Frozen protocol](protocol.md) · [SIFT aggregates](sift.json) · [GloVe aggregates](glove.json)
+· [Paired memory study plan](memory.md)
 
 The worker exhaustively searches both supplied bases. Only transient pipes
 contain predictions; the Python driver checks archive size and SHA-256
