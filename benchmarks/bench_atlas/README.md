@@ -12,6 +12,8 @@
 [Olist numeric ramps](olist-ramps-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
 [Native ridge vs LSQR](ridge/scores.md) · [Rust ridge example](ridge/) ·
+[Predict a rating in Rust](../../docs/ranking.md#predict-a-star-rating) ·
+[MovieLens factor protocol](ratings/protocol.md) ·
 [ESC-50 training percentile protocol](percentiles/protocol.md) ·
 [Notebook](compare.ipynb) · [Full pass reports and replay instructions](cycles/) ·
 [TabRivet vs XGBoost and sklearn](cycles/engines.md) ·

@@ -436,6 +436,14 @@ Porto Seguro uses Gini = 2 × ROC-AUC − 1. [More metric definitions](metrics.m
   Concrete groups by seven ingredients without age for validation and for
   the separate mixture test. The raw editions also use supplied folds,
   scaffold groups or temporal boundaries where available.
+* **Unseen movies.** MovieLens 100K keeps 68,000 ratings for fitting,
+  12,000 for validation and all 20,000 official `u1.test` ratings.
+  Every test viewer appears in training, but **36 ratings** refer to
+  unseen movies. The scalar network averaged 0.95510 RMSE, ridge 0.96206
+  and XGBoost 1.06074. This measures error on movies people rated.
+  It says little about finding movies they have yet to see.
+  [Fit a rating model in Rust](ranking.md#predict-a-star-rating) or
+  [inspect the separate bias and factor comparison plan](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/ratings/protocol.md).
 * **Variation across people.** On HAR the network averaged 0.93649
   macro-F1 across nine held-out participants, ranging from 0.8239 to
   0.9903 across participants and seeds. On Adult, the seed-42 model's

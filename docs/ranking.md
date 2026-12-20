@@ -5,6 +5,7 @@ for each row. Higher is better within a query. A negative score can win;
 it is not a probability.
 
 Choose a question: [new diners](#rank-restaurants-for-new-diners),
+[star ratings](#predict-a-star-rating),
 [hidden site visits](msweb.md),
 [repeat purchases from real shopping logs](retail.md),
 [retrieval before ranking](#count-retrieval-misses), [car search](#rank-car-options)
@@ -133,6 +134,49 @@ reduced warm time for both APIs on dense inputs, parsed rows and CSR.
 Have several fits? [Reuse one session across resident rankers](ensemble.md#serve-one-diner-at-a-time).
 `Ensemble::rank_session(k)` takes raw, dense or sparse inputs. It
 averages all members’ scores **before** deciding which items to keep.
+
+## Predict a star rating
+
+How many stars would a viewer give a movie? Use
+`tabrivet::ranking::ratings` when the **value** matters. A ranker could
+put five stars ahead of three while predicting both values badly.
+
+Give viewers and movies separate zero-based IDs. Build each mapping
+from training rows only. In this example the first viewer gave two
+movies five and three stars. The second rated just the second movie.
+Keep the fourth rating for validation. Leave unrated pairs out.
+
+```rust
+use tabrivet::ranking::ratings::{Config, Rating};
+let train = [
+    Rating { user: 0, item: 0, value: 5. },
+    Rating { user: 0, item: 1, value: 3. },
+    Rating { user: 1, item: 1, value: 1. },
+];
+let valid = [Rating { user: 1, item: 0, value: 3. }];
+let config = Config::new(4, 42);
+let bytes = config.fit_bytes((2, 2), train.len())?;
+let fit = config.fit((2, 2), &train, &valid, bytes)?;
+assert_eq!(fit.model.predict(u32::MAX, u32::MAX)?, 3.);
+# Ok::<(), anyhow::Error>(())
+```
+
+Here `4` is the number of factors and `42` is the seed. Try zero
+factors first: the estimate is the training mean plus a viewer bias
+and a movie bias. Factors add the dot product of the two learned rows.
+Compare validation RMSE on the same pairs. `fit.model` keeps the first
+epoch with the lowest validation RMSE. Predictions can fall outside 1–5.
+
+Pass `u32::MAX` for an unknown ID. With one unknown, the model keeps
+the other side’s bias and skips the dot product. With two unknowns
+you get the training mean: `(5 + 3 + 1) / 3 = 3`.
+
+`fit_bytes` counts two copies of both tables, shuffle indices and the
+loss history. It excludes the input ratings and allocator overhead.
+For serving, save the two ID maps alongside `fit.model.parameters()`.
+[`Model::from_parameters`](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/src/ranking/ratings.rs)
+and `predict` work without the `train` feature.
+[See the MovieLens split and its cold movies](bench-atlas.md#what-the-split-can-hide).
 
 ## Rank car options
 
