@@ -1,5 +1,7 @@
 # Ridge regression for dense and sparse rows
 
+[Eight-split results](scores.md) · [Protocol](protocol.md) · [Aggregate measurements](results.json)
+
 Use a linear baseline when a continuous target may extrapolate beyond the
 training groups. Ridge shrinks the slopes while leaving the intercept free.
 Choose the penalty using training and validation data. `alpha` applies to
@@ -35,6 +37,12 @@ assert!(predictions[1] > predictions[0]);
   output. Both work with `--no-default-features`.
 
 ## Repeat the comparison
+
+Check the published tables without the datasets using
+`python3 -B benchmarks/bench_atlas/ridge/summary.py`. The measured workers
+ran on an Apple M5 Pro with 64 GiB of RAM, macOS 26.4.1 and Rust 1.100.1.
+The [Rust solver](../../../src/matrix/ridge.rs) was introduced at `f0626dd`;
+the [collector](replay.py) and [LSQR control](control.py) are from `92cfacb`.
 
 Use the [pinned tools and data](../README.md#get-one-edition). Follow the
 [worker build](../README.md#rebuild-the-workers) and define `study` as in

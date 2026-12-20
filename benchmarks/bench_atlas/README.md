@@ -10,6 +10,7 @@
 [Fixed purchase dates](olist-controls-scores.md) ·
 [Olist numeric ramps](olist-ramps-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
+[Native ridge vs LSQR](ridge/scores.md) · [Rust ridge example](ridge/) ·
 [Notebook](compare.ipynb) · [Run a full pass with memory limits](cycles/)
 
 Try **Forest Cover** first. Numeric ramps raised TabRivet accuracy from
@@ -64,6 +65,7 @@ python3 -B benchmarks/bench_atlas/olist_ramps_report.py
 python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
+python3 -B benchmarks/bench_atlas/ridge/summary.py
 ```
 
 The checker validates protocol hashes, inventory, split structure, engine

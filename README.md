@@ -1268,6 +1268,11 @@ latency, peak RAM and checks against earlier runtimes. Compare both
 [XGBoost serving interfaces](benchmarks/bench_atlas/scores.md#in-place-requests)
 before drawing conclusions about latency. Data stays local.
 
+On the same three held-out building geometries, [native ridge regression](benchmarks/bench_atlas/ridge/)
+reduced heating RMSE from **5.27 to 3.87** and cooling RMSE from **5.99 to 4.20**
+versus the scalar network. The network had lower error on the other six
+[regression splits](benchmarks/bench_atlas/ridge/scores.md).
+
 ### Prediction quality · held-out test
 
 Native Rust vs XGBoost 3.4.1 trees. Same input rows, different training

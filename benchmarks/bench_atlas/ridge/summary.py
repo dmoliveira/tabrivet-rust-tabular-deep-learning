@@ -93,13 +93,16 @@ def render(data):
     def error(k, engine):
         return tasks[k]["records"][engine]["metrics"][main[k]["primary"]]
 
-    energy = sum(error(k, "rust") < min(baseline[k][e] for e in ("native", "tree"))
-                 for k in ("energy_heat", "energy_cool"))
+    energy = ("energy_heat", "energy_cool")
+    better = sum(error(k, "rust") < min(baseline[k][e] for e in ("native", "tree")) for k in energy)
+    losses = sum(error(k, "rust") > baseline[k]["native"] for k in tasks if k not in energy)
     count = sum(main[k]["partitions"]["test"]["rows"] for k in tasks)
     yield "# Native ridge · eight regression splits"
     yield ""
-    yield (f"Rust ridge beat both the scalar network and XGBoost on **{energy}/2 Energy targets**. "
-           "They share the same three held-out building geometries. All tests were already known.")
+    yield (f"Rust ridge beat both the scalar network and XGBoost on **{better}/2 Energy targets**. "
+           f"The scalar network had lower error on {losses}/6 remaining splits. "
+           "Both Energy targets share the same three held-out building geometries. "
+           "All tests were already known.")
     yield ""
     yield (f"All **{count:,} test predictions** across eight splits agreed with the float64 LSQR control "
            "within the [preset tolerances](protocol.md). Three repeats per engine gave identical "
@@ -127,6 +130,12 @@ def render(data):
            "Bike scores hourly rentals, Housing dollars, Concrete MPa and Ames log prices.")
     yield ""
     yield "## Cost per process"
+    yield ""
+    exceptions = [NAMES[k] for k, task in tasks.items() if not paired(task, lambda t: t["solver_s"])[2]]
+    wins = sum(paired(t, lambda r: r["fit_s"])[2] for t in tasks.values())
+    yield (f"Rust took less time from process start through model export on {wins}/8 splits. "
+           f"Timing only the solver, Rust met the reduction rule on {len(tasks) - len(exceptions)}/8."
+           + (" Exceptions: " + ", ".join(exceptions) + "." if exceptions else ""))
     yield ""
     yield (f'{" ".join(data["system"])}, one thread, Python {data["python"]}, '
            f'NumPy {data["numpy"]}, SciPy {data["scipy"]}, scikit-learn {data["sklearn"]}. '
