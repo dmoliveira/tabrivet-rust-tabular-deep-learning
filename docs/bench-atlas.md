@@ -178,6 +178,33 @@ These results suggest what to try on fresh data.
   entire mixtures held out, native RMSE was **5.19 MPa** and tree RMSE
   was **4.59 MPa**. A random row split asks a different question.
 
+### Do ramps still help with extra features?
+
+**Only on unseen mixtures in this comparison.** We kept the expanded
+tables above and added 16-bin ramps to the eight original numeric columns.
+The added features stayed scalar. On grouped Concrete, TabRivet’s test
+RMSE fell from **5.187 to 4.824 MPa**. All three seeds improved. That
+closed 61% of the gap to XGBoost 3.4.1, which scored **4.594 MPa**.
+XGBoost 3.2.0 scored **4.584 MPa**.
+
+<div class="tr-response" data-bench-combined role="group" aria-label="Expanded features, prediction errors and costs" hidden>
+<template><!--
+{{#include ../design/bench-combined.json}}
+--></template>
+</div>
+
+Switch from **Test RMSE** to **Validation RMSE**. Ramps had the lowest
+mean validation error on grouped Concrete, but both tree versions did
+better on the test. On **Concrete · random**, ramps helped two seeds yet
+raised mean test error from 5.70 to 6.17 MPa. Select **Seed 42** to see
+why. Housing error also rose, from $46,756 to $46,967.
+
+For **64 rows** on grouped Concrete, p95 rose from 21.94 to **29.46 µs**
+with ramps. That was still below in-place XGBoost 3.4.1 at **39.67 µs**.
+Peak serving RAM was **2.84 vs 6.31 MiB**. On random Concrete, the ramp
+model took longer per batch than either tree version. These 18 new fits
+used known tests. [Compare all seeds, fit costs and paired timings](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/combined-scores.md).
+
 ## How many frauds can reviewers catch?
 
 On **IEEE-CIS**, the last 118,108 transactions contain 4,064 frauds.

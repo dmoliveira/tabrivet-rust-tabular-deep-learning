@@ -172,6 +172,8 @@ l’1% delle transazioni?
 
 Su [Concrete](bench-atlas.md#what-if-you-train-again), scegli **Seed 123**.
 Quale versione di XGBoost ha l’RMSE più basso? Confrontala con **Ramps 32**.
+Per le [miscele nuove](bench-atlas.md#do-ramps-still-help-with-extra-features),
+il modello con l’errore di validazione più basso vince anche sul test?
 
 ```sh
 {{#include ../design/start.txt:analyze}}

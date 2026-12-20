@@ -170,6 +170,8 @@ yalnızca %1’ini inceleyebiliyorsanız işlem geçmişi işe yarıyor mu?
 
 [Concrete](bench-atlas.md#what-if-you-train-again) için **Seed 123** seçin.
 Hangi XGBoost sürümünün RMSE değeri daha düşük? **Ramps 32** ile karşılaştırın.
+[Yeni karışımlarda](bench-atlas.md#do-ramps-still-help-with-extra-features)
+doğrulama hatası en düşük model, testte de en düşük hatayı veriyor mu?
 
 ```sh
 {{#include ../design/start.txt:analyze}}

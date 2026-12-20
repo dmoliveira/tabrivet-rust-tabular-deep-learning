@@ -170,6 +170,8 @@ nur 1 % aller Zahlungen prüfen kannst?
 
 Wähle bei [Concrete](bench-atlas.md#what-if-you-train-again) **Seed 123**.
 Welche XGBoost-Version hat den niedrigeren RMSE? Vergleiche sie mit **Ramps 32**.
+Hat bei [neuen Mischungen](bench-atlas.md#do-ramps-still-help-with-extra-features)
+das Modell mit dem kleinsten Validierungsfehler auch den kleinsten Testfehler?
 
 ```sh
 {{#include ../design/start.txt:analyze}}

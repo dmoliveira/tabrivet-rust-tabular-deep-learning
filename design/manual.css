@@ -917,9 +917,10 @@ body, .menu-title, .sidebar, .content {
 .tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-refit]) .tr-controls { grid-template-columns: 1.5fr 1fr; }
 .tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-refit]) label:first-child { grid-column: auto; }
 .tr-response[data-bench-atlas] .tr-track [data-model="direct"] { background: #b0702c; }
-.tr-response:is([data-bench-atlas],[data-bench-refit]) .tr-track [data-model="prior"] { background: #966da6; }
+.tr-response:is([data-bench-atlas],[data-bench-refit],[data-bench-combined]) .tr-track [data-model="prior"] { background: #966da6; }
 .tr-response:is([data-bench-atlas],[data-bench-refit]) select:disabled { opacity: .7; cursor: default; }
-.tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-refit]) .tr-plot { margin-bottom: 0; font-variant-numeric: tabular-nums; }
+.tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-refit],[data-bench-combined]) .tr-plot { margin-bottom: 0; font-variant-numeric: tabular-nums; }
+.tr-response[data-bench-combined] .tr-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 198px), 1fr)); }
 .tr-response[data-bench-ieee] .tr-bar + .tr-plot-heading { margin-top: 24px; }
 .tr-test-ranges { border-top: 1px solid var(--tr-rule); margin-top: 20px; padding-top: 16px; }
 .tr-test-range { margin-top: 15px; color: var(--tr-accent); }
@@ -944,7 +945,7 @@ body, .menu-title, .sidebar, .content {
 @container (max-width: 510px) {
   .tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-refit]) .tr-controls { grid-template-columns: 1fr; }
 }
-@media print { .tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-refit]) { display: none; } }
+@media print { .tr-response:is([data-bench-atlas],[data-bench-ieee],[data-bench-refit],[data-bench-combined]) { display: none; } }
 .tr-response[data-atlas] { font-variant-numeric: tabular-nums; }
 .tr-response[data-atlas] .tr-controls { grid-template-columns: minmax(0, 2fr) minmax(128px, 1fr); }
 .tr-response[data-atlas] .tr-plot { margin: 16px 0 0; padding-top: 16px; }

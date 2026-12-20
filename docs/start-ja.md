@@ -142,6 +142,8 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 
 [Concrete](bench-atlas.md#what-if-you-train-again) で **Seed 123** を選びます。
 RMSE が小さいのは XGBoost のどちらのバージョンですか？ **Ramps 32** とも比べてみましょう。
+[未知の配合](bench-atlas.md#do-ramps-still-help-with-extra-features)では、
+検証誤差が最も小さいモデルがテストでも最も良い結果を出しますか？
 
 ```sh
 {{#include ../design/start.txt:analyze}}

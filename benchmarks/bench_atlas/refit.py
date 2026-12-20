@@ -75,17 +75,17 @@ def manifest(args):
     return record
 
 
-def tree(args, source, dest, shape, seed):
+def tree(args, source, dest, shape, seed, *, worker=TREE):
     lib = libraries(args)
     model = dest / "trees.ubj"
     env = dict(ENV, ATLAS_XGBOOST=str(lib["3.2.0"]), ATLAS_XGBOOST_VERSION="3.2.0")
     if not (dest / "fit.json").exists():
-        result = run(TREE, "fit", source, model, *shape, "--seed", str(seed), env=env)
+        result = run(worker, "fit", source, model, *shape, "--seed", str(seed), env=env)
         check(result["version"] == [3, 2, 0], "unexpected training runtime")
         write(dest / "fit.json", result)
     for name, runtime in (("score", "3.2.0"), ("replay", "3.4.1")):
         if not (dest / f"{name}.json").exists():
-            result = run(TREE, "score", source, model, *shape, "--output", dest / f"{name}.bin",
+            result = run(worker, "score", source, model, *shape, "--output", dest / f"{name}.bin",
                          env=dict(env, ATLAS_XGBOOST=str(lib[runtime]), ATLAS_XGBOOST_VERSION=runtime))
             write(dest / f"{name}.json", result)
 

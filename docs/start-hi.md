@@ -145,6 +145,8 @@ Digits के लिए [मॉडलों के आकार की तुल
 
 [Concrete](bench-atlas.md#what-if-you-train-again) में **Seed 123** चुनें।
 XGBoost के किस संस्करण का RMSE कम है? इसकी तुलना **Ramps 32** से करें।
+[नए मिश्रणों](bench-atlas.md#do-ramps-still-help-with-extra-features) के लिए
+क्या वैलिडेशन में सबसे कम गलती करने वाला मॉडल टेस्ट में भी सबसे अच्छा है?
 
 ```sh
 {{#include ../design/start.txt:analyze}}

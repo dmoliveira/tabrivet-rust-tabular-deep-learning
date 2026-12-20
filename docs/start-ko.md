@@ -144,6 +144,8 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 
 [Concrete](bench-atlas.md#what-if-you-train-again)에서 **Seed 123**을 선택하세요.
 어느 XGBoost 버전의 RMSE가 더 낮나요? **Ramps 32**와도 비교해 보세요.
+[새로운 배합](bench-atlas.md#do-ramps-still-help-with-extra-features)에서는
+검증 오차가 가장 작은 모델이 테스트에서도 가장 좋은 결과를 내나요?
 
 ```sh
 {{#include ../design/start.txt:analyze}}

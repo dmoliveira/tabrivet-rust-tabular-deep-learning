@@ -133,11 +133,11 @@ def prepare(task, seed, source, fitted, root, optimized, keys):
     return probes
 
 
-def measure(dest, key, meta, classes, native, tree, tag):
+def measure(dest, key, meta, classes, native, tree, tag, *, version="3.4.1"):
     shape = [str(meta["channels"]), str(classes)]
     if key == "tree":
         start = perf_counter()
-        output = subprocess.check_output([tree, dest, *shape, "dense", "3.4.1"],
+        output = subprocess.check_output([tree, dest, *shape, "dense", version],
                                          cwd=dest, env=ENV, timeout=90)
         elapsed = perf_counter() - start
         record = dict(**json.loads(output), wall_s=elapsed)

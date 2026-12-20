@@ -5,7 +5,8 @@
 [Per-fit aggregates](results.json) · [In-place serving](direct.md) ·
 [Width 64 on Apple silicon](width64/) · [32 vs 64 units](compact-scores.md) ·
 [Test sample sensitivity](sensitivity-scores.md) · [IEEE-CIS fraud](ieee-scores.md) ·
-[Retraining across versions](refit-scores.md) · [Notebook](compare.ipynb)
+[Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
+[Notebook](compare.ipynb)
 
 Try **Forest Cover** first. Numeric ramps raised TabRivet accuracy from
 85.99% to 90.32%, but increased median training time from 17.41 to 31.72 s.
@@ -52,6 +53,7 @@ python3 -B benchmarks/bench_atlas/compact_report.py
 python3 -B benchmarks/bench_atlas/sensitivity_report.py
 python3 -B benchmarks/bench_atlas/ieee_report.py
 python3 -B benchmarks/bench_atlas/refit_report.py
+python3 -B benchmarks/bench_atlas/combined_report.py
 ```
 
 The checker validates protocol hashes, inventory, split structure, engine
@@ -413,6 +415,68 @@ test predictions across both library versions. `--published` on the
 packer also requires the original binary hashes. Only [aggregate
 evidence](refit.json) belongs in the repository.
 
+## Combine ramps and domain features
+
+**Do the two gains add up?** For unseen concrete mixtures, adding ramps
+to the expanded recipe cut RMSE from 5.187 to 4.824 MPa on the known
+test. Both tree versions stayed below 4.60. Error rose on random Concrete
+and Housing. Compare [all seeds and serving costs](combined-scores.md)
+or try the [interactive chart](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html#do-ramps-still-help-with-extra-features).
+
+The only change to the network recipe is `schema.piecewise_bins` on the
+eight original numeric features. For example, add this **under `schema`**
+in the expanded Concrete YAML. Keep the seven added features in `features`.
+
+```yaml
+piecewise_bins:
+  cement: 16
+  slag: 16
+  ash: 16
+  water: 16
+  plasticiser: 16
+  coarse: 16
+  fine: 16
+  age: 16
+```
+
+For the [frozen study](combined.md), keep `housing`, `concrete` and
+`mixtures` in `runs/atlas/main` and `runs/atlas/followup` from
+[Run and inspect](#run-and-inspect). Use the historical `ATLAS_BIN`
+from [Rebuild the workers](#rebuild-the-workers), the `6da4a14` build
+from [Replay version changes](#replay-version-changes) and the
+[C API header](direct.md#replay). Use a fresh output directory. The two
+fit commands can run concurrently. Run the serving command alone.
+
+```sh
+out=runs/atlas/combined
+current=runs/atlas/6da4a14/target/release
+worker=target/release/examples/atlas_tree
+ATLAS_BIN="$PWD/runs/atlas/7ed8b30/target/release" \
+  "$PY" -B benchmarks/bench_atlas/combined.py runs/atlas/followup "$out" native runs/atlas/main "$current"
+"$PY" -B benchmarks/bench_atlas/combined.py runs/atlas/followup "$out" tree \
+  "$worker" runs/atlas/old-xgb runs/atlas/xgb
+"$PY" -B benchmarks/bench_atlas/combined_serve.py runs/atlas/followup "$out" \
+  --current "$current" --worker "$worker" --header /absolute/path/to/c_api.h \
+  --old-xgb runs/atlas/old-xgb --xgb runs/atlas/xgb
+python3 -B benchmarks/bench_atlas/combined_report.py --input "$out/combined.json"
+```
+
+The new `native/mixtures/native-42.yaml` is a complete training recipe.
+The scripts compare the old and new tables by ordered split and target
+digests and check the archived models. Only [summary records](combined.json)
+are public. Tree test predictions matched on reload in both versions.
+The 288 serving processes used the first 64 **validation** rows.
+We checked 18,576 exported Rust values and 110,736 in-place tree calls,
+including warm-ups for the C API.
+
+For an interrupted job, stop its worker before passing `--resume` after
+`"$out"`. The collectors keep completed fits and move unfinished files
+into `interrupted-*` directories. Serving checks the saved probes, workers
+and per-process records before using cached times. It also verifies
+each selected tree’s round count and recomputes validation RMSE from
+every checkpoint (relative tolerance `1e-12` for Rust, one float32 epsilon
+for XGBoost). Keep all private artifacts together for these checks.
+
 ## How to compare versions and costs
 
 * Only validation chose the earliest minimum log loss or RMSE. No refit
@@ -445,6 +509,11 @@ evidence](refit.json) belongs in the repository.
   random Concrete. The two studies ran under different host loads.
 
 ### Discrepancies and failed attempts
+
+The first combined-input run stopped before Housing CSV verification:
+the new directory lacked `split.json`. We restored that metadata from
+the checked split and recipe and continued with all three original
+Housing fits and prediction files. Serving had not started.
 
 The saved-model TabRivet and XGBoost replays were exact. One Forest Cover
 ridge margin exceeded `1e-6 + 1e-5 × |reference|` by the test criterion:

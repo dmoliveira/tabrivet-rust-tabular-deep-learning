@@ -168,6 +168,8 @@ No [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), compare
 
 Em [Concrete](bench-atlas.md#what-if-you-train-again), escolha **Seed 123**.
 Qual versão do XGBoost tem o menor RMSE? Compare com **Ramps 32**.
+Para [misturas novas](bench-atlas.md#do-ramps-still-help-with-extra-features),
+o modelo com o menor erro na validação também vence no teste?
 
 ```sh
 {{#include ../design/start.txt:analyze}}

@@ -171,6 +171,8 @@ Anda hanya bisa memeriksa 1% transaksi?
 
 Di [Concrete](bench-atlas.md#what-if-you-train-again), pilih **Seed 123**.
 Versi XGBoost mana yang RMSE-nya lebih rendah? Bandingkan dengan **Ramps 32**.
+Untuk [campuran baru](bench-atlas.md#do-ramps-still-help-with-extra-features),
+apakah model dengan galat validasi terendah juga unggul pada data uji?
 
 ```sh
 {{#include ../design/start.txt:analyze}}

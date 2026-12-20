@@ -139,6 +139,8 @@
 
 在 [Concrete](bench-atlas.md#what-if-you-train-again) 中选择 **Seed 123**。
 哪个版本的 XGBoost 的 RMSE 更低？再和 **Ramps 32** 比一比。
+对于[未见过的配比](bench-atlas.md#do-ramps-still-help-with-extra-features)，
+验证误差最小的模型在测试集上也表现最好吗？
 
 ```sh
 {{#include ../design/start.txt:analyze}}

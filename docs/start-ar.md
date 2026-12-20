@@ -151,6 +151,8 @@
 
 في [Concrete](bench-atlas.md#what-if-you-train-again)، اختر **Seed 123**.
 أيّ إصدار من XGBoost يحقق قيمة RMSE أقل؟ قارنه مع **Ramps 32**.
+عند تقييم [خلطات جديدة](bench-atlas.md#do-ramps-still-help-with-extra-features)،
+هل يحقق النموذج الأقل خطأً في التحقق أقل خطأ في الاختبار أيضًا؟
 
 ```sh
 {{#include ../design/start.txt:analyze}}

@@ -225,6 +225,42 @@
     draw();
     root.hidden = false;
   }
+  function benchCombined(root, tasks) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const split = choose("Expanded split", Object.entries(tasks).map(([key, t]) => [key, t.label]));
+    const measure = choose("Expanded measure", [
+      ["rmse", "Test RMSE"], ["validation", "Validation RMSE"], ["mae", "Test MAE"],
+      ["single", "1 row p95 · µs"], ["batch", "64 rows p95 · µs"], ["tail", "64 rows p99 · µs"],
+      ["rss", "Serve peak · MiB"], ["fit", "Fit wall · s"], ["peak", "Fit peak · MiB"],
+    ]);
+    const seed = choose("Expanded seed", [["all", "Summary"], ...pairedSeeds]);
+    const colors = { "TabRivet scalar": "Standalone", "TabRivet ramps": "TabRivet",
+      "XGBoost 3.2.0": "prior", "XGBoost 3.4.1": "XGBoost" };
+    split.value = "mixtures";
+    function draw() {
+      const t = tasks[split.value], key = measure.value, i = seed.selectedIndex;
+      const score = ["rmse", "validation", "mae"].includes(key);
+      const fit = ["fit", "peak"].includes(key);
+      const digits = score ? (t.unit === "USD" ? 2 : 5) : 3;
+      const label = i ? `Seed ${seed.value}` : score ? "Mean · 3 seeds" : "Median · 3 seeds";
+      const title = measure.selectedOptions[0].text + (score ? ` · ${t.unit}` : "") + " ↓";
+      const heading = element("div", undefined, "tr-plot-heading");
+      heading.append(element("strong", title), element("span", label));
+      plot.replaceChildren(heading);
+      const max = Math.max(...Object.values(t.models).flatMap(row => row[key]));
+      for (const [model, row] of Object.entries(t.models)) {
+        const value = row[key][i];
+        bar(plot, colors[model], model)(value / max, number(value, digits));
+      }
+      const note = score ? `${number(t.valid)} validation rows select the checkpoint. ${number(t.test)} rows measure test error.` :
+        fit ? "Separate training runs under different loads. TabRivet includes CSV processing and checkpoints." :
+          "Encoded validation rows. Median of eight worker orders per seed. XGBoost uses the in-place C API.";
+      plot.append(element("p", `${note} ${t.scalar} scalar channels; ${t.ramps} with ramps.`, "tr-size"));
+    }
+    draw();
+    root.hidden = false;
+  }
   function benchIeee(root, { budget, positives, series }) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
@@ -6428,6 +6464,7 @@
     if (root.hasAttribute("data-bench-atlas")) return benchAtlas(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-ieee")) return benchIeee(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-refit")) return benchRefit(root, JSON.parse(source));
+    if (root.hasAttribute("data-bench-combined")) return benchCombined(root, JSON.parse(source));
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));
     if (root.hasAttribute("data-reviews")) return reviews(root, JSON.parse(source));
     if (root.hasAttribute("data-sentiment")) return sentiment(root, JSON.parse(source));

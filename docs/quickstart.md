@@ -569,6 +569,8 @@ if you can review only 1% of transactions?
 
 On [Concrete](bench-atlas.md#what-if-you-train-again), select **Seed 123**.
 Which XGBoost version has lower RMSE? How does it compare with **Ramps 32**?
+For [unseen mixtures](bench-atlas.md#do-ramps-still-help-with-extra-features),
+does the model with the lowest validation error also win on the test?
 
 ## Follow a prediction and read a benchmark
 
