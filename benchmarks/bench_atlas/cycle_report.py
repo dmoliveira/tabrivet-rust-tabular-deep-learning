@@ -10,6 +10,7 @@ from statistics import median
 
 from atlas_paths import resolve
 from cycle import JOBS
+from cycle_clocks import check_requests
 from cycle_records import collect, trial, validate
 from cycle_tracks import MIB, parsers, tracks
 from evidence import HERE, check, read
@@ -51,6 +52,10 @@ def comparison(data, reference):
     yield (f'**{len(pairs):,} fits** · {tests:,} scored test rows across fits · '
            f'{640 * len(pairs):,} timed requests. These counts include repeated evaluations '
            'of the same rows. Each comparison uses the same seed, split, targets and encoded inputs.')
+    if "request_hashes" in data["manifest"]:
+        yield ""
+        yield (f'Checked {2 * len(pairs):,} distinct [ordered request series](README.md#reading-the-clocks), '
+               'one per worker and request size.')
     yield ""
     yield "| Engine | Fits | Changed model hashes | Changed checkpoints | Changed score files | Changed metrics |"
     yield "|---|---:|---:|---:|---:|---:|"
@@ -270,6 +275,7 @@ def archive(paths, reference):
     """Yield verified reports in time order, rejecting duplicate or overlapping work."""
     receipts = set()
     clocks = set()
+    requests = set()
     previous = None
     for path in paths:
         data = read(path)
@@ -284,6 +290,8 @@ def archive(paths, reference):
                 digest = task["clocks"]["sha256"]
                 check(digest not in clocks, f"{path.name}: reused split clocks")
                 clocks.add(digest)
+                if "requests" in task["clocks"]:
+                    check_requests(task["clocks"]["requests"], len(task["runs"]), requests)
         attempts = [*data["processes"].values(),
                     *(p for failures in data["failures"].values() for p in failures if p)]
         starts = [datetime.fromisoformat(p["started"]) for p in attempts]

@@ -145,6 +145,15 @@ into paired latency claims. For an optimization, compare matched inputs in
 alternating fresh processes; require unchanged quality and disclose costs
 that got worse.
 
+When the manifest includes `request_hashes`, each supervised job seals its
+fit, export and serving records before the next job starts. Resume and
+report collection check the records against that receipt. In each split,
+`clocks.requests` follows fit order. Each pair contains SHA-256 digests of
+the 512 single-row times and the 128 batch times, in that order. Hash each
+array of integer nanoseconds as compact JSON in call order. The offline
+checker rejects a repeated series within or across passes that include
+these hashes. Earlier reports have one combined clock digest per split.
+
 ### CPU time in supervised fits
 
 Passes with `fit_cpu` in the manifest also report user and system CPU

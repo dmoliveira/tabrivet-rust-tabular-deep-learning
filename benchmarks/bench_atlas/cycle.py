@@ -16,6 +16,7 @@ from tempfile import TemporaryDirectory
 
 from atlas_paths import resolve
 from companions import BENCH, SPECIAL
+from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint
 from cycle_guard import MIB, pressure, run
 from evidence import BASE, EXTRA, FOLLOW, HERE, SCALE, check, extract, read, sha, validate_task
 
@@ -80,8 +81,9 @@ def identity(args, env):
                 python=platform.python_version(), packages=packages, workers=hashes,
                 inventory=sha(args.root / "inventory.json"), samples=sha(args.root / "samples.json"),
                 baseline=sha(HERE / "results.json"), drivers=drivers.hexdigest(),
-                 guard_mib=[args.rss_mib, args.reserve_mib],
-                 fit_cpu=dict(clock="RUSAGE_CHILDREN", logical_cpus=cpus))
+                guard_mib=[args.rss_mib, args.reserve_mib],
+                fit_cpu=dict(clock="RUSAGE_CHILDREN", logical_cpus=cpus),
+                request_hashes=REQUEST_HASHES)
 
 
 def check_fit_cpu(fit, clock):
@@ -164,21 +166,38 @@ def attempts(root, name):
     return ordered
 
 
-def history(root, name):
+def receipt(root, name, folder, seen=None):
+    manifest = root / "pass.json"
+    result = folder / "result.json"
+    record = {"job": name, "pass": sha(manifest), "process": sha(folder / "process.json"),
+              "result": sha(result)}
+    if name not in COMPANIONS and "request_hashes" in read(manifest):
+        if seen is None:
+            seen = set()
+        proofs = {}
+        tasks = read(result)
+        check(list(tasks) == (FOLLOW if name == "followup" else [name]), "wrong job clock records")
+        for key, task in tasks.items():
+            proof = clocks(folder / "work" / key, task, requests=True)
+            check_requests(proof["requests"], len(task["runs"]), seen)
+            proofs[key] = proof
+        record["clocks"] = fingerprint(proofs)
+    return record
+
+
+def history(root, name, *, seen=None):
     """Return unsealed attempts in order and the sole, final receipt if present."""
     folders = attempts(root, name)
     for folder in folders:
-        receipt = folder / "receipt.json"
-        check(not receipt.is_symlink(), f"{name}: linked receipt")
-        if not receipt.exists():
+        seal = folder / "receipt.json"
+        check(not seal.is_symlink(), f"{name}: linked receipt")
+        if not seal.exists():
             continue
         check(folder == folders[-1], f"{name}: attempt after sealed result")
         process, result = folder / "process.json", folder / "result.json"
-        check(all(p.is_file() and not p.is_symlink() for p in (receipt, process, result)),
+        check(all(p.is_file() and not p.is_symlink() for p in (seal, process, result)),
               f"{name}: missing or linked evidence")
-        meta = read(receipt)
-        check(meta == {"job": name, "pass": sha(root / "pass.json"),
-                       "process": sha(process), "result": sha(result)}, f"{name}: receipt mismatch")
+        check(read(seal) == receipt(root, name, folder, seen), f"{name}: receipt mismatch")
         stats = read(process)
         check(stats["exit"] == 0 and stats["stop"] is None, f"{name}: sealed failed attempt")
         return folders[:-1], folder
@@ -210,8 +229,11 @@ def collect(args, env):
         check(read(manifest) == stamp, "pass identity changed")
     else:
         write(manifest, stamp)
-    for name in args.jobs or JOBS:
-        prior, sealed = history(root, name)
+    # Include earlier invocations even when --jobs only names pending work.
+    seen = set()
+    existing = {name: history(root, name, seen=seen) for name in JOBS}
+    for name in dict.fromkeys(args.jobs or JOBS):
+        prior, sealed = existing[name]
         if sealed:
             print(name, "already collected", flush=True)
             continue
@@ -236,9 +258,7 @@ def collect(args, env):
                     check_fit_cpu(row["fit"], stamp["fit_cpu"])
         check(identity(args, env) == stamp, "pass identity changed")
         write(folder / "result.json", result)
-        write(folder / "receipt.json", {"job": name, "pass": sha(manifest),
-                                        "result": sha(folder / "result.json"),
-                                        "process": sha(folder / "process.json")})
+        write(folder / "receipt.json", receipt(root, name, folder, seen))
         print(name, "collected", round(stats["wall_s"], 2), "s, group sample",
               round(stats["sampled_group_bytes"] / MIB), "MiB", flush=True)
 

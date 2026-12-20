@@ -1,7 +1,5 @@
 """Reduce a pass to portable evidence and check the per-fit comparisons offline."""
-import hashlib
 from datetime import datetime, timedelta
-import json
 import math
 import re
 from statistics import mean, pstdev
@@ -9,57 +7,16 @@ from statistics import mean, pstdev
 from companions import SPECIAL, published_tracks, validate_tracks
 from cycle import (COMPANIONS, EVENTS, EXAMPLES, JOBS, MAIN, VECTORS,
                    check_fit_cpu, evidence, history, preflight)
+from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint, positive
 from cycles.companion_times import phases as companion_phases
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
 from ieee_report import minimum_elapsed_ns
-
-
-def fingerprint(item):
-    raw = json.dumps(item, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    return hashlib.sha256(raw.encode()).hexdigest()
-
-
-def positive(value):
-    return type(value) in (int, float) and 0 < value < math.inf
 
 
 def signature(task):
     matrices = {k: [task[k]["hashes"], task[k]["width"]]
                 for k in ("input", "ramp_input") if k in task}
     return fingerprint([task["partitions"], task["source_sha256"], matrices])
-
-
-def clocks(folder, task):
-    """Recompute nearest ranks from all timed calls, including the Python boundary."""
-    hashes, walls = [], []
-    for row in task["runs"]:
-        seed = row["seed"]
-        path = folder / (row["engine"] + (f"-{seed}" if seed else ""))
-        raw = read(path / "serve.json")
-        saved = row["serving"]
-        times = [raw["load_ns"], raw["first_ns"], *raw["single"], *raw["batch"]]
-        check(all(type(t) is int and t > 0 for t in times) and sum(times) <= raw["wall_s"] * 1e9,
-              "impossible process time")
-        check(all(raw[k] == saved[k] for k in ("load_ns", "first_ns", "peak_rss_bytes")),
-              "serving identity")
-        for key, n in (("single", 512), ("batch", 128)):
-            ordered = sorted(raw[key])
-            check(len(ordered) == n and saved[key + "_ns"] ==
-                  [ordered[(n * q + 99) // 100 - 1] for q in (50, 95, 99)], "request quantiles")
-        fit = read(path / "fit.json")
-        if "validation_loss" in fit:
-            curve = fit.pop("validation_loss")
-            check(len(curve) == fit["epochs"] and fit["selected"] == 1 + curve.index(min(curve)),
-                  "checkpoint drift")
-            fit["minimum"] = min(curve)
-        check(("cpu_s" in fit) == ("cpu_s" in row["fit"])
-              and all(row["fit"][key] == val for key, val in fit.items()), "fit record mismatch")
-        scores = read(path / "score.json")
-        check(scores["rows"] == task["partitions"]["test"]["rows"] and positive(scores["wall_s"]),
-              "wrong test export length or wall time")
-        hashes.append([sha(path / f"{k}.json") for k in ("fit", "score", "serve")])
-        walls.append([scores["wall_s"], raw["wall_s"]])
-    return dict(sha256=fingerprint(hashes), score_serve_s=walls)
 
 
 def scalar_scores(row):
@@ -78,12 +35,12 @@ def trial(row):
                 fit=costs, serving=row["serving"], probe=row["probe"])
 
 
-def supervised(task, original, folder):
+def supervised(task, original, folder, *, requests=False):
     for row, old in zip(task["runs"], original["runs"], strict=True):
         check(row["fit"].get("recipe_sha256") == old["fit"].get("recipe_sha256"), "recipe drift")
         if row["answers_sha256"] == old["answers_sha256"]:
             check(row["metrics"] == old["metrics"], "same predictions but different metrics")
-    return dict(primary=task["primary"], inputs=signature(task), clocks=clocks(folder, task),
+    return dict(primary=task["primary"], inputs=signature(task), clocks=clocks(folder, task, requests=requests),
                 preparation_s=task["preparation_s"], runs=[trial(row) for row in task["runs"]])
 
 
@@ -118,8 +75,13 @@ def collect(root, reference):
             data["companions"][job] = result
         else:
             group = "main" if job in MAIN else "followup"
+            requests = "request_hashes" in data["manifest"]
             for name, task in result.items():
-                data[group][name] = supervised(task, reference[group][name], folder / "work" / name)
+                data[group][name] = supervised(task, reference[group][name], folder / "work" / name,
+                                               requests=requests)
+            if requests:
+                proof = fingerprint({name: data[group][name]["clocks"] for name in result})
+                check(proof == read(folder / "receipt.json")["clocks"], f"{job}: changed clock evidence")
     return data
 
 
@@ -297,6 +259,9 @@ def check_manifest(manifest):
     packages = manifest["packages"]
     fields = {"revision", "system", "python", "packages", "workers", "inventory",
               "samples", "baseline", "drivers", "guard_mib"}
+    if "request_hashes" in manifest:
+        fields.add("request_hashes")
+        check(manifest["request_hashes"] == REQUEST_HASHES, "request hash format")
     if "fit_cpu" in manifest:
         fields.add("fit_cpu")
         clock = manifest["fit_cpu"]
@@ -341,18 +306,23 @@ def validate(data, reference, *, partial=False):
     for job, record in data["companions"].items():
         companion_phases(job, record, data["processes"][job]["wall_s"])
     check(len({p["receipt"] for p in data["processes"].values()}) == len(jobs), "reused job receipt")
-    seen = set()
+    seen, requests = set(), set()
+    fields = {"sha256", "score_serve_s"}
+    if "request_hashes" in data["manifest"]:
+        fields.add("requests")
     for group in ("main", "followup"):
         for name, task in data[group].items():
             old = reference[group][name]
             check(task.keys() == {"primary", "inputs", "clocks", "preparation_s", "runs"}
-                  and task["clocks"].keys() == {"sha256", "score_serve_s"}
+                  and task["clocks"].keys() == fields
                   and task["primary"] == old["primary"] and positive(task["preparation_s"])
                   and signature(old) == task["inputs"]
                   and valid_sha(task["clocks"]["sha256"]), f"{name}: inputs or clocks")
             digest = task["clocks"]["sha256"]
             check(digest not in seen, f"{name}: reused split clocks")
             seen.add(digest)
+            if "requests" in fields:
+                check_requests(task["clocks"]["requests"], len(task["runs"]), requests)
             walls = task["clocks"]["score_serve_s"]
             for row, base, (score_s, serve_s) in zip(task["runs"], old["runs"], walls, strict=True):
                 validate_trial(row, base, fit_cpu=data["manifest"].get("fit_cpu"))
