@@ -2,6 +2,7 @@
 
 [History across passes](trends.md) tracks changes in models, checkpoints and
 predictions. Compare [TabRivet with each reference engine](engines.md),
+[model sizes, loading and first predictions](startup.md),
 [cosine search with popularity fallback](recommendations.md),
 [OTTO repeat and new-product hits](sessions.md),
 [time by job and processing step](durations.md),
@@ -637,7 +638,9 @@ changes an answer.
 
 With no arguments, `cycle_report.py` checks all archived pairs offline using
 only standard-library Python 3.11+. It rejects reused job receipts, duplicate
-split-clock digests and overlapping pass intervals. Each split digest covers
+split-clock digests and overlapping pass intervals. Matching XGBoost or
+sklearn file hashes must have matching byte counts. TabRivet records a
+content hash, which does not cover the entire file. Each split digest covers
 the private fit, score and serving records for all its models. The checker
 also rejects unexpected fields in runtime and supervised records before
 publication. It cross-checks schedules, quality and resource
@@ -666,6 +669,7 @@ requires the private run or a new replay.
 After reviewing and adding a new pair here, run
 `python3 -B benchmarks/bench_atlas/cycles/trends.py --write` to rebuild
 the history, job durations, serving percentiles, [engine comparisons](engines.md),
+[loading and first predictions](startup.md),
 [recommendation routes](recommendations.md), [session results](sessions.md) and charts.
 With no arguments this checks every pair and all summaries
 offline. Number reports in time order, starting at `001` without gaps.
