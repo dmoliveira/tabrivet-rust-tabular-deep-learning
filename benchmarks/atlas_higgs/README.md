@@ -93,6 +93,33 @@ disk. It verifies the original split and the dense CSV, model and test
 prediction digests. The pilot verifies metrics and counts without saving
 individual predictions.
 
+## Compare CSV writers
+
+The [six preparations](format-scores.md) matched all 3,083,879,418 bytes
+of the dense split. The Rust writer saved 61.3% of median preparation
+time in paired trials. Capturing its output in Python missed the
+[memory limit](format.md): the combined peak estimate rose by 610 MiB
+against an allowance of 64 MiB. The full pass therefore uses pandas.
+
+Check the archived decision with `python3 -B benchmarks/atlas_higgs/format_study.py`.
+For a fresh comparison, use the [pinned Python environment](../bench_atlas/README.md#rebuild-the-workers),
+the previous `5e70b7e` CLI and `ATLAS_BIN` pointing to the `82c5d54` release
+with `tabrivet` and `examples/atlas_native`. Build the formatter separately.
+Use a fresh private directory and at least 6 GiB of free disk.
+
+```sh
+cargo build --locked --release -j1 --example atlas_higgs
+"$PY" -B benchmarks/atlas_higgs/format_study.py --atlas "$BENCH_ATLAS" \
+  --worker target/release/examples/atlas_higgs --previous runs/atlas/5e70b7e/target/release \
+  --collect runs/atlas/higgs-format
+python3 -B benchmarks/atlas_higgs/format_study.py --input runs/atlas/higgs-format/format.json
+```
+
+The collector first checks signed zeros, subnormals, rounding boundaries
+and malformed blocks. Each trial rereads the gzip and round-trips all 110
+blocks. Only the first Rust trial also trains and scores a model. Its fit,
+scoring and serving clocks are outside the preparation time.
+
 ## Observations
 
 | Worker | ROC-AUC ↑ | Accuracy ↑ | Log loss ↓ | Fit s ↓ | Test rows/s ↑ | Peak MiB ↓ |
