@@ -127,6 +127,35 @@ top 50 is enough: before the last slot, at most 49 IDs have been used.
 Use [the discovery report](ranking.md#did-the-list-find-anything-new)
 to score the final order without moving first-time hits up the list.
 
+## Fill empty slots without dropping recent items
+
+If the shopper wants to return to something they just viewed, keep the
+last distinct items first. In the example below the shopper viewed 8,
+then 3, then 8 again. Product 8 takes one place, at the front.
+
+```rust
+use tabrivet::ranking::RecentItems;
+
+let mut shelf = RecentItems::new(4)?;
+assert_eq!(shelf.set_history(&[8, 3, 8]), [8, 3]);
+assert_eq!(shelf.fill(&[3, 5, 5, 6]), [8, 3, 5, 6]);
+assert_eq!(shelf.fill(&[7]), [8, 3, 7]);
+# Ok::<(), anyhow::Error>(())
+```
+
+Pass history oldest first. Call `set_history` for each new shopper, even
+if their history is empty. Reuse `fill` for separate click, cart and order
+lists. Each call starts from the same recent items. Filter unavailable IDs
+from both inputs first. Storage scales with the number of places, up to
+65,536, rather than the size of the catalog.
+
+On [12,899,779 OTTO sessions](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_temporal/session.md),
+reserving every fifth place for a popular item lowered weighted Recall@20
+from 0.86655 to 0.85963. Filling only vacancies kept every recent hit and
+added 43,443 hits, for **0.86705**. Just **80** of the extra hits were
+orders. Here “new” means *not previously seen in the session*, unlike
+the purchase history used in the Online Retail study above.
+
 ## Let RankNet fill the shelf
 
 ```sh

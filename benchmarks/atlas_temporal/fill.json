@@ -1,0 +1,51 @@
+{
+  "block_ns": [
+    1324625,
+    3662375,
+    14536250
+  ],
+  "blocks": 3150,
+  "equal_time_boundaries": 251151,
+  "events": 216716096,
+  "fit_events": 203816317,
+  "fit_s": 166.225432916,
+  "peak_bytes": 1175650304,
+  "per_type": {
+    "carts": {
+      "pop_hits": 10661,
+      "recent_hits": 420539,
+      "repeats": 421842,
+      "targets": 485767,
+      "fill_hits": 420632,
+      "fill_repeat_hits": 420539,
+      "fill_new_hits": 93
+    },
+    "clicks": {
+      "pop_hits": 116933,
+      "recent_hits": 4190700,
+      "repeats": 4243389,
+      "targets": 11852622,
+      "fill_hits": 4233970,
+      "fill_repeat_hits": 4190700,
+      "fill_new_hits": 43270
+    },
+    "orders": {
+      "pop_hits": 4950,
+      "recent_hits": 534698,
+      "repeats": 545902,
+      "targets": 561390,
+      "fill_hits": 534778,
+      "fill_repeat_hits": 534698,
+      "fill_new_hits": 80
+    }
+  },
+  "sessions": 12899779,
+  "weighted_recall20": {
+    "pop": 0.012861018615150814,
+    "recent": 0.8665454618687338,
+    "fill": 0.8670534657717135
+  },
+  "wall_s": 186.56532416678965,
+  "sha256": "fb88d6b02968abef8a62d2f895c9beb3fc14c4a378066aed63914c0b1242fed1",
+  "fill_sessions_s": 2110993.940230641
+}

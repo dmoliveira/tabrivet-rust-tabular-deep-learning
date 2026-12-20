@@ -1,0 +1,49 @@
+{
+  "task": "user-churn",
+  "splits": {
+    "train": {
+      "rows": 4708383,
+      "first": "2008-01-10",
+      "last": "2015-07-02",
+      "cuts": 31,
+      "no_history": 18359
+    },
+    "val": {
+      "rows": 409792,
+      "first": "2015-10-01",
+      "last": "2015-10-01",
+      "cuts": 1
+    },
+    "test": {
+      "rows": 351885,
+      "first": "2016-01-01",
+      "last": "2016-01-01",
+      "cuts": 1,
+      "no_history": 382
+    }
+  },
+  "scored": "test",
+  "review_rows": 20862040,
+  "indexed_rows": 12637638,
+  "index_s": 2.1834248332306743,
+  "fit_s": 18.208452166989446,
+  "inference_s": 0.40547908283770084,
+  "queries_per_s": 867825.2834582032,
+  "roc_auc": 0.6309351313394421,
+  "sklearn": "1.8.0",
+  "duckdb": "1.4.4",
+  "track": "rel",
+  "revision": "rel-amazon-21d7284-user-churn",
+  "verified_bytes": 7459708913,
+  "sha256_check_s": 11.197372292168438,
+  "wall_s": 23.639547707978636,
+  "peak_rss_mib": 957.640625,
+  "load1_start_end": [
+    26.3466796875,
+    34.25537109375
+  ],
+  "logical_cpus": 18,
+  "machine": "arm64",
+  "python": "3.12.16",
+  "numpy": "2.3.5"
+}

@@ -1,0 +1,53 @@
+{
+  "task": "higgs",
+  "metadata_sha256": "a0331ea5c7c1d8a33ef352da3a6b9d9100767fa3660b3741d0661b4d8e320947",
+  "compressed": [
+    {
+      "bytes": 2816407858,
+      "sha256": "ea302c18164d4e3d916a1e2e83a9a8d07069fa6ebc7771e4c0540d54e593b698"
+    }
+  ],
+  "system": [
+    "Darwin",
+    "arm64",
+    18
+  ],
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.18.1",
+    "sklearn": "1.8.0",
+    "pandas": "2.2.3"
+  },
+  "load_1m_start_end": [
+    11.35595703125,
+    22.021484375
+  ],
+  "verify_s": 4.0290293749421835,
+  "workload_s": 191.33603875013068,
+  "process_peak_bytes": 1214480384,
+  "direction": "higher",
+  "results": {
+    "train": 10500000,
+    "test": 500000,
+    "train_positive": 5564616,
+    "test_positive": 264507,
+    "variants": {
+      "combined": {
+        "roc_auc": 0.8113749812188773,
+        "fit_s": 21.165897169150412,
+        "test_rows_s": 4146927.0272043613
+      },
+      "low": {
+        "roc_auc": 0.7449809750102063,
+        "fit_s": 22.394781458657235,
+        "test_rows_s": 3852610.718255247
+      },
+      "derived": {
+        "roc_auc": 0.78349926432105,
+        "fit_s": 18.38477854290977,
+        "test_rows_s": 5807900.807665953
+      }
+    }
+  }
+}

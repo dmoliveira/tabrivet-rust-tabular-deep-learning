@@ -1,0 +1,42 @@
+{
+  "sessions": 12899779,
+  "events": 216716096,
+  "fit_events": 203816317,
+  "singletons": 0,
+  "equal_time_boundaries": 251151,
+  "fit_s": 403.13272870797664,
+  "suffixes": 12899779,
+  "scored_suffixes_s": 77617906.08064073,
+  "per_type": {
+    "clicks": {
+      "targets": 11852622,
+      "hits": 116933,
+      "recall20": 0.00986558079722782
+    },
+    "carts": {
+      "targets": 485767,
+      "hits": 10661,
+      "recall20": 0.021946735780734385
+    },
+    "orders": {
+      "targets": 561390,
+      "hits": 4950,
+      "recall20": 0.008817399668679527
+    }
+  },
+  "weighted_recall20": 0.012861018615150814,
+  "track": "otto",
+  "revision": "kaggle",
+  "verified_bytes": 2080714974,
+  "sha256_check_s": 2.6577277909964323,
+  "wall_s": 403.44854266708717,
+  "peak_rss_mib": 307.0625,
+  "load1_start_end": [
+    18.19482421875,
+    26.359375
+  ],
+  "logical_cpus": 18,
+  "machine": "arm64",
+  "python": "3.12.16",
+  "numpy": "2.3.5"
+}

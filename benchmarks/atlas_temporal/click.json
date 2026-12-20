@@ -1,0 +1,29 @@
+{
+  "shards": 1,
+  "rows": 1529035,
+  "numeric": 13,
+  "categorical": 26,
+  "positives": 49044,
+  "numeric_nulls": 3346350,
+  "categorical_nulls": 2454958,
+  "categorical_empty": 0,
+  "parse_s": 2.0532424156554043,
+  "rows_per_s": 744692.8761755221,
+  "fit_s": null,
+  "log_loss": null,
+  "duckdb": "1.4.4",
+  "track": "click",
+  "revision": "click-2015-02-15-part-00015-e11d69a",
+  "verified_bytes": 97084253,
+  "sha256_check_s": 0.07242687465623021,
+  "wall_s": 2.1347954170778394,
+  "peak_rss_mib": 146.609375,
+  "load1_start_end": [
+    32.95361328125,
+    32.95361328125
+  ],
+  "logical_cpus": 18,
+  "machine": "arm64",
+  "python": "3.12.16",
+  "numpy": "2.3.5"
+}

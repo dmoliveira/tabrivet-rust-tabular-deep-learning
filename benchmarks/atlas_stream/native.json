@@ -1,0 +1,23 @@
+{
+  "rows": 781265,
+  "topics": 103,
+  "different": 0,
+  "threshold": 0.18,
+  "predicted": 2566801,
+  "correct": 1205614,
+  "actual": 2533178,
+  "micro_f1": 0.4727917507111304,
+  "macro_f1": 0.3763863884876557,
+  "rows_s": 73897.92932970908,
+  "blocks": 98,
+  "block_ns": [
+    102287542,
+    156248583,
+    270559834
+  ],
+  "active": 101,
+  "build_ns": 827083,
+  "index_bytes": 778188,
+  "peak_bytes": 18907136,
+  "session_bytes": 4848
+}

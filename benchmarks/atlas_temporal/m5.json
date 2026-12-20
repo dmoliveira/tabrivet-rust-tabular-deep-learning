@@ -1,0 +1,76 @@
+{
+  "bottom_series": 30490,
+  "history_days": 1913,
+  "horizon": 28,
+  "all_series": 42840,
+  "levels": {
+    "total": {
+      "series": 1,
+      "weighted_rmsse": 0.7514300667639019
+    },
+    "state": {
+      "series": 3,
+      "weighted_rmsse": 0.7543958606400015
+    },
+    "store": {
+      "series": 10,
+      "weighted_rmsse": 0.7993035007783572
+    },
+    "cat": {
+      "series": 3,
+      "weighted_rmsse": 0.762047081467455
+    },
+    "dept": {
+      "series": 7,
+      "weighted_rmsse": 0.8170857536941554
+    },
+    "state cat": {
+      "series": 9,
+      "weighted_rmsse": 0.7829825631021649
+    },
+    "state dept": {
+      "series": 21,
+      "weighted_rmsse": 0.8304363094241787
+    },
+    "store cat": {
+      "series": 30,
+      "weighted_rmsse": 0.8392626434885161
+    },
+    "store dept": {
+      "series": 70,
+      "weighted_rmsse": 0.8918554353905753
+    },
+    "item": {
+      "series": 3049,
+      "weighted_rmsse": 1.0322482503602848
+    },
+    "item state": {
+      "series": 9147,
+      "weighted_rmsse": 1.0749590964039442
+    },
+    "item store": {
+      "series": 30490,
+      "weighted_rmsse": 1.100401866459197
+    }
+  },
+  "wrmsse": 0.8697007023310611,
+  "load_weights_s": 6.102256375364959,
+  "fit_s": 0.00017133355140686035,
+  "inference_s": 0.0006282501854002476,
+  "bottom_forecasts_per_s": 1358885392.8568432,
+  "pandas": "2.2.3",
+  "track": "m5",
+  "revision": "kaggle",
+  "verified_bytes": 48009163,
+  "sha256_check_s": 0.03694808389991522,
+  "wall_s": 105.7462811251171,
+  "peak_rss_mib": 2837.46875,
+  "load1_start_end": [
+    26.17431640625,
+    31.05712890625
+  ],
+  "logical_cpus": 18,
+  "machine": "arm64",
+  "python": "3.12.16",
+  "numpy": "2.3.5"
+}

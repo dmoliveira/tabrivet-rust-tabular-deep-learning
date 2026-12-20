@@ -49,6 +49,14 @@ name = "atlas_vectors"
 path = "benchmarks/atlas_vectors/main.rs"
 
 [[example]]
+name = "atlas_topics"
+path = "benchmarks/atlas_stream/main.rs"
+
+[[example]]
+name = "atlas_sessions"
+path = "benchmarks/atlas_temporal/session.rs"
+
+[[example]]
 name = "atlas_higgs"
 path = "benchmarks/atlas_higgs/main.rs"
 required-features = ["train"]
