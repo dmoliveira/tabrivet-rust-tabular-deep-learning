@@ -51,12 +51,16 @@ SINGLES = Replay("latency", {key: ("cancer" if key == "linear" else "fashion", k
 
 
 def schedule(replay=SINGLES):
+    yield from balanced_orders(replay.builds, replay.models)
+
+
+def balanced_orders(builds, cases):
     # With two builds, repeat both orders three times. With three, use
     # every permutation once. Either way each pair runs three times per order.
-    check(len(replay.builds) in (2, 3) and len(set(replay.builds)) == len(replay.builds), "build order")
-    orders = list(permutations(replay.builds))
+    check(len(builds) in (2, 3) and len(set(builds)) == len(builds), "build order")
+    orders = list(permutations(builds))
     for i in range(6):
-        for j, case in enumerate(replay.models):
+        for j, case in enumerate(cases):
             yield i + 1, case, orders[(i+j) % len(orders)]
 
 
@@ -224,18 +228,26 @@ def crosses(a, b, size="single"):
 
 
 def decision(pairs, cases, size="single", builds=BUILDS):
+    return paired_decision(pairs, cases, builds, lambda r: r[size][1],
+                           lambda a, b: crosses(a, b, size))
+
+
+def paired_decision(pairs, cases, builds, value, test):
+    """Require a majority of matched models and of pairs in each relative order."""
     check(len(builds) == 2 and builds[0] != builds[1], "expected two comparison arms")
     by_model = []
     orders = dict.fromkeys(builds, 0)
     for case in cases:
         rows = [p["pair"] for p in pairs if p["case"] == case]
-        by_model.append([median(r[k][size][1] for r in rows) for k in builds])
+        check(len(rows) == 6 and sum(next(k for k in r if k in builds) == builds[0] for r in rows) == 3,
+              "expected three comparisons in each order")
+        by_model.append([median(value(r[k]) for r in rows) for k in builds])
         for pair in rows:
             first = next(k for k in pair if k in builds)
-            orders[first] += int(crosses(*(pair[k][size][1] for k in builds), size))
+            orders[first] += int(test(*(value(pair[k]) for k in builds)))
     center = list(map(median, zip(*by_model)))
-    flags = sum(crosses(*v, size) for v in by_model)
-    passed = (crosses(*center, size) and flags > len(cases)//2 and min(orders.values()) > 3*len(cases)//2)
+    flags = sum(test(*v) for v in by_model)
+    passed = test(*center) and flags > len(cases)//2 and min(orders.values()) > 3*len(cases)//2
     return center, flags, orders, passed
 
 
