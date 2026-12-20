@@ -13,8 +13,10 @@ track, split, engine and cost cross both thresholds in consecutive passes.
 the original study and pass 001. Seven of the 40 cost flags recurred:
 six serving measurements on the reference engines and XGBoost training
 RSS on ESC-50 fold 2. The two new native flags were fit time on Bank
-with ramps and HAR. See the [serving](latency.md) and
-[classifier training](classifiers.md) replay protocols.
+with ramps and HAR. In [24 alternating serving pairs](latency-scores.md),
+neither the Cancer nor Fashion-MNIST single-row flag reproduced. The
+[Housing and Ames](homes.md), [ESC-50](esc-memory.md) and
+[classifier training](classifiers.md) checks cover the other flagged paths.
 
 All workloads finished on their first attempt with the standard allocator.
 The highest group sample was **4,337.8 MiB** on Fashion-MNIST. Dense
@@ -199,7 +201,9 @@ export. On the 64 probes, batches of 8, 16 and 64 matched that export, but
 
 ## Replay recurring single-row flags
 
-The [paired latency protocol](latency.md) fixes six blocks, both process
+Verify the [results](latency-scores.md) without data using
+`python3 -B benchmarks/bench_atlas/cycles/latency.py`. The
+[paired latency protocol](latency.md) fixes six blocks, both process
 orders and two serving paths. Keep the original Cancer and Fashion-MNIST
 models from a [noncompact study](../README.md#run-and-inspect) and use
 the [pinned environment](../README.md#rebuild-the-workers), including
