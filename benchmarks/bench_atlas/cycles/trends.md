@@ -8,7 +8,7 @@ Each linked report covers 50 catalogue entries: 44 full-data evaluations, five p
 | [002](002.md) | `82c5d542` | 0 | 0 | 0 | 0 | 0 | 2 | 38 | 0 |
 | [003](003.md) | `c52ed6f2` | 0 | 0 | 0 | 0 | 0 | 4 | 45 | 0 |
 
-Flags count [supervised cost increases](README.md#cost-screen) by split, engine and cost. Native includes numeric ramps. Other flags are XGBoost and sklearn. Failed attempts count workload attempts, excluding setup. Click a pass number for the full scores, worker peaks, serving latency and retry log. [Compare p50, p95 and p99 on flagged requests](serving.md).
+Flags count [supervised cost increases](README.md#cost-screen) by split, engine and cost. Native includes numeric ramps. Other flags are XGBoost and sklearn. Failed attempts count workload attempts, excluding setup. Click a pass number for the full scores, worker peaks, serving latency and retry log. [Compare p50, p95 and p99 on flagged requests](serving.md). [Compare job times, retries and gaps](durations.md).
 
 ## Resource-intensive jobs
 

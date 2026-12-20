@@ -1,7 +1,8 @@
 # Bench Atlas · full passes
 
 [History across passes](trends.md) tracks changes in models, checkpoints and
-predictions. Compare [p50, p95 and p99 on flagged requests](serving.md),
+predictions. Compare [time by job and processing step](durations.md),
+[p50, p95 and p99 on flagged requests](serving.md),
 [peak group samples](memory.svg) and
 [preparation versus training](trends.md#preparation-versus-training).
 A flag recurs when the same track, split, engine and cost cross both
@@ -27,7 +28,9 @@ respectively. These are separate runs on a shared host.
 
 * **Four new native flags.** Fit wall rose from 22.64 to 49.32 s on
   Santander and 26.47 to 39.36 s on IEEE-CIS versus the original study.
-  XGBoost fit wall also rose on Santander. Batch p95 crossed the limits
+  Compared with pass 002, the full Santander job took 133.23 s longer:
+  preparation added 26.82 s, the TabRivet fit 41.18 s and the XGBoost
+  fit 50.09 s. Batch p95 crossed the limits
   on Housing with ramps and ESC-50 fold 3. Their median batch times
   fell from 65.792 to 63.834 µs and 288.292 to 190.792 µs respectively.
   The [paired protocol](native-003.md) checks both release orders.
@@ -485,6 +488,6 @@ requires the private run or a new replay.
 
 After reviewing and adding a new pair here, run
 `python3 -B benchmarks/bench_atlas/cycles/trends.py --write` to rebuild
-the history, serving percentiles and memory chart. With no arguments this
-checks every pair and all summaries offline. Number reports in time order, starting at `001`
-without gaps.
+the history, job durations, serving percentiles and memory chart. With no
+arguments this checks every pair and all summaries offline. Number reports
+in time order, starting at `001` without gaps.
