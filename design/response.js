@@ -272,10 +272,11 @@
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
     const waiting = root.hasAttribute("data-bench-wait");
+    const ramps = root.hasAttribute("data-bench-ramps");
     const inputs = recipes ? choose("Purchase inputs", Object.keys(recipes).map(k => [k, k])) : null;
     if (inputs) inputs.value = "Route";
-    const orders = inputs !== null || waiting || root.hasAttribute("data-bench-olist");
-    const task = inputs ? "Cutoff" : waiting ? "Schedule" : orders ? "Delivery" : "Fraud";
+    const orders = !root.hasAttribute("data-bench-ieee");
+    const task = inputs ? "Cutoff" : ramps ? "Encoding" : waiting ? "Schedule" : orders ? "Delivery" : "Fraud";
     const measure = choose(`${task} comparison`, [
       ["hits", orders ? "Late orders found ↑" : "Frauds found ↑"],
       ["recall", "Recall at 1% ↑"], ["precision", "Precision at 1% ↑"],
@@ -316,6 +317,7 @@
       if (serving) {
         note = "Optimized Rust and in-place XGBoost. Medians of four processes per seed. Encoded inputs exclude history updates.";
         if (waiting) note += " Only the four-week models were timed together. The host was busy.";
+        else if (ramps) note += " Only the ramp models were timed together.";
         else if (orders) note += " Only Route and Prior deliveries were timed together.";
       } else if (key === "hits") {
         note = `Review ${number(budget)} ${orders ? "orders" : "rows"}. Precision divides hits by ${number(budget)} reviews, recall by ${number(positives)} ${orders ? "late orders" : "frauds"}. ` + note;
@@ -6517,7 +6519,7 @@
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-atlas")) return benchAtlas(root, JSON.parse(source));
-    if (root.matches("[data-bench-ieee], [data-bench-olist], [data-bench-wait], [data-bench-cutoffs]")) return benchQueue(root, JSON.parse(source));
+    if (root.matches("[data-bench-ieee], [data-bench-olist], [data-bench-wait], [data-bench-cutoffs], [data-bench-ramps]")) return benchQueue(root, JSON.parse(source));
     if (root.hasAttribute("data-label-audit")) return labelAudit(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-refit")) return benchRefit(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-combined")) return benchCombined(root, JSON.parse(source));

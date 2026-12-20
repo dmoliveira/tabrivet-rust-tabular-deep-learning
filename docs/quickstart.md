@@ -574,6 +574,7 @@ orders in 96 reviews?
 How many more late deliveries became visible after
 [four weeks](bench-atlas.md#what-if-we-wait-four-weeks)?
 [Which labels changed the winner](bench-atlas.md#which-labels-changed-the-winner) on Route?
+With [numeric ramps](bench-atlas.md#do-ramps-help-on-olist), which model finds 16 late orders?
 
 On [Concrete](bench-atlas.md#what-if-you-train-again), select **Seed 123**.
 Which XGBoost version has lower RMSE? How does it compare with **Ramps 32**?

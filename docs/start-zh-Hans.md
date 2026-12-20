@@ -141,6 +141,7 @@
 **Average precision** 最高？如果只能审核 96 笔订单，它发现的延迟送达订单也最多吗？
 再等[四周](bench-atlas.md#what-if-we-wait-four-weeks)，又能确认多少笔订单延迟送达？
 使用 Route 时，添加[哪些标签](bench-atlas.md#which-labels-changed-the-winner)后，领先的模型变了？
+用[分段线性函数对数值编码](bench-atlas.md#do-ramps-help-on-olist)后，哪个模型找出了 16 笔延迟送达的订单？
 
 在 [Concrete](bench-atlas.md#what-if-you-train-again) 中选择 **Seed 123**。
 哪个版本的 XGBoost 的 RMSE 更低？再和 **Ramps 32** 比一比。

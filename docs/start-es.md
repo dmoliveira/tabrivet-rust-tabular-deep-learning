@@ -175,6 +175,7 @@ si solo puedes revisar 96 pedidos?
 ¿Cuántas entregas tardías más se registraron al esperar
 [cuatro semanas](bench-atlas.md#what-if-we-wait-four-weeks)?
 ¿[Qué etiquetas](bench-atlas.md#which-labels-changed-the-winner) cambiaron el ganador en Route?
+Con [rampas lineales](bench-atlas.md#do-ramps-help-on-olist), ¿qué modelo detecta 16 entregas tardías?
 
 En [Concrete](bench-atlas.md#what-if-you-train-again), elige **Seed 123**.
 ¿Qué versión de XGBoost tiene un RMSE menor? Compárala con **Ramps 32**.

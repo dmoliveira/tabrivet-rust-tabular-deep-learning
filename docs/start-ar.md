@@ -155,6 +155,7 @@
 كم طلبًا متأخرًا إضافيًا أمكن رصده بعد
 [أربعة أسابيع](bench-atlas.md#what-if-we-wait-four-weeks)؟
 [أيّ النتائج غيّرت النموذج الفائز](bench-atlas.md#which-labels-changed-the-winner) عند استخدام Route؟
+عند [ترميز الأعداد بمقاطع خطية](bench-atlas.md#do-ramps-help-on-olist)، أيّ نموذج اكتشف 16 طلبًا متأخرًا؟
 
 في [Concrete](bench-atlas.md#what-if-you-train-again)، اختر **Seed 123**.
 أيّ إصدار من XGBoost يحقق قيمة RMSE أقل؟ قارنه مع **Ramps 32**.

@@ -195,7 +195,7 @@ def prepare_churn(atlas, data, folder):
                   "RelBench user churn, supplied temporal splits", {})
 
 
-def export(folder, name, n, metric, rev, size, hashes_in, start, df, parts, split, excluded):
+def export(folder, name, n, metric, rev, size, hashes_in, start, df, parts, split, excluded, *, bins=None):
     ix = np.concatenate(parts)
     require(len(df) == n == len(ix) + sum(excluded.values()) and len(np.unique(ix)) == len(ix),
             "source ordinals")
@@ -206,6 +206,8 @@ def export(folder, name, n, metric, rev, size, hashes_in, start, df, parts, spli
     classes = 0 if metric in ("mae", "rmspe") else 2
     schema = dict(task="binary" if classes else "regression", target="target",
                   features=numeric, categorical=[c for c in inputs if c not in numeric])
+    if bins is not None:
+        schema["piecewise_bins"] = dict.fromkeys(numeric, bins)
     hashes = pd.util.hash_pandas_object(inputs, index=False).to_numpy()
     info = dict(id=name, revision=rev, features=len(inputs.columns), classes=classes, primary=metric,
                 missing=int(inputs.isna().sum(axis=1).to_numpy()[ix].sum()), source_bytes=size,

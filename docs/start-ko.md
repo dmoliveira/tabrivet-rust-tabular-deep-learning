@@ -147,6 +147,7 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 배송 지연을 가장 많이 찾아낼까요?
 [4주](bench-atlas.md#what-if-we-wait-four-weeks)를 더 기다리면 배송 지연을 몇 건 더 확인할 수 있나요?
 Route에서는 [어떤 레이블을 추가했을 때](bench-atlas.md#which-labels-changed-the-winner) 1위가 바뀌었나요?
+[숫자를 램프 함수로 표현했을 때](bench-atlas.md#do-ramps-help-on-olist) 배송 지연 16건을 찾아낸 모델은 무엇인가요?
 
 [Concrete](bench-atlas.md#what-if-you-train-again)에서 **Seed 123**을 선택하세요.
 어느 XGBoost 버전의 RMSE가 더 낮나요? **Ramps 32**와도 비교해 보세요.

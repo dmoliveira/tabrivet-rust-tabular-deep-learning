@@ -152,6 +152,7 @@ def serve_pairs(args, data, arms, filename, validator):
     """Keep the serving schedule and raw timing receipts identical across Olist schedules."""
     api = read(HERE / "direct.json")
     check(args.header.name == "c_api.h" and digest(args.header) == api["header_sha256"], "C API header")
+    check(digest(args.optimized) != data["workers"]["original"], "use the optimized serving worker, not the training build")
     out = args.output
     out.mkdir(parents=True)
     direct, lib = build(out, args.header, args.xgb, "3.4.1")

@@ -8,6 +8,7 @@
 [Olist deliveries](olist-scores.md) ·
 [Four weeks for labels](olist-wait-scores.md) ·
 [Fixed purchase dates](olist-controls-scores.md) ·
+[Olist numeric ramps](olist-ramps-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
 [Notebook](compare.ipynb)
 
@@ -59,6 +60,7 @@ python3 -B benchmarks/bench_atlas/olist_report.py
 python3 -B benchmarks/bench_atlas/label_audit.py
 python3 -B benchmarks/bench_atlas/olist_wait_report.py
 python3 -B benchmarks/bench_atlas/olist_controls_report.py
+python3 -B benchmarks/bench_atlas/olist_ramps_report.py
 python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
@@ -564,6 +566,49 @@ the first run. Changing validation alone must preserve ridge predictions
 and, for unchanged checkpoints, the model and test predictions. This
 includes comparisons with the retained run.
 
+### Try numeric ramps on Olist
+
+**Keep scalar inputs for TabRivet on this split.** With both four-week
+waits fixed, [16 requested intervals per number](olist-ramps.md) lowered
+average precision on every TabRivet seed. Route fell from 0.06665 to
+0.05616. Original scalar XGBoost still led at 0.10982. If you can review
+96 orders, the single Route ridge fit with ramps found the most late
+deliveries: 16. [See the scores, fit costs and paired requests](olist-ramps-scores.md).
+
+Use the [`wait_run` function](#leave-four-weeks-for-deliveries), workers,
+archive and environment from above. Build `bin` from this checkout so
+it supports both `audit-labels` and `audit-ramps`. Use new directories.
+You can run the two fits concurrently. Stop other jobs before serving.
+
+```sh
+ramps=runs/atlas/olist-ramps
+ramp_pairs=runs/atlas/olist-ramps-pairs
+for arm in original route; do
+  wait_run fit "$arm" "$ramps" --ramps --previous runs/atlas/5e70b7e/target/release \
+    --old-xgb runs/atlas/old-xgb --xgb runs/atlas/xgb
+done
+wait_run serve "$ramps" --ramps --output "$ramp_pairs" --xgb runs/atlas/xgb \
+  --optimized target/release/examples/atlas_native --header /absolute/path/to/c_api.h
+wait_run audit "$ramps" --ramps --input "$ramp_pairs/olist-ramps.json" --ramp-auditor "$bin"
+python3 -B benchmarks/bench_atlas/olist_ramps_report.py --input "$ramp_pairs/olist-ramps.json"
+```
+
+The Rust encoder fits knots on 63,661 training orders. Removing
+`piecewise_bins` from each generated recipe must recover the exact
+scalar recipe. NumPy checks all 17,064,699 ramp values and the knots in
+the six saved networks. `--ramp-auditor` also checks the new CLI on all
+three partitions. To see one report without re-running the study:
+
+```sh
+"$bin" audit-ramps "$ramps/route/native-42/best.safetensors" "$ramps/route/test.csv"
+```
+
+The [aggregate](olist-ramps.json) counts affected rows once and records
+`[below, above]` per column. The [receipt](olist-ramps-receipt.json) pins
+that file and the private `timings.json`. Keep the latter beside the
+aggregate. The chart shows only the **new** paired timings. The scalar
+fits ran under different host load. [Compare by seed](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html#do-ramps-help-on-olist).
+
 ## Replay version changes
 
 **Would a fresh fit return the same answers?** In the [16-split study](refit-scores.md)
@@ -780,6 +825,10 @@ and three seeds.
   random Concrete. The two studies ran under different host loads.
 
 ### Discrepancies and failed attempts
+
+The Olist ramp preflight found the original training executable in the
+default serving path. We verified the separate optimized worker against
+its earlier digest before timing and kept the first 48 processes.
 
 The first combined-input run stopped before Housing CSV verification:
 the new directory lacked `split.json`. We restored that metadata from

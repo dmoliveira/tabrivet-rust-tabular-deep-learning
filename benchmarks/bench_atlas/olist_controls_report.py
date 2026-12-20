@@ -8,7 +8,7 @@ from atlas_paths import resolve
 from compact_report import numbers
 from evidence import HERE, check, read, sha, valid_sha, validate_task
 from ieee_report import MODELS, rows, training
-from olist_report import chart as queue_chart, validate_runs
+from olist_report import chart as queue_chart, check_replay, validate_runs
 from olist_wait_report import ARMS, first_run
 
 LABELS = {"close": "At close", "fit": "Fit only", "valid": "Validation only", "both": "Both"}
@@ -63,13 +63,7 @@ def validate(data, *, published=False):
                   and all(type(c["wall_s"]) in (float, int) and 0 < c["wall_s"] < math.inf
                           and type(c["peak_rss_bytes"]) is int and c["peak_rss_bytes"] > 0 for c in costs),
                   "preparation or training cost")
-            for engine in MODELS:
-                for r, original in zip(rows(task, engine), rows(source, engine), strict=True):
-                    if engine == "native":
-                        check(r["fit"]["recipe_sha256"] == original["fit"]["recipe_sha256"], "recipe drift")
-                    if r["answers_sha256"] == original["answers_sha256"]:
-                        check(r["metrics"] == original["metrics"] and r["review_hits"] == original["review_hits"],
-                              "unchanged predictions, different scores")
+            check_replay(task, source)
             for part, p in task["partitions"].items():
                 # Compare the entire raw partition, including ordered IDs and CSV, across
                 # the two schedules using the same cutoff. Encoding depends on fit only.

@@ -173,6 +173,7 @@ yalnızca %1’ini inceleyebiliyorsanız işlem geçmişi işe yarıyor mu?
 96 siparişi inceleyebildiğinizde de en çok gecikmeyi bu model mi buluyor?
 [Dört hafta](bench-atlas.md#what-if-we-wait-four-weeks) bekleyince kaç gecikmeli teslimat daha ortaya çıktı?
 Route’ta [hangi etiketler](bench-atlas.md#which-labels-changed-the-winner) kazananı değiştirdi?
+[Sayısal değerleri doğrusal rampalarla kodladığınızda](bench-atlas.md#do-ramps-help-on-olist) hangi model geciken 16 siparişi buluyor?
 
 [Concrete](bench-atlas.md#what-if-you-train-again) için **Seed 123** seçin.
 Hangi XGBoost sürümünün RMSE değeri daha düşük? **Ramps 32** ile karşılaştırın.

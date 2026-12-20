@@ -145,6 +145,7 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 そのモデルが最も多くの配送遅延を見つけますか？
 [4週間](bench-atlas.md#what-if-we-wait-four-weeks)待つと、配送の遅れを新たに何件確認できましたか？
 Route では、[どのラベルを追加すると](bench-atlas.md#which-labels-changed-the-winner)首位が入れ替わりましたか？
+[数値をランプ関数で表したとき](bench-atlas.md#do-ramps-help-on-olist)、配送の遅れを 16 件見つけたのはどのモデルですか？
 
 [Concrete](bench-atlas.md#what-if-you-train-again) で **Seed 123** を選びます。
 RMSE が小さいのは XGBoost のどちらのバージョンですか？ **Ramps 32** とも比べてみましょう。

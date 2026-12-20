@@ -7,22 +7,36 @@ from statistics import mean
 from compact_report import numbers
 from evidence import HERE, check, read, sha, valid_sha, validate_task
 from ieee_report import MODELS, preparation, review, rows, serving, training, validate_pairs
-from olist_report import chart as delivery_chart, validate_runs
+from olist_report import chart as delivery_chart, check_replay, validate_runs
 
 ARMS = {"original": "Original", "route": "Route"}
 
 
-def first_run():
+def first_run(name="olist-wait"):
     """The collection receipt pins every encoded matrix, score file and process summary."""
-    path = HERE / "olist-wait.json"
-    receipt = read(HERE / "olist-wait-receipt.json")
-    check(sha(path) == receipt["study"] and valid_sha(receipt["timings_sha256"]), "first run changed")
+    path = HERE / f"{name}.json"
+    receipt = read(HERE / f"{name}-receipt.json")
+    check(set(receipt) == {"study", "timings_sha256"} and sha(path) == receipt["study"]
+          and valid_sha(receipt["timings_sha256"]) and receipt["timings_sha256"] != receipt["study"],
+          "first run changed")
     return read(path)
 
 
 def validate(data, main, *, published=False):
-    base = read(HERE / "olist.json")
     reference = first_run()
+    if published:
+        check(data == reference, "changed published aggregate")
+    validate_schedule(data, main, published=published)
+    for key, task in data["arms"].items():
+        same = reference["arms"][key]
+        check_replay(task, same)
+        check(task["partitions"] == same["partitions"] and task["input"]["hashes"] == same["input"]["hashes"]
+              and task["input"]["width"] == same["input"]["width"], "changed split or encoded inputs")
+
+
+def validate_schedule(data, main, *, published=False):
+    """Shared checks for scalar and ramp models on the same four-week windows."""
+    base = read(HERE / "olist.json")
     check(data["protocol"] == sha(HERE / "olist-wait.md") and data["baseline"] == sha(HERE / "olist.json")
           and data["main"] == base["main"] == sha(HERE / "results.json")
           and data["library"] == base["library"] and data["header"] == base["header"], "protocol or runtime")
@@ -31,7 +45,6 @@ def validate(data, main, *, published=False):
           and workers["original"] != workers["optimized"] and workers["cli"] != workers["previous"],
           "worker identities")
     if published:
-        check(data == reference, "changed published aggregate")
         check(all(workers[k] == v for k, v in base["workers"].items() if k != "direct")
               and workers["auditor"] == read(HERE / "label-audit.json")["cli"], "published workers")
     windows = data["windows"]
@@ -59,10 +72,7 @@ def validate(data, main, *, published=False):
     for key, task in data["arms"].items():
         ref = base["arms"][key]
         validate_task("olist", task, main["catalogue"], full_schedule=True)
-        same = reference["arms"][key]
         inputs = task["input"]["hashes"]
-        check(task["partitions"] == same["partitions"] and inputs == same["input"]["hashes"]
-              and task["input"]["width"] == ref["input"]["width"], "changed split or encoded inputs")
         check(task["outer"] == "time: validation ≥ 2018-04-26 18:04:31, test ≥ 2018-07-18 10:33:46"
               and task["exclusions"] == gaps and task["primary"] == "ap" and task["classes"] == 2
               and task["features"] == ref["features"] and task["missing"] == 0
@@ -73,7 +83,7 @@ def validate(data, main, *, published=False):
                   and p["ordered_ids_sha256"] == first["partitions"][part]["ordered_ids_sha256"]
                   and inputs[f"{part}.y"] == first["input"]["hashes"][f"{part}.y"], "label or ordinal drift")
         costs = [*task["input"]["encoding"].values(), *(r["fit"] for r in task["runs"])]
-        check(math.isfinite(task["preparation_s"])
+        check(type(task["preparation_s"]) in (int, float) and math.isfinite(task["preparation_s"])
               and all(type(c["wall_s"]) in (float, int) and 0 < c["wall_s"] < math.inf
                       and type(c["peak_rss_bytes"]) is int and c["peak_rss_bytes"] > 0 for c in costs)
               and sum(p["rows"] for p in task["partitions"].values()) + sum(gaps.values()) == 99441,
@@ -98,17 +108,17 @@ def decisions(data, base):
             yield f"{label} TabRivet", name, *compare(key, "native", ref, "tree")
 
 
-def chart(data):
-    base = delivery_chart(read(HERE / "olist.json"))
+def chart(data, reference=None, labels=("published", "four weeks")):
+    base = delivery_chart(reference if reference is not None else read(HERE / "olist.json"))
     queue = delivery_chart(data)
     series = {}
     for label in ARMS.values():
         # Do not put earlier clocks in a comparison with new measurements.
-        series[f"{label} · published"] = {
+        series[f"{label} · {labels[0]}"] = {
             engine: {m: v for m, v in scores.items() if m in ("hits", "auc", "ap", "accuracy", "log_loss")}
             for engine, scores in base["series"][label].items()
         }
-        series[f"{label} · four weeks"] = queue["series"][label]
+        series[f"{label} · {labels[1]}"] = queue["series"][label]
     return dict(queue, series=series)
 
 

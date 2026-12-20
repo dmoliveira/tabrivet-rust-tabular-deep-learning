@@ -175,6 +175,7 @@ menemukan paling banyak keterlambatan jika Anda hanya memeriksa 96 pesanan?
 Berapa banyak lagi pengiriman terlambat yang tercatat setelah menunggu
 [empat minggu](bench-atlas.md#what-if-we-wait-four-weeks)?
 [Label mana](bench-atlas.md#which-labels-changed-the-winner) yang mengubah pemenang pada Route?
+Saat [angka dikodekan dengan fungsi ramp](bench-atlas.md#do-ramps-help-on-olist), model mana yang menemukan 16 pesanan yang terlambat tiba?
 
 Di [Concrete](bench-atlas.md#what-if-you-train-again), pilih **Seed 123**.
 Versi XGBoost mana yang RMSE-nya lebih rendah? Bandingkan dengan **Ramps 32**.

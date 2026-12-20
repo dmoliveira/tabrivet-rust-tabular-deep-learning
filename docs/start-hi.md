@@ -149,6 +149,7 @@ Digits के लिए [मॉडलों के आकार की तुल
 [चार हफ़्ते](bench-atlas.md#what-if-we-wait-four-weeks) इंतज़ार करने पर
 देरी से पहुँचे कितने और ऑर्डर का पता चला?
 Route में [किन लेबल की वजह से](bench-atlas.md#which-labels-changed-the-winner) विजेता बदला?
+[संख्याओं को रैम्प फ़ंक्शन से दिखाने पर](bench-atlas.md#do-ramps-help-on-olist) किस मॉडल ने देर से पहुँचे 16 ऑर्डर पहचाने?
 
 [Concrete](bench-atlas.md#what-if-you-train-again) में **Seed 123** चुनें।
 XGBoost के किस संस्करण का RMSE कम है? इसकी तुलना **Ramps 32** से करें।

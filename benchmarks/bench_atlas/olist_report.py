@@ -77,12 +77,25 @@ def validate_runs(task, test):
         check([r["seed"] for r in runs] == ([None] if engine == "linear" else SEEDS), "seed order")
         for r in runs:
             m, f, hits = r["metrics"], r["fit"], r["review_hits"]
-            check(0 <= m["ap"] <= 1 and 0 <= m["auc"] <= 1 and type(hits) is int
+            check(all(type(m[k]) in (float, int) and 0 <= m[k] <= 1 for k in ("ap", "auc"))
+                  and type(hits) is int
                   and 0 <= hits <= min(test["rows"] // 100, test["counts"][1]), "ranking or review count")
             if engine != "linear":
                 loss = f["validation"]["log_loss"] if engine == "native" else f["minimum"]
-                check(0 <= m["log_loss"] < math.inf and 0 <= loss < math.inf
+                check(type(f["selected"]) is int and type(f["epochs"]) is int
+                      and 0 <= m["log_loss"] < math.inf and 0 <= loss < math.inf
                       and f["epochs"] <= (12 if engine == "native" else 200), "log loss or budget")
+
+
+def check_replay(task, reference):
+    """A fresh fit may change predictions. Identical files must still get identical scores."""
+    for engine in MODELS:
+        for r, original in zip(rows(task, engine), rows(reference, engine), strict=True):
+            if engine == "native":
+                check(r["fit"]["recipe_sha256"] == original["fit"]["recipe_sha256"], "recipe drift")
+            if r["answers_sha256"] == original["answers_sha256"]:
+                check(r["metrics"] == original["metrics"] and r["review_hits"] == original["review_hits"],
+                      "unchanged predictions, different scores")
 
 
 def validate_slices(data, coverage, path):

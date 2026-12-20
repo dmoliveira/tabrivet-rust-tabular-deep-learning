@@ -364,6 +364,41 @@ before either wait. Waiting for both sets of labels lowered it to
 to waiting. The purchase dates and which orders we set aside mattered.
 [Inspect all 56 fits and the paired changes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/olist-controls-scores.md).
 
+### Do ramps help on Olist?
+
+**TabRivet lost average precision on all six comparisons.** We kept
+both four-week waits and the same 9,695 test orders. We replaced each
+standardized number with up to 16 [linear ramps](piecewise.md), fitted
+on training orders alone. All three engines received the same inputs.
+TabRivet AP fell from 0.05644 to 0.05182 on Original and from 0.06665 to
+0.05616 on Route. XGBoost with Original scalar inputs still led at 0.10982.
+
+<div class="tr-response" data-bench-ramps role="group" aria-label="Olist scalar inputs versus numeric ramps with both waits fixed" hidden>
+<template><!--
+{{#include ../design/bench-olist-ramps.json}}
+--></template>
+</div>
+
+Switch to **Late orders found**. With ramps on Route, ridge found **16**
+late orders in 96 reviews, ahead of TabRivet (11 on average) and
+XGBoost (6). Ridge used one deterministic fit. The best model for
+this small queue differs from the one with the highest AP.
+
+**What did the ramps miss?** The shortest training promise was eight
+days. On test, **1,260 orders** promised three to seven days. The ramps
+encode every one of those promises like eight days. No validation order
+fell outside the training range. On Route, 2,628 values fell outside
+the range across 1,367 test orders. You can [check for clipping](piecewise.md#check-for-clipping)
+without labels. This observation alone cannot explain the AP drop.
+
+**Only ramp models share these timings.** On Route, TabRivet and
+in-place XGBoost had single-row p95 of **0.584 and 6.083 µs**, 64-row
+p95 of **30.250 and 48.563 µs**, and peak serving RAM of **2.91 and
+6.39 MiB**. Rust used less RAM and had lower p95 on each seed, but
+XGBoost trained faster (1.28 vs 2.46 s). The requests used encoded
+rows. The earlier scalar run had a different host load.
+[Read the scores, fitted widths and costs for all 14 new fits](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/olist-ramps-scores.md).
+
 ## Scores by split
 
 These **34 splits** come from **28 sources**. We ran 196 fits, then 31

@@ -66,7 +66,7 @@ def schedule(purchase, arrival, a, b, target, folder, auditor, wait):
     return (arrival.where(keep), fit_cut, valid_cut), excluded, dict(input=report["input"], windows=windows)
 
 
-def prepare(args, root, arm, wait="both"):
+def prepare(args, root, arm, wait="both", *, ramps=False):
     start = perf_counter()
     ref = read(HERE / "olist.json")["arms"][arm]
     raw = args.data / "raw/olist" / ref["revision"]
@@ -86,47 +86,53 @@ def prepare(args, root, arm, wait="both"):
             frame, _, _ = routes(archive, frame, purchase, np.concatenate(parts))
     folder = root / arm
     info = export(folder, "olist", 99441, "ap", ref["revision"], ref["source_bytes"], ref["source_sha256"],
-                  start, frame, parts, split, excluded)
+                  start, frame, parts, split, excluded, bins=16 if ramps else None)
     check(info["partitions"]["test"] == ref["partitions"]["test"]
           and digest(folder / "test.y") == ref["input"]["hashes"]["test.y"], "test rows or features drift")
     for part in PARTS:
         p = info["partitions"][part]
         check([p["rows"], p["counts"][1]] == labels["windows"][part]["visible"], "labels in export")
+    if ramps:
+        from olist_ramps import check_scalar
+        check_scalar(folder, info, arm)
     return info, labels
 
 
-def control_pins(wait):
+def variant_pins(wait, ramps):
     check(wait in ("close", "fit", "valid", "both"), "unknown observation schedule")
+    if ramps:
+        check(wait == "both", "ramps require both observation gaps")
+        return dict(ramps=sha(HERE / "olist-ramps.md"), reference=sha(HERE / "olist-wait.json"))
     return {} if wait == "both" else dict(wait=wait, controls=sha(HERE / "olist-controls.md"),
                                          reference=sha(HERE / "olist-wait.json"))
 
 
-def pins(args, wait):
+def pins(args, wait, ramps):
     spec = bindings(args, "olist-wait.md")
-    spec.update(control_pins(wait))
+    spec.update(variant_pins(wait, ramps))
     spec["baseline"] = sha(HERE / "olist.json")
     spec["workers"]["auditor"] = digest(args.auditor)
     return spec
 
 
-def train(args, wait="both"):
-    spec = pins(args, wait)
+def train(args, wait="both", *, ramps=False):
+    spec = pins(args, wait, ramps)
     folder = args.study / args.arm
     args.study.mkdir(exist_ok=True, parents=True)
     check(not folder.exists(), "inspect the existing fit directory")
     with TemporaryDirectory(dir=args.study) as tmp:
-        info, labels = prepare(args, Path(tmp), args.arm, wait)
+        info, labels = prepare(args, Path(tmp), args.arm, wait, ramps=ramps)
         (Path(tmp) / args.arm).rename(folder)
     write(folder / "workers.json", spec)
     write(folder / "labels.json", labels)
     fit(folder, info, SEEDS, None, args.previous)
     check_trees(args, [folder], selected=SEEDS)
-    check(pins(args, wait) == spec, "worker drift")
+    check(pins(args, wait, ramps) == spec, "worker drift")
 
 
-def assemble(args, wait="both"):
+def assemble(args, wait="both", *, ramps=False):
     spec = read(args.study / "original/workers.json")
-    check(spec.get("wait", "both") == wait and all(spec[k] == v for k, v in control_pins(wait).items()),
+    check({k: spec[k] for k in ("wait", "controls", "ramps", "reference") if k in spec} == variant_pins(wait, ramps),
           "observation schedule drift")
     check(spec["protocol"] == sha(HERE / "olist-wait.md") and spec["main"] == sha(HERE / "results.json")
           and spec["baseline"] == sha(HERE / "olist.json") and digest(CLI) == spec["workers"]["cli"]
@@ -137,7 +143,7 @@ def assemble(args, wait="both"):
         folder = args.study / arm
         check(read(folder / "workers.json") == spec and read(folder / "labels.json") == saved, "mixed schedules")
         with TemporaryDirectory(dir=args.study) as tmp:
-            info, labels = prepare(args, Path(tmp), arm, wait)
+            info, labels = prepare(args, Path(tmp), arm, wait, ramps=ramps)
         observed = read(folder / "split.json")
         check(labels == saved and dict(info, preparation_s=observed["preparation_s"]) == observed,
               "reconstructed split differs")
@@ -149,6 +155,9 @@ def assemble(args, wait="both"):
         y = np.fromfile(folder / "test.y", "<f4")
         for row in task["runs"]:
             verify_run(folder, row, y, archived=False)
+        if ramps:
+            from olist_ramps import check_encoding
+            task["ramps"] = check_encoding(folder, info, task["input"]["width"])
         arms[arm] = task
     return dict(**spec, **saved, arms=arms)
 
@@ -160,19 +169,28 @@ def main():
     fits.add_argument("arm", choices=ARMS)
     service = sub.add_parser("serve")
     proof = sub.add_parser("audit")
+    proof.add_argument("--ramp-auditor", type=resolve, help="also check every ramp model with this audit-ramps CLI")
     for job, flags in ((fits, ("old-xgb", "previous", "xgb")),
                        (service, ("output", "header", "optimized", "xgb")), (proof, ("input",))):
         job.add_argument("study", type=resolve)
+        job.add_argument("--ramps", action="store_true", help="use 16 training-quantile bins per numeric input")
         for key in ("data", "auditor", *flags):
             job.add_argument("--" + key, type=resolve, required=True)
     args = cli.parse_args()
+    if args.action == "audit" and args.ramp_auditor and not args.ramps:
+        cli.error("--ramp-auditor requires --ramps")
     if args.action == "fit":
-        train(args)
+        train(args, ramps=args.ramps)
         return
-    from olist_wait_report import validate
-    rebuilt = assemble(args)
+    if args.ramps:
+        from olist_ramps_report import validate
+        name = "olist-ramps"
+    else:
+        from olist_wait_report import validate
+        name = "olist-wait"
+    rebuilt = assemble(args, ramps=args.ramps)
     if args.action == "serve":
-        serve_pairs(args, rebuilt, ARMS, "olist-wait.json", validate)
+        serve_pairs(args, rebuilt, ARMS, name + ".json", validate)
         return
     saved = read(args.input)
     validate(saved, read(HERE / "results.json"))
@@ -182,9 +200,12 @@ def main():
         else:
             check(value == saved[key], f"{key} changed")
     check_clocks(args.input, saved, args.study)
-    receipt = read(HERE / "olist-wait-receipt.json")
+    receipt = read(HERE / f"{name}-receipt.json")
     if sha(args.input) == receipt["study"]:
         check(sha(args.input.parent / "timings.json") == receipt["timings_sha256"], "first timing receipt changed")
+    if args.ramp_auditor:
+        from olist_ramps import check_auditor
+        check_auditor(args.ramp_auditor, args.study, rebuilt["arms"])
     print("Verified both cohorts, 14 saved fits and 48 paired serving processes")
 
 

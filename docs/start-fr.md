@@ -177,6 +177,7 @@ plus de retards si vous ne vérifiez que 96 commandes ?
 Combien de retards supplémentaires a-t-on pu constater en attendant
 [quatre semaines](bench-atlas.md#what-if-we-wait-four-weeks) ?
 [Quelles observations](bench-atlas.md#which-labels-changed-the-winner) ont changé le classement sur Route ?
+Avec les [rampes linéaires](bench-atlas.md#do-ramps-help-on-olist), quel modèle repère 16 retards de livraison ?
 
 Dans [Concrete](bench-atlas.md#what-if-you-train-again), choisissez **Seed 123**.
 Quelle version de XGBoost a la RMSE la plus faible ? Comparez-la à **Ramps 32**.
