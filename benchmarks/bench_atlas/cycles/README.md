@@ -102,3 +102,30 @@ On Linux the pressure check uses available host memory, not container limits.
 On failure inspect `tasks/JOB/attempt-*/stderr`, `stdout` and `process.json`.
 After resolving the cause, use `run --jobs JOB --retry`; this creates another
 attempt and preserves the earlier one. A complete receipt is never replaced.
+
+## Generate and verify a report
+
+From the same shell, preview the verified jobs or write the first full report
+to a private review directory. Use a fresh three-digit number for every pass.
+
+```sh
+python3 -B "$bench/cycle_report.py" --collect "$pass"
+mkdir "$pass/report"
+python3 -B "$bench/cycle_report.py" --collect "$pass" --publish "$pass/report/001.json"
+python3 -B "$bench/cycle_report.py" --input "$pass/report/001.json"
+```
+
+`--publish` writes the local JSON and Markdown pair only after all 58 jobs
+pass. The number counts 34 main jobs, one five-task follow-up and 23 other
+jobs. It checks every input digest, recomputes nearest-rank percentiles from
+the 640 timed requests per supervised fit, checks wall times, and rechecks
+the two runtime comparisons. The six partial or unavailable entries still
+appear in the report. Only the resulting pair belongs in this directory.
+Keep the first report and its failed-attempt history when a later pass
+changes an answer.
+
+With no arguments, `cycle_report.py` checks all archived pairs offline using
+only standard-library Python 3.11+. It cross-checks the recorded schedules,
+quality and resource limits, then regenerates the Markdown and its SHA-256
+link to the aggregate. Rechecking raw scores, request samples or row order
+requires the private run or a new replay.

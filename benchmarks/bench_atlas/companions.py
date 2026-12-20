@@ -13,11 +13,11 @@ OTHER = dict(higgs="HIGGS pilot + dense", beir="BM25", amazon="Events", rocket="
              **dict.fromkeys((*SPECIAL, "m5", "uplift"), "Reference only"))
 
 
-def check_sessions(control, digest):
+def check_sessions(control, digest, replay):
     weights = dict(clicks=.1, carts=.3, orders=.6)
     previous = None
     for file, mode in (("session", "mix"), ("fill", "fill")):
-        record = read(BENCH / "atlas_temporal" / f"{file}.json")
+        record = replay[file]
         parts = record["per_type"]
         check(record["sha256"] == digest and set(parts) == set(weights)
               and record["sessions"] == sum(p["targets"] for p in parts.values())
@@ -65,9 +65,9 @@ def check_direct(data):
     return api["runs"]
 
 
-def check_higgs(digest, stream):
+def check_higgs(digest, stream, replay):
     folder = BENCH / "atlas_higgs"
-    pilot, dense = (read(folder / f"{name}.json") for name in ("results", "dense"))
+    pilot, dense = replay["pilot"], replay["dense"]
     run = dense["run"]
     fit, serve, encoded = run["fit"], run["serving"], dense["encoding"]
     check(pilot["sha256"] == dense["sha256"] == digest
@@ -99,7 +99,23 @@ def check_higgs(digest, stream):
         check(0 < p50 <= p95 <= p99, "HIGGS latency order")
 
 
-def validate_companions(data):
+def published_tracks():
+    records = read(BENCH / "atlas_special/results.json")["tasks"]
+    for folder, names in [
+        ("temporal", ("otto", "rel", "m5", "click", "session", "fill")),
+        ("stream", ("rcv1", "uplift", "higgs", "native")),
+        ("events", ("amazon", "rocket")),
+        ("vectors", ("sift", "glove")),
+        ("higgs", ("results", "dense")),
+    ]:
+        for name in names:
+            key = {"rel": "churn", "native": "topics", "results": "pilot"}.get(name, name)
+            records[key] = read(BENCH / f"atlas_{folder}/{name}.json")
+    records["beir"] = read(BENCH / "scifact/direct.json")
+    return records
+
+
+def validate_tracks(data, records, samples):
     catalogue = data["catalogue"]
     main = {source(k) for k in data["main"]}
     check(len(main) == 28 and main.isdisjoint(OTHER) and main | OTHER.keys() == catalogue.keys(),
@@ -110,18 +126,18 @@ def validate_companions(data):
         return file["sha256"]
 
     for key, count in SPECIAL.items():
-        rec = read(BENCH / "atlas_special/results.json")["tasks"][key]
+        rec = records[key]
         check(rec["verified"] and rec["sha256"] == digest(key) and len(rec["trials"]) == count, key)
         for method, metrics in rec["mean_sd"].items():
             values = [r["quality"] for r in rec["trials"] if r["method"] == method]
             check(all(isclose(a, b, abs_tol=1e-12) for a, b in
                       zip((mean(values), pstdev(values)), metrics["quality"], strict=True)), key)
     for key in ("otto", "rel", "m5", "click"):
-        rec = read(BENCH / "atlas_temporal" / f"{key}.json")
+        rec = records["churn" if key == "rel" else key]
         check(rec["verified_bytes"] == catalogue[key]["source_bytes"] and rec["wall_s"] > 0
               and rec["peak_rss_mib"] > 0, key)
         if key == "otto":
-            check_sessions(rec, digest(key))
+            check_sessions(rec, digest(key), records)
         elif key == "rel":
             check([rec["splits"][p]["rows"] for p in ("train", "val", "test")] ==
                   [p["rows"] for p in data["main"]["rel"]["partitions"].values()], key)
@@ -131,32 +147,42 @@ def validate_companions(data):
         else:
             check(rec["shards"] == 1 and rec["log_loss"] is None and rec["fit_s"] is None, key)
     for key in ("rcv1", "uplift", "higgs"):
-        rec = read(BENCH / "atlas_stream" / f"{key}.json")
+        rec = records[key]
         check(sorted(r["sha256"] for r in rec["compressed"]) ==
               sorted(r["sha256"] for r in catalogue[key]["files"]), key)
         ref = rec["results"]
         if key == "rcv1":
-            native = read(BENCH / "atlas_stream/native.json")
+            native = records["topics"]
             check(native["different"] == 0 and native["rows"] == ref["test"] and all(
                 native[k] == ref[k] for k in ("predicted", "actual", "correct", "threshold", "micro_f1", "macro_f1"))
                 and native["micro_f1"] == 2 * native["correct"] / (native["actual"] + native["predicted"]), key)
         elif key == "uplift":
             check([sum(r) for r in ref["strata"]] == ref["rows"], key)
         else:
-            check_higgs(digest(key), ref)
+            check_higgs(digest(key), ref, records)
     for key in ("sift", "glove"):
-        rec = read(BENCH / "atlas_vectors" / f"{key}.json")
+        rec = records[key]
         check(rec["sha256"] == digest(key) and rec["scipy"]["ordered_matches_of_10"] == 10
               and rec["total_hits"] / (10 * rec["queries"]) == rec["recall_at_10"], key)
-    doc = read(BENCH / "scifact/direct.json")
+    doc = records["beir"]
     check(doc["sha256"]["zip"] == digest("beir") and doc["oracle_exact_top100_queries"] == doc["queries"], "SciFact")
+    for key in ("amazon", "rocket"):
+        rec = records[key]
+        check(rec["protocol_sha256"] == sha(BENCH / "atlas_events/PROTOCOL.md")
+              and rec["data"]["sha256"] == digest(key), key)
+    check(samples.keys() == {k for k, r in catalogue.items() if r["status"] == "sample_only"}
+          and sum(r["bytes"] for r in samples.values()) == 148155525, "samples")
+
+
+def validate_companions(data):
+    records = published_tracks()
+    validate_tracks(data, records, read(HERE / "samples.json"))
     folder = BENCH / "atlas_events"
     pairs = read(folder / "paired.json")
     check(pairs["protocol_sha256"] == sha(folder / "paired.md"), "paired protocol")
     for key in ("amazon", "rocket"):
-        rec, pair = read(folder / f"{key}.json"), pairs[key]
-        check(rec["protocol_sha256"] == sha(folder / "PROTOCOL.md") and rec["data"]["sha256"] == digest(key)
-              and pair["requests"] == rec["quality"]["all"]["requests"] and valid_sha(pair["ordered_ids_sha256"])
+        rec, pair = records[key], pairs[key]
+        check(pair["requests"] == rec["quality"]["all"]["requests"] and valid_sha(pair["ordered_ids_sha256"])
               and pair["ids"] == pair["requests"] * rec["k"], key)
         trials = pair["trials"]
         wins = sum(all(t["after"]["known_ns"][k] < t["before"]["known_ns"][k] for k in ("sum", "p50"))
@@ -164,8 +190,5 @@ def validate_companions(data):
         before, after = [median(t[tag]["known_ns"]["p95"] for t in trials) for tag in ("before", "after")]
         check(len(trials) == 3 and wins == pair["paired_wins"] and pair["qualified"] == (wins >= 2 and after <= before),
               "paired decision")
-    samples = read(HERE / "samples.json")
-    check(samples.keys() == {k for k, r in catalogue.items() if r["status"] == "sample_only"}
-          and sum(r["bytes"] for r in samples.values()) == 148155525, "samples")
     print("50 sources: 36 native, 8 reference-only, 5 parser-only, 1 absent")
     return check_direct(data)

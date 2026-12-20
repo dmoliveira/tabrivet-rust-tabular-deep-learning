@@ -1,0 +1,229 @@
+"""Build one full pass from private receipts, or check all published reports offline."""
+import argparse
+from collections import Counter
+from datetime import datetime, timedelta
+import hashlib
+import json
+from pathlib import Path
+import re
+
+from atlas_paths import resolve
+from cycle import JOBS
+from cycle_records import collect, trial, validate
+from cycle_tracks import MIB, parsers, tracks
+from evidence import HERE, check, read
+from report import ENGINES, GROUPS, METRICS, NAMES, detail, leaders, observations, score
+
+
+def compared(data, reference):
+    for group in ("main", "followup"):
+        for key, task in data[group].items():
+            for row, old in zip(task["runs"], reference[group][key]["runs"], strict=True):
+                yield group, key, row, trial(old)
+
+
+def comparison(data, reference):
+    pairs = list(compared(data, reference))
+    totals = {k: Counter() for k in ENGINES}
+    differences, probes = [], []
+    tests = 0
+    for group, name, row, old in pairs:
+        engine, seed = row["engine"], row["seed"]
+        label = f'{group} · {NAMES[name]} · {ENGINES[engine]}' + (f" · {seed}" if seed else "")
+        tests += reference[group][name]["partitions"]["test"]["rows"]
+        totals[engine]["fits"] += 1
+        changes = []
+        for field in ("model", "selected", "answers", "metrics"):
+            if row[field] != old[field]:
+                totals[engine][field] += 1
+                changes.append(field)
+        if changes:
+            differences.append(f"* {label}: {', '.join(changes)} changed.")
+        probe = row["probe"]
+        if probe["outside_tolerance"]:
+            probes.append(f'* {label}: {probe["outside_tolerance"]} score(s) outside tolerance, '
+                          f'maximum absolute difference {probe["max_abs"]:.9g}, '
+                          f'{probe["decisions_changed"]} decision changes.')
+
+    yield "## Fresh fits versus the published baseline"
+    yield ""
+    yield (f'**{len(pairs):,} fits** · {tests:,} scored test rows across fits · '
+           f'{640 * len(pairs):,} timed requests. These counts include repeated evaluations '
+           'of the same rows. Each comparison uses the same seed, split, targets and encoded inputs.')
+    yield ""
+    yield "| Engine | Fits | Changed model hashes | Changed checkpoints | Changed score files | Changed metrics |"
+    yield "|---|---:|---:|---:|---:|---:|"
+    for key, t in totals.items():
+        selected = t["selected"] if key != "linear" else "—"
+        yield (f'| {ENGINES[key]} | {t["fits"]} | {t["model"]} | {selected} | '
+               f'{t["answers"]} | {t["metrics"]} |')
+    yield ""
+    yield ("Model comparisons use SafeTensors content hashes for Rust and file hashes for the "
+           "two references. A changed file alone does not establish a prediction regression. "
+           "Checkpoint means selected epoch or round. Metrics compare the recorded scalar test scores.")
+    yield ""
+    yield from differences or ["No changes in the four comparisons above."]
+    yield ""
+    n = totals["native"]["fits"] + totals["ramps"]["fits"]
+    k = totals["tree"]["fits"]
+    yield (f'**Saved-model replay:** {n} native models checked against `5e70b7e`; {k} trees '
+           'checked under XGBoost 3.2.0 and 3.4.1. Both tree runtimes score the same '
+           '3.4.1 fits. [Retraining under different versions](../refit-scores.md) is a separate test.')
+    yield ""
+    yield "**Single-row and batch probes versus full exports**"
+    yield ""
+    yield from probes or ["No probe scores outside tolerance."]
+
+
+def tables(data, reference):
+    yield "## Scores, latency and RAM"
+    yield ""
+    yield ("Earlier is the [published study](../scores.md). Fresh scores are means ± population "
+           "SD when repeated. Arrows indicate the preferred direction. Costs are medians across "
+           "the indicated fits. Times are wall seconds to fit and warm p95 microseconds per "
+           "request. RAM is worker peak RSS in MiB, measured separately for fit and serving.")
+    yield ""
+    yield ("The neural CLI reads CSV and learns preprocessing. References and native text start "
+           "with encoded files. The XGBoost clock builds a DMatrix, while sklearn includes Python. "
+           "These timings do not measure the [in-place API](../direct.md).")
+    for i, (title, names) in enumerate(GROUPS):
+        group = "followup" if i == 3 else "main"
+        yield ""
+        yield "### " + title
+        yield ""
+        yield "| Split · fit / validation / test | Model · n | Metric | Earlier → fresh | Accuracy ↑ | Log loss ↓ | Fit s | Fit MiB | 1 row µs | 64 rows µs | Serve MiB |"
+        yield "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"
+        for name in names:
+            if name not in data[group]:
+                continue
+            task = data[group][name]
+            base = reference[group][name]
+            count = " / ".join(f'{r["rows"]:,}' for r in base["partitions"].values())
+            for row, old in zip(observations(task), observations(base), strict=True):
+                cost = row["center"]
+                engine = ENGINES[row["engine"]]
+                yield (f'| {NAMES[name]} · {count} | {engine} · {len(row["values"])} | {METRICS[task["primary"]]} '
+                       f'| {score(old["center"][0])} → {detail(row)} | {score(cost[1])} | {score(cost[2])} '
+                       f'| {cost[3]:.3f} | {cost[4]:.2f} | {cost[10]:.3f} | {cost[13]:.3f} | {cost[5]:.2f} |')
+
+
+def resources(data):
+    yield "## Run log"
+    yield ""
+    procs = data["processes"]
+    limits = data["manifest"]["guard_mib"]
+    yield (f"{len(procs)} of {len(JOBS)} jobs verified. Sampled group limit {limits[0]:,} MiB; "
+           f"disk reserve {limits[1]:,} MiB. Group samples include the driver and children. "
+           "Short jobs can finish between samples. See [clock definitions](README.md#reading-the-clocks).")
+    yield ""
+    failures = data["failures"]
+    if not failures:
+        yield "No failed attempts recorded."
+    for job, attempts in failures.items():
+        for i, item in enumerate(attempts, 1):
+            why = "no sealed result" if item is None else (
+                item["stop"] or f'exit {item["exit"]}, failed to verify')
+            yield f"* {job}, attempt {i}: {why}."
+    yield ""
+    yield "| Job | Start UTC | Wall s | Highest group sample MiB | Lowest free disk sample MiB |"
+    yield "|---|---|---:|---:|---:|"
+    for key, p in sorted(procs.items(), key=lambda item: item[1]["started"]):
+        peak = f'{p["sampled_group_bytes"] / MIB:,.1f}' if p["samples"] else "—"
+        yield (f'| {key} | {p["started"][:19].replace("T", " ")} | {p["wall_s"]:.2f} '
+               f'| {peak} | {p["minimum_free_bytes"] / MIB:,.0f} |')
+
+
+def render(data, reference, label, digest):
+    meta = data["manifest"]
+    yield f"# Bench Atlas · pass {label}"
+    yield ""
+    pending = [job for job in JOBS if job not in data["processes"]]
+    if pending:
+        yield f"**Incomplete.** Missing jobs: {', '.join(pending)}."
+    else:
+        yield ("**50 catalogue entries:** 36 full sources with native results, eight full references "
+               "only, five parser checks, one unavailable archive. "
+               "[Source sizes and verification](../scores.md#catalogue-coverage) · [Method](README.md)")
+    yield ""
+    procs = list(data["processes"].values())
+    if procs:
+        start = min(datetime.fromisoformat(p["started"]) for p in procs)
+        end = max(datetime.fromisoformat(p["started"]) + timedelta(seconds=p["wall_s"]) for p in procs)
+        yield (f'Jobs: {start:%Y-%m-%d %H:%M} – {end:%Y-%m-%d %H:%M} UTC. '
+               f'TabRivet `{meta["revision"][:12]}` · XGBoost 3.4.1 · '
+               f'scikit-learn {meta["packages"]["scikit-learn"]} · {" ".join(meta["system"])}.')
+        yield ""
+    if not pending:
+        wins = leaders(data, data["main"])
+        yield (f'**Primary-score leads on the 34 main splits:** TabRivet {len(wins["native"])}, '
+               f'XGBoost {len(wins["tree"])}, sklearn {len(wins["linear"])}. '
+               'This counts the original recipes only. Folds and related targets are not independent datasets.')
+        yield ""
+    yield from comparison(data, reference)
+    yield ""
+    yield from tables(data, reference)
+    yield ""
+    yield from tracks(data, reference["catalogue"])
+    yield ""
+    yield from parsers(data, reference["catalogue"])
+    yield ""
+    yield from resources(data)
+    if not pending:
+        yield ""
+        yield f"[Aggregate measurements]({label}.json) · SHA-256 `{digest}`"
+
+
+def serialize(data):
+    """Keep one line per job or split to make review practical."""
+    sections = []
+    for name, values in data.items():
+        lines = [f'    {json.dumps(k)}: {json.dumps(v, allow_nan=False, separators=(",", ":"))}'
+                 for k, v in values.items()]
+        sections.append(f'  "{name}": {{\n' + ",\n".join(lines) + "\n  }")
+    return ("{\n" + ",\n".join(sections) + "\n}\n").encode()
+
+
+def report(data, reference, label, *, preview=False):
+    validate(data, reference, partial=preview)
+    raw = serialize(data)
+    digest = hashlib.sha256(raw).hexdigest()
+    text = "\n".join(render(data, reference, label, digest)) + "\n"
+    return raw, text
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--collect", type=resolve, help="private pass with receipts")
+    mode.add_argument("--input", type=resolve, help="verify one aggregate and adjacent Markdown")
+    cli.add_argument("--publish", type=resolve, help="new NNN.json output, requires all jobs")
+    args = cli.parse_args()
+    reference = read(HERE / "results.json")
+    if args.collect:
+        data = collect(args.collect, reference)
+        if not args.publish:
+            print(report(data, reference, "preview", preview=True)[1], end="")
+            return
+        path = args.publish
+        check(re.fullmatch(r"\d{3}\.json", path.name) and not path.with_suffix(".md").exists(),
+              "choose a new pass number")
+        raw, text = report(data, reference, path.stem)
+        with path.open("xb") as f:
+            f.write(raw)
+        with path.with_suffix(".md").open("x", encoding="utf-8") as f:
+            f.write(text)
+        print(path.name, "published locally")
+        return
+    check(not args.publish, "--publish requires --collect")
+    paths = [args.input] if args.input else sorted((HERE / "cycles").glob("[0-9][0-9][0-9].json"))
+    check(paths, "no passes found")
+    for path in paths:
+        data = read(path)
+        raw, text = report(data, reference, path.stem)
+        check(raw == path.read_bytes() and text == path.with_suffix(".md").read_text(encoding="utf-8"),
+              f"{path.name}: aggregate or Markdown drift")
+        print(path.name, "verified: 50 catalogue entries, 227 supervised fits, 23 companion jobs")
+
+
+if __name__ == "__main__":
+    main()
