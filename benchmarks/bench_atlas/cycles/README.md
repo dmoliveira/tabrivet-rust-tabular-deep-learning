@@ -33,7 +33,7 @@ respectively. These are separate runs on a shared host.
   The [paired protocol](native-003.md) checks both release orders.
 * **18 recurring flags.** The [Bike](bike-serving.md) and
   [seven-split](recurring.md) protocols cover all 17 recurring serving
-  flags. XGBoost fit RSS on [ESC-50 fold 2](esc-memory.md) crossed both
+  flags. XGBoost fit RSS on [ESC-50 fold 2](esc-memory-scores.md) crossed both
   thresholds in all three passes, as did XGBoost batch p95 on Ames and
   Housing and single-row p95 on Housing.
 * **Largest relative increase.** On the [expanded Bike split](003.md#exploratory-follow-up--known-tests),
@@ -52,7 +52,8 @@ neither the Cancer nor Fashion-MNIST single-row flag reproduced.
 training slowdown thresholds. Median fit time went from 1.718 to 1.795 s
 on Bank and 3.077 to 3.168 s on HAR. None of the four remaining
 serving flags reproduced in [42 Housing and Ames pairs](homes-scores.md).
-The [ESC-50 check](esc-memory.md) covers the training RSS flag.
+The training RSS increase on ESC-50 fold 2 did not reproduce in
+[six alternating pairs](esc-memory-scores.md).
 
 All workloads finished on their first attempt with the standard allocator.
 The highest group sample was **4,337.8 MiB** on Fashion-MNIST. Dense
@@ -326,6 +327,39 @@ python3 -B benchmarks/bench_atlas/cycles/homes.py --input runs/atlas/homes-pairs
 The first command checks the published tables offline. In this replay,
 XGBoost batch p95 on Ames rose from 294 to 352 µs, below the 25% threshold.
 Two of nine pairs in each order crossed both limits.
+
+## Recheck ESC-50 training memory
+
+Fold 2 reported a 74.00 MiB XGBoost worker peak in the original study
+and 112.67, 114.56 and 112.23 MiB in passes 001–003. In the
+[paired replay](esc-memory-scores.md) the original worker itself peaked
+at 111.94–114.67 MiB. Median peaks were 112.96 MiB for the original and
+112.33 MiB for the pass 002 worker. None of the six pairs crossed the
+[two memory thresholds](esc-memory.md). The replay does not explain the
+earlier 74.00 MiB observation.
+
+The first command checks the published comparison offline. To rerun it,
+use the [two serving builds](#replay-recurring-single-row-flags) and
+XGBoost 3.4.1. Set `ATLAS_BIN` to the pass 002 release built as in
+[Replay](#replay). Its native CLI and encoder recreate the seven input
+files from the [ESC-50 archive](../sensors.md) before the 12 tree fits.
+
+```sh
+python3 -B benchmarks/bench_atlas/cycles/esc_memory.py
+rev=$(git rev-parse 82c5d54)
+ATLAS_BIN="$PWD/runs/atlas/$rev/release" \
+  "$PY" -B benchmarks/bench_atlas/cycles/esc_memory.py \
+    --data "$BENCH_ATLAS/data" --collect runs/atlas/esc-memory \
+    --original runs/atlas/serving-5b3449c/atlas_tree \
+    --current runs/atlas/serving-82c5d54/atlas_tree
+python3 -B benchmarks/bench_atlas/cycles/esc_memory.py \
+  --input runs/atlas/esc-memory/esc-memory.json
+```
+
+The collector accepts `--data '@data/'` and requires a fresh private
+directory. Its sampled group ceiling is 1,536 MiB, with a 1,024 MiB disk
+reserve and 2,400 s wall limit. The comparison uses each training
+process's own high-water RSS.
 
 ## Recheck classifier training
 
