@@ -31,7 +31,7 @@ respectively. These are separate runs on a shared host.
   on Housing with ramps and ESC-50 fold 3. Their median batch times
   fell from 65.792 to 63.834 µs and 288.292 to 190.792 µs respectively.
   The [paired protocol](native-003.md) checks both release orders.
-* **18 recurring flags.** The [Bike](bike-serving.md) and
+* **18 recurring flags.** The [Bike](bike-serving-scores.md) and
   [seven-split](recurring.md) protocols cover all 17 recurring serving
   flags. XGBoost fit RSS on [ESC-50 fold 2](esc-memory-scores.md) crossed both
   thresholds in all three passes, as did XGBoost batch p95 on Ames and
@@ -327,6 +327,39 @@ python3 -B benchmarks/bench_atlas/cycles/homes.py --input runs/atlas/homes-pairs
 The first command checks the published tables offline. In this replay,
 XGBoost batch p95 on Ames rose from 294 to 352 µs, below the 25% threshold.
 Two of nine pairs in each order crossed both limits.
+
+## Replay three serving builds
+
+None of the three main Bike Sharing flags reproduced in the
+[24 triples](bike-serving-scores.md). Median XGBoost single-row p95 was
+19.771 → 18.334 → 18.375 µs (original → 002 → 003). Ridge single-row p95
+rose between the two pass builds even though they ran identical Python
+code. Only one of three 002-first pairs crossed both limits, so this
+contrast also missed the [decision rule](bike-serving.md). This comparison
+uses the original 14 channels, not the expanded follow-up's 111.
+
+Check the results offline with `python3 -B benchmarks/bench_atlas/cycles/bike_serving.py`.
+To repeat the measurement, keep the original noncompact main Bike split,
+including the three tree models, ridge coefficients and score files.
+Use the [two serving builds](#replay-recurring-single-row-flags) and
+repeat the build loop for `c52ed6f` to add a third directory. From this
+checkout, in the same environment with `ATLAS_XGBOOST` set:
+
+```sh
+serve_three() {
+  "$PY" -B "benchmarks/bench_atlas/cycles/$1.py" \
+    --study runs/atlas/main --collect "runs/atlas/$2" \
+    --original runs/atlas/serving-5b3449c --current runs/atlas/serving-82c5d54 \
+    --third runs/atlas/serving-c52ed6f
+}
+serve_three bike_serving bike-serving
+python3 -B benchmarks/bench_atlas/cycles/bike_serving.py \
+  --input runs/atlas/bike-serving/bike-serving.json
+```
+
+The first launch stopped at the host pressure check before starting
+any workers. All 72 fresh processes ran after pressure returned to normal.
+The sampled group peak was 183.45 MiB under a 768 MiB ceiling.
 
 ## Recheck ESC-50 training memory
 

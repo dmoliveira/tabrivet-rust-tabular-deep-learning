@@ -76,6 +76,7 @@ python3 -B benchmarks/bench_atlas/cycles/bike.py
 python3 -B benchmarks/bench_atlas/cycles/margin_replay.py
 python3 -B benchmarks/bench_atlas/cycles/latency.py
 python3 -B benchmarks/bench_atlas/cycles/homes.py
+python3 -B benchmarks/bench_atlas/cycles/bike_serving.py
 python3 -B benchmarks/bench_atlas/cycles/classifiers.py
 python3 -B benchmarks/bench_atlas/cycles/esc_memory.py
 python3 -B benchmarks/bench_atlas/cycles/fashion.py
