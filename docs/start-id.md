@@ -14,6 +14,10 @@ Pastikan ada 90 baris untuk pelatihan dan 30 baris untuk validasi. Model
 menggunakan empat ukuran bunga untuk membedakan tiga spesies iris.
 Simpan 30 baris data uji untuk evaluasi akhir.
 
+Untuk data yang lebih besar, [gunakan penyimpanan eksternal](config.md#use-an-external-drive).
+Isi `TABRIVET_DATA_ROOT` dengan jalur absolut ke folder yang sudah ada.
+Periksa dengan `cargo xtask data-root`. Di berkas YAML, tulis `"@data/bike/train.csv"`.
+
 ## 2. Jeda dan lanjutkan pelatihan
 
 ```sh
@@ -115,6 +119,10 @@ Berapa banyak pesan dalam panggilan terakhir?
 Untuk **Spambase**, pilih **Scaled · top 1** dan **Rows · 32**.
 Bandingkan **Warm call** dan **p99**.
 Apakah **Fixed** unggul dalam kedua metrik waktu di keenam putaran?
+
+[Telusuri kunci pembeli dan produk](shared-categories.md#compare-the-input-buffers).
+Biarkan **Mean** dan **Direct · 1** terpilih. Kurangi jumlah kelompok hash dari **256** menjadi **128**.
+Mengapa **Dense scratch** sekarang hanya perlu satu kali alokasi memori per panggilan?
 
 ## 4. Rekomendasikan buku dengan YAML
 

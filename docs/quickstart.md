@@ -136,6 +136,10 @@ For **Spambase**, choose **Scaled · top 1** and **Rows · 32**.
 Compare **Warm call** and **p99**.
 Did **Fixed** win all six rounds on both clocks?
 
+[Follow one shopper key](shared-categories.md#compare-the-input-buffers).
+Keep **Mean** and **Direct · 1**. Switch from **256** to **128** buckets.
+Why does **Dense scratch** now need just one heap request per call?
+
 ## Recommend two books per reader
 
 The YAML recipe learns readers’ preferences from earlier visits and scores
@@ -530,8 +534,10 @@ from 2.058 rings with standard scaling to 2.017 with robust scaling.
 All three seeds favored robust scaling.
 
 For a larger example, predict how many bikes people rent in an hour.
-If you [use an external drive](config.md#use-an-external-drive), replace
-`data/bike/` with `@data/bike/` in the two input paths below.
+To [use an external drive](config.md#use-an-external-drive), set
+`TABRIVET_DATA_ROOT` to an existing directory there. Check it with
+`cargo xtask data-root` and replace `data/bike/` with `@data/bike/`
+in the two input paths below.
 
 ```sh
 cargo xtask bike

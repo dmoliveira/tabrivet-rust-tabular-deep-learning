@@ -41,6 +41,7 @@
 - [Score one row or a batch](row-projection.md)
 - [Share one input across three models](ensemble-inputs.md)
 - [What does one prediction allocate?](shared-scratch.md)
+- [Follow one shopper key](shared-categories.md)
 - [Time a call or a batch](shared-speed.md)
 - [Try a fixed width](residual-speed.md)
 - [Score one message at a time](messages.md)

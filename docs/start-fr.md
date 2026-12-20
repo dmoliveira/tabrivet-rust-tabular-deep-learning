@@ -14,6 +14,10 @@ Vous devez trouver 90 lignes pour l’entraînement et 30 pour la validation.
 Quatre mesures permettent de distinguer trois espèces. Gardez les 30
 lignes de test pour l’évaluation finale.
 
+Pour les jeux de données plus volumineux, [utilisez un disque externe](config.md#use-an-external-drive).
+Donnez à `TABRIVET_DATA_ROOT` le chemin absolu d’un dossier existant.
+Vérifiez-le avec `cargo xtask data-root`. Dans le fichier YAML, écrivez `"@data/bike/train.csv"`.
+
 ## 2. Interrompre et reprendre l’entraînement
 
 ```sh
@@ -118,6 +122,10 @@ Combien de messages contient le dernier appel ?
 Pour **Spambase**, choisissez **Scaled · top 1** et **Rows · 32**.
 Comparez **Warm call** et **p99**.
 **Fixed** a-t-il remporté les six manches sur les deux critères ?
+
+[Suivez la clé d’un acheteur](shared-categories.md#compare-the-input-buffers).
+Gardez **Mean** et **Direct · 1**. Passez de **256** à **128** cases de hachage.
+Pourquoi une seule allocation par appel suffit-elle désormais à **Dense scratch** ?
 
 ## 4. Recommander des livres avec YAML
 

@@ -409,6 +409,7 @@ body, .menu-title, .sidebar, .content {
 .tr-response[data-temperature-quality] [data-model="sklearn"] { background: var(--tr-blue); }
 @container (min-width: 601px) {
   .tr-response[data-temperature-quality] .tr-bar { grid-template-columns: 105px minmax(0, 1fr) 132px; }
+  .tr-response[data-shared-categories] .tr-bar { grid-template-columns: 114px minmax(0, 1fr) 130px; }
 }
 @container (max-width: 620px) {
   .tr-response[data-temperature-quality] .tr-controls { grid-template-columns: 1fr 1fr; }

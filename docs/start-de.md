@@ -14,6 +14,10 @@ Erwarte 90 Zeilen für das Training und 30 für die Validierung. Das Modell
 unterscheidet drei Arten anhand von vier Messwerten. Hebe die 30 Testzeilen
 für die abschließende Prüfung auf.
 
+Für größere Datensätze kannst du [ein externes Laufwerk verwenden](config.md#use-an-external-drive).
+Setze `TABRIVET_DATA_ROOT` auf den absoluten Pfad eines vorhandenen Ordners.
+Prüfe ihn mit `cargo xtask data-root`. In der YAML-Datei steht dann etwa `"@data/bike/train.csv"`.
+
 ## 2. Training unterbrechen und fortsetzen
 
 ```sh
@@ -115,6 +119,10 @@ Wie viele Nachrichten enthält der letzte Aufruf?
 Wähle für **Spambase** die Einstellungen **Scaled · top 1** und **Rows · 32**.
 Vergleiche **Warm call** und **p99**.
 Hat **Fixed** bei beiden Zeitmessungen alle sechs Runden gewonnen?
+
+[Verfolge den Schlüssel eines Käufers](shared-categories.md#compare-the-input-buffers).
+Lass **Mean** und **Direct · 1** eingestellt. Verringere die Zahl der Hash-Buckets
+von **256** auf **128**. Warum muss **Dense scratch** jetzt pro Aufruf nur einmal Speicher anfordern?
 
 ## 4. Bücher mit YAML empfehlen
 

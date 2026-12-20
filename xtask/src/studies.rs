@@ -105,6 +105,8 @@ pub(crate) enum Ensembles {
     },
     /// Compare heap use and verify exact answers for 55 shared CPU workloads.
     SharedScratch(paired::ensemble::scratch::Args),
+    /// Compare dense input scratch and active categorical IDs on 39 shared CPU requests.
+    SharedCategories(paired::ensemble::scratch::Args),
     /// Verify and time 55 shared CPU workloads in two inference-only executables.
     SharedSpeed(paired::ensemble::speed::Args),
     /// Compare generic and fixed residuals. Put shared_alloc beside each shared_calls.
@@ -241,6 +243,7 @@ impl Ensembles {
                 classifiers_only,
             } => paired::ensemble::temperature::prepare(&directory, classifiers_only),
             Self::SharedScratch(args) => paired::ensemble::scratch::run(args),
+            Self::SharedCategories(args) => paired::ensemble::categories::run(args),
             Self::SharedSpeed(args) => paired::ensemble::speed::run(args),
             Self::ResidualSpeed(args) => paired::ensemble::speed::residual(args),
             Self::EnsembleCsv(args) => paired::ensemble::shared::csv_costs::run(args),

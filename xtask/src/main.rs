@@ -687,6 +687,17 @@ fn json_reports_cannot_start_fresh_benchmarks() {
             ],
         ),
         (
+            "shared-categories",
+            &[
+                "--models",
+                "models",
+                "--previous",
+                "old",
+                "--current",
+                "new",
+            ],
+        ),
+        (
             "shared-speed",
             &[
                 "--models",

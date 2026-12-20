@@ -386,3 +386,10 @@ For the [fixed-width experiment](../docs/residual-speed.md), the
 at a time. The Codex subscription image tool (`gpt-codex-images`)
 produced the original 2172 × 724 woodcut illustration. The web copy
 uses `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
+
+## One open drawer
+
+The [key diagram](../docs/assets/key-column.svg) uses a repeating SVG
+pattern for the 256 hash buckets. Count from zero across the rows:
+the first drawer in the third row is bucket 32. The [Rust example](../examples/shared_key.rs)
+checks the final column against the fitted sparse row.

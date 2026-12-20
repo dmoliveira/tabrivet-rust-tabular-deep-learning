@@ -18,6 +18,9 @@ struct Args {
     /// Also write October–November labels. Leave out while choosing a model.
     #[arg(long)]
     include_test: bool,
+    /// Also write three shared CPU recipes (128.yaml, 256.yaml and 4096.yaml).
+    #[arg(long)]
+    shared: bool,
 }
 
 // ANCHOR: table
@@ -46,6 +49,7 @@ fn main() -> Result<()> {
     let Args {
         output,
         include_test,
+        shared,
     } = Args::parse();
     let retail::Retail { names, events } = retail::load(Path::new("examples/retail"))?;
     // Only the catalog size is needed. There are no text features in this task.
@@ -63,6 +67,15 @@ fn main() -> Result<()> {
         .transpose()?;
     File::create_new(output.join("repurchase.yaml"))?
         .write_all(include_bytes!("retail/repurchase.yaml"))?;
+    if shared {
+        // Preserve the original recipe's formatting for the benchmark hashes.
+        let recipe = include_str!("retail/repurchase.yaml")
+            .replace("model: {", "model: {shared_members: 3, ");
+        for buckets in [128, 256, 4096] {
+            let text = recipe.replace("key: 256", &format!("key: {buckets}"));
+            File::create_new(output.join(format!("{buckets}.yaml")))?.write_all(text.as_bytes())?;
+        }
+    }
     println!(
         "{}",
         serde_json::json!({"directory":output, "train":train, "validation":validation, "test":test})

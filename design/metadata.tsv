@@ -86,6 +86,7 @@ class-speed	Time a borrowed shortlist in Rust · TabRivet	Compare warm time, p99
 row-groups	Share predictions for repeated rows in Rust · TabRivet	Compare dense and CSR batches across 18 memory measurements. Score each history once, keep every reader’s label and see when two index arrays cost more than they save.
 ensemble-inputs	Share one input across three models · TabRivet	Score bank contacts in Rust. See how encoding once affects request time, rows per second, p99 latency, allocations and peak RAM across three datasets.
 shared-scratch	What does a prediction allocate in Rust? · TabRivet	Find out why batching 425 messages cuts heap requests but keeps more bytes at once. Compare dense and sparse inputs, full answers, shortlists and peak RAM.
+shared-categories	Follow one key through a shared classifier · TabRivet	Trace a shopper and product to one fitted column. Compare allocation counts for 30,946 pairs, run the Rust example and check what changed in peak RAM.
 shared-speed	Time a prediction in Rust · TabRivet	Check warm time, p99 latency, throughput and peak RAM for 55 matched requests. See why a batch of 32 can finish with only nine messages.
 residual-speed	Test a fixed-width projection in Rust · TabRivet	Compare 26 prediction workloads, one pair of builds at a time. Inspect all six rounds, p99, peak RAM and heap costs for a 48-wide residual block.
 bundles	Inspect a saved model in Rust · TabRivet	Check label order, model identity and checkpoint progress. Compare the time and peak RAM to save, load and inspect four sparse SafeTensors files.

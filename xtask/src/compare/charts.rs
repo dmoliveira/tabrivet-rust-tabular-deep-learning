@@ -82,6 +82,7 @@ mod sections;
 mod selected_history;
 mod sentiment;
 mod shared;
+mod shared_categories;
 mod shared_scratch;
 mod shared_temperature;
 mod shopper;
@@ -288,10 +289,13 @@ fn labeled_panel(
                 "Last value" => "dim",
                 "Stream" if subtitle.starts_with("Purchase CSV ·") => "rust",
                 "Prior" if subtitle.starts_with("News ·") => "dim",
+                "Member 1" if group.bars[0].0 == "Mean" => "trees",
                 "ReLU 32" if subtitle.starts_with("News ·") || subtitle.contains(" · scale 0–") => {
                     "dim"
                 }
-                "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" => "trees",
+                "Original" | "Full" | "Row reuse" | "Rebuild" | "Fused" | "+ 1" | "Scratch" => {
+                    "trees"
+                }
                 "TF-IDF" if group.bars.last().is_some_and(|bar| bar.0 == "BM25") => "trees",
                 "Shortcut" | "Exclude" | "Rows" | "Whole" => "trees",
                 "Tantivy" => "trees",
@@ -600,6 +604,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(shared::figures(data, write)?);
     figures.extend(shared_temperature::figures(data, write)?);
     figures.extend(shared_scratch::figures(data, write)?);
+    figures.extend(shared_categories::figures(data, write)?);
     figures.extend(batch_speed::figures(data, write)?);
     figures.extend(ensemble_csv::figures(data, write)?);
     figures.extend(weighted::figures(data, write)?);

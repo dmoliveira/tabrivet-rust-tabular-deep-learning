@@ -120,6 +120,11 @@ p99 ↓ went from **3.657 to 3.344 µs**, peak RAM ↓ from **17.260 to
 17.223 MiB**. Nine of 55 requests met the speed rule. [Inspect the
 three regressions](shared-speed.md#inspect-the-slow-rounds).
 
+**Shared categorical inputs · [Follow a shopper key](shared-categories.md#compare-the-input-buffers).**
+Across 30,946 validation pairs, 256-bucket Direct calls allocated
+**32,926,544 → 495,136 bytes ↓**. Both builds got **25,679** pairs
+right. Peak process RAM ↓ was **10.156 → 10.031 MiB** in one run each.
+
 **Fixed width · [Check a close call](residual-speed.md#compare-the-two-builds).**
 Both builds classified **404 of 425** selection messages correctly.
 For batches of up to 32, Fixed won six warm rounds but saved **9.90%**,

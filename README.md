@@ -805,6 +805,13 @@ was **9.90%** against a 10% target. Only **5 of 24** affected requests
 qualified, and p99 rose **24.26%** for one sparse message. We kept
 the generic projection. Replay with `cargo xtask residual-speed --archive`.
 
+With a [wide shopper key](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-categories.html),
+the shared CPU scorer can keep one active column ID instead of a full
+one-hot array. On 30,946 single-pair calls with 256 buckets, allocated
+bytes ↓ fell **98.50%**, heap requests ↓ **61,892 → 30,946**. Every
+probability matched. [Run the example](examples/README.md#predict-a-repeat-purchase)
+or replay `cargo xtask shared-categories --archive`.
+
 ## What if the visits have no order?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html"><img src="docs/assets/msweb.webp" width="100%" alt="Support and search point to a missing visit to the knowledge base"></a>

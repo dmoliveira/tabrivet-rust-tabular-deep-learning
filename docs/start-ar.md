@@ -12,6 +12,10 @@
 
 تأكّد من وجود ٩٠ صفًا للتدريب و٣٠ صفًا للتحقق. يستخدم النموذج أربعة قياسات للتمييز بين ثلاثة أنواع من الأزهار. اترك صفوف الاختبار الثلاثين للتقييم النهائي.
 
+للبيانات الكبيرة، [استخدم قرصًا خارجيًا](config.md#use-an-external-drive).
+اضبط `TABRIVET_DATA_ROOT` على المسار المطلق لمجلد موجود على القرص.
+تحقّق من المسار بالأمر `cargo xtask data-root`، واكتب `"@data/bike/train.csv"` في ملف YAML.
+
 ## ٢. أوقف التدريب مؤقتًا ثم استأنفه
 
 ```sh
@@ -104,6 +108,11 @@
 في <span dir="ltr">**Spambase**</span>، اختر <span dir="ltr">**Scaled · top 1**</span> و<span dir="ltr">**Rows · 32**</span>.
 قارن بين <span dir="ltr">**Warm call**</span> و<span dir="ltr">**p99**</span>.
 هل فاز <span dir="ltr">**Fixed**</span> في الجولات الست كلها وفق كلا المقياسين؟
+
+[تتبّع مفتاح المشتري والمنتج](shared-categories.md#compare-the-input-buffers).
+أبقِ على <span dir="ltr">**Mean**</span> و<span dir="ltr">**Direct · 1**</span>،
+وخفّض عدد خانات التجزئة من **256** إلى **128**.
+لماذا يكفي الآن تخصيص الذاكرة مرة واحدة لكل استدعاء في <span dir="ltr">**Dense scratch**</span>؟
 
 ## ٤. استخدم YAML لاقتراح الكتب
 

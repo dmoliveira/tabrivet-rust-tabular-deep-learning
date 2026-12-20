@@ -10,6 +10,10 @@
 
 학습용 데이터 90행과 검증용 데이터 30행을 확인하세요. 모델은 네 가지 측정값으로 붓꽃 세 종류를 구분합니다. 테스트용 30행은 최종 평가에만 사용하세요.
 
+대용량 데이터는 [외장 드라이브에 저장](config.md#use-an-external-drive)할 수 있습니다.
+`TABRIVET_DATA_ROOT`에 기존 폴더의 절대 경로를 지정하고 `cargo xtask data-root`로
+확인하세요. YAML에는 `"@data/bike/train.csv"`처럼 적습니다.
+
 ## 2. 학습 중단하고 재개하기
 
 ```sh
@@ -99,6 +103,10 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 **Spambase**에서 **Scaled · top 1**과 **Rows · 32**를 선택하세요.
 **Warm call**과 **p99**를 비교해 보세요.
 **Fixed**가 두 지표 모두에서 여섯 번 다 이겼나요?
+
+[구매자와 상품을 묶은 키를 따라가 보세요](shared-categories.md#compare-the-input-buffers).
+**Mean**과 **Direct · 1**을 그대로 두고 해시 버킷 수를 **256**에서 **128**로 줄이세요.
+이제 **Dense scratch**가 호출할 때마다 힙 메모리를 한 번만 할당해도 되는 이유는 무엇인가요?
 
 ## 4. YAML로 도서 추천 설정하기
 

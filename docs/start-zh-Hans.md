@@ -10,6 +10,10 @@
 
 确认训练集有 90 行，验证集有 30 行。模型根据四个测量值区分三种鸢尾花。测试集的 30 行留到最后评估时再用。
 
+较大的数据集可以[保存在外接硬盘上](config.md#use-an-external-drive)。
+将 `TABRIVET_DATA_ROOT` 设为已有文件夹的绝对路径，用 `cargo xtask data-root`
+确认位置。在 YAML 中写 `"@data/bike/train.csv"`。
+
 ## 2. 暂停并恢复训练
 
 ```sh
@@ -95,6 +99,10 @@
 在 **Spambase** 中选择 **Scaled · top 1** 和 **Rows · 32**。
 比较 **Warm call** 和 **p99**。
 **Fixed** 在六轮测试中是否每次都在两项指标上领先？
+
+[跟踪一个买家与商品的组合键](shared-categories.md#compare-the-input-buffers)。
+保持 **Mean** 和 **Direct · 1** 不变，将哈希桶的数量从 **256** 减到 **128**。
+为什么现在 **Dense scratch** 每次调用只需在堆上分配一次内存？
 
 ## 4. 用 YAML 配置图书推荐
 

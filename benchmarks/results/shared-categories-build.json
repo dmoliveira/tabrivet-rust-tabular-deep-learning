@@ -1,0 +1,125 @@
+{
+  "cli_sha256": "7c89436c2e72f66019e2e1b46dbf0a631150a32ae03d15354388d3025553b714",
+  "train_sha256": "4f12768dac46ac43c348979a226f5625a121af9f27bcd9333f593db96d7a016f",
+  "validation_sha256": "369d165e4a8e075339684aa051f6e77fb3228d5b49fc4a53e1d534d71f01d73d",
+  "fits": [
+    {
+      "buckets": 128,
+      "model_sha256": "11dec847e35ceb0616b5fdbae1d74dda694d18e968a71fef86ae13dd9ac600ea",
+      "recipe_sha256": "5d5dda7a46e5814923ce4464115f3d19d1e89f3b8fd0b476dc6b674144e131a0",
+      "content_sha256": "63842171d09081b2a00163fbeb16fd36c6f3d96e01a53a08162886435fe9d99e",
+      "csv": {
+        "mean": "e9eed661e5ea5c77280c021257d761226fd8dbb74f096d9bbabca54062e74e0a",
+        "top": "8162756c1a36bcc5e6422b9a1a1f9059aafeeeb459d6baa09d78ff0ceeed86f8",
+        "member": "eb58b0057b6b812266ac8ffc53302e8d52956dbe77e2fca097b56665045ba202"
+      },
+      "mean": {
+        "hits": 25686,
+        "log_loss": 0.42317354970322135
+      },
+      "member": {
+        "hits": 25680,
+        "log_loss": 0.42429992667880495
+      },
+      "fit_wall_seconds": 1.0554133332334459,
+      "columns": 134,
+      "occupied": 128,
+      "unknown_rows": 0,
+      "unknown_buckets": 0,
+      "best_epoch": 2,
+      "completed_epochs": 5,
+      "fit_seconds": 0.538979042,
+      "fit_peak_rss_bytes": 13516800,
+      "model_bytes": 13444
+    },
+    {
+      "buckets": 256,
+      "model_sha256": "4c84076f7157734576b0dfd48e4a60822e7d900aef4dac50b1f798963c336128",
+      "recipe_sha256": "a464971d608c966ebbed1bbb9fbbcc921cf5e1302798bc4f025e2e80d46a396c",
+      "content_sha256": "7c61e359e7b22c5b684b175945069df7ac7037ade9e2a001aaa3323d74952ae2",
+      "csv": {
+        "mean": "880d873fa76dc663f312e9a2421c62ae1fe462e92b347c966677c42c48977c62",
+        "top": "4dffee918beba1a67230135c96ca61688f15ab481a91aec1f992b2b63d7715b9",
+        "member": "7c0d47c333ae23fb122c687d28b6f8031eff3b02f7074021b9fdfc1b5b68b973"
+      },
+      "mean": {
+        "hits": 25679,
+        "log_loss": 0.4248314777864013
+      },
+      "member": {
+        "hits": 25687,
+        "log_loss": 0.4270479970030603
+      },
+      "fit_wall_seconds": 0.7725407080724835,
+      "columns": 262,
+      "occupied": 256,
+      "unknown_rows": 0,
+      "unknown_buckets": 0,
+      "best_epoch": 2,
+      "completed_epochs": 5,
+      "fit_seconds": 0.7400065,
+      "fit_peak_rss_bytes": 15351808,
+      "model_bytes": 23684
+    },
+    {
+      "buckets": 4096,
+      "model_sha256": "dc727e6d0fe127a365dca5995ea21b5bd84d6a79a3ebea3c8caa31d157da0707",
+      "recipe_sha256": "1e8f839e31f8bcf8477c3612d1b50e940d99679bd548a1d0c8e97a94acc3f209",
+      "content_sha256": "454d8a7ef0a1c927980a99e82219831a3386c4a2eed201e22005c612794f1136",
+      "csv": {
+        "mean": "474a1b25bedbd3e1c78bf3c015b4828cf45b2a3cf59b96782dcb0fb35249fbe3",
+        "top": "2c53ffe710512955881fc6bedd78635b384fc2c94a07679ca2a5a82eca5d9acc",
+        "member": "a7108637506ba4c5b4cc35cf6756b95116928092ee8c981d177c8abb3ed7dd1e"
+      },
+      "mean": {
+        "hits": 25692,
+        "log_loss": 0.42485992997399696
+      },
+      "member": {
+        "hits": 25711,
+        "log_loss": 0.4323587900627879
+      },
+      "fit_wall_seconds": 7.559241792187095,
+      "columns": 4096,
+      "occupied": 4090,
+      "unknown_rows": 10,
+      "unknown_buckets": 5,
+      "best_epoch": 1,
+      "completed_epochs": 4,
+      "fit_seconds": 7.525475709,
+      "fit_peak_rss_bytes": 81477632,
+      "model_bytes": 333516
+    }
+  ],
+  "base": "6a95b5a5a0d169a89905690ee755d73fce2ece52",
+  "frozen": "f578b18eae590b89810a765eb94b53259e510f28",
+  "plan_sha256": "b90a13290d8616f41165c2ddf5805df9283d7cff8609da488b3287d3e02dd4a5",
+  "serial_sha256": [
+    "1ff23620baee9faa3354464f61502dfa2d8b653fa9d76842520ac70a9404f787",
+    "ec806613426f6e9e80848e3cfe449b7ade14e3433c2bb5a7b8f0751a14c474d1"
+  ],
+  "common_sha256": "a6775e572f9830cd2eede56e46f2adf7333dd5aad65973957dff49de8f88dff5",
+  "common_files": 213,
+  "worker_sources": {
+    "examples/shared_categories_alloc.rs": "c297a69c642288682b42eed40564882bf93f2d4289e4c41be502d69a088bec18",
+    "examples/shared_categories_alloc/fixture.rs": "0f7a3a9302108a0b820bbef3a2389b5d9553a9ccd0d13890118e630afbbfa7dc",
+    "benchmarks/native/allocations.rs": "1bf9801e983170749fe6e23c1f67e5354809d7f2bf4313a95298546edb6da801"
+  },
+  "workers": [
+    "c7f9b50e79dfb3428ac6e445722318f4c4c6da32396f1e85aa05e739dd18e5b8",
+    "65b71a57a0f07a135209503e45274dcfaa0e82cd00918451e6c100cb8e8a8b82"
+  ],
+  "binding": "0bcd3b1ed210e0c2eca113a931f9a0f7adc4895f0bf14958ac855a208a350fcc",
+  "host": {
+    "os": "macOS 26.4.1",
+    "cpu": "Apple M5 Pro",
+    "target": "aarch64-apple-darwin",
+    "rustc": "1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+    "stats_alloc": "0.1.10"
+  },
+  "recipe_sha256": "f83ff224f7c51f909221be3a69f764c14d84eb2a82e9eaa90c42d6ab94d71dd1",
+  "events_sha256": "7e90e2226f7b5b04cc965e274f1192e047c581d4158f2deedced6542d9655703",
+  "catalog_sha256": "e7930b667a46c1edcc6b210a4565f79f9657bd9c1d76c4b6999a9f8f83fe6b40",
+  "failed_collections": 0,
+  "archive_sha256": "9a7552240cf0eae7c823d7b6432f0017331d66dc80bac61229b52b158a5b9cb1"
+}

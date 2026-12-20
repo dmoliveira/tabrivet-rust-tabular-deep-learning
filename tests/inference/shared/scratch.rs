@@ -17,6 +17,10 @@ fn mixed(path: &Path, width: usize, columns: usize) -> Result<()> {
         "vocabularies":[{"levels":levels,"width":columns-2}],
         "target":{"mean":0.,"std":1.}
     }});
+    classifier(path, width, columns, &header)
+}
+
+fn classifier(path: &Path, width: usize, columns: usize, header: &serde_json::Value) -> Result<()> {
     let weights = |len: usize, step: usize| {
         (0..len)
             .map(|i| ((i * step % 131) as f32 - 65.) / 317.)
@@ -116,7 +120,7 @@ fn request_local_scratch_matches_parallel_heads_across_both_inline_limits() -> R
         let raw = bits(&parallel.predict_transformed(&dense)?);
         assert_ne!(raw[0], raw[1]);
         assert_eq!(bits(&serial.predict_sparse(&sparse)?), raw);
-        if width == 48 {
+        if width == 48 || columns == 257 {
             let lists = parallel.top_classes_sparse(&sparse, 1)?;
             crate::class_session::routes(serial.class_session(1)?, &rows, &dense, &sparse, &lists)?;
             for n in [63, 64, 65] {
@@ -178,6 +182,148 @@ fn request_local_scratch_matches_parallel_heads_across_both_inline_limits() -> R
             }
             Ok::<_, anyhow::Error>(())
         })?;
+    }
+    Ok(())
+}
+
+#[test]
+fn mixed_shared_inputs_match_dense_at_numeric_and_category_limits() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("many.safetensors");
+    for (numeric, fields) in [(256, 32), (257, 32), (256, 33)] {
+        // 127 numbers plus flags. Give x0 three or four fitted ramps.
+        let bins = numeric - 253;
+        let columns = numeric + 4 + 3 * (fields - 1);
+        let names =
+            |prefix: &str, n: usize| (0..n).map(|i| format!("{prefix}{i}")).collect::<Vec<_>>();
+        let mut vocab = vec![json!({"levels":{"kept":2,"pooled":1},"width":3}); fields];
+        vocab[0] = json!({"levels":{},"width":4,"hash_ids":[0,2,3,1]});
+        let header = json!({"version":1,"progress":null,"profile":{
+            "schema":{"task":"multiclass","target":"y","classes":4,"features":names("x",127),
+                "categorical":names("c",fields),"min_frequency":2,
+                "piecewise_bins":{"x0":bins},"hash_buckets":{"c0":4}},
+            "model":{"width":16,"blocks":1,"shared_members":2},
+            "columns":vec![json!({"mean":0.,"std":1.});127],
+            "piecewise_edges":[{"feature":0,"edges":(0..=bins).collect::<Vec<_>>()}],
+            "vocabularies":vocab,"target":{"mean":0.,"std":1.}
+        }});
+        classifier(&path, 16, columns, &header)?;
+        let model = Predictor::load(&path, Backend::Cpu)?;
+        let pool = Predictor::load(&path, Backend::Cpu)?.with_threads(2)?;
+        assert_eq!(model.profile().numeric_width(), numeric);
+        let mut numbers = [Some(0.); 127];
+        numbers[0] = Some(1.5);
+        numbers[126] = Some(-0.75);
+        let mut active = vec![Some("kept"); fields];
+        active[0] = Some("ab");
+        let mut unseen = vec![Some("new"); fields];
+        unseen[0] = Some("foo");
+        let mut pooled = vec![Some("pooled"); fields];
+        pooled[0] = Some("hello");
+        pooled[1] = Some("unknown"); // later IDs must retain their absolute offsets
+        let missing = vec![None; fields];
+        let pattern = [
+            Row::new(&numbers, &active),
+            Row::new(&[Some(0.); 127], &unseen),
+            Row::new(&[None; 127], &missing),
+            Row::new(&numbers, &pooled),
+        ];
+        let rows: Vec<_> = pattern.into_iter().cycle().take(65).collect();
+        let dense = model.transform_batch(&rows)?;
+        let csr = model.transform_sparse(&rows, 1 << 20)?;
+        assert!(csr.row(1)?.is_empty());
+        assert_eq!(csr.row(0)?.last().unwrap().0 as usize, columns - 1);
+        assert_eq!(csr.row(3)?.last().unwrap().0 as usize, columns - 2);
+        let expected = bits(&pool.predict_transformed(&dense)?);
+        let ranked = ranks(&pool.top_classes_sparse(&csr, 3)?);
+        assert_ne!(expected[0], expected[3]);
+        for (i, row) in pattern.into_iter().enumerate() {
+            assert_eq!(
+                bits(&[model.predict_mixed(row.numeric, row.categorical)?])[0],
+                expected[i]
+            );
+            assert_eq!(ranks(&[model.top_classes(row, 3)?])[0], ranked[i]);
+        }
+        for n in [63, 64, 65] {
+            for m in [&model, &pool] {
+                assert_eq!(bits(&m.predict_mixed_batch(&rows[..n])?), expected[..n]);
+                assert_eq!(ranks(&m.top_classes_batch(&rows[..n], 3)?), ranked[..n]);
+            }
+        }
+        for j in 0..2 {
+            assert_eq!(
+                bits(&model.predict_member_batch(j, &rows)?),
+                bits(&pool.predict_member_batch(j, &rows)?)
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn categories_only_validate_every_row_even_after_an_earlier_projection_error() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("categories.safetensors");
+    let levels = (0..251)
+        .map(|i| (format!("k{i:03}"), i + 2))
+        .collect::<BTreeMap<_, _>>();
+    let header = json!({"version":1,"progress":null,"profile":{
+        "schema":{"task":"regression","target":"y","features":[],
+            "categorical":["key","code"],"hash_buckets":{"code":4},"min_frequency":2},
+        "model":{"width":1,"blocks":0,"shared_members":2},
+        "columns":[],"vocabularies":[{"levels":levels,"width":253},
+            {"levels":{},"width":4,"hash_ids":[0,2,3,1]}],
+        "target":{"mean":-4.,"std":2.}
+    }});
+    let mut factors = vec![1.; 514];
+    factors[257 + 2] = f32::MAX;
+    write_layers(
+        &path,
+        &header.to_string(),
+        [
+            ("model.input.weight", vec![1, 257], vec![2.; 257]),
+            ("model.input.bias", vec![1], vec![0.]),
+            ("model.head.0.weight", vec![1, 1], vec![1.]),
+            ("model.head.0.bias", vec![1], vec![-1.]),
+            ("model.head.1.weight", vec![1, 1], vec![2.]),
+            ("model.head.1.bias", vec![1], vec![1.]),
+            ("model.input_factors", vec![2, 257], factors),
+        ],
+        None,
+    )?;
+    let model = Predictor::load(&path, Backend::Cpu)?;
+    let rows = [
+        Row::new(&[], &[Some("k250"), None]),
+        Row::new(&[], &[Some("other"), Some("foo")]),
+    ];
+    let expected = model.predict_transformed(&model.transform_batch(&rows)?)?;
+    assert_eq!(model.predict_mixed_batch(&rows)?, expected);
+    assert_eq!(
+        model.predict_mixed(&[], rows[1].categorical)?,
+        Prediction::Regression { prediction: -4. }
+    );
+    let overflow = Row::new(&[], &[Some("k000"), None]);
+    assert!(
+        model
+            .predict_mixed_batch(&[overflow])
+            .unwrap_err()
+            .to_string()
+            .contains("non-finite model")
+    );
+    for (bad, error) in [
+        (
+            Row::new(&[], &[None, Some("bad\nkey")]),
+            "row 2: invalid hashed input",
+        ),
+        (Row::new(&[], &[None]), "row 2 category count"),
+        (Row::new(&[None], &[None, None]), "row 2 width"),
+    ] {
+        for err in [
+            model.predict_mixed_batch(&[overflow, bad]).unwrap_err(),
+            model.predict_member_batch(1, &[overflow, bad]).unwrap_err(),
+        ] {
+            assert!(err.to_string().contains(error), "{err}");
+        }
     }
     Ok(())
 }

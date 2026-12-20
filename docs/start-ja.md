@@ -10,6 +10,10 @@
 
 学習用が 90 行、検証用が 30 行であることを確認します。4 つの測定値からアヤメの 3 種類を見分けます。テスト用の 30 行は最後の評価まで使いません。
 
+大きなデータセットは[外付けドライブに保存](config.md#use-an-external-drive)できます。
+`TABRIVET_DATA_ROOT` に既存のフォルダーの絶対パスを設定し、
+`cargo xtask data-root` で確認します。YAML には `"@data/bike/train.csv"` と書きます。
+
 ## 2. 学習を中断して再開する
 
 ```sh
@@ -97,6 +101,10 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 **Spambase** で **Scaled · top 1** と **Rows · 32** を選びます。
 **Warm call** と **p99** を比較します。
 **Fixed** は両方の指標で 6 回とも勝ちましたか？
+
+[購入者と商品のキーをたどります](shared-categories.md#compare-the-input-buffers)。
+**Mean** と **Direct · 1** のまま、バケット数を **256** から **128** に減らします。
+**Dense scratch** で呼び出しごとのヒープ確保が 1 回で済むのはなぜでしょうか？
 
 ## 4. YAML で本の推薦を設定する
 

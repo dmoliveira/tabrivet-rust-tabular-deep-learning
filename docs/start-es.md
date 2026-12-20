@@ -14,6 +14,10 @@ Comprueba que hay 90 filas de entrenamiento y 30 de validación. El modelo
 usa cuatro medidas para distinguir tres especies. Las 30 filas de prueba
 se reservan para la evaluación final.
 
+Para conjuntos más grandes, [usa un disco externo](config.md#use-an-external-drive).
+Asigna a `TABRIVET_DATA_ROOT` la ruta absoluta de una carpeta existente.
+Compruébala con `cargo xtask data-root`. En el archivo YAML usa `"@data/bike/train.csv"`.
+
 ## 2. Entrena, pausa y reanuda
 
 ```sh
@@ -116,6 +120,10 @@ Compara **Rows/s** y **Calls/s**.
 Para **Spambase**, elige **Scaled · top 1** y **Rows · 32**.
 Compara **Warm call** y **p99**.
 ¿Ganó **Fixed** las seis rondas en ambas métricas?
+
+[Sigue la clave de un comprador](shared-categories.md#compare-the-input-buffers).
+Mantén **Mean** y **Direct · 1**. Reduce el número de grupos de **256** a **128**.
+¿Por qué **Dense scratch** ahora solo necesita una reserva de memoria por llamada?
 
 ## 4. Recomienda libros con YAML
 

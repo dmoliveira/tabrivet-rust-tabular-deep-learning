@@ -24,6 +24,8 @@ Use [`--temperature`](classification.md#adjust-a-shared-classifier)
 to adjust confidence after averaging. `--top-k` still ranks the original mean.
 For one message in Rust, `scaled.predict(row)?` returns the answer by
 value. [Compare its heap use with a one-row batch](shared-scratch.md#try-two-batch-sizes).
+For a shopper and product, pass the original key to `predict_mixed`.
+[Trace it to a single fitted column](shared-categories.md#find-column-38-in-rust).
 
 Have several fits of one recipe? Use [`ensemble`](ensemble.md#use-your-own-models)
 to average regression predictions or class probabilities. Repeat

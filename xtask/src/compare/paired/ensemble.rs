@@ -1,6 +1,7 @@
 //! Compare a fixed deployment seed with a mean of independent predictions.
 //! The manifest stores identity, timings and the validation lock; replay
 //! derives all reported scores from the exact prediction exports.
+pub(crate) mod categories;
 pub(crate) mod class_speed;
 mod collect;
 mod design;

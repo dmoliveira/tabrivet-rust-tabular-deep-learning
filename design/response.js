@@ -2236,38 +2236,69 @@
       return options[input.selectedIndex];
     };
   }
+  function categoryRequest(choose, rows) {
+    const buckets = choose("Hash buckets", [...new Set(rows.map(r => r.buckets))].map(n => [n, number(n)]));
+    buckets.value = "256";
+    const output = choose("Prediction", [["mean", "Mean"], ["top", "Top 1"], ["member", "Member 1"]]);
+    const input = choose("Input · batch", []);
+    const id = r => `${r.route}-${r.batch}`;
+    let previous;
+    return () => {
+      const options = rows.filter(r => r.buckets === Number(buckets.value) && r.output === output.value);
+      if (previous !== output.value) {
+        previous = output.value;
+        const last = input.value;
+        input.replaceChildren(...options.map(r => new Option(`${sharedRoutes[r.route]} · ${r.batch}`, id(r))));
+        // Member 1 has no Direct call. Keep the batch size when changing routes.
+        const keep = options.find(r => id(r) === last) || options.find(r => id(r) === last.replace(/^\w+/, "rows"));
+        if (keep) input.value = id(keep);
+      }
+      return options[input.selectedIndex];
+    };
+  }
   function sharedScratch(root, rows) {
     if (location.pathname.endsWith("/print.html")) return;
-    const { choose, plot } = panel(root, draw);
-    const selected = sharedRequest(choose, rows);
+    const categories = root.hasAttribute("data-shared-categories");
+    const { choose, plot } = choicePanel(root, draw);
+    const selected = categories ? categoryRequest(choose, rows) : sharedRequest(choose, rows);
     const metric = choose("Measure", [["allocated_bytes", "Allocated bytes"], ["requests", "Heap requests"],
       ["max_answer_bytes", "Largest answer"]]);
     const heading = element("div", undefined, "tr-plot-heading"), title = element("strong");
     heading.append(title, element("span", "↓ Lower is better"));
     const count = element("p", undefined, "tr-meaning");
     plot.append(heading, count);
-    const before = bar(plot, "text", "Before"), reuse = bar(plot, "network", "Reuse");
+    const after = categories ? "Active IDs" : "Reuse";
+    const before = bar(plot, "text", categories ? "Dense scratch" : "Before"), reuse = bar(plot, "network", after);
     const change = element("strong", undefined, "tr-size"), answer = element("p"), scale = element("p");
     plot.append(change, answer, scale);
     const bytes = n => `${number(n)} B`;
     function draw() {
-      const c = selected(), data = rows.filter(r => r.dataset === c.dataset);
+      const c = selected(), group = categories ? "buckets" : "dataset";
+      const data = rows.filter(r => r[group] === c[group]);
       const key = metric.value, [a, b] = c[key];
       const max = Math.max(...data.flatMap(r => r[key]));
       const format = key === "requests" ? x => number(x) : bytes;
       const last = c.rows - (c.calls - 1) * c.batch;
       title.textContent = key === "max_answer_bytes" ? "Largest answer in one call" :
         `${metric.selectedOptions[0].text} in one pass`;
-      count.textContent = `${number(c.rows)} rows · ${number(c.calls)} calls` +
+      count.textContent = (categories ? `${number(c.columns)} fitted columns · ` : "") +
+        `${number(c.rows)} rows · ${number(c.calls)} calls` +
         (last < c.batch ? ` · ${last} rows in the final call` : "");
       before(a / max, format(a));
       reuse(b / max, format(b));
       change.textContent = a === b ? "Both builds used the same amount." :
-        `${metric.selectedOptions[0].text} fell by ${number(100 * (a - b) / a, 2)}% with Reuse.`;
+        `${metric.selectedOptions[0].text} fell by ${number(100 * (a - b) / a, 2)}% with ${after}.`;
       const perRow = c.allocated_bytes[1] / c.rows;
-      answer.textContent = `Reuse keeps ${number(perRow)} heap bytes per row in the answer. ` +
+      answer.textContent = `The ${after} answer uses ${number(perRow)} heap bytes per row. ` +
         `${number(c.batch)} × ${number(perRow)} = ${bytes(c.max_answer_bytes[1])} in the largest call.`;
-      scale.textContent = `Scale: 0 to ${format(max)} across all ${c.dataset} inputs and outputs.`;
+      if (categories) {
+        answer.textContent += c.affected ?
+          ` Each call skips one ${number(c.columns * 4)}-byte input buffer.` :
+          c.buckets === 128 && c.route.startsWith("row") ?
+            " The input already fits inline." : " The caller supplied an encoded matrix.";
+      }
+      const scope = categories ? `inputs and outputs at ${number(c.buckets)} buckets` : `${c.dataset} inputs and outputs`;
+      scale.textContent = `Scale: 0 to ${format(max)} across all ${scope}.`;
     }
     draw();
     root.hidden = false;

@@ -14,6 +14,10 @@ Eğitim için 90, doğrulama için 30 satır olduğunu kontrol edin. Model,
 dört ölçümden yararlanarak üç süsen türünü ayırt eder. 30 satırlık test
 kümesini son değerlendirmeye kadar kullanmayın.
 
+Daha büyük veri kümeleri için [harici disk kullanın](config.md#use-an-external-drive).
+`TABRIVET_DATA_ROOT` değişkenine mevcut bir klasörün mutlak yolunu atayın.
+Yolu `cargo xtask data-root` ile kontrol edin. YAML dosyasına `"@data/bike/train.csv"` yazın.
+
 ## 2. Eğitimi duraklatıp sürdürün
 
 ```sh
@@ -115,6 +119,10 @@ Son çağrıda kaç ileti var?
 **Spambase** için **Scaled · top 1** ve **Rows · 32** seçeneklerini belirleyin.
 **Warm call** ve **p99** değerlerini karşılaştırın.
 **Fixed** her iki zaman ölçümünde de altı turun tamamını kazandı mı?
+
+[Alıcı ve ürün anahtarını izleyin](shared-categories.md#compare-the-input-buffers).
+**Mean** ve **Direct · 1** seçili kalsın. Karma kovası sayısını **256** yerine **128** yapın.
+**Dense scratch** artık neden her çağrıda yalnızca bir kez bellek ayırıyor?
 
 ## 4. YAML ile kitap önerin
 

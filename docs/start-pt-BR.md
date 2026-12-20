@@ -13,6 +13,10 @@ estão no projeto.
 Confira as 90 linhas de treino e as 30 de validação. Quatro medidas ajudam
 a distinguir três espécies. Reserve as outras 30 linhas para o teste final.
 
+Para conjuntos maiores, [use um disco externo](config.md#use-an-external-drive).
+Defina `TABRIVET_DATA_ROOT` com o caminho absoluto de uma pasta existente.
+Confira com `cargo xtask data-root`. No YAML, use `"@data/bike/train.csv"`.
+
 ## 2. Pause e retome o treino
 
 ```sh
@@ -113,6 +117,10 @@ Quantas mensagens há na última chamada?
 Para **Spambase**, escolha **Scaled · top 1** e **Rows · 32**.
 Compare **Warm call** e **p99**.
 **Fixed** venceu as seis rodadas nas duas métricas?
+
+[Acompanhe a chave de um comprador](shared-categories.md#compare-the-input-buffers).
+Mantenha **Mean** e **Direct · 1**. Reduza o número de grupos de **256** para **128**.
+Por que **Dense scratch** agora precisa de uma só alocação de memória por chamada?
 
 ## 4. Recomende livros com YAML
 

@@ -878,6 +878,19 @@ To compare without the key, remove `categorical`, `hash_buckets` and
 See the [paired benchmark](../benchmarks/README.md#hashing-shopper-and-product-keys)
 for the three-seed comparison, including the cost of a wider input.
 
+To see which column is active for `0:0`, generate three shared recipes
+and train one. The [Rust example](shared_key.rs) checks the winning class
+and probability, then finds column 38 in the fitted sparse row.
+
+```sh
+cargo run --locked --no-default-features --example repurchases -- runs/keys --shared
+cargo tabrivet train runs/keys/256.yaml --run runs/keys/256 --quiet
+cargo run --locked --no-default-features --example shared_key -- runs/keys/256/best.safetensors
+```
+
+Compare [one prediction with a batch](../docs/shared-categories.md#when-does-a-batch-help)
+or [replay all 39 allocation comparisons](../benchmarks/README.md#shared-categorical-inputs).
+
 ### Rerank a product shortlist in memory
 
 `cargo notebooks candidates` trains one retail model and compares

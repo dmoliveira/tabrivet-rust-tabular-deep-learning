@@ -14,6 +14,10 @@ Verifica che ci siano 90 righe per l’addestramento e 30 per la validazione.
 Il modello distingue tre specie usando quattro misure. Conserva le altre
 30 righe per il test finale.
 
+Per i dati più voluminosi, [usa un disco esterno](config.md#use-an-external-drive).
+Imposta `TABRIVET_DATA_ROOT` sul percorso assoluto di una cartella esistente.
+Verificalo con `cargo xtask data-root`. Nel file YAML scrivi `"@data/bike/train.csv"`.
+
 ## 2. Sospendi e riprendi l’addestramento
 
 ```sh
@@ -117,6 +121,10 @@ Quanti messaggi contiene l’ultima chiamata?
 Per **Spambase**, scegli **Scaled · top 1** e **Rows · 32**.
 Confronta **Warm call** e **p99**.
 **Fixed** ha vinto tutti e sei i round su entrambe le metriche?
+
+[Segui la chiave di un acquirente](shared-categories.md#compare-the-input-buffers).
+Mantieni **Mean** e **Direct · 1**. Riduci i gruppi da **256** a **128**.
+Perché ora a **Dense scratch** basta una sola allocazione di memoria per chiamata?
 
 ## 4. Consiglia libri con YAML
 

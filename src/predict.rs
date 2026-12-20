@@ -248,6 +248,18 @@ impl Predictor {
     /// Score numeric and text columns in their respective schema order.
     /// Pass the original strings even for [`crate::Schema::hash_buckets`].
     /// The model applies the same hash and pooling as it did in training.
+    /// For example, a repeat-purchase classifier with numeric columns
+    /// `frequency, recency` and a single hashed `key` takes:
+    ///
+    /// ```no_run
+    /// # fn score(model: &tabrivet::Predictor) -> anyhow::Result<()> {
+    /// let answer = model.predict_mixed(&[Some(2.), Some(13.)], &[Some("0:0")])?;
+    /// # Ok(()) }
+    /// ```
+    ///
+    /// Serial native shared models can skip a wide one-hot buffer for
+    /// inputs with at most 256 fitted numeric channels and 1–32 categorical
+    /// fields. The caller still owns the returned probabilities.
     pub fn predict_mixed(
         &self,
         values: &[Option<f32>],

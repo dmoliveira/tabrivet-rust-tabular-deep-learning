@@ -7,6 +7,57 @@ use crate::{
 };
 use anyhow::Result;
 
+const INLINE_FIELDS: usize = 32;
+
+/// Wide one-hot blocks need at most one active ID per field. Keep the
+/// numeric prefix (including missing flags) in its original column order.
+struct RawInput {
+    values: Buffer<MAX_COMPACT_INPUTS>,
+    active: Option<[usize; INLINE_FIELDS]>,
+}
+
+impl RawInput {
+    fn new(profile: &Profile) -> Self {
+        let width = profile.inputs();
+        if width > MAX_COMPACT_INPUTS && (1..=INLINE_FIELDS).contains(&profile.vocabularies.len()) {
+            let numeric = profile.numeric_width();
+            if numeric <= MAX_COMPACT_INPUTS {
+                return Self {
+                    values: Buffer::new(numeric),
+                    active: Some([0; INLINE_FIELDS]),
+                };
+            }
+        }
+        Self {
+            values: Buffer::new(width),
+            active: None,
+        }
+    }
+
+    fn encode(&mut self, model: &Predictor, row: Row<'_>, number: usize) -> Result<Features<'_>> {
+        let values = self.values.slice();
+        // The first row starts zeroed. Subsequent rows must clear flags,
+        // missing numbers and any one-hot slots left by the preceding row.
+        if number > 1 {
+            values.fill(0.);
+        }
+        let Some(ids) = &mut self.active else {
+            model.encode(row, values, number)?;
+            return Ok(Features::Dense(values));
+        };
+        model.encode_numeric(row, values, number)?;
+        let mut count = 0;
+        for id in model
+            .profile
+            .category_indices(values.len(), row.categorical.iter().copied())
+        {
+            ids[count] = id;
+            count += 1;
+        }
+        Ok(Features::Mixed(values, &ids[..count]))
+    }
+}
+
 pub(in crate::predict) struct Scorer<'a> {
     profile: &'a Profile,
     net: Shared<'a>,
@@ -90,13 +141,9 @@ impl Predictor {
         score: impl FnOnce(&mut Scorer<'_>, Features<'_>) -> Result<T>,
     ) -> Result<T> {
         self.profile.validate_batch(1)?;
-        let mut encoded = Buffer::<MAX_COMPACT_INPUTS>::new(self.profile.inputs());
-        let input = encoded.slice();
-        self.encode(row, input, 1)?;
-        score(
-            &mut Scorer::new(&self.net, &self.profile),
-            Features::Dense(input),
-        )
+        let mut encoded = RawInput::new(&self.profile);
+        let input = encoded.encode(self, row, 1)?;
+        score(&mut Scorer::new(&self.net, &self.profile), input)
     }
 
     pub(in crate::predict) fn serial_rows<'a, T>(
@@ -105,18 +152,15 @@ impl Predictor {
         mut score: impl FnMut(&mut Scorer<'_>, Features<'_>) -> Result<T>,
     ) -> Result<Vec<T>> {
         self.profile.validate_batch(rows.len())?;
-        let mut encoded = Buffer::<MAX_COMPACT_INPUTS>::new(self.profile.inputs());
-        let input = encoded.slice();
+        let mut encoded = RawInput::new(&self.profile);
         let mut scorer = Scorer::new(&self.net, &self.profile);
         let mut out = Ok(Vec::with_capacity(rows.len()));
         for (i, row) in rows.enumerate() {
-            // Missing flags and one-hot slots are written only when set.
-            input.fill(0.);
-            self.encode(row, input, i + 1)?;
+            let input = encoded.encode(self, row, i + 1)?;
             // As in encode_batch, invalid inputs take precedence over a
             // model error, even when it occurs on an earlier row.
             if let Ok(values) = &mut out {
-                match score(&mut scorer, Features::Dense(input)) {
+                match score(&mut scorer, input) {
                     Ok(value) => values.push(value),
                     Err(err) => out = Err(err),
                 }

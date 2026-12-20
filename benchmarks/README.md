@@ -3241,6 +3241,153 @@ the final short batch too. Compare `csv_sha256` before comparing costs.
 Add `--pinned` only for the exact models, temperatures and predictions
 in the protocol. Training on another CPU can change the last digits.
 
+## Shared categorical inputs
+
+[Frozen rules](shared-categories-protocol.md) ·
+[All 39 comparisons](../design/shared-categories.md) ·
+[Build and fits](results/shared-categories-build.json) ·
+[Six process reports](results/shared-categories.json.gz) ·
+[Interactive guide](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/shared-categories.html#compare-the-input-buffers)
+
+**Adopt Active IDs for wide, serial shared CPU inputs.** For the
+256-bucket Direct mean, allocated bytes fell **98.50%** and requests
+fell **50%**. The targets were at least 90% and 50%. Across 22 raw
+requests the only heap difference was one fitted-width float32 array
+per call. All 13 narrow requests and four wide fitted controls had
+identical counts. Every returned class and probability bit matched.
+There were zero resizes. We measured heap work; these runs don't tell
+us how fast inference is.
+
+```sh
+cargo xtask shared-categories --archive
+cargo xtask shared-categories --archive --json > keys.json
+```
+
+The [Rust replay](../xtask/src/compare/paired/ensemble/categories.rs)
+checks the published archive and build hashes, binds each probe to its
+worker, model, input and answers, then checks the counters against
+the 64-bit answer layout. `primary` points to the 256-bucket Direct
+mean. `cases` holds all 39 pairs in **Dense scratch → Active IDs**
+order. `inputs` holds the three validation results and six process
+peaks. Unknown peaks remain `null` in local reports.
+
+| Buckets | Fitted columns | Direct mean bytes ↓ | Requests ↓ | Largest answer B ↓ | Probe peak MiB ↓ |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 134 | 495,136 → 495,136 | 30,946 → 30,946 | 16 → 16 | 9.812 → 11.219 |
+| 256 | 262 | 32,926,544 → 495,136 | 61,892 → 30,946 | 16 → 16 | 10.156 → 10.031 |
+| 4,096 | 4,096 | 507,514,400 → 495,136 | 61,892 → 30,946 | 16 → 16 | 11.641 → 10.078 |
+
+Each row covers **30,946 calls**. The peak covers setup and all 13
+workloads for that model, one process per build. It includes the
+reference data. The mixed changes in peak RSS don't support a general
+RAM reduction. Neither heap counter measures stack use.
+
+**Data and quality.** We used D. Chen's [Online Retail](https://doi.org/10.24432/C5BW33)
+(UCI, CC BY 4.0), [filtered to 128 products](../examples/README.md#recommend-products-from-earlier-purchases)
+before the first cutoff. The [generator](../examples/repurchases.rs)
+uses earlier purchase days and a `shopper:item` key to predict a repeat
+purchase in the next 61 days. Days 121 and 182 gave 44,884 training
+rows (8,049 positives). Day 243 gave 30,946 validation rows (5,739
+positives). Pairs can recur across dates. No test labels were exported.
+An independent reconstruction from the events matched both CSV hashes,
+all three fitted widths and the ten validation rows falling into five
+unoccupied buckets at 4,096. Those rows kept their numeric features.
+
+| Buckets | Best / completed epochs | Mean hits ↑ | Mean log loss ↓ | Member 1 hits ↑ | Member 1 log loss ↓ | Train s ↓ | Wall s ↓ | Fit peak MiB ↓ | Model B ↓ |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 2 / 5 | 25,686 | 0.423174 | 25,680 | 0.424300 | 0.539 | 1.055 | 12.891 | 13,444 |
+| 256 | 2 / 5 | 25,679 | 0.424831 | 25,687 | 0.427048 | 0.740 | 0.773 | 14.641 | 23,684 |
+| 4,096 | 1 / 4 | 25,692 | 0.424860 | 25,711 | 0.432359 | 7.525 | 7.559 | 77.703 | 333,516 |
+
+These are validation identity checks for one baseline fit per layout,
+not a bucket search. Training fitted preprocessing on earlier rows
+only. Seed 42, one thread, width 16, one block, three shared members,
+batch 512, up to 16 epochs and patience 3. **Train** is the CLI's
+reported elapsed time. **Wall** brackets the process. Each model is
+the selected SafeTensors file. The second member has index 1.
+
+**Measurement.** Apple M5 Pro, macOS 26.4.1, Rust 1.100.1,
+`aarch64-apple-darwin`, `stats_alloc` 0.1.10. The first collection
+passed. The [same worker](../examples/shared_categories_alloc.rs)
+ran serially in six fresh processes, 128, 256 and 4,096 on Dense
+scratch, then the same order on Active IDs. Each request got one
+complete warm-up and one counted pass. The [fixture](../examples/shared_categories_alloc/fixture.rs)
+checks the original validation file, all nine CSV exports and top-1
+probabilities against the full mean. Both builds scored **1,206,894
+rows in 479,259 calls each**, including the final 2 or 226 rows.
+
+The worker counts from the SDK call through dropping its result. It
+checks that verification leaves the counters alone, that drop allocates
+nothing and that every call balances bytes and requests. Fitted matrix
+preparation is outside those intervals. Both full binary probabilities
+and a single class score own 16 bytes per row. Batch calls also allocate
+one vector of 32-byte full records or 24-byte shortlist headers.
+The largest answer counts what drop released. A second implementation
+checked all 78 measured passes and recomputed hits and log loss from the
+original exports.
+
+**Run a new comparison.** Use a fresh checkout, sibling directory and
+output paths. The frozen commit adds the protocol to `6a95b5a` without
+changing its production sources. Keep the baseline CLI and the same
+three fits throughout. The generator's `--shared` option writes the
+three recipes used here. Run from the current checkout in a POSIX shell:
+
+```sh
+set -eu
+tree=../keys-baseline
+git worktree add --detach "$tree" f578b18eae590b89810a765eb94b53259e510f28
+cp examples/shared_categories_alloc.rs "$tree/examples/"
+cp -R examples/shared_categories_alloc "$tree/examples/"
+cargo run --locked --release --no-default-features --example repurchases -- runs/keys --shared
+cargo build --manifest-path "$tree/Cargo.toml" --target-dir runs/keys-base \
+  --locked --release --bin tabrivet
+export RAYON_NUM_THREADS=1
+cli=runs/keys-base/release/tabrivet
+for b in 128 256 4096; do
+  fit=runs/keys/$b
+  "$cli" train "runs/keys/$b.yaml" --run "$fit" --quiet
+  predict() {
+    "$cli" predict "$fit/best.safetensors" runs/keys/validation.csv \
+      --batch-size 512 --threads 1 "$@"
+  }
+  predict -o "$fit/mean.csv"
+  predict --top-k 1 -o "$fit/top.csv"
+  predict --member 1 -o "$fit/member.csv"
+done
+```
+
+Use two target directories. The only production difference is
+`src/predict/shared/serial.rs`. Check both source hashes against
+`serial_sha256` in the build record. The common manifest covers
+213 files: all other `src` files, `Cargo.toml`, `Cargo.lock`,
+`build.rs`, the protocol and three worker sources. It uses SHA-256,
+two spaces, the relative path and LF, ordered by path components.
+
+```sh
+build_keys() {
+  cargo build --manifest-path "$tree/Cargo.toml" --target-dir "runs/keys-$1" \
+    --locked --release --no-default-features --example shared_categories_alloc
+}
+build_keys dense
+cp src/predict/shared/serial.rs "$tree/src/predict/shared/serial.rs"
+build_keys active
+for side in dense active; do
+  for b in 128 256 4096; do
+    "runs/keys-$side/release/examples/shared_categories_alloc" runs/keys "$b" --verify-only
+  done
+done
+cargo xtask shared-categories --models runs/keys \
+  --previous runs/keys-dense/release/examples/shared_categories_alloc \
+  --current runs/keys-active/release/examples/shared_categories_alloc
+```
+
+`--verify-only` checks every route without counting allocations.
+Compare the two `content_sha256` values for each fit and the validation
+and CSV digests before measuring. A fresh fit on another CPU can differ
+in its last digits. Use `cargo xtask shared-categories --archive
+runs/shared-categories.YOUR_ID --json` with the directory printed by
+the collector to inspect a local result.
+
 ## Shared prediction speed
 
 [Timing protocol](shared-speed-protocol.md) ·

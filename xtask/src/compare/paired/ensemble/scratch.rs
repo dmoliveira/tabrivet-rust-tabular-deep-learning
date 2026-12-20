@@ -32,22 +32,22 @@ const MANIFESTS: [&str; 2] = [
 
 #[derive(clap::Args)]
 pub struct Args {
-    /// The 42 directory from shared-fixtures, with all three datasets.
+    /// Input directory: shared-fixtures/42 for shared-scratch, or the three repurchase fits for shared-categories.
+    #[arg(long, required_unless_present = "archive", value_parser = crate::datasets::input_path())]
+    pub(super) models: Option<PathBuf>,
+    /// Original allocation worker for this study.
     #[arg(long, required_unless_present = "archive")]
-    models: Option<PathBuf>,
-    /// Original shared_alloc executable.
+    pub(super) previous: Option<PathBuf>,
+    /// Same worker built with the candidate and identical flags.
     #[arg(long, required_unless_present = "archive")]
-    previous: Option<PathBuf>,
-    /// Candidate shared_alloc executable, built with the same flags.
-    #[arg(long, required_unless_present = "archive")]
-    current: Option<PathBuf>,
+    pub(super) current: Option<PathBuf>,
     /// Verify the published evidence or a local run directory without scoring.
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS,
         conflicts_with_all=["models","previous","current"])]
-    archive: Option<PathBuf>,
+    pub(super) archive: Option<PathBuf>,
     /// Include every pair, its answer digest, and all six process peaks.
     #[arg(long, requires="archive", conflicts_with_all=["models","previous","current"])]
-    json: bool,
+    pub(super) json: bool,
 }
 
 #[derive(Serialize, Deserialize)]
