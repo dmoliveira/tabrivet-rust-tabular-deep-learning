@@ -60,7 +60,7 @@ The 58 successful jobs changed by **+462.89 s** in total. 42 jobs took longer (+
 | Adult | +1.60 | +0.05 | +0.73 | -0.34 | -0.10 | +0.46 | +0.07 | +0.74 |
 | RelBench churn | +1.02 | +1.31 | +0.26 | -0.13 | -0.15 | +0.01 | -0.03 | -0.25 |
 
-Companion jobs use different training and evaluation procedures. The names match the [run log](003.md#run-log). Compare whole jobs only.
+Companion jobs use different training and evaluation procedures. The names match the [run log](003.md#run-log). See [phase times](#inside-the-companion-jobs) below.
 
 | Companion job | 002 s | 003 s | Δ seconds |
 |---|---:|---:|---:|
@@ -87,5 +87,67 @@ Companion jobs use different training and evaluation procedures. The names match
 | `thyroid` | 1.57 | 2.47 | +0.91 |
 | `click` | 1.04 | 1.93 | +0.88 |
 | `pilot` | 127.91 | 127.33 | -0.58 |
+
+## Inside the companion jobs
+
+Seconds per successful job. **Other** is the whole process time left after subtracting the named phases. It includes startup and checks. A dash means the job has no separate clock for that column. Predict, Generate and Score use the full measured workload. Where only a rate was saved, divide its item count by that rate to recover seconds.
+
+### HIGGS
+
+**Pilot.** Predict sums three workers on the same 500,000 test rows each. Other includes decoding and staging, CSR conversion, XGBoost matrix construction and score checks.
+
+| Pass · job | Total | Rust fit | XGBoost fit | MLP fit | Predict | Other |
+|---|---:|---:|---:|---:|---:|---:|
+| 001 · `pilot` | 255.7778 | 24.5004 | 60.4946 | 14.5873 | 0.6341 | 155.5615 |
+| 002 · `pilot` | 127.9095 | 15.3319 | 25.2074 | 5.8813 | 0.2997 | 81.1891 |
+| 003 · `pilot` | 127.3298 | 17.7985 | 32.0157 | 6.7604 | 0.3732 | 70.3820 |
+
+**Dense.** Prepare writes the three CSV partitions. Fit covers the full Rust training process. Encode converts the test split. Export, serving and compatibility checks fall under Other.
+
+| Pass · job | Total | Prepare | Rust fit | Encode | Other |
+|---|---:|---:|---:|---:|---:|
+| 001 · `dense` | 295.9119 | 152.8023 | 136.2269 | 1.1865 | 5.6962 |
+| 002 · `dense` | 371.0282 | 228.6845 | 134.7485 | 1.5570 | 6.0383 |
+| 003 · `dense` | 378.8449 | 270.0504 | 101.4447 | 1.1489 | 6.2009 |
+
+**Streaming.** Three sklearn networks use all features, low-level features or derived features. Fit and prediction include clipping and copying the selected columns. Predict sums all three test passes. Verify checks the source; Other includes CSV decoding.
+
+| Pass · job | Total | Verify | Combined fit | Low fit | Derived fit | Predict | Other |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 001 · `higgs` | 96.1766 | 2.1499 | 10.9758 | 11.4990 | 9.2304 | 0.1424 | 62.1791 |
+| 002 · `higgs` | 95.3416 | 1.6282 | 10.8131 | 11.2658 | 9.1572 | 0.3111 | 62.1661 |
+| 003 · `higgs` | 121.0384 | 1.6710 | 13.5171 | 14.6047 | 12.1806 | 0.2258 | 78.8392 |
+
+### OTTO
+
+Read + fit includes waiting for input, parsing prefixes and building popularity lists. The Python control scores held-out suffixes. The Rust workers time generating three lists per session in blocks of up to 4,096 sessions. Their archive checks and hit counting fall under Other. Compare the same job across passes.
+
+| Pass · job | Total | Verify | Read + fit | Score | Generate | Other |
+|---|---:|---:|---:|---:|---:|---:|
+| 001 · `otto` | 113.4967 | 1.0889 | 112.2279 | 0.0164 | — | 0.1636 |
+| 001 · `session` | 53.9457 | — | 34.8897 | — | 10.8453 | 8.2108 |
+| 001 · `fill` | 52.4791 | — | 40.4704 | — | 3.0023 | 9.0064 |
+| 002 · `otto` | 172.1653 | 0.9039 | 171.0831 | 0.0273 | — | 0.1511 |
+| 002 · `session` | 40.1315 | — | 26.3530 | — | 7.6610 | 6.1176 |
+| 002 · `fill` | 31.7413 | — | 24.6729 | — | 1.7488 | 5.3196 |
+| 003 · `otto` | 215.1964 | 1.3440 | 213.6005 | 0.0291 | — | 0.2229 |
+| 003 · `session` | 42.9579 | — | 28.1003 | — | 8.3345 | 6.5231 |
+| 003 · `fill` | 35.3024 | — | 26.2679 | — | 2.2911 | 6.7434 |
+
+### M5, user churn and click parsing
+
+M5 loads the panel and computes revenue weights before copying the last week and forecasting 28 days. Other includes scoring 12 levels. Churn builds a time index; fit and prediction include feature extraction. The single click shard checks decoding only.
+
+| Pass · job | Total | Verify | Load + weights | Fit | Predict | Index | Parse | Other |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 001 · `m5` | 42.2350 | 0.0308 | 3.6687 | 0.0002 | 0.0008 | — | — | 38.5344 |
+| 001 · `churn` | 14.0056 | 4.2678 | — | 7.6895 | 0.2515 | 0.7087 | — | 1.0880 |
+| 001 · `click` | 1.6121 | 0.0664 | — | — | — | — | 1.2582 | 0.2876 |
+| 002 · `m5` | 3.9192 | 0.0195 | 2.8611 | 0.0007 | 0.0003 | — | — | 1.0375 |
+| 002 · `churn` | 13.4464 | 4.1604 | — | 7.3002 | 0.1688 | 0.7881 | — | 1.0290 |
+| 002 · `click` | 1.0447 | 0.0509 | — | — | — | — | 0.8049 | 0.1890 |
+| 003 · `m5` | 4.9222 | 0.0229 | 3.6255 | 0.0106 | 0.0004 | — | — | 1.2627 |
+| 003 · `churn` | 18.6909 | 5.7919 | — | 9.4573 | 0.2979 | 1.1673 | — | 1.9765 |
+| 003 · `click` | 1.9257 | 0.0869 | — | — | — | — | 1.4094 | 0.4295 |
 
 [Full-pass history](trends.md) · [Clocks and limits](README.md#reading-the-clocks)

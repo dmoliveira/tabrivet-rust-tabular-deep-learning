@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta
 from math import fsum
 
+from cycles.companion_times import phases as companion_phases
 from evidence import check
 from report import NAMES
 
@@ -45,6 +46,65 @@ def phases(data, job):
 def cells(values, *, signed=False):
     fmt = "+,.2f" if signed else ",.2f"
     return " | ".join("—" if v is None else format(v, fmt) for v in values)
+
+
+def companion_table(passes, *jobs):
+    rows = {}
+    for label, data in passes.items():
+        for job in jobs:
+            wall = data["processes"][job]["wall_s"]
+            rows[label, job] = companion_phases(job, data["companions"][job], wall)
+    fields = dict.fromkeys(k for row in rows.values() for k in row if k != "Other")
+    fields["Other"] = None
+    yield "| Pass · job | " + " | ".join(fields) + " |"
+    yield "|---|" + "---:|" * len(fields)
+    for (label, job), values in rows.items():
+        line = " | ".join(f"{values[k]:,.4f}" if k in values else "—" for k in fields)
+        yield f"| {label} · `{job}` | {line} |"
+
+
+def detail(passes):
+    yield "## Inside the companion jobs"
+    yield ""
+    yield ("Seconds per successful job. **Other** is the whole process time left after subtracting "
+           "the named phases. It includes startup and checks. A dash means the job has no separate "
+           "clock for that column. Predict, Generate and Score use the full measured workload. "
+           "Where only a rate was saved, divide its item count by that rate to recover seconds.")
+    yield ""
+    yield "### HIGGS"
+    yield ""
+    yield ("**Pilot.** Predict sums three workers on the same 500,000 test rows each. Other includes "
+           "decoding and staging, CSR conversion, XGBoost matrix construction and score checks.")
+    yield ""
+    yield from companion_table(passes, "pilot")
+    yield ""
+    yield ("**Dense.** Prepare writes the three CSV partitions. Fit covers the full Rust training "
+           "process. Encode converts the test split. Export, serving and compatibility checks fall under Other.")
+    yield ""
+    yield from companion_table(passes, "dense")
+    yield ""
+    yield ("**Streaming.** Three sklearn networks use all features, low-level features or derived "
+           "features. Fit and prediction include clipping and copying the selected columns. "
+           "Predict sums all three test passes. Verify checks the source; Other includes CSV decoding.")
+    yield ""
+    yield from companion_table(passes, "higgs")
+    yield ""
+    yield "### OTTO"
+    yield ""
+    yield ("Read + fit includes waiting for input, parsing prefixes and building popularity lists. "
+           "The Python control scores held-out suffixes. The Rust workers time generating three "
+           "lists per session in blocks of up to 4,096 sessions. Their archive checks and hit counting "
+           "fall under Other. Compare the same job across passes.")
+    yield ""
+    yield from companion_table(passes, "otto", "session", "fill")
+    yield ""
+    yield "### M5, user churn and click parsing"
+    yield ""
+    yield ("M5 loads the panel and computes revenue weights before copying the last week and "
+           "forecasting 28 days. Other includes scoring 12 levels. Churn builds a time index; fit and "
+           "prediction include feature extraction. The single click shard checks decoding only.")
+    yield ""
+    yield from companion_table(passes, "m5", "churn", "click")
 
 
 def durations(passes):
@@ -100,7 +160,7 @@ def durations(passes):
         yield f"| {name} | {cells(changes, signed=True)} |"
     yield ""
     yield ("Companion jobs use different training and evaluation procedures. The names match "
-           f"the [run log]({last}.md#run-log). Compare whole jobs only.")
+           f"the [run log]({last}.md#run-log). See [phase times](#inside-the-companion-jobs) below.")
     yield ""
     yield f"| Companion job | {prev} s | {last} s | Δ seconds |"
     yield "|---|---:|---:|---:|"
@@ -108,5 +168,7 @@ def durations(passes):
         if job in b["companions"]:
             walls = [d["processes"][job]["wall_s"] for d in (a, b)]
             yield f"| `{job}` | {cells(walls)} | {delta[job]:+,.2f} |"
+    yield ""
+    yield from detail(passes)
     yield ""
     yield "[Full-pass history](trends.md) · [Clocks and limits](README.md#reading-the-clocks)"

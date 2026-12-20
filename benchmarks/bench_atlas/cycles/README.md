@@ -2,6 +2,7 @@
 
 [History across passes](trends.md) tracks changes in models, checkpoints and
 predictions. Compare [time by job and processing step](durations.md),
+[HIGGS and temporal timings](durations.md#inside-the-companion-jobs),
 [p50, p95 and p99 on flagged requests](serving.md),
 [peak group samples](memory.svg) and
 [preparation versus training](trends.md#preparation-versus-training).
@@ -482,7 +483,10 @@ split-clock digests and overlapping pass intervals. Each split digest covers
 the private fit, score and serving records for all its models. The checker
 also rejects unexpected fields in runtime and supervised records before
 publication. It cross-checks schedules, quality and resource
-limits, then regenerates the Markdown and its SHA-256
+limits. For the three HIGGS jobs and six temporal jobs, it checks that
+the measured phases fit their enclosing timers. For OTTO list generation,
+the total time must also cover the minimum implied by the block p50,
+p95 and p99. It then regenerates the Markdown and its SHA-256
 link to the aggregate. Rechecking raw scores, request samples or row order
 requires the private run or a new replay.
 
