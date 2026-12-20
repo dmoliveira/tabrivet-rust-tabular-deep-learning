@@ -58,6 +58,37 @@ fn independent_slopes_with_implicit_zeros_and_an_empty_column() -> Result<()> {
 
 #[cfg(feature = "train")]
 #[test]
+fn zero_padding_across_the_wide_cutoff_preserves_the_solve() -> Result<()> {
+    // Keep the active columns in order and exercise all four row remainders.
+    let config = Config::new(3.);
+    for n in 8..=11 {
+        let y: Vec<_> = (0..n).map(|i| (i * i % 7) as f32 - 2.5).collect();
+        let values = (0..n * 127).map(|i| ((i * 19 + i / 7) % 101) as f32 / 31.);
+        let narrow = DenseMatrix::from_flat(127, values.collect())?;
+        let reference = config.fit(&narrow, &y, config.fit_bytes(127)?)?;
+        assert!(reference.iterations > 1);
+        for width in [128, 129, 416] {
+            let pad = width - 127;
+            let mut padded = Vec::with_capacity(n * width);
+            for row in narrow.rows() {
+                padded.extend(std::iter::repeat_n(0., pad));
+                padded.extend_from_slice(row);
+            }
+            let wide = DenseMatrix::from_flat(width, padded)?;
+            let fit = config.fit(&wide, &y, config.fit_bytes(width)?)?;
+            assert_eq!(fit.iterations, reference.iterations);
+            assert_eq!(fit.relative_residual, reference.relative_residual);
+            assert_eq!(fit.model.intercept(), reference.model.intercept());
+            let (unused, slopes) = fit.model.coefficients().split_at(pad);
+            assert!(unused.iter().all(|&x| x == 0.));
+            assert_eq!(slopes, reference.model.coefficients());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "train")]
+#[test]
 fn collinear_columns_share_weight_and_bias_is_never_penalized() -> Result<()> {
     let x = DenseMatrix::from_flat(3, vec![-1., -1., 5., 0., 0., 5., 1., 1., 5.])?;
     let config = Config::new(2.);

@@ -156,6 +156,38 @@ fn add(a: &mut [f64], b: &[f64], scale: f64) {
     }
 }
 
+// Independent projections can overlap without reordering a single dot
+// product. Accumulate the transpose product in the original row order too.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn apply_four(
+    rows: [&[f32]; 4],
+    means: &[f64],
+    w: &[f64],
+    out: &mut [f64],
+    f: impl Fn(usize, f64) -> f64,
+) {
+    let width = w.len();
+    let [a, b, c, d] = rows;
+    assert!(a.len() == width && b.len() == width && c.len() == width && d.len() == width);
+    assert!(means.len() == width && out.len() == width);
+    let mut dots = [-0.; 4];
+    for j in 0..width {
+        let (m, weight) = (means[j], w[j]);
+        dots[0] += (f64::from(a[j]) - m) * weight;
+        dots[1] += (f64::from(b[j]) - m) * weight;
+        dots[2] += (f64::from(c[j]) - m) * weight;
+        dots[3] += (f64::from(d[j]) - m) * weight;
+    }
+    let values: [f64; 4] = std::array::from_fn(|i| f(i, dots[i]));
+    for j in 0..width {
+        let m = means[j];
+        out[j] += (f64::from(a[j]) - m) * values[0];
+        out[j] += (f64::from(b[j]) - m) * values[1];
+        out[j] += (f64::from(c[j]) - m) * values[2];
+        out[j] += (f64::from(d[j]) - m) * values[3];
+    }
+}
+
 enum Design<'a> {
     Dense(&'a DenseMatrix),
     Sparse(&'a CsrMatrix),
@@ -187,7 +219,16 @@ impl Design<'_> {
         out.fill(0.);
         match self {
             Self::Dense(x) => {
-                for (i, row) in x.rows().enumerate() {
+                let mut rows = x.rows().enumerate();
+                #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+                if w.len() >= 128 {
+                    while rows.len() >= 4 {
+                        let [(i, a), (_, b), (_, c), (_, d)] =
+                            std::array::from_fn(|_| rows.next().unwrap());
+                        apply_four([a, b, c, d], means, w, out, |k, v| f(i + k, v));
+                    }
+                }
+                for (i, row) in &mut rows {
                     let centered = row.iter().zip(means).map(|(&v, m)| f64::from(v) - m);
                     let projected = centered.clone().zip(w).map(|(v, a)| v * a).sum();
                     let value = f(i, projected);
