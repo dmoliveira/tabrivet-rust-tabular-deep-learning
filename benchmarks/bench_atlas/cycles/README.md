@@ -17,8 +17,9 @@ with ramps and HAR. In [24 alternating serving pairs](latency-scores.md),
 neither the Cancer nor Fashion-MNIST single-row flag reproduced.
 [48 fresh native fits](classifiers-scores.md) also fell short of the
 training slowdown thresholds. Median fit time went from 1.718 to 1.795 s
-on Bank and 3.077 to 3.168 s on HAR. The [Housing and Ames](homes.md)
-and [ESC-50](esc-memory.md) checks cover the other recurring flags.
+on Bank and 3.077 to 3.168 s on HAR. None of the four remaining
+serving flags reproduced in [42 Housing and Ames pairs](homes-scores.md).
+The [ESC-50 check](esc-memory.md) covers the training RSS flag.
 
 All workloads finished on their first attempt with the standard allocator.
 The highest group sample was **4,337.8 MiB** on Fashion-MNIST. Dense
@@ -257,6 +258,26 @@ python3 -B benchmarks/bench_atlas/cycles/latency.py --input runs/atlas/latency-p
 The release hashes can differ in a new build. Keep the library, model,
 probe and score files fixed. Run alone on the benchmark host. Compare
 within pairs: these estimates do not time a library upgrade.
+
+## Replay Housing and Ames serving
+
+The [regression replay](homes-scores.md) uses the two worker directories
+and environment above. Keep **Housing and Ames** from the original
+noncompact study. The [four checks](homes.md) use the same seven models
+and 64-row probes in both orders, including the original Ames ridge
+rounding difference against a full export.
+
+```sh
+python3 -B benchmarks/bench_atlas/cycles/homes.py
+"$PY" -B benchmarks/bench_atlas/cycles/homes.py \
+  --study runs/atlas/main --collect runs/atlas/homes-pairs \
+  --original runs/atlas/serving-5b3449c --current runs/atlas/serving-82c5d54
+python3 -B benchmarks/bench_atlas/cycles/homes.py --input runs/atlas/homes-pairs/homes.json
+```
+
+The first command checks the published tables offline. In this replay,
+XGBoost batch p95 on Ames rose from 294 to 352 µs, below the 25% threshold.
+Two of nine pairs in each order crossed both limits.
 
 ## Recheck classifier training
 
