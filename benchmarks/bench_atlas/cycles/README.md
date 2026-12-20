@@ -15,6 +15,33 @@ thresholds in consecutive passes.
 | [001 · 20 Dec 2026](001.md) · [JSON](001.json) | `81a7af8` | 58/58 | 0/227 | 0/33 | [12](001.md#cost-increases-to-investigate) |
 | [002 · 20 Dec 2026](002.md) · [JSON](002.json) | `82c5d54` | 58/58 | 0/227 | 0/33 | [40](002.md#cost-increases-to-investigate) |
 | [003 · 20 Dec 2026](003.md) · [JSON](003.json) | `c52ed6f` | 58/58 | 0/227 | 0/33 | [49](003.md#cost-increases-to-investigate) |
+| [004 · 20 Dec 2026](004.md) · [JSON](004.json) | `3128ce0` | 58/58 | 0/227 | 0/33 | [46](004.md#cost-increases-to-investigate) |
+
+**Pass 004.** All 227 fits reproduced the original models, selected
+checkpoints, predictions and scalar scores. All 33 companion values
+matched. The Forest Cover ridge probe again had one margin outside
+tolerance with no decision change. The largest group sample was
+**3,175.3 MiB** on the HIGGS pilot. All jobs finished on the first try.
+
+* **Batch latency.** TabRivet had lower batch-64 p95 than the XGBoost
+  DMatrix path on [31 of 34 splits](engines.md#pass-004--tabrivet-versus-xgboost),
+  down from 34. On ECG5000, Home Credit and IEEE-CIS, native batch p95
+  exceeded the tree result even though native p50 fell relative to the
+  original study. On [ECG5000](serving.md), p50 fell from 146.208 to
+  89.208 µs while p95 rose from 170.375 to 780.583 µs. The fourth native
+  batch flag was 20 Newsgroups. None of the five native flags recurred
+  from pass 003. Of the 41 reference flags, 22 recurred.
+* **Training.** Home Credit was the only native fit flag: 21.397 → 29.458 s
+  wall, with [17.952 CPU seconds](004.md#where-did-the-fit-time-go) on
+  the new run. Earlier passes lack worker CPU clocks. Compared with
+  pass 003, [XGBoost fits](durations.md#pass-004-minus-pass-003) added
+  205.02 s on Fashion-MNIST and 166.25 s on 20 Newsgroups. The 58 jobs
+  took 535.22 s longer overall. These clocks do not identify the cause.
+* **Report recovery.** The original reporter stopped after all 58 jobs
+  when mixing elapsed and UTC clocks projected a 16.623 ms overlap.
+  The [run log](004.md#run-log) shows the Fashion-MNIST receipt preceded
+  Forest Cover's start. We verified all 57 handoffs on the original
+  volume and rebuilt the report with `c34ee23` from the same receipts.
 
 **Pass 003.** All 58 jobs finished on the first attempt. All 227 model,
 checkpoint, prediction and metric comparisons matched the original study
