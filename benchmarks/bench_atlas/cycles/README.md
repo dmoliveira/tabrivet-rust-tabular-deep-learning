@@ -6,11 +6,15 @@
 
 **Pass 001.** All 227 model and test-output digests matched. The reference
 ridge model on Forest Cover again had one probe margin outside tolerance
-without a class change. Both native training flags were on Bike Sharing;
-see the [paired replay protocol](bike.md). The [run log](001.md#run-log)
+without a class change. Both native training flags were on Bike Sharing.
+Neither met the [predeclared rule](bike.md) on the [24 paired replays](bike-scores.md):
+median fit was 1.530 → 1.421 s for scalar inputs and 1.509 → 1.474 s
+for ramps. That leaves the cause of the first slowdown unresolved.
+The [run log](001.md#run-log)
 includes the dense HIGGS disk stop and the pilot memory stop. The pilot
 retry used the listed macOS allocator settings. The highest successful
-group sample was 3,817.4 MiB.
+group sample was 3,817.4 MiB. The [bounded HIGGS replay](../../atlas_higgs/memory-scores.md)
+finished both jobs with the standard allocator.
 
 To reproduce that pass, use the workers and dataset drivers at `81a7af8`
 with `cycle.py` and `cycle_guard.py` from `8698905`. That version of the

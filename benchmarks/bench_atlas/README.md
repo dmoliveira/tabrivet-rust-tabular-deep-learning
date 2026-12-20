@@ -69,6 +69,7 @@ python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
 python3 -B benchmarks/bench_atlas/ridge/summary.py
 python3 -B benchmarks/bench_atlas/cycle_report.py
+python3 -B benchmarks/bench_atlas/cycles/bike.py
 python3 -B benchmarks/atlas_higgs/memory.py
 python3 -B benchmarks/atlas_temporal/successors.py
 ```
