@@ -45,10 +45,13 @@ def stop(proc):
         # exit. Do not lose the stop reason, or ignore a surviving worker.
         if sys.platform != "darwin" or proc.poll() is None:
             raise
-        states = subprocess.check_output(["ps", "-axo", "pgid=,state="], timeout=5, text=True)
-        if any(int(group) == proc.pid and not state.startswith("Z")
-               for group, state in (line.split() for line in states.splitlines())):
-            raise
+        states = subprocess.check_output(["ps", "-axo", "pgid=,state=,rss="], timeout=5, text=True)
+        for line in states.splitlines():
+            group, state, rss = line.split()
+            # A large child may appear as ?E (exiting) with its address
+            # space already released, before it disappears or becomes Z.
+            if int(group) == proc.pid and not (state.startswith("Z") or ("E" in state and int(rss) == 0)):
+                raise
     proc.wait(timeout=5)
 
 
