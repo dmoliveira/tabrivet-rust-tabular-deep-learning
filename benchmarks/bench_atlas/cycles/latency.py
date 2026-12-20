@@ -39,6 +39,7 @@ class Replay:
     builds: tuple[str, ...] = BUILDS
     scripts: tuple[str, ...] = SCRIPTS
     trees: tuple[str, ...] = TREES
+    track: str = "main"
 
     @property
     def protocol(self):
@@ -60,10 +61,10 @@ def schedule(replay=SINGLES):
 
 
 def reference(replay=SINGLES):
-    main = read(STUDY)["main"]
+    tasks = read(STUDY)[replay.track]
     for label, (split, case) in replay.models.items():
         engine, _, seed = case.partition("-")
-        task = main[split]
+        task = tasks[split]
         row, = [r for r in task["runs"] if r["engine"] == engine and str(r["seed"] or "") == seed]
         yield label, (task, row)
 
