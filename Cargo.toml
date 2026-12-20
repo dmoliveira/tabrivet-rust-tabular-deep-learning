@@ -33,6 +33,11 @@ path = "benchmarks/native/bench_atlas/native.rs"
 required-features = ["train"]
 
 [[example]]
+name = "atlas_ridge"
+path = "benchmarks/native/bench_atlas/ridge.rs"
+required-features = ["train"]
+
+[[example]]
 name = "atlas_prior"
 path = "benchmarks/native/bench_atlas/prior.rs"
 
