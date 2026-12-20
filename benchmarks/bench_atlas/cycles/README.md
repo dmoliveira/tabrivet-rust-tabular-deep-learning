@@ -29,8 +29,9 @@ tolerance with no decision change. The largest group sample was
   exceeded the tree result even though native p50 fell relative to the
   original study. On [ECG5000](serving.md), p50 fell from 146.208 to
   89.208 µs while p95 rose from 170.375 to 780.583 µs. The fourth native
-  batch flag was 20 Newsgroups. None of the five native flags recurred
-  from pass 003. Of the 41 reference flags, 22 recurred.
+  batch flag was 20 Newsgroups. The [paired protocol](native-004.md)
+  checks all four splits and the Home Credit fit. None of the five native
+  flags recurred from pass 003. Of the 41 reference flags, 22 recurred.
 * **Training.** Home Credit was the only native fit flag: 21.397 → 29.458 s
   wall, with [17.952 CPU seconds](004.md#where-did-the-fit-time-go) on
   the new run. Earlier passes lack worker CPU clocks. Compared with
