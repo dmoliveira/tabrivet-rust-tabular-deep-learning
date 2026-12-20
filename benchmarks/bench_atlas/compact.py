@@ -146,7 +146,7 @@ def measure(dest, key, meta, classes, native, tree, tag):
     result = dest / f"{tag}.bin"
     raw = run(native, "serve", dest, dest / "best.safetensors", *shape, "--output", result)
     write(dest / f"{tag}.json", raw)
-    check(digest(result) == meta["responses"], "Rust requests disagree with validation scores")
+    check(digest(result) == meta["responses"], "Rust requests disagree with reference scores")
     return dict(**clock_summary(raw), wall_s=raw["wall_s"])
 
 

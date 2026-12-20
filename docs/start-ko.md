@@ -138,6 +138,10 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 **Bike Sharing**을 고른 뒤 **Warm p95**를 선택하세요. 64행을 한 번에 요청하면
 응답까지 얼마나 걸리나요? 예측 오차와 최대 메모리 사용량도 확인하세요.
 
+[IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch)에서
+**Frauds found**와 **ROC-AUC**를 비교해 보세요. 전체 거래의 1%만 검토할 수
+있을 때도 거래 이력이 사기 탐지에 도움이 될까요?
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

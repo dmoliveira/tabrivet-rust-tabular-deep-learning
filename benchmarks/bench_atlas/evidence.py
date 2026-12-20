@@ -91,7 +91,7 @@ def scores(metrics, counts):
         check(metrics["class_recall"] == [h / c for h, c in zip(hits, counts)], "class recall")
 
 
-def validate_task(name, task, catalogue, original=None):
+def validate_task(name, task, catalogue, original=None, *, full_schedule=False):
     item = catalogue[source(name)]
     check((name, item["revision"], item["source_bytes"]) ==
           (task["id"], task["revision"], task["source_bytes"]), name)
@@ -122,7 +122,7 @@ def validate_task(name, task, catalogue, original=None):
         for part, timing in table["encoding"].items():
             check(timing["rows"] == parts[part]["rows"] and timing["width"] == table["width"]
                   and min(timing["wall_s"], timing["peak_rss_bytes"]) > 0, "encode shape or cost")
-    seeds = SEEDS[:1] if name in SCALE else SEEDS
+    seeds = SEEDS[:1] if name in SCALE and not full_schedule else SEEDS
     engines = {"native": seeds}
     if not (original and name == "ecg"):
         engines.update(tree=seeds, linear=[None])

@@ -19,6 +19,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | --- | --- |
 | A flat buffer, e.g. three coordinates per point | `DenseMatrix::from_flat(3, values)` takes ownership in row order. |
 | A sensor window | `SignalStats::from_samples(&samples)?` gives four [time-domain features](#summarize-a-signal-window) in one pass. |
+| Purchases arriving in time order | `PriorEvents::observe` returns [earlier activity for a key](#use-only-earlier-events), excluding timestamp ties. |
 | Raw rows for a fitted model | `model.transform_batch(&rows)` returns [the exact inputs to the first layer](predict.md#export-and-reuse-network-inputs) as a `DenseMatrix`. |
 | Mostly zero model inputs | `model.transform_sparse(&rows, budget)` writes CSR for [CPU prediction and embeddings](predict.md#score-sparse-inputs-on-cpu). [Watch the columns move](sparse-inputs.md#follow-one-visitor). |
 | Unordered `(row, column, weight)` triples | `CsrMatrix::from_triplets(rows, columns, entries)` sums duplicates and removes zeros. |
@@ -174,6 +175,36 @@ one. [Edit an example](reviews.md#try-a-review) or
 [evaluate the saved model](classification.md#evaluate-labeled-text)
 before relying on the extra matches: a shared spelling need not mean
 a shared label.
+
+### Use only earlier events
+
+Suppose a model needs to know how often a shopper has ordered and how
+long it has been since the last order. Process events in time order,
+**before** shuffling training rows. Use the same stream across batches.
+
+```rust
+use tabrivet::features::PriorEvents;
+
+let mut orders = PriorEvents::new(10_000); // limit on distinct keys
+assert_eq!(orders.observe("shopper", 10, 12.0)?, None);
+assert_eq!(orders.observe("shopper", 10, 18.0)?, None);
+let prior = orders.observe("shopper", 14, 99.0)?.unwrap();
+assert_eq!(prior.count, 2);
+assert_eq!(prior.elapsed, 4); // same time unit as the input
+assert_eq!(prior.mean, 15.0);
+```
+
+Both orders at time 10 see an empty history. At time 14 the current
+amount, 99, does not affect the returned mean. `before(&key, time)` reads
+without recording an event. A time earlier than the latest observation
+on **any** key is an error. A nonfinite value, sum overflow or a new key
+beyond the limit also fails without advancing the stream.
+
+Record only values available at arrival. For online predictions, update
+with earlier inputs even during validation and testing. If all forecasts
+must be made at once, stop recording at the forecast cutoff and use
+`before` for each future time. The map holds one summary per key; budget
+for that state in addition to the model.
 
 ### Summarize a signal window
 

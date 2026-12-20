@@ -28,12 +28,15 @@ def prepare_task(name, atlas, data, folder):
     return prepare(profiles(atlas)[source], name, data, folder)
 
 
-def check_trees(args, folders):
+def check_trees(args, folders, *, selected=()):
+    requested = [arg for seed in selected for arg in ("--seed", str(seed))]
     for version, wheel in (("3.2.0", args.old_xgb), ("3.4.1", args.xgb)):
         subprocess.run([sys.executable, "-B", Path(__file__).with_name("inplace.py"),
-                        version, wheel, *folders], check=True, timeout=900, env=ENV)
+                        version, wheel, *folders, *requested], check=True, timeout=900, env=ENV)
         for folder in folders:
             report = read(folder / f"xgb-{version}.json")
+            if selected:
+                require([c["seed"] for c in report["checks"]] == list(selected), "tree seed order")
             require(all(c["max_abs"] == 0 for c in report["checks"]), "tree version disagreement")
 
 

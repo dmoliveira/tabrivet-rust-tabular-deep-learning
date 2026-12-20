@@ -145,6 +145,10 @@
 اختر **Bike Sharing** ثم **Warm p95**. كم يستغرق طلب واحد يضم 64 صفًا؟
 راجع أيضًا مقدار الخطأ وأقصى استهلاك للذاكرة.
 
+في [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch)، قارن بين
+**Frauds found** و**ROC-AUC**. هل يساعد سجل المعاملات في كشف المزيد من
+حالات الاحتيال إذا كنت تستطيع مراجعة ١٪ فقط من المعاملات؟
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

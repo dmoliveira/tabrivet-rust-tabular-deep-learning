@@ -11,13 +11,13 @@ from linear import matrix
 from verify import compare
 
 
-def verify(xgb, folder):
+def verify(xgb, folder, selected=()):
     info = read(folder / "split.json")
     width = read(folder / "encoded.json")["width"]
     k = info["classes"]
     test = matrix(folder / "test", width)
     checks = []
-    for seed in seeds(info["id"]):
+    for seed in selected or seeds(info["id"]):
         dest = folder / f"tree-{seed}"
         tree = xgb.Booster(params={"nthread": 1}, model_file=dest / "trees.ubj")
         fit = read(dest / "fit.json")
@@ -35,12 +35,13 @@ if __name__ == "__main__":
     cli.add_argument("version", choices=["3.4.1", "3.2.0"])
     cli.add_argument("wheel", type=Path, help="directory containing the unpacked Python package")
     cli.add_argument("folders", type=Path, nargs="+")
+    cli.add_argument("--seed", type=int, action="append")
     args = cli.parse_args()
     sys.path.insert(0, str(args.wheel))
     import xgboost
 
     require(xgboost.__version__ == args.version, "runtime version")
     for folder in args.folders:
-        result = verify(xgboost, folder)
+        result = verify(xgboost, folder, args.seed)
         write(folder / f"xgb-{args.version}.json", result)
         print(folder.name, json.dumps(result), flush=True)

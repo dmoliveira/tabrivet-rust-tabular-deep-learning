@@ -165,6 +165,10 @@ En [Bench Atlas](bench-atlas.md), compara TabRivet, XGBoost y scikit-learn.
 Elige **Bike Sharing** y luego **Warm p95**. ¿Cuánto tarda una solicitud
 de 64 filas? Comprueba también el error y el pico de memoria.
 
+En [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), compara
+**Frauds found** y **ROC-AUC**. ¿Ayuda el historial si solo puedes revisar
+el 1 % de las transacciones?
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

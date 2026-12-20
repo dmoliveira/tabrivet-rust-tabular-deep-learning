@@ -134,6 +134,9 @@
 先选 **Bike Sharing**，再选 **Warm p95**。一次请求处理 64 行需要多长时间？
 再看看预测误差和内存使用峰值。
 
+在 [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch) 中对比
+**Frauds found** 和 **ROC-AUC**。如果只能审核 1% 的交易，利用交易历史能发现更多欺诈吗？
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

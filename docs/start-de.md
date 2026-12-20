@@ -164,6 +164,10 @@ Vergleiche TabRivet, XGBoost und scikit-learn in [Bench Atlas](bench-atlas.md).
 Wähle **Bike Sharing**, dann **Warm p95**. Wie lange dauert eine Anfrage
 mit 64 Zeilen? Prüfe auch den Vorhersagefehler und den Spitzenwert des Speicherverbrauchs.
 
+Vergleiche bei [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch)
+**Frauds found** und **ROC-AUC**. Helfen frühere Transaktionen, wenn du
+nur 1 % aller Zahlungen prüfen kannst?
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

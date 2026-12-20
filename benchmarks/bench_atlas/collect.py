@@ -76,7 +76,7 @@ def train_native(folder, info):
             dense_fit(folder, info, seed, ramps)
 
 
-def encoded(folder, info, ramps=False):
+def encoded(folder, info, ramps=False, *, seed=42):
     target = folder / "ramps" if ramps else folder
     if ramps:
         target.mkdir()
@@ -84,7 +84,8 @@ def encoded(folder, info, ramps=False):
     if info["id"] in TEXT:
         width = info["width"]
     else:
-        model = folder / ("ramps-42" if ramps else "native-42") / "best.safetensors"
+        engine = "ramps" if ramps else "native"
+        model = folder / f"{engine}-{seed}" / "best.safetensors"
         for part in (["test"] if ramps else PARTS):
             source = folder / f"{part}.csv"
             require(digest(source) == info["partitions"][part]["csv_sha256"], "changed input")

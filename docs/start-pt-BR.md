@@ -162,6 +162,10 @@ No [Bench Atlas](bench-atlas.md), compare TabRivet, XGBoost e scikit-learn.
 Escolha **Bike Sharing** e depois **Warm p95**. Quanto tempo leva uma
 consulta de 64 linhas? Confira também o erro e o pico de memória.
 
+No [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), compare
+**Frauds found** e **ROC-AUC**. O histórico ajuda se você só puder analisar
+1% das transações?
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

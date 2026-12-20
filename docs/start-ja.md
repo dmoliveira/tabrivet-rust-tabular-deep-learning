@@ -136,6 +136,10 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 **Bike Sharing** を選び、次に **Warm p95** を選びます。64 行をまとめて送ると
 応答にどれだけ時間がかかりますか？ 予測誤差とメモリ使用量のピークも確認しましょう。
 
+[IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch) で
+**Frauds found** と **ROC-AUC** を比べてください。取引の 1% しか確認できない
+場合でも、取引履歴は不正の検出に役立ちますか？
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

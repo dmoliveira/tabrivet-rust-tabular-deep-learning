@@ -164,6 +164,10 @@ düşükse o kadar iyidir. [Sonuçlar ve grafikler](evaluation.md).
 Önce **Bike Sharing**, sonra **Warm p95** seçeneğini seçin. 64 satırlık bir
 istek ne kadar sürüyor? Tahmin hatasını ve en yüksek bellek kullanımını da inceleyin.
 
+[IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch) için
+**Frauds found** ile **ROC-AUC** değerlerini karşılaştırın. İşlemlerin
+yalnızca %1’ini inceleyebiliyorsanız işlem geçmişi işe yarıyor mu?
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

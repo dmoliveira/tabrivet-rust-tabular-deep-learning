@@ -1,4 +1,5 @@
-//! Count ordered events in a [`History`], predict the next event with a
+//! Count ordered events in a [`History`], track strictly earlier observations
+//! with [`PriorEvents`], predict the next event with a
 //! [`SuffixModel`], learn unordered [`Associations`], summarize a sensor
 //! window with [`SignalStats`] or fit text features on a reference collection
 //! and reuse them on new rows. Choose [`BinaryVocabulary`] for presence
@@ -17,6 +18,7 @@
 mod associations;
 mod bm25;
 mod history;
+mod prior;
 mod signal;
 mod suffix;
 mod transitions;
@@ -26,6 +28,7 @@ use anyhow::{Result, ensure};
 pub use associations::{Association, AssociationSummary, Associations};
 pub use bm25::Bm25Params;
 pub use history::History;
+pub use prior::{PriorEvents, PriorSummary};
 pub use signal::SignalStats;
 use std::collections::BTreeMap;
 pub(crate) use suffix::MAX_ORDER;

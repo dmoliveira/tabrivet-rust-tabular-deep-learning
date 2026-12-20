@@ -165,6 +165,10 @@ Bandingkan TabRivet, XGBoost, dan scikit-learn di [Bench Atlas](bench-atlas.md).
 Pilih **Bike Sharing**, lalu **Warm p95**. Berapa lama waktu yang dibutuhkan
 untuk satu permintaan berisi 64 baris? Periksa juga galat prediksi dan penggunaan memori puncak.
 
+Di [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), bandingkan
+**Frauds found** dan **ROC-AUC**. Apakah riwayat transaksi membantu jika
+Anda hanya bisa memeriksa 1% transaksi?
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

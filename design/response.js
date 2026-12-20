@@ -225,6 +225,45 @@
     draw();
     root.hidden = false;
   }
+  function benchIeee(root, { budget, positives, series }) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const measure = choose("Fraud comparison", [
+      ["hits", "Frauds found ↑"], ["recall", "Recall at 1% ↑"], ["precision", "Precision at 1% ↑"],
+      ["auc", "ROC-AUC ↑"], ["ap", "Average precision ↑"], ["single", "1 row p95 · µs ↓"],
+      ["batch", "64 rows p95 · µs ↓"], ["tail", "64 rows p99 · µs ↓"], ["rss", "Serve peak · MiB ↓"],
+    ]);
+    const seed = choose("Fraud model seed", [["all", "Summary"], ...pairedSeeds]);
+    function draw() {
+      const metric = measure.value, index = seed.selectedIndex;
+      const ratio = metric === "precision" || metric === "recall";
+      const key = ratio ? "hits" : metric;
+      const serving = !["hits", "auc", "ap"].includes(key);
+      const values = Object.values(series).flatMap(group => Object.values(group).flatMap(r => r[key] || []));
+      const scale = serving ? Math.max(...values) : key !== "hits" ? 1 : metric === "recall" ? positives : budget;
+      const label = index ? `Seed ${seed.value}` : serving ? "Median · 3 seeds" : "Mean · 3 seeds";
+      const digits = serving ? 3 : key === "hits" ? (index ? 0 : 1) : 5;
+      plot.replaceChildren();
+      for (const [title, group] of Object.entries(series)) {
+        const heading = element("div", undefined, "tr-plot-heading");
+        heading.append(element("strong", title), element("span", label));
+        plot.append(heading);
+        for (const [name, record] of Object.entries(group)) {
+          if (!record[key]) continue;
+          const value = record[key][record[key].length === 2 ? 0 : index];
+          const text = ratio ? `${number(100 * value / scale, 2)}%` : number(value, digits);
+          bar(plot, name, name)(value / scale, text);
+        }
+      }
+      const note = serving ?
+        "Optimized Rust and in-place XGBoost. Medians of four processes per seed. Encoded inputs exclude history updates." :
+        (key === "hits" ? `Review ${number(budget)} rows. Precision divides hits by ${number(budget)} reviews, recall by ${number(positives)} frauds. ` : "") +
+        "Ridge uses one fit per input set.";
+      plot.append(element("p", note, "tr-size"));
+    }
+    draw();
+    root.hidden = false;
+  }
   function action(text, click) {
     const button = element("button", text);
     button.type = "button";
@@ -6350,6 +6389,7 @@
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-atlas")) return benchAtlas(root, JSON.parse(source));
+    if (root.hasAttribute("data-bench-ieee")) return benchIeee(root, JSON.parse(source));
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));
     if (root.hasAttribute("data-reviews")) return reviews(root, JSON.parse(source));
     if (root.hasAttribute("data-sentiment")) return sentiment(root, JSON.parse(source));

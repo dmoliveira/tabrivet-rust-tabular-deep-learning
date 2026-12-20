@@ -69,6 +69,7 @@
 //!   literals need empty `piecewise_bins` (schema) and `piecewise_edges` (profile)
 //!   for scalar models. Older recipes and bundles omit both.
 //! - [`features::History`] and [`features::Transitions`] describe event sequences.
+//! - [`features::PriorEvents`] summarizes earlier values per key, excluding timestamp ties.
 //! - [`features::Associations`] measures support, confidence and lift for item pairs.
 //! - [`ClassificationScores`] accepts [logits](ClassificationScores::push_logits)
 //!   or probabilities in [`f32`](ClassificationScores::push_probabilities)

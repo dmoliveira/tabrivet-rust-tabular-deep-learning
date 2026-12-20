@@ -563,6 +563,10 @@ MAE is the average absolute miss; RMSE gives large errors more weight.
 calendar-only Bike test. Choose **Bike Sharing**, then **Warm p95**.
 How does a 64-row request compare with 64 individual predictions?
 
+On [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), switch
+between **Frauds found** and **ROC-AUC**. Does transaction history help
+if you can review only 1% of transactions?
+
 ## Follow a prediction and read a benchmark
 
 ```sh

@@ -177,6 +177,40 @@ These results suggest what to try on fresh data.
   entire mixtures held out, native RMSE was **5.19 MPa** and tree RMSE
   was **4.59 MPa**. A random row split asks a different question.
 
+## How many frauds can reviewers catch?
+
+On **IEEE-CIS**, the last 118,108 transactions contain 4,064 frauds.
+Reviewing the highest-scoring 1% gives a team **1,181 reviews**. Adding
+history improved TabRivet’s ROC-AUC on all three seeds, yet **caught
+fewer frauds on every seed**. The average fell from 942 to 914. With
+history, XGBoost found **1,015** and ridge found **950**. Ridge had the
+lowest ROC-AUC of the three.
+
+<div class="tr-response" data-bench-ieee role="group" aria-label="IEEE-CIS transaction history and fraud reviews" hidden>
+<template><!--
+{{#include ../design/bench-ieee.json}}
+--></template>
+</div>
+
+**Current row** uses daily and weekly cycles, amount features and log
+scales for skewed values. **With history** adds counts, time gaps and
+changes in amount for recurring patterns such as card code plus address.
+These keys can represent many customers. [Rust’s `PriorEvents`](features.md#use-only-earlier-events)
+reads strictly earlier inputs, including during the test period. It
+excludes labels and all transactions in the same second. This simulates
+online arrivals. The 1% queue is ranked after the test period ends.
+
+Across three seeds, the original network scored **0.83694** ROC-AUC.
+Current row raised it to **0.86386**, and history to **0.86832**. The
+gap to matched trees shrank from 0.04878 to 0.02128. Trees still led at
+**0.88960**. This follow-up used the same known test as the one-seed screen.
+
+For 64 encoded rows with history, TabRivet took **37.19 µs** at p95
+versus **124.21 µs** for in-place XGBoost. Serving peaked at **2.95 vs
+8.66 MiB**. Budget separately for history: the Rust pass over 590,540
+transactions took **0.187 s** and peaked at **123.66 MiB**.
+[See all three input sets, per-seed results and costs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/ieee-scores.md).
+
 ## Scores by split
 
 These **34 splits** come from **28 sources**. We ran 196 fits, then 31
@@ -194,7 +228,8 @@ XGBoost also had lower log loss (0.314 versus 0.339).
 Across **all 34 splits**, XGBoost led on 20, TabRivet on nine and
 scikit-learn on five. The count includes all five ESC-50 folds, where
 trees led every time. On IEEE-CIS transaction fraud, the gap was 0.84669
-versus 0.88695 ROC-AUC in favor of trees.
+versus 0.88695 ROC-AUC in favor of trees with seed 42.
+[Compare all three seeds and the effect of history](#how-many-frauds-can-reviewers-catch).
 
 AP is average precision, sensitive to the fraction of positives. ROC-AUC
 measures ranking across positive–negative pairs. Macro-F1 gives each class

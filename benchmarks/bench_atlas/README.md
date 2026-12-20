@@ -4,7 +4,7 @@
 [Scores, time and RAM](scores.md) · [50 sources](scores.md#catalogue-coverage) ·
 [Per-fit aggregates](results.json) · [In-place serving](direct.md) ·
 [Width 64 on Apple silicon](width64/) · [32 vs 64 units](compact-scores.md) ·
-[Test sample sensitivity](sensitivity-scores.md) · [Notebook](compare.ipynb)
+[Test sample sensitivity](sensitivity-scores.md) · [IEEE-CIS fraud](ieee-scores.md) · [Notebook](compare.ipynb)
 
 Try **Forest Cover** first. Numeric ramps raised TabRivet accuracy from
 85.99% to 90.32%, but increased median training time from 17.41 to 31.72 s.
@@ -49,6 +49,7 @@ python3 -B benchmarks/bench_atlas/report.py
 python3 -B benchmarks/bench_atlas/width64/summary.py
 python3 -B benchmarks/bench_atlas/compact_report.py
 python3 -B benchmarks/bench_atlas/sensitivity_report.py
+python3 -B benchmarks/bench_atlas/ieee_report.py
 ```
 
 The checker validates protocol hashes, inventory, split structure, engine
@@ -287,6 +288,66 @@ The offline checker recomputes all 47 mean differences and recovers
 each complete Concrete RMSE from its slices. Regenerating the bootstrap
 percentiles requires the local files.
 
+## Replay IEEE-CIS
+
+The [transaction study](ieee.md) asks what a model could know as each
+transaction arrived. It extends the original one-seed IEEE-CIS screen,
+then tests two changed input sets on the **same known holdout**. All
+three engines use the same channels within each input set. The
+[results](ieee-scores.md) include average precision and recall at a
+fixed review budget alongside ROC-AUC, fit costs and paired serving times.
+
+History raised TabRivet ROC-AUC by 0.00445 over the current row features
+on average. But in a queue of 1,181 reviews the network caught **42, 6
+and 35 fewer frauds** by seed. Use the actual review budget to judge
+which change helps. These results are exploratory.
+
+Use the [worker environment](#rebuild-the-workers) above and the
+[3.4.1 header](direct.md#replay). Follow the [IEEE-CIS access instructions](https://github.com/dmoliveira/bench-atlas/tree/0b742aab4769b17891922229da1ce40b525a969d/docs/datasets/ieee)
+to acquire the labelled archive and receipt in `raw/ieee/kaggle/`.
+`original` verifies the archive and reads `train_transaction.csv` and
+`train_identity.csv` directly from the ZIP. Leave room for three sets
+of local CSVs, encoded matrices and models. Use fresh destinations.
+
+```sh
+cargo build --locked --release --no-default-features --example atlas_prior
+cargo build --locked --release --example atlas_native
+ieee() {
+  "$PY" -B benchmarks/bench_atlas/ieee.py runs/atlas/ieee "$@" \
+    --previous runs/atlas/5e70b7e/target/release \
+    --old-xgb runs/atlas/old-xgb --xgb runs/atlas/xgb
+}
+ieee original --data '@data/'
+ieee current
+ieee history --history target/release/examples/atlas_prior
+"$PY" -B benchmarks/bench_atlas/ieee_serve.py runs/atlas/ieee runs/atlas/ieee-pairs \
+  --optimized target/release/examples/atlas_native \
+  --header /absolute/path/to/c_api.h --xgb runs/atlas/xgb
+python3 -B benchmarks/bench_atlas/ieee_report.py --input runs/atlas/ieee-pairs/ieee.json
+```
+
+`ATLAS_BIN` points to the historical training workers. The two `cargo`
+commands build the [history adapter](../native/bench_atlas/prior.rs)
+and the optimized serving path in this checkout. The published timings
+used the [Fixed build](width64/) of that path. Stop other benchmark jobs
+before `ieee_serve.py`. It checks the six optimized networks against
+every test score, then alternates native and in-place tree workers.
+
+`original` adds seeds 7 and 123 to the archived seed-42 results, including
+the original ridge control. The collector checks the regenerated inputs
+against the published hashes. Both changed recipes restore event order
+before making features, then reapply the fit permutation. The history
+worker accepts **no target field**. It returns summaries from earlier
+timestamps, checked independently via grouped sums. See
+[`PriorEvents` in Rust](../../docs/features.md#use-only-earlier-events).
+Training recipes are in each local `native-42.yaml` for the changed
+inputs. Only [aggregate measurements](ieee.json) are published.
+
+The offline checker compares the published Rust worker digests with the
+width study. Local rebuilds can have different hashes; the private replay
+requires distinct CLI binaries and consistent workers across input sets.
+Use the listed revisions to make a cross-version claim.
+
 ## How to compare versions and costs
 
 * Only validation chose the earliest minimum log loss or RMSE. No refit
@@ -346,3 +407,12 @@ stopped preparation before either paired timing block. We fixed the
 filter, kept all nine completed fits and their available results, then
 collected the missing ramp predictions and finished the schedule. The
 collector now checks the recipe count before preparing requests.
+
+During the IEEE-CIS extension, a time limit interrupted the supervisor
+for the original seed-123 tree. The child saved the tree but had no
+complete timing record. The host then ran out of disk space during a
+retry, a worker build and a partial Current row CSV export. After
+recovery we kept every completed fit and repeated only the incomplete
+steps. The fully recorded tree was byte-identical to the interrupted
+worker’s saved model. Training wall times reflect widely varying host
+load, including swapping. The paired serving run was separate.
