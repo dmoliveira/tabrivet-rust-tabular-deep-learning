@@ -5037,6 +5037,49 @@
     draw();
     root.hidden = false;
   }
+  // Keep the same seeds on both sides. Compare their mean scores without
+  // pooling predictions or changing the saved model.
+  function memberGrid(root, trials) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = choicePanel(root, draw);
+    const ids = trials[0].map(f => f.seed);
+    const pairs = [...ids].reverse().map(skip => ids.filter(s => s !== skip));
+    const sets = [ids, ...pairs, ...ids.map(s => [s])];
+    const sample = choose("Training seeds", sets.map((set, i) => [set.join(","), i === 0 ? "All three" : set.join(" + ")]));
+    const metric = choose("Compare", [
+      ["loss", "Log loss ↓"], ["hits", "Correct grades ↑"], ["f1", "Macro F1 ↑"], ["bytes", "File bytes ↓"],
+    ]);
+    const heading = element("div", undefined, "tr-plot-heading");
+    const title = element("strong"), count = element("span");
+    heading.append(title, count);
+    const scale = element("p", undefined, "tr-meaning");
+    plot.append(heading, scale);
+    const single = bar(plot, "text", "Single"), shared = bar(plot, "network", "Shared");
+    const gap = element("strong", undefined, "tr-size"), choice = element("p");
+    plot.append(gap, choice);
+    function draw() {
+      const seeds = sets[sample.selectedIndex], n = seeds.length, key = metric.value;
+      const fits = trials.map(runs => runs.filter(f => seeds.includes(f.seed)));
+      const means = field => fits.map(rows => rows.reduce((sum, f) => sum + f[field], 0) / n);
+      const [a, b] = means(key), [oneLoss, sharedLoss] = means("loss");
+      const max = key === "hits" ? 288 : key === "f1" ? 1 : Math.max(...trials.flat().map(f => f[key]));
+      const digits = key === "bytes" ? 0 : key === "hits" ? (n === 1 ? 0 : 2) : 6;
+      const higher = key === "hits" || key === "f1";
+      title.textContent = `${metric.selectedOptions[0].text} ${higher ? "Higher" : "Lower"} is better`;
+      count.textContent = `${2 * n} fits · 288 validation rows each`;
+      scale.textContent = (n === 1 ? `Seed ${seeds[0]}` : `Mean across seeds ${seeds.join(", ")}`) +
+        ` · scale 0–${number(max, key === "loss" ? 6 : 0)}`;
+      single(a / max, number(a, digits));
+      shared(b / max, number(b, digits));
+      const winner = sharedLoss < oneLoss ? "Shared" : "Single";
+      gap.textContent = `${winner} has the lower log loss by ${number(Math.abs(oneLoss - sharedLoss), 6)}.`;
+      const wins = fits[1].filter((f, i) => f.loss < fits[0][i].loss).length;
+      choice.textContent = (n > 1 ? `Shared has lower log loss on ${wins} of ${n} seeds. ` : "") +
+        "The full search picked Single on mean log loss and kept its first seed, 42.";
+    }
+    draw();
+    root.hidden = false;
+  }
   // Replay subsets of a measured leaderboard. Changing the displayed metric
   // never changes which trial won on the mean across the three model seeds.
   function searchBudget(root, { ranked, samples, subsets }) {
@@ -6194,6 +6237,7 @@
     if (!source) return;
     if (root.hasAttribute("data-stops")) return stops(root, source);
     if (root.hasAttribute("data-stopping")) return stopping(root, JSON.parse(source));
+    if (root.hasAttribute("data-member-grid")) return memberGrid(root, JSON.parse(source));
     if (root.hasAttribute("data-search-budget")) return searchBudget(root, JSON.parse(source));
     if (root.matches("[data-search-recovery], [data-search-extension]")) return searchCosts(root, JSON.parse(source));
     if (root.hasAttribute("data-cv")) return crossValidation(root, JSON.parse(source));

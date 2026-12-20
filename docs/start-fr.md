@@ -85,6 +85,11 @@ La moyenne de leurs probabilités donne-t-elle la bonne espèce ?
 [Comparez la taille des modèles](shared-ensemble.md#compare-file-size-and-ram) pour Digits :
 398 880 → 142 680 octets. Sur les données de test, la perte logarithmique ↓ a-t-elle augmenté ou diminué ?
 
+Sur les données automobiles, [comparez un réseau à trois réseaux qui partagent leurs poids](tuning.md#compare-one-network-with-three-shared-members).
+Choisissez **42 + 7**, puis **All three**. Quel modèle obtient à chaque fois
+la perte logarithmique moyenne ↓ la plus faible en validation ?
+De combien la graine **123** change-t-elle le résultat ?
+
 ### Ajuster les probabilités
 
 Pour reconnaître les lettres, [ajustez le niveau de confiance](classification.md#adjust-the-probabilities)

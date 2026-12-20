@@ -84,6 +84,11 @@ Apakah rata-rata probabilitas mereka memberi jawaban yang benar?
 [Bandingkan ukuran model](shared-ensemble.md#compare-file-size-and-ram) untuk Digits:
 398.880 → 142.680 bita. Apakah log loss ↓ pada data uji naik atau turun?
 
+Pada data mobil, [bandingkan satu jaringan dengan tiga jaringan yang berbagi bobot](tuning.md#compare-one-network-with-three-shared-members).
+Pilih **42 + 7**, lalu **All three**. Untuk tiap pilihan, model mana yang
+memiliki rata-rata log loss ↓ lebih rendah pada data validasi?
+Seberapa besar pengaruh seed **123** pada hasilnya?
+
 ### Sesuaikan probabilitas klasifikasi
 
 Gunakan `calibration.csv` untuk [mengalibrasi probabilitas](classification.md#adjust-the-probabilities)

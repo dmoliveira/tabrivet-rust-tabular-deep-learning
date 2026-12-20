@@ -25,6 +25,49 @@ fn base() -> Config {
     )
 }
 
+#[cfg(not(feature = "torch"))]
+#[test]
+fn sampling_checks_the_largest_shared_head_even_when_it_is_not_drawn() -> Result<()> {
+    let mut base = base();
+    base.schema.task = Task::Multiclass;
+    base.schema.classes = Some(32);
+    base.model.blocks = 4;
+    let grid = Grid {
+        width: Some(vec![8, 512]),
+        shared_members: Some(vec![1, 32]),
+        seeds: Some(vec![42, 7]),
+        sample: Some(TrialSample {
+            seed: 2026,
+            trials: 1,
+        }),
+        ..Default::default()
+    };
+    let plan = grid.plan(&base)?;
+    assert_eq!((plan.total_trials, plan.fits), (4, 2));
+    assert_ne!(plan.trials[0].number, 4);
+    // With 64 outputs only the undrawn (width 512, 32 members) exceeds 2M.
+    base.schema.classes = Some(64);
+    let error = grid.plan(&base).unwrap_err();
+    assert!(error.to_string().contains("parameter limit"), "{error}");
+    Ok(())
+}
+
+#[test]
+fn member_grid_respects_objective_and_backend_limits() {
+    let grid = Grid {
+        shared_members: Some(vec![1, 3]),
+        ..Default::default()
+    };
+    let mut base = base();
+    if cfg!(feature = "torch") {
+        let err = grid.plan(&base).unwrap_err();
+        assert!(err.to_string().contains("native CPU"), "{err}");
+    }
+    base.schema.task = Task::Poisson;
+    let err = grid.plan(&base).unwrap_err();
+    assert!(err.to_string().contains("point regression"), "{err}");
+}
+
 #[test]
 fn sampled_positions_preserve_nested_order_and_pair_all_model_seeds() -> Result<()> {
     let mut grid = Grid {

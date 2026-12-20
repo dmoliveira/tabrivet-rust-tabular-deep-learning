@@ -74,6 +74,112 @@ cargo tabrivet train runs/grades-grid/selected.yaml --run runs/grades-final
 cargo tabrivet evaluate runs/grades-final/best.safetensors examples/cars/test.csv --detailed
 ```
 
+## Compare one network with three shared members
+
+On the same cars, [three shared members](ensemble.md#train-three-members-together)
+beat one network on **two of three seeds**. Why did `tune` pick the
+single network? Start with **42 + 7** below, then switch to **All three**.
+Keep **Log loss ↓** selected. Lower is better.
+
+<div class="tr-response tr-paired" data-member-grid data-adaptive role="group" aria-label="Compare a single network with three shared members on the same training seeds" hidden>
+<template><!--
+{{#include ../design/member-grid.json}}
+--></template>
+</div>
+
+<div class="tr-member-scores">
+
+{{#include ../design/member-grid-loss.md}}
+
+</div>
+
+Shared cut loss by **0.009077** and **0.007690** on the first two seeds.
+On seed 123 it added **0.023013**, more than both gains combined.
+The search averages all three losses before rounding. It keeps the
+first seed of the winning setting, so **Single, seed 42** supplies the
+model even though seed 123 had the lowest loss.
+
+To reproduce the calculation in [notebook 07](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/tuning.ipynb),
+set `pairs` to `2` in step 5. Change it back to `3` and run just that
+cell. It reads the same six saved scores as the chart.
+
+<div class="tr-figures">
+<img src="assets/benchmark-member-grid-loss.svg" alt="Validation log loss, lower is better. Shared wins on seeds 42 and 7. Single wins by a larger margin on seed 123.">
+<img src="assets/benchmark-member-grid-hits.svg" alt="Correct grades out of 288, higher is better. Single and Shared score 274 and 278, 276 and 276, then 275 and 276.">
+</div>
+
+Switch to **Correct grades ↑**, seed **123**. Shared got one more car
+right, yet its log loss was higher. Look at validation car **133**,
+counting from 1 after the header. Both predicted grade 1. Single gave
+the true grade (0) a **6.09%** chance and Shared gave it **0.79%**.
+Log loss penalizes that second mistake more heavily.
+
+### Run the six fits
+
+Use the native CPU build. This is `examples/cars/members.yaml`:
+
+```yaml
+{{#include ../examples/cars/members.yaml}}
+```
+
+```sh
+cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/members.yaml --dry-run
+cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/members.yaml --run runs/car-members
+```
+
+`shared_members` counts the networks trained **together in one fit**.
+The three members average their probabilities for each car. The search
+then averages the validation losses of three **separate fits** per setting.
+In `runs/car-members/report.json`, look for `leaderboard[0].mean_score`
+and `selected_model`. A single network omits `shared_members` in the saved
+recipe. The example’s original grid above lists seed 7 first; this one
+lists 42 first.
+
+<details>
+<summary>Check the six model files, selected epochs and training times</summary>
+
+{{#include ../design/member-grid.md}}
+
+The whole search took **7.37 s** and peaked at **12.42 MiB** on one
+Apple M5 Pro. The fits shared a process, so that peak covers all six.
+Each row’s time covers training, validation and checkpoints after the
+input scan. We used the same 1,152 training and 288 validation rows
+for each fit. These results describe one split. See the
+[saved predictions and reproduction steps](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/README.md#car-evaluation-member-grid).
+
+</details>
+
+### Inspect one car in Rust
+
+The first command previews the grid. After the six fits, the second
+loads the saved models and shows how each graded car 133.
+
+```sh
+cargo run --locked --example member_grid
+cargo run --locked --example member_grid -- --models runs/car-members
+```
+
+The [example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/examples/member_grid.rs)
+uses `Config` and `Grid` from `tabrivet`. Here `args.grid` is the path
+passed to `--grid`, defaulting to `examples/cars/members.yaml`:
+
+```rust
+{{#include ../examples/member_grid.rs:plan}}
+```
+
+To train through the SDK, use a fresh directory:
+
+```rust
+let report = grid.run(&base, "runs/car-members-rust".as_ref(), None)?;
+println!("Selected: {}", report.selected_model.display());
+```
+
+If the files are on an [external drive](config.md#use-an-external-drive),
+both `Grid::load` and `--grid` accept paths such as `@data/cars/members.yaml`.
+The base recipe still determines where to find the CSVs. You can move
+the grid between sessions. To resume, keep the same settings and the
+same resolved CSV paths.
+
 ## Keep each person together
 
 Predicting **later readings** from the same person or home? Use
@@ -290,6 +396,11 @@ and `class_weights`. Each weight setting is a list in class ID order:
 `class_weights: [[1, 1], [1, 4]]` compares equal weights with extra
 emphasis on class 1. Validation log loss stays unweighted.
 See [how class weighting affects missed failures](decisions.md).
+
+To [compare member counts](#compare-one-network-with-three-shared-members),
+use `shared_members: [1, 3]`. Values 2–32 require native CPU classification
+or point regression. The count varies after `blocks` and before `batch_size`
+in grid order. Omit it to keep the base model’s count.
 
 For ranking, try `rank_weighting: [uniform, ndcg_at_10]`. Both fits at
 each seed start from the same parameters and draw the same comparisons

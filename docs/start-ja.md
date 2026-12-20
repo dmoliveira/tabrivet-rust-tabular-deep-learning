@@ -69,6 +69,10 @@
 Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compare-file-size-and-ram)。
 398,880 → 142,680 バイト。テストデータでのログ損失 ↓ は上がりましたか、下がりましたか？
 
+車の評価データで、[単独のネットワークと重みを共有する 3 つのネットワークを比較](tuning.md#compare-one-network-with-three-shared-members)します。
+**42 + 7**、**All three** の順に選びます。それぞれ、検証データでの平均ログ損失 ↓ が
+小さいのはどちらですか？ シード **123** を加えると結果はどれだけ変わりますか？
+
 ### 分類確率を調整する
 
 英字を識別するモデルの[確率を校正](classification.md#adjust-the-probabilities)するには、`calibration.csv` を使います。クラスの順位は変わりません。評価専用の `test.csv` で校正前後の対数損失（**log loss ↓**）を比べます。値が小さいほど良い結果です。

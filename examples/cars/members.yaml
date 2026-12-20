@@ -1,0 +1,4 @@
+# Compare one network and three jointly trained members on the same seeds.
+# Each setting takes three fits. Each fit produces one model file.
+shared_members: [1, 3]
+seeds: [42, 7, 123]

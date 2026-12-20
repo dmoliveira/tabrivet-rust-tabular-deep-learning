@@ -69,6 +69,10 @@
 [比较 Digits 的模型大小](shared-ensemble.md#compare-file-size-and-ram)：
 398,880 → 142,680 字节。测试集上的对数损失 ↓ 是升高了还是降低了？
 
+用汽车评价数据[比较单个网络和三个共享权重的网络](tuning.md#compare-one-network-with-three-shared-members)。
+先选 **42 + 7**，再选 **All three**。两次分别是哪个模型在验证集上的平均对数损失 ↓ 更低？
+加入随机种子 **123** 后，结果变了多少？
+
 ### 调整分类概率
 
 用 `calibration.csv` [校准字母识别模型的预测概率](classification.md#adjust-the-probabilities)。置信度会变，类别排名保持不变。再用单独留出的 `test.csv` 比较校准前后的对数损失（**log loss ↓**），数值越小越好。

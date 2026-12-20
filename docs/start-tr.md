@@ -83,6 +83,11 @@ Olasılıkların ortalamasını alırsanız doğru türü bulabilir misiniz?
 Digits için [model boyutlarını karşılaştırın](shared-ensemble.md#compare-file-size-and-ram):
 398.880 → 142.680 bayt. Test verilerinde log kaybı ↓ arttı mı, azaldı mı?
 
+Otomobil verilerinde [tek bir ağı, ağırlıkları paylaşan üç ağla karşılaştırın](tuning.md#compare-one-network-with-three-shared-members).
+Önce **42 + 7**, sonra **All three** seçeneğini seçin. Her durumda hangi
+modelin ortalama doğrulama log kaybı ↓ daha düşük? **123** tohumunu eklemek
+sonucu ne kadar değiştiriyor?
+
 ### Sınıflandırma olasılıklarını ayarlayın
 
 Harf tanıma modelinin [olasılıklarını ayarlamak](classification.md#adjust-the-probabilities)

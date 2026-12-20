@@ -377,8 +377,8 @@ tabrivet predict runs/grades/best.safetensors examples/cars/validation.csv \
 
 All six inputs are categorical. Class IDs 0, 1, 2 and 3 stand for
 unacceptable, acceptable, good and very good. Car Evaluation labels come
-from a decision rule. Use `ranking.yaml` on the same split when order is
-what matters.
+from a decision rule. [Compare one network with three shared members](tuning.md#compare-one-network-with-three-shared-members)
+on the same 288 validation cars. Use `ranking.yaml` when order is what matters.
 
 ## Classify short messages by their words
 

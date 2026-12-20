@@ -219,6 +219,10 @@ name = "cross_validate"
 required-features = ["train"]
 
 [[example]]
+name = "member_grid"
+required-features = ["train"]
+
+[[example]]
 name = "backtest"
 required-features = ["train"]
 

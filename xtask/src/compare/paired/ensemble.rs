@@ -5,6 +5,7 @@ pub(crate) mod categories;
 pub(crate) mod class_speed;
 mod collect;
 mod design;
+pub(in crate::compare) mod member_grid;
 mod quality;
 mod requests;
 pub(crate) mod scratch;

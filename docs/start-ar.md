@@ -74,6 +74,11 @@
 [قارن أحجام النماذج](shared-ensemble.md#compare-file-size-and-ram) لبيانات <bdi dir="ltr">Digits</bdi>:
 <bdi dir="ltr">٣٩٨٬٨٨٠ → ١٤٢٬٦٨٠</bdi> بايت. هل ارتفعت الخسارة اللوغاريتمية ↓ على بيانات الاختبار أم انخفضت؟
 
+في بيانات تقييم السيارات، [قارن شبكة واحدة بثلاث شبكات تتشارك الأوزان](tuning.md#compare-one-network-with-three-shared-members).
+اختر <bdi dir="ltr">**42 + 7**</bdi> ثم <bdi dir="ltr">**All three**</bdi>.
+أيّ النموذجين يحقّق متوسط خسارة لوغاريتمية أقلّ ↓ على بيانات التحقق في كل مرة؟
+كيف غيّرت البذرة <bdi dir="ltr">**123**</bdi> النتيجة؟
+
 ### ضبط احتمالات التصنيف
 
 استخدم `calibration.csv` [لمعايرة احتمالات](classification.md#adjust-the-probabilities) نموذج التعرّف على الحروف.

@@ -60,6 +60,44 @@ pub fn run(run: &std::path::Path) -> anyhow::Result<()> {
     );
     assert_eq!(report.metrics.rows(), 288);
 
-    // **Try next:** replace the dropout axis with `weight_decay: [0.0, 0.01, 0.05]` in a copy of the grid. Keep `test.csv` closed until the experiment design is final.
+    // ## 🚗 5 · Can a third seed change the winner?
+    // Replay a [separate native CPU search](../benchmarks/README.md#car-evaluation-member-grid) on the same cars. The [second grid](../examples/cars/members.yaml) fixes width at 32 and dropout at zero. It compares a single network with three members trained together.
+    //
+    // Set `pairs` to `2`, then back to `3`. This cell reads the [guide’s saved scores](../design/member-grid.json) and trains nothing. Which model has lower mean **log loss ↓** each time?
+
+    let pairs = 3;
+    let members = Grid::load("../examples/cars/members.yaml".as_ref())?;
+    let seeds = members.seeds.expect("paired seeds");
+    let counts = members.shared_members.expect("member counts");
+    let saved: [[serde_json::Value; 3]; 2] =
+        serde_json::from_reader(std::fs::File::open("../design/member-grid.json")?)?;
+    assert_eq!(counts, [1, 3]);
+    assert_eq!(seeds, [42, 7, 123]);
+    assert!((1..=seeds.len()).contains(&pairs));
+    println!(
+        "Seeds {:?} · {} fits",
+        &seeds[..pairs],
+        pairs * counts.len()
+    );
+    let mut means = [0.; 2];
+    for (i, fits) in saved.iter().enumerate() {
+        for (fit, &seed) in fits[..pairs].iter().zip(&seeds) {
+            assert_eq!(fit["seed"], seed);
+            let loss = fit["loss"].as_f64().expect("validation log loss");
+            println!("{} member(s) · seed {seed} · {loss:.6}", counts[i]);
+            means[i] += loss;
+        }
+        means[i] /= pairs as f64;
+    }
+    let winner = usize::from(means[1] < means[0]);
+    println!(
+        "Mean loss ↓ · Single {:.6} · Shared {:.6}",
+        means[0], means[1]
+    );
+    println!("Selected: {} member(s) · seed {}", counts[winner], seeds[0]);
+
+    // Shared wins on seeds 42 and 7. The larger loss on seed 123 reverses the result. The full search keeps seed 42 because it comes first in this grid. [Inspect a confident mistake](../docs/tuning.md#inspect-one-car-in-rust) on car 133.
+    //
+    // **Try next:** in a copy of the first grid, replace the dropout axis with `weight_decay: [0.0, 0.01, 0.05]`. Keep `test.csv` closed until the experiment design is final.
     Ok(())
 }

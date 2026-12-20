@@ -71,7 +71,7 @@ is required. [See runtime and RAM](#time-and-memory) or
 <article>
 <div class="tr-eyebrow">07 / Car Evaluation · Validation</div>
 <h3>Does dropout help?</h3>
-<p>Mean log loss ↓ penalizes confident mistakes. At width 32, dropout reduced variation across three seeds but raised loss.</p>
+<p>Compare mean log loss ↓ across seeds. In step 5, <a href="tuning.html#compare-one-network-with-three-shared-members">replay the member grid</a> with two seeds, then three.</p>
 <div class="tr-reading"><span>No dropout <b>0.0977</b></span><span>10% dropout <b>0.1134</b></span></div>
 <code>cargo notebooks tuning</code>
 <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/notebooks/tuning.ipynb">Open tuning ↗</a>

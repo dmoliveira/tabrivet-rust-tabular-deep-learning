@@ -2571,6 +2571,84 @@ An independent Rust pass over all 42 physical CSVs (108,136 rows,
 All 686 fold, pooled and equal-fold scores agreed within `1.89e-15`
 absolute, with exact counts.
 
+## Car Evaluation member grid
+
+[Grid](../examples/cars/members.yaml) · [Six fits](../design/member-grid.md) ·
+[Protocol, logs and predictions](results/cars-members.json.gz) ·
+[Try different seed pairs](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/tuning.html#compare-one-network-with-three-shared-members)
+
+**One network had the lower mean validation log loss ↓.** Three jointly
+trained members won on seeds 42 and 7. Their loss increased by more on
+seed 123 than it fell on the other two combined. Each setting got the
+same three seeds on one split. The search retained the first seed (42)
+of the winning setting. The standard deviation describes variation
+across seeds, not uncertainty across splits.
+
+| Members per fit | Mean log loss ↓ ± population SD | Accuracy ↑ | Macro F1 ↑ | Fit seconds ↓ (42 / 7 / 123) | Model bytes ↓ |
+| ---: | ---: | ---: | ---: | --- | ---: |
+| 1 | **0.097669** ± 0.011005 | 95.49% | 0.9276 | 1.192 / 1.226 / 1.163 | 10,392 |
+| 3 | 0.099751 ± 0.006408 | **96.06%** | 0.9023 | 1.168 / 1.219 / 1.191 | 12,260 |
+
+Each column of scores averages three **per-fit** scores. For three
+members the classifier first averages probabilities *within* a fit.
+File size is one `best.safetensors` per seed. The whole search took
+**7.367 s** wall time. It reported one process peak of **13,025,280 B
+(12.42 MiB)**. Fit times exclude the initial scan. The fits ran in
+order in one process, so there is no paired speed or per-model RAM
+comparison here.
+
+**Data.** [Car Evaluation](https://doi.org/10.24432/C5JP48), M. Bohanec,
+UCI (1988), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [split script](../examples/prepare.rs) checks `car.data`, maps
+`unacc`, `acc`, `good`, `vgood` to grades 0–3 and keeps each combination
+of price, doors and boot size together. We used 32 training groups
+(1,152 rows, 58,861 bytes) and eight other validation groups (288 rows,
+15,013 bytes). All six categorical inputs were present and each car was
+unique. Vocabularies came from training only. Validation had 219, 60, 5
+and 4 cars by grade. We left the test split closed.
+
+**Reproduce.** Native CPU, Apple M5 Pro, macOS 26.4.1, Rust 1.100.1,
+release build, two threads. The [recipe](../examples/cars/classifier.yaml)
+uses width 32, one residual block, batch 128, 40 epochs and patience 6.
+Only the member count changes between settings. All six fits reached
+epoch 40. The validation exports used the same batch and thread settings
+after timing ended.
+
+```sh
+cargo xtask charts
+cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/members.yaml --dry-run
+cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/members.yaml --run runs/car-members
+cargo run --locked --example member_grid -- --models runs/car-members
+```
+
+The first command checks the [published archive](results/cars-members.json.gz)
+without training. The next two preview and run a fresh search. The last
+loads all six models for one car. To export an entire validation file,
+repeat this command for trials `001`, `002` and seeds `42`, `7`, `123`:
+
+```sh
+fit=runs/car-members/trial-001/seed-42
+cargo tabrivet predict "$fit/best.safetensors" examples/cars/validation.csv \
+  --threads 2 --batch-size 128 -o "$fit/validation.csv"
+```
+
+**Evidence.** We retained the first valid search. A separate Python
+check read the six SafeTensors files, verified their shapes and content
+digests against the receipts, checked the selected recipe and recovered
+the scores from 1,728 predictions. The archive contains the frozen
+protocol, input and executable hashes, host, process measurements and
+the report with relative model names. Each run adds the model size,
+`content_sha256`, `validation_losses` by epoch and the `validation_csv`
+text in source order.
+
+The [Rust replay](../xtask/src/compare/paired/ensemble/member_grid.rs)
+checks the archive and input hashes, class choices, probability sums,
+accuracy, macro F1, selected epochs and scores. For each validation row
+use `−ln(max(p[grade], 1e−15))`, then average over 288 rows. All six
+losses agree within `1e−12`. Replay recomputes the trial means and
+population deviations, checks the first-seed selection, then verifies
+the tables, chart data and SVGs. The archive omits model weights.
+
 ## Budgeted search
 
 [Try the grid](../examples/README.md#budget-a-restaurant-search) ·

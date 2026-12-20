@@ -83,6 +83,11 @@ cambia `row` de `1` a `13`. Los tres miembros se equivocaron de especie.
 [Compara el tamaño de los modelos](shared-ensemble.md#compare-file-size-and-ram) en Digits:
 398 880 → 142 680 bytes. ¿Subió o bajó la pérdida logarítmica ↓ en los datos de prueba?
 
+Con los datos de coches, [compara una red con tres que comparten pesos](tuning.md#compare-one-network-with-three-shared-members).
+Elige **42 + 7** y después **All three**. ¿Qué modelo tiene la menor
+pérdida logarítmica media ↓ en validación en cada caso? ¿Cuánto cambia
+el resultado al añadir la semilla **123**?
+
 ### Ajusta las probabilidades
 
 Para reconocer letras, [ajusta la confianza](classification.md#adjust-the-probabilities)

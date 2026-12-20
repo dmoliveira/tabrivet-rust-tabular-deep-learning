@@ -1,6 +1,75 @@
 use super::{Result, fixture, fs, reject, run, same_tensors};
 use serde_json::json;
 
+#[cfg(not(feature = "torch"))]
+#[test]
+fn resume_a_paired_member_search_with_a_relocated_grid() -> Result<()> {
+    use std::{path::Path, process::Command};
+    use tabrivet::{Backend, Config, Predictor};
+
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let drive = p.join("first drive");
+    fs::create_dir(&drive)?;
+    let spec = "shared_members: [3, 1]\nseeds: [42, 7]\n";
+    fs::write(drive.join("grid.yaml"), spec)?;
+    let args = ["tune", "tables/reg.toml", "--grid", "@data/grid.yaml"];
+    let invoke = |root: &Path, flags: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_tabrivet"))
+            .current_dir(p)
+            .env("TABRIVET_DATA_ROOT", root)
+            .args(args)
+            .args(flags)
+            .output()
+    };
+    let pause = invoke(&drive, &["--run", "fits", "--max-fits", "1"])?;
+    assert!(pause.status.success(), "{pause:?}");
+    let progress: serde_json::Value = serde_json::from_slice(&pause.stdout)?;
+    assert_eq!(progress["fits"], 4);
+    assert_eq!(progress["next_seed"], 7);
+
+    let moved = p.join("new drive");
+    fs::rename(&drive, &moved)?;
+    let flags = ["--run", "fits", "--resume"];
+    let missing = invoke(&drive, &flags)?;
+    assert!(!missing.status.success());
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("TABRIVET_DATA_ROOT"));
+    let grid = moved.join("grid.yaml");
+    fs::write(&grid, spec.replace("[3, 1]", "[3, 2]"))?;
+    let changed = invoke(&moved, &flags)?;
+    assert!(!changed.status.success());
+    assert!(String::from_utf8_lossy(&changed.stderr).contains("tuning plan differs"));
+    fs::write(&grid, spec)?;
+    let complete = invoke(&moved, &flags)?;
+    assert!(complete.status.success(), "{complete:?}");
+    let report: serde_json::Value = serde_json::from_slice(&complete.stdout)?;
+    let trials = report["leaderboard"].as_array().unwrap();
+    assert_eq!(trials.len(), 2);
+    let base = Config::load(&p.join("tables/reg.toml"))?;
+    for trial in trials {
+        let number = trial["number"].as_u64().unwrap();
+        for (i, seed) in [42, 7].into_iter().enumerate() {
+            let run = &trial["runs"][i];
+            assert_eq!(run["seed"], seed);
+            if number == 1 && i == 0 {
+                assert_eq!(run["recovery"], "reused");
+            }
+            let file = p.join(run["model"].as_str().unwrap());
+            let model = Predictor::load(&file, Backend::Cpu)?;
+            let expected = if number == 1 { 3 } else { 1 };
+            assert_eq!(model.profile().model.shared_members, expected);
+            let metric = model.evaluate(&base.data.validation, 8)?;
+            assert_eq!(metric.score(), run["score"]);
+        }
+    }
+    let selected = Config::load(&p.join("fits/selected.yaml"))?;
+    assert_eq!(selected.training.seed, 42);
+    assert_eq!(json!(selected.model), trials[0]["model"]);
+    assert_eq!(report["selected_model"], trials[0]["runs"][0]["model"]);
+    Ok(())
+}
+
 #[test]
 fn planned_budget_matches_exhaustive_trials_and_reuses_no_files() -> Result<()> {
     let dir = tempfile::tempdir()?;

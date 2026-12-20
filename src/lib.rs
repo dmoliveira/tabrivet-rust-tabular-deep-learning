@@ -40,7 +40,8 @@
 //! - [`StoppingGrid::preview`] compares checkpoint choices from a saved log.
 //!   Use [`config::Training::preview_stopping`] for a sequence of validation losses.
 //! - With `train`, `Grid::plan` previews the settings and fit count for
-//!   `tune`. Use `TrialSample` to cap the search while retaining paired seeds.
+//!   `tune`. Use `Grid::shared_members` to compare one network with a
+//!   shared ensemble, or `TrialSample` to cap the search with paired seeds.
 //!   `Grid::run_with` accepts `TuningOptions` to pause and resume that plan.
 //!   Use `Grid::with_trials` and `Grid::extend_from` to grow a completed sample.
 //! - [`data::describe`] compares incoming features with the training distribution.

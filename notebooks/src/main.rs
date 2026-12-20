@@ -207,6 +207,9 @@ fn notebook(source: &str) -> Result<String> {
             if body.contains("sha2::") {
                 kernel.push_str("\n:dep sha2 = \"0.11\"");
             }
+            if body.contains("serde_json::") {
+                kernel.push_str("\n:dep serde_json = \"1\"");
+            }
             cells.push(cell(2, false, &kernel));
             cells.push(cell(3, false, SETUP));
         }

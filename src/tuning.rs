@@ -28,6 +28,12 @@ pub struct Grid {
     pub seeds: Option<Vec<u64>>,
     pub width: Option<Vec<usize>>,
     pub blocks: Option<Vec<usize>>,
+    /// Compare one network with 2–32 jointly trained members on native CPU.
+    /// Each count takes one fit per seed. For classification and point regression
+    /// the shared model's validation score uses its mean prediction.
+    // Omit absent axes from the serialized grid to preserve existing search IDs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shared_members: Option<Vec<usize>>,
     pub batch_size: Option<Vec<usize>>,
     /// Batches to mix per packed block, or complete queries for ranking.
     pub shuffle_batches: Option<Vec<usize>>,
@@ -138,9 +144,22 @@ fn subset(base: &Schema, sorted: &[String]) -> Result<Schema> {
 }
 
 impl Grid {
-    /// Read a YAML or TOML grid. The base recipe supplies all data paths.
+    /// Read a YAML or TOML grid, including an [`@data/`](config::dataset_path)
+    /// path. The base recipe supplies both CSV paths.
+    ///
+    /// ```no_run
+    /// use tabrivet::{Config, Grid};
+    /// let base = Config::load("examples/cars/classifier.yaml".as_ref())?;
+    /// let grid = Grid::load("examples/cars/members.yaml".as_ref())?;
+    /// let plan = grid.plan(&base)?;
+    /// assert_eq!(plan.seeds, [42, 7, 123]);
+    /// assert_eq!(plan.fits, 6); // One fit per setting and seed.
+    /// let report = grid.run(&base, "runs/car-members".as_ref(), None)?;
+    /// assert_eq!(report.selected_model, report.leaderboard[0].runs[0].model);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
     pub fn load(path: &Path) -> Result<Self> {
-        config::read_settings(path)
+        config::read_settings(&config::dataset_path(path)?)
     }
 
     /// Run one fit at a time within the recipe's thread budget. Interrupts

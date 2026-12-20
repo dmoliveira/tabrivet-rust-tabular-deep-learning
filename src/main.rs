@@ -390,7 +390,7 @@ enum Training {
     Tune {
         /// Base training recipe. The grid cannot change the splits or objective.
         config: PathBuf,
-        /// YAML or TOML axes, model seeds and optional sample budget.
+        /// YAML or TOML grid of settings and seeds. Accepts @data/ paths.
         #[arg(long)]
         grid: PathBuf,
         /// Override sample.trials while retaining the search seed and axes.

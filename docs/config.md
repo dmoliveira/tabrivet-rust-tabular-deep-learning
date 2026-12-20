@@ -54,8 +54,9 @@ data:
 ```
 
 You can mix these inputs with ordinary absolute paths and files beside the
-recipe. The marker works for tabular and text recipes, fold inputs and CLI
-CSV arguments such as `predict` and `evaluate`. In Rust, `Config::load`
+recipe. The marker works for tabular and text recipes, fold inputs,
+[tuning grids](tuning.md#run-the-six-fits) and CLI CSV arguments such
+as `predict` and `evaluate`. In Rust, `Config::load`
 resolves recipe inputs; for a separate file use
 `tabrivet::config::dataset_path("@data/bike/test.csv")?`.
 Output paths such as `--run` and `--output` are literal. A run's saved

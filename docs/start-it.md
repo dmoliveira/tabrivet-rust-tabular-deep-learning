@@ -84,6 +84,11 @@ Se fai la media delle loro probabilità, ottieni la specie giusta?
 [Confronta le dimensioni dei modelli](shared-ensemble.md#compare-file-size-and-ram) per Digits:
 398.880 → 142.680 byte. La perdita logaritmica ↓ sui dati di test è salita o scesa?
 
+Sui dati delle auto, [confronta una rete con tre reti che condividono i pesi](tuning.md#compare-one-network-with-three-shared-members).
+Scegli **42 + 7**, poi **All three**. Quale modello ha la perdita logaritmica
+media ↓ più bassa in validazione nei due casi? Quanto cambia il risultato
+aggiungendo il seme **123**?
+
 ### Regola le probabilità
 
 Per riconoscere le lettere, [calibra le probabilità](classification.md#adjust-the-probabilities)

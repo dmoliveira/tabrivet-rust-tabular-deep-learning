@@ -90,7 +90,7 @@ to count affected rows once, even when several features change together.
 | [04 · Intervals](notebooks/intervals.ipynb) | Compare fixed and adaptive ranges on Abalone | `cargo notebooks intervals` |
 | [05 · Ranking](notebooks/ranking.ipynb) | [Reweight 17 preferences](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/rank-weighting.html), compare three seeds and check two baselines | `cargo notebooks ranking` |
 | [06 · Retrieval](notebooks/retrieval.ipynb) | Compare candidate formats, recommend books and search hidden vectors by cosine | `cargo notebooks retrieval` |
-| [07 · Tuning](notebooks/tuning.ipynb) | Compare model size and dropout across three seeds | `cargo notebooks tuning` |
+| [07 · Tuning](notebooks/tuning.ipynb) | Compare width and dropout, then replay a [member-count search](examples/cars/members.yaml) across three seeds | `cargo notebooks tuning` |
 | [08 · Decisions](notebooks/decisions.ipynb) | Weigh rare failures and set a cutoff for costly misses | `cargo notebooks decisions` |
 | [09 · Online Retail](notebooks/retail.ipynb) | Turn sparse purchase histories and product descriptions into a ranked list | `cargo notebooks retail` |
 | [10 · Clicks](notebooks/clicks.ipynb) | Predict the next news section from five requests and compare a transition matrix | `cargo notebooks clicks` |
@@ -1011,6 +1011,15 @@ for four separate commands, with both peaks near 8.5 MiB.
 
 Try dropout or classifier label smoothing to reduce overfitting. Control
 updates with global gradient clipping, linear warmup and cosine decay.
+
+**One network or three shared members?** On Car Evaluation, three members
+won two seed pairs, but one network had the lower mean validation log loss ↓
+(**0.097669** vs **0.099751**). [Try the seed selector](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/tuning.html#compare-one-network-with-three-shared-members)
+or preview the [six fits](examples/cars/members.yaml) before training:
+
+```sh
+cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/members.yaml --dry-run
+```
 
 **Check the fit count first.** In [this restaurant grid](examples/restaurants/search.yaml),
 `sample: {trials: 4, seed: 2026}` draws four of twelve settings. All three

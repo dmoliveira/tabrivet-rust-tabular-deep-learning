@@ -183,7 +183,7 @@ impl<'a> Space<'a> {
 
     fn validate_axes(&self, grid: &Grid, base: &Config) -> Result<()> {
         // Check even unselected values. Parameter, activation and shuffle
-        // limits are monotone in these four dimensions. Exercise each feature
+        // limits are monotone in these dimensions. Exercise each feature
         // subset at their joint maximum and each other value at least once.
         let mut largest = self.trial(base, base.training.seed, 0);
         let max = |values: &Option<Vec<usize>>, default| {
@@ -194,6 +194,7 @@ impl<'a> Space<'a> {
         };
         largest.model.width = max(&grid.width, largest.model.width);
         largest.model.blocks = max(&grid.blocks, largest.model.blocks);
+        largest.model.shared_members = max(&grid.shared_members, largest.model.shared_members);
         largest.training.batch_size = max(&grid.batch_size, largest.training.batch_size);
         largest.training.shuffle_batches =
             max(&grid.shuffle_batches, largest.training.shuffle_batches);
@@ -287,6 +288,9 @@ impl Grid {
         };
         space.add("width", &self.width, |v, x| v.model.width = x)?;
         space.add("blocks", &self.blocks, |v, x| v.model.blocks = x)?;
+        space.add("shared_members", &self.shared_members, |v, x| {
+            v.model.shared_members = x
+        })?;
         space.add("batch_size", &self.batch_size, |v, x| {
             v.training.batch_size = x
         })?;

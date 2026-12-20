@@ -16,7 +16,7 @@ target. [See the metric guide](../docs/metrics.md) or [benchmark results](../doc
 | [04 · Intervals](intervals.ipynb) | Can we keep coverage with narrower intervals? | `intervals` |
 | [05 · Ranking](ranking.ipynb) | [Change the weights on 17 pairs](../docs/rank-weighting.md#try-the-same-pairs). Does RankNet beat two baselines for new diners? | `ranking` |
 | [06 · Retrieval](retrieval.ipynb) | Which books score highest? Which have similar embeddings? | `retrieval` |
-| [07 · Tuning](tuning.ipynb) | Does dropout help across three paired seeds? | `tuning` |
+| [07 · Tuning](tuning.ipynb) | Does dropout help? Can one seed change the [member count](../examples/cars/members.yaml) you choose? | `tuning` |
 | [08 · Decisions](decisions.ipynb) | What if one missed failure costs ten false alarms? | `decisions` |
 | [09 · Online Retail](retail.ipynb) | Do purchase histories and product text beat recommending repeats? | `retail` |
 | [10 · Clicks](clicks.ipynb) | Can five clicks beat a transition matrix for next-section suggestions? | `clicks` |

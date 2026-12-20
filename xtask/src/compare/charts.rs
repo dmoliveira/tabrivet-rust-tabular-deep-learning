@@ -44,6 +44,7 @@ mod lessons;
 mod letter_neighbors;
 mod links;
 mod live_profiles;
+mod member_grid;
 mod motion;
 mod neighbor_votes;
 #[path = "../../../src/data/order.rs"]
@@ -605,6 +606,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(shared_temperature::figures(data, write)?);
     figures.extend(shared_scratch::figures(data, write)?);
     figures.extend(shared_categories::figures(data, write)?);
+    figures.extend(member_grid::figures(data, write)?);
     figures.extend(batch_speed::figures(data, write)?);
     figures.extend(ensemble_csv::figures(data, write)?);
     figures.extend(weighted::figures(data, write)?);

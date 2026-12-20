@@ -98,6 +98,11 @@ Can averaging their probabilities fix the mistake?
 [Compare model sizes](shared-ensemble.md#compare-file-size-and-ram) for Digits:
 398,880 → 142,680 bytes. Did test log loss ↓ rise or fall?
 
+[Compare one network with three shared members](tuning.md#compare-one-network-with-three-shared-members)
+on Car Evaluation. Select **42 + 7**, then **All three**. Which model
+has the lower mean validation log loss ↓ each time? Check how much
+seed **123** changed the result.
+
 ## Adjust classifier probabilities
 
 Use a new folder, `runs/probabilities`, for a 26-letter classifier. Fit

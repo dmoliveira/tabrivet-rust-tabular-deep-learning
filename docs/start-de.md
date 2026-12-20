@@ -84,6 +84,11 @@ Ergibt der Mittelwert ihrer Wahrscheinlichkeiten die richtige Art?
 [Vergleiche die Modellgrößen](shared-ensemble.md#compare-file-size-and-ram) für Digits:
 398.880 → 142.680 Byte. Ist der Log Loss ↓ auf den Testdaten gestiegen oder gesunken?
 
+[Vergleiche ein Netz mit drei Netzen, die sich Gewichte teilen](tuning.md#compare-one-network-with-three-shared-members).
+Wähle für die Autodaten erst **42 + 7**, dann **All three**. Welches Modell
+hat jeweils den niedrigeren mittleren Log Loss ↓ auf den Validierungsdaten?
+Wie stark verändert der Startwert **123** das Ergebnis?
+
 ### Klassenwahrscheinlichkeiten anpassen
 
 [Kalibriere die Wahrscheinlichkeiten](classification.md#adjust-the-probabilities)

@@ -605,6 +605,11 @@ body, .menu-title, .sidebar, .content {
 .tr-response[data-cv] .tr-controls { grid-template-columns: 1.3fr 1fr 1.25fr .9fr; }
 .tr-response[data-stopping] .tr-controls { grid-template-columns: 1.4fr 1fr .8fr .9fr; }
 .tr-response:is([data-search-budget],[data-search-recovery]) { font-variant-numeric: tabular-nums; }
+.tr-response.tr-paired[data-member-grid] .tr-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.tr-member-scores table { font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) {
+  .tr-member-scores :is(th, td) { padding-inline: 5px; font-size: 14px; }
+}
 .tr-response[data-search-budget] .tr-controls { grid-template-columns: minmax(265px, 2fr) 1fr 1fr; }
 .tr-trials { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
 .tr-trials span {

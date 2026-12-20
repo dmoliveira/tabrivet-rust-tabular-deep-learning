@@ -45,6 +45,23 @@ cargo run --locked --example prepare -- path/to/extracted data/rebuilt
 writing any CSV. Compare the generated files with the corresponding splits
 under `examples/`. Existing files are protected.
 
+## Choose a member count
+
+Preview [two settings](cars/members.yaml), train them on the same three
+seeds and [inspect one validation car](member_grid.rs) without refitting:
+
+```sh
+cargo run --locked --example member_grid
+cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/members.yaml --run runs/car-members
+cargo run --locked --example member_grid -- --models runs/car-members
+```
+
+On seed 123 both models guessed grade 1 for car 133. Which gave the
+correct grade (0) the higher probability? [Compare all six fits](../benchmarks/README.md#car-evaluation-member-grid).
+For a grid on a [separate drive](../docs/config.md#use-an-external-drive),
+pass `--grid @data/cars/members.yaml` to both `tune` and the example.
+The base recipe still locates the train and validation CSVs.
+
 ## Four-way calibration splits
 
 | Folder | Credit and original archive | Train / validation / calibration / test |

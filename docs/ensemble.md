@@ -85,6 +85,7 @@ Try one fit on the [Iris flowers](quickstart.md). Set
 `model.shared_members: 3` in the recipe and keep the other settings.
 All three members use the same hidden weights, but each learns how to
 scale its inputs and how to turn the last hidden layer into a prediction.
+To choose the number of members, [compare one and three on the same seeds](tuning.md#compare-one-network-with-three-shared-members).
 
 ```sh
 {{#include ../design/start.txt:shared}}

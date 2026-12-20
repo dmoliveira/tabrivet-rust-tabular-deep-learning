@@ -69,6 +69,10 @@
 Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-size-and-ram).
 398,880 → 142,680바이트. 테스트 데이터에서 로그 손실 ↓은 늘었나요, 줄었나요?
 
+자동차 평가 데이터로 [단일 네트워크와 가중치를 공유하는 네트워크 세 개를 비교하세요](tuning.md#compare-one-network-with-three-shared-members).
+**42 + 7**을 선택한 다음 **All three**로 바꿔 보세요. 각각 어떤 모델의
+평균 검증 로그 손실 ↓이 더 낮나요? 시드 **123**을 추가하면 결과가 얼마나 달라지나요?
+
 ### 분류 확률 조정하기
 
 `calibration.csv`로 영문자 인식 모델의 [예측 확률을 보정하세요](classification.md#adjust-the-probabilities).

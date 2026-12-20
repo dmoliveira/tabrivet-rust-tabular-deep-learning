@@ -82,6 +82,11 @@ Será que a média das probabilidades indica a espécie certa?
 [Compare os tamanhos dos modelos](shared-ensemble.md#compare-file-size-and-ram) no Digits:
 398.880 → 142.680 bytes. A perda logarítmica ↓ nos dados de teste subiu ou caiu?
 
+Nos dados dos carros, [compare uma rede com três que compartilham pesos](tuning.md#compare-one-network-with-three-shared-members).
+Selecione **42 + 7** e depois **All three**. Qual modelo tem a menor
+perda logarítmica média ↓ na validação em cada caso? Quanto o resultado
+muda ao incluir a semente **123**?
+
 ### Ajuste as probabilidades
 
 No reconhecimento de letras, [ajuste a confiança](classification.md#adjust-the-probabilities)
