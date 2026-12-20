@@ -1,5 +1,6 @@
 """Replay two recurring reference-worker flags with paired, order-balanced requests."""
 import argparse
+from dataclasses import dataclass
 from importlib.metadata import version
 import json
 import os
@@ -21,7 +22,6 @@ from evidence import SEEDS, check, read, sha, valid_sha
 from ieee_report import minimum_elapsed_ns
 
 STUDY = HERE.parent / "results.json"
-PROTOCOL = HERE / "latency.md"
 BUILDS = ("original", "002")
 CASES = ("linear", *(f"tree-{seed}" for seed in SEEDS))
 SCRIPTS = ("d05e8b90f915b0c72bca2d6d9c540533816c80db4ab23962612b50d9f97ff97c",
@@ -30,43 +30,62 @@ TREES = ("ea47ac06ee7b3741ed91407f6888d8e03e2ccc7ba4fe66df3530c76815f5b3b7",
          "e7467b798153dd18a26b1e60fae78f46dfe0753720c7f3fefe9583c67652110b")
 
 
-def schedule():
+@dataclass(frozen=True)
+class Replay:
+    name: str
+    models: dict[str, tuple[str, str]]  # public label → (split, retained model)
+    served: str
+
+    @property
+    def protocol(self):
+        return HERE / (self.name + ".md")
+
+
+SINGLES = Replay("latency", {key: ("cancer" if key == "linear" else "fashion", key) for key in CASES},
+                 "3fac89c9383a0a79d1b1fb19adf03991e71f717f7dad8cd0f7628a3137bd2946")
+
+
+def schedule(replay=SINGLES):
     for i in range(6):
-        for j, case in enumerate(CASES):
+        for j, case in enumerate(replay.models):
             yield i + 1, case, BUILDS if (i+j) % 2 == 0 else BUILDS[::-1]
 
 
-def reference():
+def reference(replay=SINGLES):
     main = read(STUDY)["main"]
-    for case in CASES:
+    for label, (split, case) in replay.models.items():
         engine, _, seed = case.partition("-")
-        task = main["cancer" if engine == "linear" else "fashion"]
+        task = main[split]
         row, = [r for r in task["runs"] if r["engine"] == engine and str(r["seed"] or "") == seed]
-        yield case, (task, row)
+        yield label, (task, row)
 
 
-def inputs(study):
+def inputs(study, replay=SINGLES):
     records = {}
-    for case, (task, row) in reference():
+    for label, (task, row) in reference(replay):
+        case = replay.models[label][1]
         folder = study / task["id"]
         model = "model.npz" if case == "linear" else "trees.ubj"
         check(sha(folder / case / model) == row["fit"]["model_sha256"]
               and sha(folder / "probe.f32") == task["input"]["hashes"]["probe.f32"]
               and sha(folder / case / "score.bin") == row["answers_sha256"], "model, probe or export drift")
-        size = task["classes"] * 8
+        outputs = max(1, task["classes"])
+        size = outputs * 8
         with (folder / case / "score.bin").open("rb") as f:
             rows = f.read(64 * size)
         served = folder / case / "serve.bin"
-        fmt = "<" + "d" * task["classes"]
+        check(len(rows) == 64 * size and served.stat().st_size == 129 * size, "probe dimensions")
+        fmt = "<" + "d" * outputs
         expected = struct.iter_unpack(fmt, rows[:size] + rows + rows)
         peak = 0.
         for a, b in zip(struct.iter_unpack(fmt, served.read_bytes()), expected, strict=True):
-            check(a.index(max(a)) == b.index(max(b))
+            check((not task["classes"] or a.index(max(a)) == b.index(max(b)))
                   and all(abs(x-y) <= 1e-6 + 1e-5*abs(y) for x, y in zip(a, b)), "probe drift")
             peak = max(peak, *(abs(x-y) for x, y in zip(a, b)))
         check(row["probe"] == dict(max_abs=peak, decisions_changed=0, outside_tolerance=0), "probe error")
-        records[case] = dict(model=row["fit"]["model_sha256"], probe=task["input"]["hashes"]["probe.f32"],
-                             answers=row["answers_sha256"], served=sha(served))
+        records[label] = dict(model=row["fit"]["model_sha256"], probe=task["input"]["hashes"]["probe.f32"],
+                              answers=row["answers_sha256"], served=sha(served))
+    check(fingerprint({k: r["served"] for k, r in records.items()}) == replay.served, "saved output drift")
     return records
 
 
@@ -87,7 +106,7 @@ def run(folder, source, case, task, build, env):
     worker = "linear.py" if case == "linear" else "atlas_tree"
     shape = [str(task["input"]["width"]), str(task["classes"])]
     if case == "linear":
-        work = folder / "cancer"
+        work = folder / task["id"]
         (work / case).mkdir(parents=True)
         for f in ("probe.f32", "linear/model.npz"):
             shutil.copyfile(source / f, work / f)
@@ -106,7 +125,7 @@ def run(folder, source, case, task, build, env):
     return dict(**reduce_clocks(clocks), served=sha(output))
 
 
-def collect(args):
+def collect(args, replay=SINGLES):
     env = dict(os.environ, **dict.fromkeys(THREADS, "1"), ATLAS_XGBOOST_VERSION="3.4.1")
     builds = dict(zip(BUILDS, (args.original, args.current), strict=True))
 
@@ -118,44 +137,51 @@ def collect(args):
     workers = identity()
     check(tuple(workers["scripts"]) == SCRIPTS and workers["library"] ==
           read(HERE.parent / "direct.json")["libraries"]["3.4.1"], "wrong script or library")
-    records = inputs(args.study)
-    tasks = dict(reference())
+    records = inputs(args.study, replay)
+    tasks = dict(reference(replay))
     args.collect.mkdir(mode=0o700)
     pairs = []
-    for block, case, order in schedule():
+    for block, case, order in schedule(replay):
         task = tasks[case][0]
         pair = {key: run(args.collect / f"{block}-{case}-{key}", args.study / task["id"],
-                         case, task, builds[key], env) for key in order}
+                         replay.models[case][1], task, builds[key], env) for key in order}
         pairs.append(dict(block=block, case=case, pair=pair))
         print(block, case, "verified", flush=True)
-    check(workers == identity() and records == inputs(args.study), "workers or inputs changed")
-    result = dict(protocol=sha(PROTOCOL), study=sha(STUDY), python=platform.python_version(),
+    check(workers == identity() and records == inputs(args.study, replay), "workers or inputs changed")
+    result = dict(protocol=sha(replay.protocol), study=sha(STUDY), python=platform.python_version(),
                   packages={k: version(k) for k in ("scikit-learn", "numpy", "scipy")},
                   workers=workers, inputs=records, pairs=pairs)
-    validate(result)
-    write(args.collect / "latency.json", result)
+    validate(result, replay)
+    write(args.collect / (replay.name + ".json"), result)
     return result
 
 
-def validate(data, *, published=False):
+def validate(data, replay=SINGLES, *, published=False):
     manifest = read(HERE / "001.json")["manifest"]
     pins = data["workers"]
-    check(data["protocol"] == sha(PROTOCOL) and data["study"] == sha(STUDY)
+    check(data.keys() == {"protocol", "study", "python", "packages", "workers", "inputs", "pairs"}
+          and pins.keys() == {"library", "scripts", "trees"}
+          and data["protocol"] == sha(replay.protocol) and data["study"] == sha(STUDY)
           and data["python"] == manifest["python"] and data["packages"] ==
           {k: manifest["packages"][k] for k in ("scikit-learn", "numpy", "scipy")}
           and pins["library"] == manifest["workers"]["3.4.1"] and tuple(pins["scripts"]) == SCRIPTS
           and len(pins["trees"]) == len(set(pins["trees"])) == 2 and all(map(valid_sha, pins["trees"]))
           and (not published or tuple(pins["trees"]) == TREES), "worker, environment or study identity")
-    check(tuple(data["inputs"]) == CASES, "case coverage")
-    for key, (task, row) in reference():
+    check(tuple(data["inputs"]) == tuple(replay.models)
+          and fingerprint({k: r["served"] for k, r in data["inputs"].items()}) == replay.served,
+          "case coverage or saved output")
+    for key, (task, row) in reference(replay):
         r = data["inputs"][key]
-        check(r["model"] == row["fit"]["model_sha256"] and r["answers"] == row["answers_sha256"]
+        check(r.keys() == {"model", "answers", "probe", "served"}
+              and r["model"] == row["fit"]["model_sha256"] and r["answers"] == row["answers_sha256"]
               and r["probe"] == task["input"]["hashes"]["probe.f32"] and valid_sha(r["served"]), "input identity")
     seen = set()
-    for row, expected in zip(data["pairs"], schedule(), strict=True):
-        check((row["block"], row["case"], tuple(row["pair"])) == expected, "pair order")
+    for row, expected in zip(data["pairs"], schedule(replay), strict=True):
+        check(row.keys() == {"block", "case", "pair"}
+              and (row["block"], row["case"], tuple(row["pair"])) == expected, "pair order")
         for r in row["pair"].values():
-            check(r["served"] == data["inputs"][row["case"]]["served"]
+            check(r.keys() == {"single", "batch", "load_ns", "first_ns", "peak_rss_bytes", "wall_s",
+                               "served", "clocks"} and r["served"] == data["inputs"][row["case"]]["served"]
                   and valid_sha(r["clocks"]) and r["clocks"] not in seen, "output or repeated clocks")
             seen.add(r["clocks"])
             check(positive(r["wall_s"]) and all(type(r[k]) is int and r[k] > 0 for k in
@@ -168,21 +194,21 @@ def validate(data, *, published=False):
             check(minimum <= r["wall_s"] * 1e9, "impossible latency")
 
 
-def crosses(a, b):
-    return b - a >= 1000 and 4 * (b - a) >= a
+def crosses(a, b, size="single"):
+    return b - a >= {"single": 1000, "batch": 10000}[size] and 4 * (b - a) >= a
 
 
-def decision(pairs, cases):
+def decision(pairs, cases, size="single"):
     by_model = []
     orders = dict.fromkeys(BUILDS, 0)
     for case in cases:
         rows = [p["pair"] for p in pairs if p["case"] == case]
-        by_model.append([median(r[k]["single"][1] for r in rows) for k in BUILDS])
+        by_model.append([median(r[k][size][1] for r in rows) for k in BUILDS])
         for pair in rows:
-            orders[next(iter(pair))] += int(crosses(*(pair[k]["single"][1] for k in BUILDS)))
+            orders[next(iter(pair))] += int(crosses(*(pair[k][size][1] for k in BUILDS), size))
     center = list(map(median, zip(*by_model)))
-    flags = sum(crosses(*v) for v in by_model)
-    passed = (crosses(*center) and flags > len(cases)//2 and min(orders.values()) > 3*len(cases)//2)
+    flags = sum(crosses(*v, size) for v in by_model)
+    passed = (crosses(*center, size) and flags > len(cases)//2 and min(orders.values()) > 3*len(cases)//2)
     return center, flags, orders, passed
 
 
@@ -225,8 +251,8 @@ def report(data):
     yield "[Protocol](latency.md) · [Measurements](latency.json) · [Reproduction](README.md)"
 
 
-if __name__ == "__main__":
-    cli = argparse.ArgumentParser(description=__doc__)
+def main(replay, render, description):
+    cli = argparse.ArgumentParser(description=description)
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--collect", type=resolve)
     mode.add_argument("--input", type=resolve)
@@ -235,11 +261,15 @@ if __name__ == "__main__":
     args = cli.parse_args()
     if args.collect and not (args.study and args.original and args.current):
         cli.error("collection requires --study, --original and --current")
-    payload = collect(args) if args.collect else read(args.input or HERE / "latency.json")
-    validate(payload, published=not (args.collect or args.input))
-    text = "\n".join(report(payload)) + "\n"
+    payload = collect(args, replay) if args.collect else read(args.input or HERE / (replay.name + ".json"))
+    validate(payload, replay, published=not (args.collect or args.input))
+    text = "\n".join(render(payload)) + "\n"
     if args.collect or args.input:
         print(text, end="")
     else:
-        check(text == (HERE / "latency-scores.md").read_text(encoding="utf-8"), "latency report drift")
-        print("Verified the Cancer and Fashion-MNIST serving replays, 24 pairs in both orders")
+        check(text == (HERE / (replay.name + "-scores.md")).read_text(encoding="utf-8"), "latency report drift")
+        print(f'Verified {replay.name}: {len(payload["pairs"])} serving pairs in both orders')
+
+
+if __name__ == "__main__":
+    main(SINGLES, report, __doc__)
