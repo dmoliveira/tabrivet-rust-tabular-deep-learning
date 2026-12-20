@@ -459,6 +459,27 @@ Host pressure blocked the first launch before measurement. The retry
 ran all 324 processes in 170.62 s. Sampled group RSS peaked at 183.33 MiB
 under a 768 MiB ceiling. The tables use each worker's high-water RSS.
 
+## Recover the pass 003 training inputs
+
+The [paired training replay](native-003.md) can use source exports from
+a pressure stop **before the first fit**. If the stopped directory
+contains only the guard logs and complete `santander` and `ieee` folders,
+pass it to `--recover-tables`. Choose a fresh destination. The driver
+checks the split, row order, labels, CSVs and recipes, copies the inputs,
+and verifies them again. It prepares ESC-50 fold 3 and Housing from
+source. All 72 fits and all serving calls run fresh.
+
+```sh
+rev=$(git rev-parse c52ed6f)
+"$PY" -B benchmarks/bench_atlas/cycles/native_003.py \
+  --collect runs/atlas/native-003-retry --atlas "$BENCH_ATLAS" \
+  --original runs/atlas/7ed8b30/target/release --current "runs/atlas/$rev/release" \
+  --recover-tables runs/atlas/native-003-stopped
+```
+
+Omit the last option to start from the raw archives. The earlier
+preparation's peak and wall are reported separately from the new run.
+
 ## Replay the pass 004 batch reversals
 
 The [protocol](native-004.md) checks four native batch flags, three

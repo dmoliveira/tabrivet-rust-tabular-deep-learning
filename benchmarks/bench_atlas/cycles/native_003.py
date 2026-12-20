@@ -15,7 +15,7 @@ from atlas_paths import resolve
 from cycle import THREADS, write
 from cycle_guard import MIB, pressure, run
 from cycle_records import fingerprint, positive
-from evidence import SEEDS, check, read, sha
+from evidence import SEEDS, check, read, sha, valid_sha
 from fit_pairs import alternating, binaries, costs, dense_trial, verify_dense
 from report import METRICS, NAMES
 
@@ -31,6 +31,7 @@ SPLITS = {
     "housing": "47643f1bb2bfc08f2a0108e2f52501948788f991213ce58e49f4b3476d42abea",
 }
 HOUSING = "990e11a2703bcdb4f6a236a87ba394a1f2cea1c1efc131912d795fb808994f41"
+TABLES = ("santander", "ieee")
 
 
 def references():
@@ -45,18 +46,54 @@ def references():
     return refs
 
 
-def check_inputs(root, refs):
+def check_inputs(root, refs, names=SPLITS):
     from splits import digest
 
-    for name, pin in SPLITS.items():
+    for name in names:
         path = root / name
         task = refs[name + "-42"][0]
         info = read(path / "split.json")
-        check(positive(info.pop("preparation_s")) and fingerprint(info) == pin
+        check(positive(info.pop("preparation_s")) and fingerprint(info) == SPLITS[name]
               and info["partitions"] == task["partitions"], "source, split or schema drift")
         for key, part in task["partitions"].items():
             check(digest(path / (key + ".csv")) == part["csv_sha256"]
                   and digest(path / (key + ".y")) == task["input"]["hashes"][key + ".y"], "CSV or label drift")
+
+
+def check_stop(proc):
+    check(proc.keys() == {"exit", "stop", "samples", "wall_s", "sampled_group_bytes", "minimum_free_bytes"}
+          and proc["stop"] == "host pressure" and type(proc["exit"]) is int and proc["exit"] != 0
+          and positive(proc["wall_s"]) and type(proc["samples"]) is int and proc["samples"] > 0
+          and type(proc["sampled_group_bytes"]) is int and 0 < proc["sampled_group_bytes"] < 4608*MIB
+          and type(proc["minimum_free_bytes"]) is int and proc["minimum_free_bytes"] >= 1024*MIB,
+          "expected a pressure stop before training")
+
+
+def recover_tables(source, root, refs):
+    """Use only complete source exports from a stopped preparation. Never reuse a fit."""
+    records = {"process.json", "stdout", "stderr"}
+    check({p.name for p in source.iterdir()} == records.union(TABLES)
+          and all((source / k).is_file() and not (source / k).is_symlink() for k in records),
+          "unexpected prior work")
+    proc = read(source / "process.json")
+    check_stop(proc)
+    files = {"split.json", "native-42.yaml", *(part + ext for part in ("fit", "valid", "test")
+                                               for ext in (".csv", ".y"))}
+    for name in TABLES:
+        path = source / name
+        check(path.is_dir() and not path.is_symlink() and {p.name for p in path.iterdir()} == files
+              and all(p.is_file() and not p.is_symlink() for p in path.iterdir())
+              and sha(path / "native-42.yaml") == refs[name + "-42"][1]["fit"]["recipe_sha256"],
+              "expected two complete preparations and no fits")
+    check_inputs(source, refs, TABLES)
+    for name in TABLES:
+        target = root / name
+        target.mkdir()
+        # Copy into new inodes. Regenerate the recipe from the checked schema below.
+        for key in sorted(files - {"native-42.yaml"}):
+            shutil.copyfile(source / name / key, target / key)
+    check_inputs(root, refs, TABLES)
+    return dict(process=proc, splits={name: sha(root / name / "split.json") for name in TABLES})
 
 
 def measure(args):
@@ -69,8 +106,14 @@ def measure(args):
     workers = binaries(builds)
     check(len(set(sum(workers.values(), []))) == 4, "need independent releases")
     refs = references()
+    recovery = {}
+    if args.recover_tables:
+        recovery["recovered"] = recover_tables(args.recover_tables, root, refs)
     for name in SPLITS:
-        info = prepare_task(name, args.atlas, args.data, root / name)
+        if name in TABLES and recovery:
+            info = read(root / name / "split.json")
+        else:
+            info = prepare_task(name, args.atlas, args.data, root / name)
         for task, row in refs.values():
             if task["id"] == name:
                 path = root / name / f'{row["engine"]}-{row["seed"]}.yaml'
@@ -92,7 +135,7 @@ def measure(args):
     check(workers == binaries(builds), "worker changed")
     write(root / "pairs.json", dict(protocol=sha(PROTOCOL), study=sha(STUDY), workers=workers,
                                     python=platform.python_version(), packages={k: version(k) for k in PACKAGES},
-                                    splits=SPLITS, curves=curves, pairs=pairs))
+                                    splits=SPLITS, curves=curves, pairs=pairs, **recovery))
 
 
 def collect(args):
@@ -102,6 +145,8 @@ def collect(args):
     check(not pressure() and shutil.disk_usage(root).free > 4096*MIB, "insufficient headroom")
     cmd = [sys.executable, "-B", Path(__file__), "--measure", root, "--atlas", args.atlas,
            "--data", args.data or args.atlas / "data", "--original", args.original, "--current", args.current]
+    if args.recover_tables:
+        cmd.extend(["--recover-tables", args.recover_tables])
     proc = run(cmd, root, dict(os.environ, **dict.fromkeys(THREADS, "1")),
                timeout_s=5400, rss_mib=4608, reserve_mib=1024)
     write(root / "process.json", proc)
@@ -114,7 +159,14 @@ def collect(args):
 
 def validate(data, *, published=False):
     runtime = read(HERE / "002.json")["manifest"]
-    check(data.keys() == {"protocol", "study", "workers", "python", "packages", "splits", "curves", "pairs", "process"}
+    fields = {"protocol", "study", "workers", "python", "packages", "splits", "curves", "pairs", "process"}
+    if "recovered" in data:
+        fields.add("recovered")
+        prior = data["recovered"]
+        check(prior.keys() == {"process", "splits"} and set(prior["splits"]) == set(TABLES)
+              and all(map(valid_sha, prior["splits"].values())), "recovered inputs")
+        check_stop(prior["process"])
+    check(data.keys() == fields
           and data["protocol"] == sha(PROTOCOL) and data["study"] == sha(STUDY) and data["splits"] == SPLITS
           and data["python"] == runtime["python"] and data["packages"] == {k: runtime["packages"][k] for k in PACKAGES},
           "protocol, inputs or environment changed")
@@ -202,6 +254,13 @@ def render(data):
                 yield f'* Seed {seed}, batch p95 ranges in µs: {" → ".join(limits)}.'
     yield ""
     proc = data["process"]
+    if "recovered" in data:
+        prior = data["recovered"]["process"]
+        yield (f'Santander and IEEE-CIS used complete, reverified exports from a preparation stopped '
+               f'for host pressure at {prior["wall_s"]:.2f} s ({prior["sampled_group_bytes"]/MIB:,.2f} MiB '
+               'sampled group peak). This preparation is outside the replay wall and fit clocks. '
+               'All fits, predictions and serving measurements ran in the new attempt.')
+        yield ""
     yield (f'Peak sampled group RSS: {proc["sampled_group_bytes"]/MIB:,.2f} MiB for the '
            f'{proc["wall_s"]:,.2f} s replay. All 72 fits matched the archived checkpoints, selected '
            "models and predictions. The six validation traces matched across fresh fits (1,536 epoch "
@@ -220,7 +279,10 @@ if __name__ == "__main__":
         mode.add_argument("--" + action, type=resolve)
     for option in ("atlas", "data", "original", "current"):
         cli.add_argument("--" + option, type=resolve)
+    cli.add_argument("--recover-tables", type=resolve, help="pressure-stopped preparation with both scale tables")
     args = cli.parse_args()
+    if args.recover_tables and not (args.collect or args.measure):
+        cli.error("--recover-tables requires a fresh collection")
     if (args.collect or args.measure) and not all((args.atlas, args.original, args.current)):
         cli.error("collection requires --atlas, --original and --current")
     if args.measure:
