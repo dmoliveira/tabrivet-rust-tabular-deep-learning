@@ -293,6 +293,7 @@ def archive(paths, reference):
     receipts = set()
     clocks = set()
     requests = set()
+    file_sizes = {}
     previous = None
     for path in paths:
         data = read(path)
@@ -309,6 +310,10 @@ def archive(paths, reference):
                 clocks.add(digest)
                 if "requests" in task["clocks"]:
                     check_requests(task["clocks"]["requests"], len(task["runs"]), requests)
+                for row in task["runs"]:
+                    if row["engine"] in ("tree", "linear"):
+                        size = file_sizes.setdefault(row["model"], row["model_bytes"])
+                        check(size == row["model_bytes"], f"{path.name}: conflicting model file sizes")
         attempts = [*data["processes"].values(),
                     *(p for failures in data["failures"].values() for p in failures if p)]
         starts = [utc(p["started"]) for p in attempts]

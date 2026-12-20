@@ -138,6 +138,9 @@ def validate_trial(row, old, *, fit_cpu=None):
           and (row["engine"] == "linear" or probe == expected["probe"]), "probe mismatch")
     check(positive(row["fit"]["wall_s"]) and all(type(v) is int and v > 0 for v in (
         row["fit"]["peak_rss_bytes"], row["model_bytes"])), "training cost")
+    # Rust identifies model content, not the enclosing SafeTensors file.
+    if row["engine"] in ("tree", "linear") and row["model"] == expected["model"]:
+        check(row["model_bytes"] == expected["model_bytes"], "same model file but different size")
     return request_time(dict(**row["serving"], single_zeros=0, batch_zeros=0))
 
 
