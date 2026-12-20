@@ -3,7 +3,8 @@
 [Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html) ·
 [Scores, time and RAM](scores.md) · [50 sources](scores.md#catalogue-coverage) ·
 [Per-fit aggregates](results.json) · [In-place serving](direct.md) ·
-[Width 64 on Apple silicon](width64/) · [32 vs 64 units](compact-scores.md) · [Notebook](compare.ipynb)
+[Width 64 on Apple silicon](width64/) · [32 vs 64 units](compact-scores.md) ·
+[Test sample sensitivity](sensitivity-scores.md) · [Notebook](compare.ipynb)
 
 Try **Forest Cover** first. Numeric ramps raised TabRivet accuracy from
 85.99% to 90.32%, but increased median training time from 17.41 to 31.72 s.
@@ -47,6 +48,7 @@ From this checkout, Python 3.11+ with the standard library is enough:
 python3 -B benchmarks/bench_atlas/report.py
 python3 -B benchmarks/bench_atlas/width64/summary.py
 python3 -B benchmarks/bench_atlas/compact_report.py
+python3 -B benchmarks/bench_atlas/sensitivity_report.py
 ```
 
 The checker validates protocol hashes, inventory, split structure, engine
@@ -254,6 +256,36 @@ predictions between builds. We checked all 71,208 exported Rust
 prediction rows and all 119,964 C API calls, including warm-ups. The
 old and new blocks saw different machine load. For an estimate of the
 code change alone, use the [fixed-width experiment](width64/).
+
+## Check sensitivity to the test sample
+
+The [paired ranges](sensitivity-scores.md) use the saved predictions on
+the twelve prepared tests and grouped Concrete. Each draw resamples whole
+[test units](sensitivity.md) such as a participant or a mixture. Compare
+the original recipe with both references, then see whether the ramp,
+width and input changes hold up under the same draws.
+
+The random Concrete test contains 125 rows from mixtures seen during
+fitting, 25 seen only in validation and 56 from new mixtures. The smaller
+ramp network beat trees by 0.29 MPa overall but only 0.08 MPa on those
+56 rows. For deployment to unfamiliar mixtures, start with the separate
+195-row grouped test. Trees had a 0.22 MPa advantage there. Both full-test
+ranges include zero.
+
+Retain all thirteen prepared splits without `--compact`, plus `followup`
+and `widths` from the commands above. Use the pinned NumPy version.
+The collector requires the published score file digests. It reads local
+targets, groups and scores, writes one aggregate file and runs no models.
+
+```sh
+"$PY" -B benchmarks/bench_atlas/sensitivity.py runs/atlas/main \
+  runs/atlas/followup runs/atlas/widths runs/atlas/sensitivity.json
+python3 -B benchmarks/bench_atlas/sensitivity_report.py --input runs/atlas/sensitivity.json
+```
+
+The offline checker recomputes all 47 mean differences and recovers
+each complete Concrete RMSE from its slices. Regenerating the bootstrap
+percentiles requires the local files.
 
 ## How to compare versions and costs
 

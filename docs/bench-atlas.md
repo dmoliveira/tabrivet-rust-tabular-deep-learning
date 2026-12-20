@@ -26,8 +26,26 @@ one fit: logistic regression for text, ridge for the other tasks. Ridge
 returns scores rather than probabilities, so it has no log loss here.
 
 [Full results and timings](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/scores.md)
+· [Paired ranges](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/sensitivity-scores.md)
 · [Data, code and replay](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/bench_atlas)
 · [Notebook](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/compare.ipynb)
+
+### How much does the test sample matter?
+
+Choose **Fashion-MNIST → Test score → Summary**. The original network
+beat XGBoost by 0.02 percentage points. When we resampled the test rows,
+the middle 95% of the gaps ran from **−0.39 to +0.45 points**. Either
+model could come out ahead. On Forest Cover the corresponding range
+was **+4.41 to +4.75 points**.
+
+Each comparison uses the same 2,000 draws for both engines. We keep
+related rows together where possible: whole participants for HAR, users
+for MovieLens and time blocks for Bike and Fraud. Across the 13 prepared
+splits, the original network’s range against XGBoost stayed above zero
+on five, below on three and included zero on five. These ranges describe
+the saved models. They don’t capture how results would change after
+retraining or moving to a new population.
+[See the resampling units and limits](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/sensitivity.md).
 
 ## What did four points of accuracy cost?
 
@@ -102,11 +120,17 @@ error on all three seeds. Its 64-row p95 was **35.35 µs** versus **86.17 µs**
 for in-place XGBoost, and serving peak RAM was 2.83 versus 5.66 MiB.
 Training took longer: 0.87 versus 0.06 seconds.
 
-The split matters. On unseen mixtures the smaller ramp network still
-answered faster, but XGBoost had lower RMSE, **5.20 vs 5.42 MPa**.
-With scalar inputs, shrinking the network raised error on both splits.
-On Cancer, the smaller network reached 97.95% accuracy, just below
-ridge at 98.25%.
+**For a new concrete mix, use the grouped test.** Of the 206 random
+test rows, 125 shared a mixture with fitting and 25 more with validation.
+Only 56 used new mixtures. On those 56, the smaller ramp network’s lead
+over trees was just 0.08 MPa. On the separate grouped test, all 195 rows
+came from unseen mixtures. XGBoost had lower RMSE, **5.20 vs 5.42 MPa**.
+The paired range included zero on both tests, even with three seed wins
+on the random split. [Compare familiar and new mixtures](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/sensitivity-scores.md#which-mixtures-did-the-models-see).
+
+With scalar inputs, shrinking the network raised error on both Concrete
+splits. On Cancer, the smaller network reached 97.95% accuracy, just
+below ridge at 98.25%.
 
 These 15 additional fits used previously seen tests. For timing we
 rotated the worker order and used the first 64 **validation** rows.

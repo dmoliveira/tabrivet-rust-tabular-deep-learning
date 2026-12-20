@@ -120,6 +120,34 @@
     draw();
     root.hidden = false;
   }
+  function testRanges(plot, paired, names, digits) {
+    const block = element("div", undefined, "tr-test-ranges");
+    const heading = element("div", undefined, "tr-plot-heading");
+    heading.append(element("strong", "Score gap vs XGBoost"), element("span", `${number(paired.count)} ${paired.unit}`));
+    block.append(heading, element("p", `The dot shows the observed gap. The line covers the middle 95% of ${number(paired.draws)} paired resamples. Positive favors TabRivet.`));
+    const scale = Math.max(...Object.values(paired.gaps).flat().map(Math.abs)) || 1;
+    const position = x => `${50 + 48 * x / scale}%`;
+    const signed = x => (x > 0 ? "+" : "") + number(x, digits);
+    for (const [key, [value, low, high]] of Object.entries(paired.gaps)) {
+      const row = element("div", undefined, "tr-test-range");
+      const caption = element("div");
+      caption.append(element("strong", `${names[key]} ${signed(value)}`),
+        element("span", `${signed(low)} to ${signed(high)}` + (low <= 0 && high >= 0 ? " · includes zero" : "")));
+      const track = element("div");
+      track.setAttribute("aria-hidden", "true");
+      track.style.setProperty("--low", position(low));
+      track.style.setProperty("--high", position(high));
+      track.style.setProperty("--point", position(value));
+      row.dataset.model = key;
+      row.append(caption, track);
+      block.append(row);
+    }
+    const axis = element("div", undefined, "tr-test-axis");
+    axis.setAttribute("aria-hidden", "true");
+    axis.append(element("span", "← XGBoost"), element("span", "0"), element("span", "TabRivet →"));
+    block.append(axis);
+    plot.append(block);
+  }
   function benchAtlas(root, tasks) {
     if (location.pathname.endsWith("/print.html")) return;
     const measures = [
@@ -178,6 +206,7 @@
       const notes = [];
       if (t.follow) notes.push("Exploratory: these test scores were already known before the follow-up.");
       if (col === 0 && runs > 1 && summary) {
+        if (t.paired) testRanges(plot, t.paired, names, digits);
         notes.push("Seed SD: " + records.filter(r => r.sd != null)
           .map(r => `${names[r.engine]} ${number(r.sd, digits)}`).join(" · ") + ".");
       }

@@ -22,6 +22,11 @@ NAMES = {
 METRICS = dict(accuracy="Accuracy ↑", macro_f1="Macro-F1 ↑", auc="ROC-AUC ↑", ap="AP ↑",
                gini="Gini ↑", mae="MAE ↓", rmse="RMSE ↓", rmspe="RMSPE ↓")
 ENGINES = dict(native="TabRivet", ramps="TabRivet + ramps", tree="XGBoost", linear="sklearn")
+TEST_UNITS = {
+    "fraud": "half-hour blocks", "har": "participants", "movies": "users", "bike": "blocks of up to 168 hours",
+    "housing": "quarter-degree tiles", "news": "distinct vectors", "imdb": "distinct vectors",
+    "concrete": "mixtures", "mixtures": "mixtures",
+}
 GROUPS = [("Prepared exports and grouped Concrete", BASE), ("Additional three-seed tasks", EXTRA),
           ("Scale screen · one seed", SCALE), ("Exploratory follow-up · known tests", FOLLOW)]
 
@@ -262,6 +267,22 @@ def coverage(data):
         yield f'| [{item["name"]}]({link}) | {size} | {checked} | {kind} |'
 
 
+def add_ranges(chart):
+    """Only the published fits have matching paired resamples."""
+    data = read(HERE / "sensitivity.json")
+    for task in chart:
+        name = task["name"]
+        if name not in BASE:
+            continue
+        sample = data["tasks"][name]
+        key = "expanded-expanded_tree" if task["follow"] else "native-tree"
+        gaps = {"native": sample["pairs"][key]}
+        if task["ramps"]:
+            gaps["ramps"] = sample["pairs"]["ramps-tree"]
+        task["paired"] = dict(draws=data["draws"] - sample["excluded"], count=sample["units"],
+                              unit=TEST_UNITS.get(name, "rows"), gaps=gaps)
+
+
 def render(data, direct=None):
     chart, manual = [], []
     cold = ["## Model and first request", "",
@@ -332,6 +353,7 @@ def render(data, direct=None):
                               f"| {wall:.3f} | {fit:.2f} | {serve:.2f} | {latency[0]} | {latency[1]} |")
         manual.append("")
     if direct:
+        add_ranges(chart)
         tables.extend(["", *direct_table(direct), "", *higgs_table()])
     tables.extend(["", *pairs(data), "", *slices(data), "", *cold, "", "## Input preparation", "",
                    "Read, check, split and export seconds; for texts includes fitting TF-IDF.",
