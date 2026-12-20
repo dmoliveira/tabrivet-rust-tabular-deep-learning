@@ -10,6 +10,7 @@ from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint, po
 from cycle_timeline import PROCESS_CLOCK, check_order, finish, observe_handoff, utc
 from cycles.companion_times import phases as companion_phases
 from cycles.event_replay import check_replay
+from cycles.higgs_replay import check_dense, check_higgs_runtime, check_pilot, check_stream
 from cycles.scifact_replay import check_scifact
 from cycles.session_replay import check_sessions
 from cycles.vector_replay import check_search
@@ -211,18 +212,8 @@ def companions(data, reference):
                                                   "numeric_nulls", "log_loss", "fit_s")), key)
         elif key == "beir":
             check_scifact(rec, old, data["manifest"], data["processes"][key]["wall_s"])
-        elif key == "pilot":
-            check(rec["rows"] == old["rows"] and rec["positives"] == old["positives"]
-                  and rec["engines"]["xgboost"]["version"] == "3.4.1"
-                  and rec["engines"]["sklearn"]["version"] == data["manifest"]["packages"]["scikit-learn"],
-                  "pilot split or version")
-            n = rec["rows"][-1]
-            for row in rec["engines"].values():
-                check(0 <= row["roc_auc"] <= 1 and 0 <= row["accuracy"] <= 1 and row["logloss"] >= 0
-                      and round(row["accuracy"] * n) / n == row["accuracy"]
-                      and min(row["infer_s"], row["fit_s"], row["peak_rss_bytes"]) > 0
-                      and math.isclose(n / row["infer_s"], row["test_rows_s"], rel_tol=1e-12),
-                      "pilot score or throughput")
+        elif key in ("higgs", "pilot"):
+            check_higgs_runtime(key, rec, old, data["manifest"])
         elif key == "dense":
             check(rec["partitions"] == old["partitions"], "dense split")
             validate_trial(trial(rec["run"]), old["run"])
@@ -232,6 +223,13 @@ def companions(data, reference):
         validate_tracks(reference, records, data["samples"], baseline=prior)
     else:
         check_sessions(records, reference["catalogue"]["otto"]["files"][0]["sha256"], prior)
+        digest = reference["catalogue"]["higgs"]["files"][0]["sha256"]
+        if "higgs" in records:
+            check_stream(records["higgs"]["results"])
+        if "pilot" in records:
+            check_pilot(records["pilot"], digest)
+        if "dense" in records:
+            check_dense(records["dense"], digest)
 
 
 def check_processes(data):

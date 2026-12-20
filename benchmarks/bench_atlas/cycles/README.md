@@ -668,8 +668,16 @@ two callers, so the minimum total implied by their p50, p95 and p99
 must fit **twice** the search wall. The job includes one build and one
 search wall, plus transfer and verification.
 
-For the three HIGGS jobs and six temporal jobs, it checks that
-the measured phases fit their enclosing timers. It recomputes
+All three HIGGS jobs must agree on the 500,000 test labels (264,507
+positives). The streaming fit includes all 265,111 validation positives
+as well. The [offline checker](higgs_replay.py) checks the seven AUCs
+against the number of positive–negative pairs, allowing half credit for
+ties. It also checks the pilot's 20-round patience, the dense model's
+earliest validation minimum and whether the reported errors are possible
+at the stated log loss. These checks apply to partial passes too.
+
+For HIGGS and the six temporal jobs, the measured phases must fit their
+enclosing timers. The checker recomputes
 OTTO recall from clicks, carts and orders and reconciles popularity,
 recent hits and repeat counts across workers. For OTTO list generation,
 the total time must also cover the minimum implied by the block p50,

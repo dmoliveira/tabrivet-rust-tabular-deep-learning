@@ -2,8 +2,9 @@
 from math import isclose
 from statistics import mean, median, pstdev
 
+from cycles.higgs_replay import check_dense, check_pilot, check_stream
 from cycles.session_replay import check_sessions
-from evidence import BASE, HERE, SEEDS, VERSIONS, check, exact, read, scores, sha, source, valid_sha
+from evidence import BASE, HERE, SEEDS, VERSIONS, check, read, sha, source, valid_sha
 
 BENCH = HERE.parent
 SPECIAL = dict(thyroid=3, shuttle=3, electricity=2, veterans=5, digits=60, mnist=6)
@@ -35,37 +36,9 @@ def check_direct(data):
 
 
 def check_higgs(digest, stream, replay):
-    folder = BENCH / "atlas_higgs"
-    pilot, dense = replay["pilot"], replay["dense"]
-    run = dense["run"]
-    fit, serve, encoded = run["fit"], run["serving"], dense["encoding"]
-    check(pilot["sha256"] == dense["sha256"] == digest
-          and pilot["rows"] == [10_000_000, 500_000, 500_000]
-          and sum(pilot["rows"][:2]) == stream["train"] and pilot["rows"][2] == stream["test"]
-          and pilot["engines"].keys() == {"tabrivet", "xgboost", "sklearn"}
-          and pilot["seed"] == run["seed"] == 42 and pilot["threads"] == 1, "HIGGS pilot")
-    for key, n, pos in zip(("fit", "valid", "test"), pilot["rows"], pilot["positives"], strict=True):
-        part = dense["partitions"][key]
-        check(part["rows"] == n and part["counts"] == [n - pos, pos]
-              and valid_sha(part["csv_sha256"]), f"HIGGS {key} partition")
-    losses = dense["validation_losses"]
-    check(dense["protocol_sha256"] == sha(folder / "dense.md")
-          and fit["recipe_sha256"] == sha(folder / "dense.yaml")
-          and len(losses) == fit["epochs"] == 4 and fit["selected"] == losses.index(min(losses)) + 1
-          and fit["validation"]["rows"] == pilot["rows"][1]
-          and fit["validation"]["log_loss"] == min(losses), "HIGGS checkpoint")
-    scores(run["metrics"], dense["partitions"]["test"]["counts"])
-    check(0 <= run["metrics"]["auc"] <= 1 and run["metrics"]["log_loss"] > 0
-          and encoded["rows"] == pilot["rows"][2] and encoded["width"] == 56
-          and exact(run["raw_vs_encoded"]) and exact(run["probe"])
-          and all(map(valid_sha, (fit["content_sha256"], run["answers_sha256"], run["previous_sha256"]))),
-          "HIGGS dense replay")
-    check(min(dense["preparation_s"], encoded["wall_s"], fit["wall_s"], fit["peak_rss_bytes"],
-              serve["peak_rss_bytes"], serve["load_ns"], serve["first_ns"], run["model_bytes"]) > 0,
-          "HIGGS costs")
-    for key in ("single_ns", "batch_ns"):
-        p50, p95, p99 = serve[key]
-        check(0 < p50 <= p95 <= p99, "HIGGS latency order")
+    check_stream(stream)
+    check_pilot(replay["pilot"], digest)
+    check_dense(replay["dense"], digest)
 
 
 def published_tracks():
