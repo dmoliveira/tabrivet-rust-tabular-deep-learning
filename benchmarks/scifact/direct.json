@@ -1,0 +1,42 @@
+{
+  "documents": 5183,
+  "largest_document_bytes": 10127,
+  "oracle_exact_top100_queries": 300,
+  "over_default_limit": 18,
+  "quality": {
+    "mrr@10": 0.6276177248677248,
+    "ndcg@10": 0.6616762967340878,
+    "recall@10": 0.7909444444444444,
+    "recall@100": 0.8858888888888888
+  },
+  "queries": 300,
+  "sample": {
+    "build_ns": 840735666,
+    "calls": 900,
+    "index_bytes": 6498361,
+    "platform": [
+      "Darwin",
+      "25.4.0",
+      "arm64"
+    ],
+    "python": "3.15.3",
+    "query_ns": {
+      "p50": 43625,
+      "p95": 145459,
+      "p99": 1986166
+    },
+    "terms": 35948,
+    "worker_peak_rss_bytes": 34537472
+  },
+  "sha256": {
+    "direct.md": "17e892b00e9d6620da380d81324ef3470b4932be2b03c1a4ef542a3cd5f36993",
+    "direct.py": "fa4601a1ce9ea147699d9a2cf76f860bad3cd781b25e9a5f7e40b9cd61b26fa0",
+    "direct.rs": "cd39842db9dab65da4df666338fc6c1b18354f83d015eed5675778104a505f1d",
+    "metadata": "4a55dbf17b553531cb71ef1c05b368ee838c844c9de8ad22ca54f4753c2c5cf8",
+    "ranking": "3feb4c26798ca0cf7cc7a1e004199be60984013a7e318d19a5b65bf6641da9c8",
+    "replay.py": "00e6043ce8f76349f818a69c7b841bd8d8af3bfb0aed414c3aa04f61fea54090",
+    "worker": "9719f5aa27e28cb6295572b454361142cf3f1c82fdac08ddedbf7fb72f2b4101",
+    "zip": "536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165"
+  },
+  "track": "scifact-direct-16KiB"
+}

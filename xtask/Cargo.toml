@@ -14,6 +14,11 @@ name = "trees"
 path = "../benchmarks/native/trees.rs"
 required-features = ["external-xgb"]
 
+[[example]]
+name = "atlas_tree"
+path = "../benchmarks/native/bench_atlas/tree.rs"
+required-features = ["external-xgb"]
+
 # Repository commands only. These dependencies do not enter the TabRivet CLI.
 [dependencies]
 anyhow = "1"

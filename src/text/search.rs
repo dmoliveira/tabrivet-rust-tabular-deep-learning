@@ -181,13 +181,17 @@ fn weight(idf: f64, count: usize) -> f64 {
     (0..count).fold(0., |sum, _| sum + idf)
 }
 
-fn visit(text: &str, lower: &mut String, mut accept: impl FnMut(&str) -> Result<()>) -> Result<()> {
-    let limits = VocabularyLimits::default();
+fn visit(
+    text: &str,
+    lower: &mut String,
+    document_bytes: usize,
+    mut accept: impl FnMut(&str) -> Result<()>,
+) -> Result<()> {
     ensure!(
-        text.len() <= limits.max_document_bytes,
-        "document exceeds {} bytes",
-        limits.max_document_bytes
+        text.len() <= document_bytes,
+        "document exceeds {document_bytes} bytes"
     );
+    let limits = VocabularyLimits::default();
     for part in word_parts(text) {
         let word = lowercase(part, lower)?;
         ensure!(
@@ -223,11 +227,13 @@ impl SearchSession<'_> {
     }
 
     /// Encode one query as sorted `(term ID, weight)` pairs. Skip unknown
-    /// words. The document and word limits also apply to queries.
+    /// words. Queries accept up to 4,096 bytes and 256 bytes per lowercase word,
+    /// even if the index was built with a larger catalog document limit.
     pub fn encode(&mut self, text: &str) -> Result<&[(u32, f32)]> {
         self.columns.clear();
         self.query.clear();
-        visit(text, &mut self.lower, |word| {
+        let limit = VocabularyLimits::default().max_document_bytes;
+        visit(text, &mut self.lower, limit, |word| {
             if let Ok(id) = self.index.terms.binary_search_by(|s| s.as_str().cmp(word)) {
                 self.columns.push(id as u32);
             }

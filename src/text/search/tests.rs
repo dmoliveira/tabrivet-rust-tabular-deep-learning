@@ -2,6 +2,30 @@ use super::*;
 use crate::features::Tfidf;
 
 #[test]
+fn long_documents_preserve_full_counts_and_query_limits() -> Result<()> {
+    let long = "é ".repeat(2048) + "tail";
+    let docs = [long.as_str(), "é", "tail"];
+    for method in [SearchMethod::Tfidf, SearchMethod::default()] {
+        let build =
+            |bytes| SearchIndex::try_new_with_document_limit(docs.map(Ok), method, 8192, bytes);
+        assert!(SearchIndex::new(docs, method, 8192).is_err());
+        for n in [0, long.len() - 1, (1 << 20) + 1] {
+            assert!(build(n).is_err());
+        }
+        let index = build(long.len())?;
+        let mut session = index.session();
+        assert!(session.search(&long, 1).is_err());
+        let hits = session.search("tail", 3)?;
+        assert_eq!(hits.iter().map(|h| h.0).collect::<Vec<_>>(), [2, 0]);
+        if method == SearchMethod::Tfidf {
+            let original = Tfidf::fit(docs, 100)?.transform(docs)?.transpose()?;
+            assert_eq!(index.postings(), &original);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn tfidf_matches_original_matrix_path_including_contextual_case() -> Result<()> {
     let docs = [
         "İX ΑΣ ΜΟΣ",

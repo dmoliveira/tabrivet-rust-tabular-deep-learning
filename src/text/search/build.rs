@@ -109,7 +109,40 @@ impl SearchIndex {
         method: SearchMethod,
         max_bytes: usize,
     ) -> Result<Self> {
+        Self::try_new_with_document_limit(
+            documents,
+            method,
+            max_bytes,
+            VocabularyLimits::default().max_document_bytes,
+        )
+    }
+
+    /// Like [`Self::try_new`], with a caller-selected maximum of 1 byte to
+    /// 1 MiB per catalog document. Reject oversize UTF-8 input before
+    /// tokenizing it; never truncate text or split a document into results.
+    /// This limit applies during construction only. The index format, term
+    /// limits, query limit (4 KiB), and `max_bytes` budget are independent.
+    ///
+    /// ```
+    /// use tabrivet::text::{SearchIndex, SearchMethod};
+    /// let paper = "methods ".repeat(700) + "conclusion";
+    /// let index = SearchIndex::try_new_with_document_limit(
+    ///     [Ok(paper)], SearchMethod::default(), 1 << 20, 16 << 10,
+    /// )?;
+    /// assert_eq!(index.session().search("conclusion", 1)?[0].0, 0);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn try_new_with_document_limit(
+        documents: impl IntoIterator<Item = Result<impl AsRef<str>>>,
+        method: SearchMethod,
+        max_bytes: usize,
+        max_document_bytes: usize,
+    ) -> Result<Self> {
         method.validate()?;
+        ensure!(
+            (1..=1 << 20).contains(&max_document_bytes),
+            "max_document_bytes must be between 1 and 1048576"
+        );
         let mut data = Catalog {
             counts: BTreeMap::new(),
             lengths: vec![],
@@ -124,7 +157,7 @@ impl SearchIndex {
                 "catalog lengths exceed index budget or CSR width"
             );
             let mut length = 0.;
-            visit(doc.as_ref(), &mut lower, |word| {
+            visit(doc.as_ref(), &mut lower, max_document_bytes, |word| {
                 length += 1.;
                 data.add(word, i as u32, method == SearchMethod::Tfidf)
             })

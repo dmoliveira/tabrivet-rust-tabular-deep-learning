@@ -175,7 +175,40 @@ counts, input SHA-256 fingerprints, settings and logical index size.
 `queries` is `Some(path)` for a separate file or `None` to exclude
 self-matches. The CLI and SDK publish a new CSV only after a complete scan.
 
-The same example checks both methods across a save and reload. It uses
+### Index longer documents
+
+For abstracts or longer descriptions, set a catalog limit in bytes. The
+iterator still supplies **one document per result ID**. An oversize document
+stops the build with its row number. No text is silently cut off.
+
+```rust,ignore
+use tabrivet::text::{SearchIndex, SearchMethod};
+
+let papers = ["Harbor lights and fog", "Ferry timetables"];
+let index = SearchIndex::try_new_with_document_limit(
+    papers.map(Ok), SearchMethod::default(),
+    128 << 20, // 128 MiB for the index
+    16 << 10,  // up to 16 KiB per input document
+)?;
+let mut search = index.session();
+assert_eq!(search.search("timetables", 1)?[0].0, 1);
+```
+
+Choose 1 byte to 1 MiB. The limit applies only while building from the
+iterator. Search queries and CSV texts still accept 4 KiB, and each
+lowercase word must fit in 256 bytes.
+
+On **BEIR SciFact**, 18 of 5,183 title–abstract pairs were longer than
+4 KiB. The largest was 10,127 bytes. With the 16 KiB limit, BM25 read all
+of them directly. For all **300 test queries**, the first 100 IDs and
+scores agreed exactly with an independent scan. NDCG@10 ↑ was **0.6617**
+and Recall@100 ↑ was **0.8859**. The median query took 43.6 µs; the
+worker peaked at 32.9 MiB including inputs. These are local measurements.
+[Run the same check](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/scifact/direct.md).
+
+### Save the index
+
+The Harbor example checks both methods across a save and reload. It uses
 a temporary directory so you can run it again.
 
 ```rust,ignore

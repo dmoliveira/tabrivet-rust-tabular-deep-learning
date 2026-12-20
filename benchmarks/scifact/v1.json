@@ -1,0 +1,39 @@
+{
+  "documents": 5183,
+  "oracle_exact_top100_queries": 300,
+  "quality": {
+    "mrr@10": 0.6276177248677248,
+    "ndcg@10": 0.6616762967340878,
+    "recall@10": 0.7909444444444444,
+    "recall@100": 0.8858888888888888
+  },
+  "queries": 300,
+  "sample": {
+    "build_ns": 642150667,
+    "calls": 900,
+    "index_bytes": 6328412,
+    "platform": [
+      "Darwin",
+      "25.4.0",
+      "arm64"
+    ],
+    "python": "3.15.3",
+    "query_ns": {
+      "p50": 44167,
+      "p95": 92792,
+      "p99": 250958
+    },
+    "worker_peak_rss_bytes": 40042496
+  },
+  "sha256": {
+    "README.md": "46a421b0db567cc51b6e45964c49204add4d58876fb060f493ca9316e5c06002",
+    "main.rs": "3176425980bf7d47478b6e968d3a269f2e2be9022cacc7342c9d49dd1bf929a4",
+    "metadata": "4a55dbf17b553531cb71ef1c05b368ee838c844c9de8ad22ca54f4753c2c5cf8",
+    "ranking": "19855616e6e1ca4af431a17bbb63e31102cb4792c424fc7a90fefa2a46c335d0",
+    "replay.py": "00e6043ce8f76349f818a69c7b841bd8d8af3bfb0aed414c3aa04f61fea54090",
+    "worker": "d9f0e428afa8d086e48c83a2b49e8b560615a7bd06044322a19a653ff37281ee",
+    "zip": "536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165"
+  },
+  "terms": 35948,
+  "track": "scifact-zero-shot-bm25-v1"
+}
