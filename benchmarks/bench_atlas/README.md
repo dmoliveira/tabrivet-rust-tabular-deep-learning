@@ -4,6 +4,7 @@
 [Scores, time and RAM](scores.md) · [50 sources](scores.md#catalogue-coverage) ·
 [Per-fit aggregates](results.json) · [In-place serving](direct.md) ·
 [Width 64 on Apple silicon](width64/) · [32 vs 64 units](compact-scores.md) ·
+[Wide batch protocol](panels/protocol.md) ·
 [Test sample sensitivity](sensitivity-scores.md) · [IEEE-CIS fraud](ieee-scores.md) ·
 [Olist deliveries](olist-scores.md) ·
 [Four weeks for labels](olist-wait-scores.md) ·
