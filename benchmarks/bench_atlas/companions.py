@@ -2,6 +2,7 @@
 from math import isclose
 from statistics import mean, median, pstdev
 
+from cycles.session_replay import check_sessions
 from evidence import BASE, HERE, SEEDS, VERSIONS, check, exact, read, scores, sha, source, valid_sha
 
 BENCH = HERE.parent
@@ -11,38 +12,6 @@ OTHER = dict(higgs="HIGGS pilot + dense", beir="BM25", amazon="Events", rocket="
              click="One shard · parse only", mslr="Missing",
              **dict.fromkeys(("cam", "speech", "mvtec", "coco"), "Sample · parse only"),
              **dict.fromkeys((*SPECIAL, "m5", "uplift"), "Reference only"))
-
-
-def check_sessions(control, digest, replay):
-    weights = dict(clicks=.1, carts=.3, orders=.6)
-    previous = None
-    for file, mode in (("session", "mix"), ("fill", "fill")):
-        record = replay[file]
-        parts = record["per_type"]
-        check(record["sha256"] == digest and set(parts) == set(weights)
-              and record["sessions"] == sum(p["targets"] for p in parts.values())
-              and record["sessions"] + record["fit_events"] == record["events"]
-              and record["blocks"] == (record["sessions"] + 4095) // 4096
-              and 0 < record["fit_s"] < record["wall_s"] and record["peak_bytes"] > 0
-              and len(record["block_ns"]) == 3 and sorted(record["block_ns"]) == record["block_ns"]
-              and record["block_ns"][0] > 0 and record[mode+"_sessions_s"] > 0
-              and all(record[k] == control[k] for k in ("events", "fit_events", "sessions",
-                                                        "equal_time_boundaries")), "session split")
-        for action, counts in parts.items():
-            ref = control["per_type"][action]
-            check(counts["targets"] == ref["targets"] and counts["pop_hits"] == ref["hits"]
-                  and 0 <= counts[mode+"_new_hits"] <= counts["targets"] - counts["repeats"]
-                  and 0 <= counts[mode+"_repeat_hits"] <= counts["repeats"]
-                  and counts[mode+"_hits"] == counts[mode+"_new_hits"] + counts[mode+"_repeat_hits"],
-                  "session hit accounting")
-            if previous:
-                check(counts["repeats"] == previous[action]["repeats"] and
-                      counts["fill_repeat_hits"] == previous[action]["recent_hits"] == counts["recent_hits"],
-                      "lost recent hit")
-        for key in ("pop", "recent", mode):
-            value = sum(w * parts[a][key+"_hits"] / parts[a]["targets"] for a, w in weights.items())
-            check(isclose(value, record["weighted_recall20"][key], rel_tol=1e-14), "weighted recall")
-        previous = parts
 
 
 def check_direct(data):
@@ -115,7 +84,7 @@ def published_tracks():
     return records
 
 
-def validate_tracks(data, records, samples):
+def validate_tracks(data, records, samples, *, baseline=None):
     catalogue = data["catalogue"]
     main = {source(k) for k in data["main"]}
     check(len(main) == 28 and main.isdisjoint(OTHER) and main | OTHER.keys() == catalogue.keys(),
@@ -137,7 +106,8 @@ def validate_tracks(data, records, samples):
         check(rec["verified_bytes"] == catalogue[key]["source_bytes"] and rec["wall_s"] > 0
               and rec["peak_rss_mib"] > 0, key)
         if key == "otto":
-            check_sessions(rec, digest(key), records)
+            check({"otto", "session", "fill"} <= records.keys(), "missing OTTO policy")
+            check_sessions(records, digest(key), baseline or records)
         elif key == "rel":
             check([rec["splits"][p]["rows"] for p in ("train", "val", "test")] ==
                   [p["rows"] for p in data["main"]["rel"]["partitions"].values()], key)

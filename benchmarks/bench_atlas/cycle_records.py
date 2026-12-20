@@ -4,12 +4,13 @@ import re
 from statistics import mean, pstdev
 
 from companions import SPECIAL, published_tracks, validate_tracks
-from cycle import (COMPANIONS, EVENTS, EXAMPLES, JOBS, MAIN, VECTORS,
+from cycle import (COMPANIONS, EVENTS, EXAMPLES, JOBS, MAIN, TEMPORAL, VECTORS,
                    check_fit_cpu, evidence, history, preflight)
 from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint, positive
 from cycle_timeline import PROCESS_CLOCK, check_order, finish, observe_handoff, utc
 from cycles.companion_times import phases as companion_phases
 from cycles.event_replay import check_replay
+from cycles.session_replay import check_sessions
 from cycles.vector_replay import check_search
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
 from request_clocks import clocks as request_time
@@ -158,6 +159,21 @@ def check_fields(record, baseline):
         check(record is baseline, "expected verified flag or missing measurement")
 
 
+def temporal_runtime(key, record, manifest, catalogue):
+    name = "rel" if key == "churn" else key
+    source = catalogue[name]
+    check(record["track"] == name and record["revision"] == source["revision"]
+          and type(record["verified_bytes"]) is int and record["verified_bytes"] == source["source_bytes"]
+          and record["python"] == manifest["python"] and record["machine"] == manifest["system"][1]
+          and type(record["logical_cpus"]) is int and record["logical_cpus"] > 0
+          and ("fit_cpu" not in manifest or record["logical_cpus"] == manifest["fit_cpu"]["logical_cpus"])
+          and min(record["load1_start_end"]) >= 0 and record["peak_rss_mib"] > 0, "temporal source or runtime")
+    for field in ("numpy", "duckdb", "sklearn", "pandas"):
+        package = "scikit-learn" if field == "sklearn" else field
+        if field in record:
+            check(record[field] == manifest["packages"][package], "temporal library changed")
+
+
 def companions(data, reference):
     records = data["companions"]
     prior = published_tracks()
@@ -167,6 +183,8 @@ def companions(data, reference):
     for key, rec in records.items():
         old = prior[key]
         check_fields(rec, old)
+        if key in TEMPORAL:
+            temporal_runtime(key, rec, data["manifest"], reference["catalogue"])
         if key in SPECIAL:
             for row, base in zip(rec["trials"], old["trials"], strict=True):
                 check(all(row.get(k) == base.get(k) for k in
@@ -208,7 +226,9 @@ def companions(data, reference):
         elif key == "uplift":
             check(rec["results"]["strata"] == old["results"]["strata"], "uplift strata")
     if set(records) == set(COMPANIONS):
-        validate_tracks(reference, records, data["samples"])
+        validate_tracks(reference, records, data["samples"], baseline=prior)
+    else:
+        check_sessions(records, reference["catalogue"]["otto"]["files"][0]["sha256"], prior)
 
 
 def check_processes(data):
