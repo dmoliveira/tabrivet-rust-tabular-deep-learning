@@ -79,7 +79,7 @@ def main(action, directory, width, classes):
     if action == "serve":
         result, info = measure(request, matrix(directory / "probe", width))
         info["load_ns"] = load
-    elif action == "score":
+    elif action in ("score", "replay"):
         result = request(matrix(directory / "test", width))
         info = dict(rows=len(result))
     else:

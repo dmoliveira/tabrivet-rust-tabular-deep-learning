@@ -169,6 +169,9 @@ Di [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), bandingkan
 **Frauds found** dan **ROC-AUC**. Apakah riwayat transaksi membantu jika
 Anda hanya bisa memeriksa 1% transaksi?
 
+Di [Concrete](bench-atlas.md#what-if-you-train-again), pilih **Seed 123**.
+Versi XGBoost mana yang RMSE-nya lebih rendah? Bandingkan dengan **Ramps 32**.
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

@@ -143,6 +143,9 @@ Digits के लिए [मॉडलों के आकार की तुल
 **Frauds found** और **ROC-AUC** की तुलना करें। अगर आप सिर्फ़ 1% लेन-देन
 की जाँच कर सकते हैं, तो क्या पिछले लेन-देन की जानकारी मदद करती है?
 
+[Concrete](bench-atlas.md#what-if-you-train-again) में **Seed 123** चुनें।
+XGBoost के किस संस्करण का RMSE कम है? इसकी तुलना **Ramps 32** से करें।
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

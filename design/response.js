@@ -264,6 +264,43 @@
     draw();
     root.hidden = false;
   }
+  function benchRefit(root, tasks) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = panel(root, draw);
+    const split = choose("Refit split", Object.entries(tasks).map(([key, t]) => [key, t.label]));
+    const seed = choose("Refit seed", [["all", "Summary"], ...pairedSeeds]);
+    const colors = { "XGBoost 3.2.0": "prior", "XGBoost 3.4.1": "XGBoost", "Ramps 64": "Standalone",
+      "Ramps 32": "network", "scikit-learn": "linear" };
+    const sum = xs => xs.reduce((a, b) => a + b, 0);
+    split.value = "concrete";
+    function draw() {
+      const t = tasks[split.value];
+      seed.disabled = t.rounds.length === 1;
+      if (seed.disabled) seed.value = "all";
+      const i = seed.selectedIndex - 1;
+      const heading = element("div", undefined, "tr-plot-heading");
+      const label = seed.disabled ? "One seed · 42" : i < 0 ? "Mean · 3 seeds" : `Seed ${seed.value}`;
+      heading.append(element("strong", t.metric), element("span", label));
+      plot.replaceChildren(heading);
+      const classification = t.metric.endsWith("↑");
+      const max = classification ? 1 : Math.max(...Object.values(t.scores).flat());
+      for (const [name, series] of Object.entries(t.scores)) {
+        const value = i < 0 ? sum(series) / series.length : series[series.length === 1 ? 0 : i];
+        bar(plot, colors[name] || name, name)(value / max, number(value, max >= 1000 ? 2 : 5));
+      }
+      const rounds = i < 0 ? t.rounds : [t.rounds[i]];
+      const count = i < 0 ? sum(t.changes) : t.changes[i];
+      const field = classification ? "class decisions" : "predicted values";
+      const note = `Retraining XGBoost changed ${number(count)} of ${number(t.rows * rounds.length)} ${field}. ` +
+        `Selected rounds (3.2.0 → 3.4.1): ${rounds.map(pair => pair.join(" → ")).join(", ")}.`;
+      plot.append(element("p", note, "tr-meaning"));
+      const context = "One scikit-learn fit per split." +
+        (t.scores["Ramps 32"] ? " Ramps 32 comes from the separate width study." : "");
+      plot.append(element("p", context, "tr-size"));
+    }
+    draw();
+    root.hidden = false;
+  }
   function action(text, click) {
     const button = element("button", text);
     button.type = "button";
@@ -6390,6 +6427,7 @@
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-atlas")) return benchAtlas(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-ieee")) return benchIeee(root, JSON.parse(source));
+    if (root.hasAttribute("data-bench-refit")) return benchRefit(root, JSON.parse(source));
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));
     if (root.hasAttribute("data-reviews")) return reviews(root, JSON.parse(source));
     if (root.hasAttribute("data-sentiment")) return sentiment(root, JSON.parse(source));

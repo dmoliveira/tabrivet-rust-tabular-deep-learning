@@ -115,9 +115,10 @@ The chart above shows the original test runs.
 ### Is a smaller model worth it?
 
 On random Concrete, halving `model.width` to 32 **with ramps** cut mean
-test RMSE from 5.83 to **5.65 MPa**. The smaller model beat XGBoost's
-error on all three seeds. Its 64-row p95 was **35.35 µs** versus **86.17 µs**
-for in-place XGBoost, and serving peak RAM was 2.83 versus 5.66 MiB.
+test RMSE from 5.83 to **5.65 MPa**. The smaller model beat XGBoost 3.4.1
+on all three seeds. [Version 3.2.0 had lower mean error](#what-if-you-train-again).
+Ramps 32’s 64-row p95 was **35.35 µs** versus **86.17 µs**
+for in-place XGBoost 3.4.1, and serving peak RAM was 2.83 versus 5.66 MiB.
 Training took longer: 0.87 versus 0.06 seconds.
 
 **For a new concrete mix, use the grouped test.** Of the 206 random
@@ -293,6 +294,39 @@ across 83 models** matched the earlier score files byte for byte.
 tolerance. Repeating one row with the same float32 coefficients reproduced
 the difference in NumPy. No class changed. The timing stays visible with
 a flag. [Reproduce the discrepancy](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/bench_atlas#discrepancies-and-failed-attempts).
+
+### What if you train again?
+
+**The tree version changes the Concrete comparison.** On the random
+split, TabRivet Ramps 32 scored **5.65 MPa** RMSE. XGBoost 3.4.1 scored
+**5.94**, but 3.2.0 scored **5.61**. Choose **Seed 123** to see why the
+network lost on mean error against 3.2.0 despite winning two seed pairs.
+Both tree versions beat it on mean error for unseen mixtures.
+
+<div class="tr-response" data-bench-refit role="group" aria-label="Test scores after retraining across versions" hidden>
+<template><!--
+{{#include ../design/bench-refit.json}}
+--></template>
+</div>
+
+We trained **184 models from scratch** on the 16 splits with complete
+local inputs. Both Rust revisions (`5e70b7e` and `6da4a14`) matched all
+61 reference fits from `7ed8b30`: every validation loss, selected model
+and test score. The 16 scikit-learn fits also matched across 1.7.2 and
+1.8.0. The chart shows those shared scores once.
+
+All **46 XGBoost refits** differed from the first validation round.
+Across seeds, **7,525 of 209,444** class decisions changed. On IMDb
+alone, 3,604 decisions changed even though mean accuracy moved by just
+0.04 percentage points. Loading the same saved trees still gave identical
+predictions in both versions.
+
+**A seed doesn’t freeze the sample.** With seed 42 and 90% row sampling,
+one tree used 617 of 696 Concrete training rows in 3.2.0 and 631 in
+3.4.1. With both row and column sampling off, all five validation rounds
+in a short diagnostic matched on every seed. Record the library version
+alongside the seed and keep the checkpoint if you need the same answers.
+[Reproduce the three-row example and compare fit costs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/refit-scores.md).
 
 ## Beyond the three-engine table
 

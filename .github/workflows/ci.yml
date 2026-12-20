@@ -36,6 +36,7 @@ jobs:
           python3 -B benchmarks/bench_atlas/compact_report.py
           python3 -B benchmarks/bench_atlas/sensitivity_report.py
           python3 -B benchmarks/bench_atlas/ieee_report.py
+          python3 -B benchmarks/bench_atlas/refit_report.py
       - name: Exercise the multilingual quickstarts on six datasets
         run: cargo xtask guide
       - name: Verify notebook cells and run the Rust lessons

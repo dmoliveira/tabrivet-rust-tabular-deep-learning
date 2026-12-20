@@ -567,6 +567,9 @@ On [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), switch
 between **Frauds found** and **ROC-AUC**. Does transaction history help
 if you can review only 1% of transactions?
 
+On [Concrete](bench-atlas.md#what-if-you-train-again), select **Seed 123**.
+Which XGBoost version has lower RMSE? How does it compare with **Ramps 32**?
+
 ## Follow a prediction and read a benchmark
 
 ```sh

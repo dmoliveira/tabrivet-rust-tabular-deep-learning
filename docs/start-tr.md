@@ -168,6 +168,9 @@ istek ne kadar sürüyor? Tahmin hatasını ve en yüksek bellek kullanımını 
 **Frauds found** ile **ROC-AUC** değerlerini karşılaştırın. İşlemlerin
 yalnızca %1’ini inceleyebiliyorsanız işlem geçmişi işe yarıyor mu?
 
+[Concrete](bench-atlas.md#what-if-you-train-again) için **Seed 123** seçin.
+Hangi XGBoost sürümünün RMSE değeri daha düşük? **Ramps 32** ile karşılaştırın.
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

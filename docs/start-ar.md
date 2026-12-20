@@ -149,6 +149,9 @@
 **Frauds found** و**ROC-AUC**. هل يساعد سجل المعاملات في كشف المزيد من
 حالات الاحتيال إذا كنت تستطيع مراجعة ١٪ فقط من المعاملات؟
 
+في [Concrete](bench-atlas.md#what-if-you-train-again)، اختر **Seed 123**.
+أيّ إصدار من XGBoost يحقق قيمة RMSE أقل؟ قارنه مع **Ramps 32**.
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

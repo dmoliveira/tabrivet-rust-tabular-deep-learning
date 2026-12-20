@@ -25,9 +25,16 @@ fn fit(args: &Args) -> Result<()> {
     let mut probe = Booster::new(&Default::default())?;
     probe.set_param("num_feature", "1")?;
     let version = serde_json::from_slice::<serde_json::Value>(&probe.save_buffer(false)?)?;
+    // The original study stays pinned. Only the refit study opts into 3.2.0.
+    let expected = match env::var_os("ATLAS_XGBOOST_VERSION").as_deref() {
+        None => [3, 4, 1],
+        Some(v) if v == "3.2.0" => [3, 2, 0],
+        Some(v) if v == "3.4.1" => [3, 4, 1],
+        _ => anyhow::bail!("unsupported ATLAS_XGBOOST_VERSION"),
+    };
     ensure!(
-        version["version"] == json!([3, 4, 1]),
-        "expected XGBoost 3.4.1"
+        version["version"] == json!(expected),
+        "expected XGBoost {expected:?}"
     );
     let labeled = |part| -> Result<DMatrix> {
         let mut d = matrix(&args.matrix(part)?)?;

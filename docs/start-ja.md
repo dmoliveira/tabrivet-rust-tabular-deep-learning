@@ -140,6 +140,9 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 **Frauds found** と **ROC-AUC** を比べてください。取引の 1% しか確認できない
 場合でも、取引履歴は不正の検出に役立ちますか？
 
+[Concrete](bench-atlas.md#what-if-you-train-again) で **Seed 123** を選びます。
+RMSE が小さいのは XGBoost のどちらのバージョンですか？ **Ramps 32** とも比べてみましょう。
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

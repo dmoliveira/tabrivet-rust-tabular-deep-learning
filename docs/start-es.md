@@ -169,6 +169,9 @@ En [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch), compara
 **Frauds found** y **ROC-AUC**. ¿Ayuda el historial si solo puedes revisar
 el 1 % de las transacciones?
 
+En [Concrete](bench-atlas.md#what-if-you-train-again), elige **Seed 123**.
+¿Qué versión de XGBoost tiene un RMSE menor? Compárala con **Ramps 32**.
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

@@ -137,6 +137,9 @@
 在 [IEEE-CIS](bench-atlas.md#how-many-frauds-can-reviewers-catch) 中对比
 **Frauds found** 和 **ROC-AUC**。如果只能审核 1% 的交易，利用交易历史能发现更多欺诈吗？
 
+在 [Concrete](bench-atlas.md#what-if-you-train-again) 中选择 **Seed 123**。
+哪个版本的 XGBoost 的 RMSE 更低？再和 **Ramps 32** 比一比。
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

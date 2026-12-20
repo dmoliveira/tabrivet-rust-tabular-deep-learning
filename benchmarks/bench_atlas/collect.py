@@ -20,9 +20,9 @@ ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_TH
            VECLIB_MAXIMUM_THREADS="1", NUMEXPR_NUM_THREADS="1", RAYON_NUM_THREADS="1")
 
 
-def run(*command, as_json=True):
+def run(*command, as_json=True, env=ENV):
     start = perf_counter()
-    result = subprocess.run(command, env=ENV, stdout=subprocess.PIPE, timeout=1800, check=True)
+    result = subprocess.run(command, env=env, stdout=subprocess.PIPE, timeout=1800, check=True)
     wall = perf_counter() - start
     if not as_json:
         return wall

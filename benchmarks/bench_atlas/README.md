@@ -4,7 +4,8 @@
 [Scores, time and RAM](scores.md) · [50 sources](scores.md#catalogue-coverage) ·
 [Per-fit aggregates](results.json) · [In-place serving](direct.md) ·
 [Width 64 on Apple silicon](width64/) · [32 vs 64 units](compact-scores.md) ·
-[Test sample sensitivity](sensitivity-scores.md) · [IEEE-CIS fraud](ieee-scores.md) · [Notebook](compare.ipynb)
+[Test sample sensitivity](sensitivity-scores.md) · [IEEE-CIS fraud](ieee-scores.md) ·
+[Retraining across versions](refit-scores.md) · [Notebook](compare.ipynb)
 
 Try **Forest Cover** first. Numeric ramps raised TabRivet accuracy from
 85.99% to 90.32%, but increased median training time from 17.41 to 31.72 s.
@@ -50,6 +51,7 @@ python3 -B benchmarks/bench_atlas/width64/summary.py
 python3 -B benchmarks/bench_atlas/compact_report.py
 python3 -B benchmarks/bench_atlas/sensitivity_report.py
 python3 -B benchmarks/bench_atlas/ieee_report.py
+python3 -B benchmarks/bench_atlas/refit_report.py
 ```
 
 The checker validates protocol hashes, inventory, split structure, engine
@@ -217,7 +219,7 @@ With 16-bin ramps on random Concrete, 32 units reduced test RMSE from
 5.83 to 5.65 MPa and cut paired batch p95 by 55.66% in the optimized
 block. Shrinking the scalar model raised RMSE from 6.34 to 6.85.
 On unseen mixtures, the smaller ramp model scored 5.42 versus 5.20
-for XGBoost. All three 32-unit recipes with better mean quality than
+for XGBoost 3.4.1. All three 32-unit recipes with better mean quality than
 their wider counterparts won two seed pairs each. These tests were known.
 
 It reuses the original three-seed fits for width 64 and trains 15 new
@@ -268,7 +270,7 @@ width and input changes hold up under the same draws.
 
 The random Concrete test contains 125 rows from mixtures seen during
 fitting, 25 seen only in validation and 56 from new mixtures. The smaller
-ramp network beat trees by 0.29 MPa overall but only 0.08 MPa on those
+ramp network beat XGBoost 3.4.1 by 0.29 MPa overall but only 0.08 MPa on those
 56 rows. For deployment to unfamiliar mixtures, start with the separate
 195-row grouped test. Trees had a 0.22 MPa advantage there. Both full-test
 ranges include zero.
@@ -348,6 +350,69 @@ width study. Local rebuilds can have different hashes; the private replay
 requires distinct CLI binaries and consistent workers across input sets.
 Use the listed revisions to make a cross-version claim.
 
+## Replay version changes
+
+**Would a fresh fit return the same answers?** In the [16-split study](refit-scores.md)
+both Rust builds matched the original 61 fits each, including every epoch’s
+validation loss. All 16 linear controls matched. XGBoost 3.2.0 and 3.4.1
+gave the same answers for the same trees, but **all 46 pairs of fresh
+fits produced different test predictions**. On the random Concrete split,
+Ramps 32 beat 3.4.1 by 0.293 MPa yet trailed 3.2.0 by 0.038 MPa in mean
+RMSE. Both tree versions beat the network on the grouped test.
+
+To see the sampling difference with **no datasets**, use the [two
+unpacked wheels](#rebuild-the-workers) above:
+
+```sh
+"$PY" -IB benchmarks/bench_atlas/refit_sampling.py runs/atlas/old-xgb
+"$PY" -IB benchmarks/bench_atlas/refit_sampling.py runs/atlas/xgb
+```
+
+Look at `0.9 → cover`: the third entry counts rows used by the root of a
+one-tree model trained on three rows. It was 2 on 3.2.0 and 3 on 3.4.1
+here. With `1.0` both used all three. The [diagnostic](refit-scores.md#isolating-the-sampling-change)
+also tests row and column sampling separately on validation data.
+
+For the [full protocol](refit.md), follow [Rebuild the workers](#rebuild-the-workers)
+and [Run and inspect](#run-and-inspect) first. Retain uncompressed study
+directories for these tasks by omitting `--compact`: `cancer bank news
+imdb movies bike housing concrete mixtures adult ecg energy_heat energy_cool
+ames mol olist`. Start from a fresh directory if you previously discarded
+the training inputs. This is a replay of the original host study: the
+collector checks the archived input and test score digests before fitting.
+Different hardware, compilers or dependencies can change those digests.
+The scripts use local symlinks and a Unix-like host.
+
+```sh
+study cancer bank news imdb movies bike housing concrete mixtures adult ecg energy_heat energy_cool ames mol olist
+ref="$PWD/runs/atlas/7ed8b30/target/release"
+cur="$PWD/runs/atlas/6da4a14"
+mkdir "$cur"
+git archive 6da4a14 | tar -x -C "$cur"
+cargo build --locked --release --manifest-path "$cur/Cargo.toml" --bin tabrivet --example atlas_native
+"$PY" -m pip install --only-binary :all: --no-deps --target runs/atlas/sk172 scikit-learn==1.7.2
+refit() {
+  "$PY" -B benchmarks/bench_atlas/refit.py runs/atlas/main runs/atlas/refits "$@"
+}
+ATLAS_BIN="$PWD/runs/atlas/5e70b7e/target/release" refit previous --reference "$ref"
+ATLAS_BIN="$cur/target/release" refit current --reference "$ref"
+ATLAS_BIN="$PWD/target/release" refit tree --old-xgb runs/atlas/old-xgb --xgb runs/atlas/xgb
+refit linear --sklearn runs/atlas/sk172
+"$PY" -B benchmarks/bench_atlas/refit_compare.py runs/atlas/main runs/atlas/refits \
+  --old-xgb runs/atlas/old-xgb --xgb runs/atlas/xgb --sklearn runs/atlas/sk172
+python3 -B benchmarks/bench_atlas/refit_report.py --input runs/atlas/refits/refit.json
+```
+
+Each version owns a separate directory. `--tasks cancer bank` limits one
+collector invocation; the comparison requires all 16 splits. After an
+interruption, inspect the stopped worker’s folder. `--resume` archives
+unfinished files in that folder and keeps complete `fit.json` records.
+The comparison checks the selected models in fresh Python processes,
+recreates each first boosting round with its declared seed and compares
+test predictions across both library versions. `--published` on the
+packer also requires the original binary hashes. Only [aggregate
+evidence](refit.json) belongs in the repository.
+
 ## How to compare versions and costs
 
 * Only validation chose the earliest minimum log loss or RMSE. No refit
@@ -360,7 +425,7 @@ Use the listed revisions to make a cross-version claim.
   byte-identical CSV with batch size 512 or identical sparse output.
   Then it compares raw and encoded routes. `inplace.py` checks the same
   selected UBJ trees against two XGBoost runtimes with in-place prediction.
-  This tests inference compatibility, not equivalence of retraining.
+  For fresh training, see the [separate refits](#replay-version-changes).
 * Fit wall includes startup, reading input and saving. Dense TabRivet
   scans CSV, fits preprocessing and writes checkpoints. CSR and reference
   fits start from encoded files. RSS covers the individual process up to
@@ -381,7 +446,7 @@ Use the listed revisions to make a cross-version claim.
 
 ### Discrepancies and failed attempts
 
-The recorded TabRivet and XGBoost comparisons were exact. One Forest Cover
+The saved-model TabRivet and XGBoost replays were exact. One Forest Cover
 ridge margin exceeded `1e-6 + 1e-5 × |reference|` by the test criterion:
 the absolute difference was 0.00000225007534. No class changed. Repeating
 the same row with the same float32 coefficients produced the discrepancy
