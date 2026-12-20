@@ -1,4 +1,5 @@
 //! Private pipe protocol with evaluate.py: native-endian u32 header, pairs, seeds.
+mod history;
 use serde_json::{Value, json};
 use std::io::{self, Read, Write};
 use std::time::Instant;
@@ -11,6 +12,15 @@ fn distribution(mut ns: Vec<u64>) -> Value {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let clocks = match args.as_slice() {
+        [] => false,
+        [flag] if flag == "--clocks" => true,
+        [flag] if flag == "--recent" || flag == "--next" => {
+            return Ok(history::run(flag == "--next")?);
+        }
+        _ => return Err("expected no arguments, --clocks, --recent or --next".into()),
+    };
     let mut input = io::stdin().lock();
     let mut word = || {
         let mut b = [0; 4];
@@ -91,6 +101,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             output.write_all(&(i as u32).to_ne_bytes())?;
         }
     }
+    for &i in &top {
+        output.write_all(&(i as u32).to_ne_bytes())?;
+    }
+    if clocks {
+        history::write_times(&mut output, &native_ns)?;
+    }
     let (offsets, entries) = matrix.csr_parts();
     let summary = json!({
         "pop_build_ns":distribution(pop_build), "native_build_ns":distribution(native_build),
@@ -100,9 +116,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "csr_bytes":size_of_val(offsets)+size_of_val(entries), "session_bytes":scratch,
         "worker_peak_rss_bytes":proc_memstat::snapshot().peak_rss
     });
-    for i in top {
-        output.write_all(&(i as u32).to_ne_bytes())?;
-    }
     writeln!(output, "{summary}")?;
     Ok(())
 }
