@@ -40,6 +40,15 @@ def stop(proc):
         os.killpg(proc.pid, signal.SIGKILL)
     except ProcessLookupError:
         pass
+    except PermissionError:
+        # Darwin can return EPERM on the final kill as the last children
+        # exit. Do not lose the stop reason, or ignore a surviving worker.
+        if sys.platform != "darwin" or proc.poll() is None:
+            raise
+        states = subprocess.check_output(["ps", "-axo", "pgid=,state="], timeout=5, text=True)
+        if any(int(group) == proc.pid and not state.startswith("Z")
+               for group, state in (line.split() for line in states.splitlines())):
+            raise
     proc.wait(timeout=5)
 
 
