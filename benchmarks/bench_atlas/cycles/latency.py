@@ -2,6 +2,7 @@
 import argparse
 from dataclasses import dataclass
 from importlib.metadata import version
+from itertools import permutations
 import json
 import os
 from pathlib import Path
@@ -35,6 +36,9 @@ class Replay:
     name: str
     models: dict[str, tuple[str, str]]  # public label → (split, retained model)
     served: str
+    builds: tuple[str, ...] = BUILDS
+    scripts: tuple[str, ...] = SCRIPTS
+    trees: tuple[str, ...] = TREES
 
     @property
     def protocol(self):
@@ -46,9 +50,13 @@ SINGLES = Replay("latency", {key: ("cancer" if key == "linear" else "fashion", k
 
 
 def schedule(replay=SINGLES):
+    # With two builds, repeat both orders three times. With three, use
+    # every permutation once. Either way each pair runs three times per order.
+    check(len(replay.builds) in (2, 3) and len(set(replay.builds)) == len(replay.builds), "build order")
+    orders = list(permutations(replay.builds))
     for i in range(6):
         for j, case in enumerate(replay.models):
-            yield i + 1, case, BUILDS if (i+j) % 2 == 0 else BUILDS[::-1]
+            yield i + 1, case, orders[(i+j) % len(orders)]
 
 
 def reference(replay=SINGLES):
@@ -127,7 +135,10 @@ def run(folder, source, case, task, build, env):
 
 def collect(args, replay=SINGLES):
     env = dict(os.environ, **dict.fromkeys(THREADS, "1"), ATLAS_XGBOOST_VERSION="3.4.1")
-    builds = dict(zip(BUILDS, (args.original, args.current), strict=True))
+    paths = [args.original, args.current]
+    if len(replay.builds) == 3:
+        paths.append(args.third)
+    builds = dict(zip(replay.builds, paths, strict=True))
 
     def identity():
         library = Path(env["ATLAS_XGBOOST"])
@@ -135,7 +146,7 @@ def collect(args, replay=SINGLES):
                     trees=[sha(d / "atlas_tree") for d in builds.values()])
 
     workers = identity()
-    check(tuple(workers["scripts"]) == SCRIPTS and workers["library"] ==
+    check(tuple(workers["scripts"]) == replay.scripts and workers["library"] ==
           read(HERE.parent / "direct.json")["libraries"]["3.4.1"], "wrong script or library")
     records = inputs(args.study, replay)
     tasks = dict(reference(replay))
@@ -164,9 +175,10 @@ def validate(data, replay=SINGLES, *, published=False):
           and data["protocol"] == sha(replay.protocol) and data["study"] == sha(STUDY)
           and data["python"] == manifest["python"] and data["packages"] ==
           {k: manifest["packages"][k] for k in ("scikit-learn", "numpy", "scipy")}
-          and pins["library"] == manifest["workers"]["3.4.1"] and tuple(pins["scripts"]) == SCRIPTS
-          and len(pins["trees"]) == len(set(pins["trees"])) == 2 and all(map(valid_sha, pins["trees"]))
-          and (not published or tuple(pins["trees"]) == TREES), "worker, environment or study identity")
+          and pins["library"] == manifest["workers"]["3.4.1"] and tuple(pins["scripts"]) == replay.scripts
+          and len(pins["trees"]) == len(replay.builds) and len(set(pins["trees"])) >= 2
+          and all(map(valid_sha, pins["trees"]))
+          and (not published or tuple(pins["trees"]) == replay.trees), "worker, environment or study identity")
     check(tuple(data["inputs"]) == tuple(replay.models)
           and fingerprint({k: r["served"] for k, r in data["inputs"].items()}) == replay.served,
           "case coverage or saved output")
@@ -198,14 +210,16 @@ def crosses(a, b, size="single"):
     return b - a >= {"single": 1000, "batch": 10000}[size] and 4 * (b - a) >= a
 
 
-def decision(pairs, cases, size="single"):
+def decision(pairs, cases, size="single", builds=BUILDS):
+    check(len(builds) == 2 and builds[0] != builds[1], "expected two comparison arms")
     by_model = []
-    orders = dict.fromkeys(BUILDS, 0)
+    orders = dict.fromkeys(builds, 0)
     for case in cases:
         rows = [p["pair"] for p in pairs if p["case"] == case]
-        by_model.append([median(r[k][size][1] for r in rows) for k in BUILDS])
+        by_model.append([median(r[k][size][1] for r in rows) for k in builds])
         for pair in rows:
-            orders[next(iter(pair))] += int(crosses(*(pair[k][size][1] for k in BUILDS), size))
+            first = next(k for k in pair if k in builds)
+            orders[first] += int(crosses(*(pair[k][size][1] for k in builds), size))
     center = list(map(median, zip(*by_model)))
     flags = sum(crosses(*v, size) for v in by_model)
     passed = (crosses(*center, size) and flags > len(cases)//2 and min(orders.values()) > 3*len(cases)//2)
@@ -256,11 +270,14 @@ def main(replay, render, description):
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--collect", type=resolve)
     mode.add_argument("--input", type=resolve)
-    for option in ("study", "original", "current"):
+    options = ["study", "original", "current"]
+    if len(replay.builds) == 3:
+        options.append("third")
+    for option in options:
         cli.add_argument("--" + option, type=resolve)
     args = cli.parse_args()
-    if args.collect and not (args.study and args.original and args.current):
-        cli.error("collection requires --study, --original and --current")
+    if args.collect and not all(getattr(args, k) for k in options):
+        cli.error("collection requires " + ", ".join("--" + k for k in options))
     payload = collect(args, replay) if args.collect else read(args.input or HERE / (replay.name + ".json"))
     validate(payload, replay, published=not (args.collect or args.input))
     text = "\n".join(render(payload)) + "\n"
@@ -268,7 +285,8 @@ def main(replay, render, description):
         print(text, end="")
     else:
         check(text == (HERE / (replay.name + "-scores.md")).read_text(encoding="utf-8"), "latency report drift")
-        print(f'Verified {replay.name}: {len(payload["pairs"])} serving pairs in both orders')
+        unit = "pairs" if len(replay.builds) == 2 else "triples"
+        print(f'Verified {replay.name}: {len(payload["pairs"])} serving {unit} in all orders')
 
 
 if __name__ == "__main__":
