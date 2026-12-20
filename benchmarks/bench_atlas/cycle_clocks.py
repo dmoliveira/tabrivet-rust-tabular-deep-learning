@@ -29,6 +29,27 @@ def check_requests(records, workers, seen):
             seen.add(digest)
 
 
+def check_fit(raw, row):
+    """Match the complete worker record, excluding only hashes added during export."""
+    expected = row["fit"].copy()
+    if row["engine"] in ("tree", "linear"):
+        expected.pop("model_sha256")
+    elif "recipe_sha256" in expected:
+        # The sparse trainer already writes its own content hash.
+        expected.pop("content_sha256")
+    if "minimum" in expected:
+        raw = raw.copy()
+        curve = raw.pop("validation_loss", None)
+        check(isinstance(curve, list) and curve and "minimum" not in raw
+              and type(raw.get("epochs")) is int and len(curve) == raw["epochs"]
+              and type(raw.get("selected")) is int
+              and all(type(v) in (float, int) and 0 <= v < math.inf for v in curve)
+              and raw.get("selected") == 1 + curve.index(min(curve)), "checkpoint drift")
+        raw["minimum"] = min(curve)
+    check(positive(raw.get("wall_s")) and type(raw.get("peak_rss_bytes")) is int
+          and raw["peak_rss_bytes"] > 0 and raw == expected, "fit record mismatch")
+
+
 def clocks(folder, task, *, requests=False):
     hashes, walls, series = [], [], []
     for row in task["runs"]:
@@ -42,14 +63,7 @@ def clocks(folder, task, *, requests=False):
         check(request_clocks(raw) == saved, "serving identity or quantiles")
         if requests:
             series.append([fingerprint(raw[key]) for key, _ in SCHEDULE])
-        fit = read(path / "fit.json")
-        if "validation_loss" in fit:
-            curve = fit.pop("validation_loss")
-            check(len(curve) == fit["epochs"] and fit["selected"] == 1 + curve.index(min(curve)),
-                  "checkpoint drift")
-            fit["minimum"] = min(curve)
-        check(("cpu_s" in fit) == ("cpu_s" in row["fit"])
-              and all(row["fit"][key] == val for key, val in fit.items()), "fit record mismatch")
+        check_fit(read(path / "fit.json"), row)
         scores = read(path / "score.json")
         check(scores["rows"] == task["partitions"]["test"]["rows"] and positive(scores["wall_s"]),
               "wrong test export length or wall time")

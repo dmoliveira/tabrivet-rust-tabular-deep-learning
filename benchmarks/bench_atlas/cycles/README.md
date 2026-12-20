@@ -174,8 +174,11 @@ alternating fresh processes; require unchanged quality and disclose costs
 that got worse.
 
 When the manifest includes `request_hashes`, each supervised job seals its
-fit, export and serving records before the next job starts. Resume and
-report collection check the records against that receipt. In each split,
+fit, export and serving records before the next job starts. Compare the
+whole fit record with the result, allowing for model hashes added at export.
+For tree and sparse fits, recheck the loss at every round and the earliest
+minimum before reducing the curve. Resume and report collection check the
+records against that receipt. In each split,
 `clocks.requests` follows fit order. Each pair contains SHA-256 digests of
 the 512 single-row times and the 128 batch times, in that order. Hash each
 array of integer nanoseconds as compact JSON in call order. The offline
