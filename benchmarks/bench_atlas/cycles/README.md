@@ -185,6 +185,11 @@ array of integer nanoseconds as compact JSON in call order. The offline
 checker rejects a repeated series within or across passes that include
 these hashes. Earlier reports have one combined clock digest per split.
 
+The full-pass workers require positive request times. The offline wall
+check counts at least 1 ns for each request below the median rank: 255
+singles and 63 batches. It uses the recorded p50, p95 and p99 as lower
+bounds from each rank onward, then adds load and first-call time.
+
 ### Elapsed time and UTC order
 
 `wall_s` measures elapsed time on a monotonic clock. A UTC clock can

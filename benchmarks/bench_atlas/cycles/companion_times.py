@@ -3,6 +3,7 @@ from math import fsum, isclose, isfinite
 
 from evidence import check
 from ieee_report import minimum_elapsed_ns
+from request_clocks import clocks as request_time
 
 
 def elapsed(count, rate):
@@ -28,9 +29,7 @@ def phases(job, rec, wall):
         run = rec["run"]
         parts = {"Prepare": rec["preparation_s"], "Rust fit": run["fit"]["wall_s"],
                  "Encode": rec["encoding"]["wall_s"]}
-        s = run["serving"]
-        minimum = (s["load_ns"] + s["first_ns"] + minimum_elapsed_ns(512, s["single_ns"])
-                   + minimum_elapsed_ns(128, s["batch_ns"]))
+        minimum = request_time(dict(**run["serving"], single_zeros=0, batch_zeros=0))
         check(minimum <= balance(wall, *parts.values()) * 1e9, "dense serving time exceeds remainder")
     elif job == "higgs":
         stream = rec["results"]

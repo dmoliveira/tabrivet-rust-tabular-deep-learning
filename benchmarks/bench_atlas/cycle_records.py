@@ -10,7 +10,7 @@ from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint, po
 from cycle_timeline import PROCESS_CLOCK, check_order, finish, observe_handoff, utc
 from cycles.companion_times import phases as companion_phases
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
-from ieee_report import minimum_elapsed_ns
+from request_clocks import clocks as request_time
 
 
 def signature(task):
@@ -97,6 +97,7 @@ def collect(root, reference):
 
 
 def validate_trial(row, old, *, fit_cpu=None):
+    """Check a full-pass fit and return the minimum possible serving time in ns."""
     expected = trial(old)
     fit_fields = expected["fit"].keys()
     if fit_cpu is not None:
@@ -132,14 +133,9 @@ def validate_trial(row, old, *, fit_cpu=None):
           and 0 <= probe["outside_tolerance"] <= 129 * max(1, len(old["metrics"].get("confusion", [])))
           and (not probe["outside_tolerance"] or probe["max_abs"] > 1e-6)
           and (row["engine"] == "linear" or probe == expected["probe"]), "probe mismatch")
-    serve = row["serving"]
     check(positive(row["fit"]["wall_s"]) and all(type(v) is int and v > 0 for v in (
-        row["fit"]["peak_rss_bytes"], row["model_bytes"], serve["first_ns"],
-        serve["load_ns"], serve["peak_rss_bytes"])), "training or serving cost")
-    for key in ("single_ns", "batch_ns"):
-        p = serve[key]
-        check(len(p) == 3 and all(type(v) is int for v in p) and 0 < p[0] <= p[1] <= p[2],
-              "invalid quantiles")
+        row["fit"]["peak_rss_bytes"], row["model_bytes"])), "training cost")
+    return request_time(dict(**row["serving"], single_zeros=0, batch_zeros=0))
 
 
 def check_fields(record, baseline):
@@ -341,11 +337,7 @@ def validate(data, reference, *, partial=False):
                 check_requests(task["clocks"]["requests"], len(task["runs"]), requests)
             walls = task["clocks"]["score_serve_s"]
             for row, base, (score_s, serve_s) in zip(task["runs"], old["runs"], walls, strict=True):
-                validate_trial(row, base, fit_cpu=data["manifest"].get("fit_cpu"))
-                clock = row["serving"]
-                minimum = (clock["load_ns"] + clock["first_ns"]
-                           + minimum_elapsed_ns(512, clock["single_ns"])
-                           + minimum_elapsed_ns(128, clock["batch_ns"]))
+                minimum = validate_trial(row, base, fit_cpu=data["manifest"].get("fit_cpu"))
                 check(positive(score_s) and positive(serve_s) and minimum <= serve_s * 1e9,
                       "impossible serving time")
     for job in jobs.intersection([*MAIN, "followup"]):
