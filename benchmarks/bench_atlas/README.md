@@ -10,7 +10,7 @@
 [Fixed purchase dates](olist-controls-scores.md) ·
 [Olist numeric ramps](olist-ramps-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
-[Notebook](compare.ipynb)
+[Notebook](compare.ipynb) · [Run a full pass with memory limits](cycles/)
 
 Try **Forest Cover** first. Numeric ramps raised TabRivet accuracy from
 85.99% to 90.32%, but increased median training time from 17.41 to 31.72 s.

@@ -1,0 +1,100 @@
+# Bench Atlas · full passes
+
+**Decision before cycle 001.** Can we reproduce the published quality at the
+current Rust revision, find changed predictions and reduce measured resource
+costs? Retain the first valid observation, including slow ones. Investigate
+disagreements before claiming an improvement. A cheaper result with missing
+rows, different targets, changed decisions or an unverified model is not a
+speedup. Keep the cache read-only. Publish aggregates only.
+
+## What counts as a pass?
+
+* Recheck the [pinned catalogue](../README.md#get-one-edition) and its 50
+  entries for every pass. Compare against the [original results](../results.json)
+  on the same edition, ordered partitions, encodings, threads, seed lists and
+  checkpoint rules. These tests are already known. No recipe selection on them.
+* Refit all [34 main splits](../../bench-atlas-protocol.md) (196 fits) and
+  [five separate follow-ups](../followup.md) (31 fits). Keep the
+  [extra](../extras.md) and [scale](../scale.md) schedules, including the
+  five ESC folds and their single seed. Compare fresh prediction digests by
+  split, engine and seed. Separately reload new native models with `5e70b7e`
+  and new XGBoost 3.4.1 models with both 3.2.0 and 3.4.1. This checks
+  saved-model compatibility; it is not retraining under both runtimes.
+* Run all six [specialists](../../atlas_special/), the
+  [streaming controls and native RCV1](../../atlas_stream/),
+  [temporal controls and both OTTO variants](../../atlas_temporal/),
+  [event](../../atlas_events/) and [vector](../../atlas_vectors/) retrieval,
+  [direct SciFact](../../scifact/direct.md), and the
+  [three-way HIGGS pilot and dense follow-up](../../atlas_higgs/).
+  These tracks have distinct metrics, splits and budgets. The dense HIGGS
+  and streaming reference training counts differ by 500,000 rows.
+* Report **44** full-data sources (36 with native results, eight independent
+  references only). Keep Criteo's one click shard and the four partial
+  samples as parser checks. MSLR-WEB10K lacks a verified archive. Include
+  failures and missing work in the report, never substitute old measurements.
+  Historical ablations and isolated microbenchmarks are separate studies.
+
+## Reading the clocks
+
+One benchmark job at a time, one compute thread per worker except the two
+callers in the vector protocol. The shared host can have other workloads.
+Report supervised primary test means and population SD over the scheduled
+seeds. Report median fit wall and warm p95 per request (512 single rows;
+128 batches of 64), with training and serving process high-water RSS
+separately. XGBoost constructs a fresh DMatrix; see the distinct
+[in-place study](../direct.md). scikit-learn includes the Python boundary.
+For specialist tracks keep their own clocks and units. Process-group RSS
+samples are **guardrails**, not the worker's high-water RSS: they can miss
+short spikes and double-count shared pages. Do not turn successive passes
+into paired latency claims. For an optimization, compare matched inputs in
+alternating fresh processes; require unchanged quality and disclose costs
+that got worse.
+
+## Replay
+
+Use macOS or Linux, Python 3.12, and the [pinned environments and previous
+worker](../README.md#rebuild-the-workers). Add `h5py==3.15.1` to the Python
+environment. Point `BENCH_ATLAS` at the metadata checkout containing `data/`
+or a directory with `docs` and `data` symlinks to the respective roots.
+Prepare the 12 exports first. Use a new output directory per pass.
+
+```sh
+set -e
+base="$PWD/runs/atlas"
+pass="$base/cycle-001"
+mkdir -m 700 "$pass"
+bench=benchmarks/bench_atlas
+python3 -B "$bench/inventory.py" "$BENCH_ATLAS" --data "$BENCH_ATLAS/data" > "$pass/inventory.json"
+python3 -B "$bench/samples.py" "$BENCH_ATLAS" --data "$BENCH_ATLAS/data" > "$pass/samples.json"
+
+rev=$(git rev-parse HEAD)
+export ATLAS_BIN="$base/$rev/release"
+cargo build --locked --release -j2 --target-dir "$base/$rev" -p tabrivet -p xtask \
+  --features xtask/external-xgb --bin tabrivet --example atlas_native --example atlas_tree \
+  --example atlas_higgs --example atlas_topics --example atlas_sessions --example atlas_events \
+  --example atlas_vectors --example scifact_direct
+export PYTHONPATH="$base/xgb${PYTHONPATH:+:$PYTHONPATH}"
+run() {
+  "$PY" -B "$bench/cycle.py" "$pass" --revision "$rev" --atlas "$BENCH_ATLAS" \
+    --previous "$base/5e70b7e/target/release" --old-xgb "$base/old-xgb" --xgb "$base/xgb" "$@"
+}
+run --jobs cancer
+run
+```
+
+The second call skips the verified Cancer job. The runner checks the pass
+identity, including driver and executable hashes, on resume. Keep the code
+and releases fixed during collection. `--jobs` accepts a subset in the given
+order. Run ECG, Bike, Concrete, grouped Concrete (`mixtures`) and Housing
+before `followup`. Those five keep their private split files; other supervised
+jobs discard scratch after verification. Never publish the run directory.
+
+Keep at least 5 GiB free for scratch, in addition to the build and datasets.
+The runner takes an exclusive lock on the pass and samples group RSS, host
+pressure and free space about once per second. It stops the isolated job on
+pressure, at `--rss-mib 4608`, below `--reserve-mib 1024` or after `--timeout
+5400` seconds per job. These are sampling limits, not OS allocation caps.
+On Linux the pressure check uses available host memory, not container limits.
+On failure inspect `tasks/JOB/attempt-*/stderr`, `stdout` and `process.json`.
+After resolving the cause, use `run --jobs JOB --retry`; this creates another
+attempt and preserves the earlier one. A complete receipt is never replaced.
