@@ -287,6 +287,10 @@ paths directly and skip correlations. `report.correlation_svg()?` and
 Try the heatmap in `cargo notebooks regression` and the calendar chart
 in `cargo notebooks counts`.
 
+Only have a saved model? For numeric ramps, [check for clipping](piecewise.md#check-for-clipping)
+without the training CSV. `audit-ramps` uses the exact ranges the model
+learned, even after fine-tuning on another file.
+
 ## What the scan checks
 
 The command streams each file once. The comparison file defaults to

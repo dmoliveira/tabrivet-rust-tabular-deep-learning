@@ -67,6 +67,7 @@
 //!   [`data::category_bucket`] shows which raw values collide before pooling.
 //! - [`Schema::piecewise_bins`] fits clipped numeric ramps at training quantiles.
 //!   [`data::Profile::numeric_inputs`] maps each number to its channels and flag.
+//!   [`data::Profile::audit_ramps`] counts incoming rows outside the saved ranges.
 //!   Prefer [`Schema::new`] and [`data::inspect`] to full struct literals. Existing
 //!   literals need empty `piecewise_bins` (schema) and `piecewise_edges` (profile)
 //!   for scalar models. Older recipes and bundles omit both.

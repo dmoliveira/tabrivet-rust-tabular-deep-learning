@@ -24,6 +24,82 @@ fn write(path: &Path, header: &Value) -> Result<()> {
 }
 
 #[test]
+fn audit_ramps_counts_overlapping_rows_once_and_skips_endpoints_and_missing() -> Result<()> {
+    use sha2::{Digest, Sha256};
+    let dir = tempfile::tempdir()?;
+    let model = dir.path().join("rank.safetensors");
+    let mut h = mixed();
+    h["profile"]["schema"]["task"] = json!("ranking");
+    h["profile"]["schema"]["group"] = json!("q");
+    write(&model, &h)?;
+    let input = dir.path().join("incoming.csv");
+    // No query IDs or labels. The very large scalar b is not a ramp.
+    let csv =
+        "code,c,b,a\nfoo,4,1e20,0\nfoo,4,-1e20,10\nfoo,5,0,-1\nbar,3,0,12\nbar,NA,0,2\nbar,4,0,\n";
+    fs::write(&input, csv)?;
+    let info = artifact::inspect(&model)?;
+    let audit = info.header.profile.audit_ramps(&input)?;
+    assert_eq!(audit.input.rows, 6);
+    assert_eq!(audit.input.sha256, hex::encode(Sha256::digest(csv)));
+    assert_eq!((audit.clipped_rows, audit.clipped_values), (2, 4));
+    assert_eq!(
+        serde_json::to_value(&audit.columns)?,
+        json!([
+            {"name":"a","width":3,"train_min":0.0,"train_max":10.0,
+             "below_train_min":1,"above_train_max":1,"missing":1},
+            {"name":"c","width":1,"train_min":4.0,"train_max":4.0,
+             "below_train_min":1,"above_train_max":1,"missing":1}
+        ])
+    );
+    let run = || {
+        std::process::Command::new(env!("CARGO_BIN_EXE_tabrivet"))
+            .env("TABRIVET_DATA_ROOT", dir.path())
+            .arg("audit-ramps")
+            .arg(&model)
+            .arg("@data/incoming.csv")
+            .output()
+    };
+    let out = run()?;
+    assert!(out.status.success(), "{out:?}");
+    let report: Value = serde_json::from_slice(&out.stdout)?;
+    assert_eq!(report["content_sha256"], info.content_sha256);
+    assert_eq!(report["clipped_rows"], 2);
+    assert_eq!(report["input"]["sha256"], audit.input.sha256);
+    fs::write(&input, format!("{csv}foo,4,0,inf\n"))?;
+    let err = run()?;
+    assert!(!err.status.success() && err.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&err.stderr).contains("data row 7"));
+    Ok(())
+}
+
+#[test]
+fn audit_ramps_requires_valid_fitted_edges_and_complete_input() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let input = dir.path().join("x.csv");
+    let mut profile: tabrivet::data::Profile = serde_json::from_value(mixed()["profile"].clone())?;
+    for invalid in [
+        "a,b,c,code\n",
+        "a,b,c\n1,2,3\n",
+        "a,b,c,code\n1,2,3\n",
+        "a,b,c,code\n1,2,3,\"unterminated",
+        "a,b,c,code\n1,invalid,3,foo\n",
+    ] {
+        fs::write(&input, invalid)?;
+        assert!(profile.audit_ramps(&input).is_err(), "{invalid:?}");
+    }
+    fs::write(&input, "a,b,c,code\nNA,0,null,foo\n")?;
+    let audit = profile.audit_ramps(&input)?;
+    assert_eq!(audit.clipped_rows, 0);
+    assert!(audit.columns.iter().all(|c| c.missing == 1));
+    profile.piecewise_edges[0].edges.clear();
+    assert!(profile.audit_ramps(&input).is_err());
+    profile.piecewise_edges.clear();
+    profile.schema.piecewise_bins.clear();
+    assert!(profile.audit_ramps(&input).is_err());
+    Ok(())
+}
+
+#[test]
 fn mixed_ramps_agree_between_rows_csv_csr_and_reused_sessions() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("rank.safetensors");

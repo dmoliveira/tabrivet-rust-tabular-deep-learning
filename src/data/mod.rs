@@ -53,7 +53,7 @@ pub use folds::{
 };
 pub(crate) use groups::{GroupBatch, GroupIndex, grouped_batches};
 pub use order::BatchPreview;
-pub use piecewise::{NumericInput, PiecewiseEdges};
+pub use piecewise::{NumericInput, PiecewiseEdges, RampAudit, RampColumn};
 pub use quartiles::TargetQuartiles;
 pub use ranking_pairs::{QueryPreview, RankingPairs};
 use serde::{Deserialize, Serialize};

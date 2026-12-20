@@ -1,5 +1,7 @@
 //! The fitted layout is shared by CSV, packed training, raw SDK and CSR rows.
+mod audit;
 pub(super) mod fit;
+pub use audit::{RampAudit, RampColumn};
 
 use super::{Profile, Scale};
 use anyhow::{Result, ensure};

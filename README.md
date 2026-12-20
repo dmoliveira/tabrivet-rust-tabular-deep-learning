@@ -895,6 +895,9 @@ Should a number have different slopes in different ranges? Try
 `cargo run --locked --release --example piecewise`. [Move the input
 from 400 to 500 Hz](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/piecewise.html#try-500-hz)
 and see how the five channels and missing flag work.
+With a saved model, run `cargo tabrivet audit-ramps best.safetensors incoming.csv`
+to [count values outside its fitted ranges](docs/piecewise.md#check-for-clipping)
+before you have labels.
 
 <details>
 <summary><strong>Pause, resume and deploy</strong> · try an Iris checkpoint</summary>

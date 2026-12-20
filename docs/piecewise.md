@@ -73,6 +73,55 @@ TabRivet fits each feature on observed training values. Repeated knots
 merge. A constant emits one zero and a flag. Check the fitted width
 before allocating a matrix. Reloading the model reuses its exact knots.
 
+## Check for clipping
+
+Can the model distinguish 100 Hz from 200 Hz? Both produce five zeros.
+Use `audit-ramps` to find readings outside the fitted range **before**
+you have labels. Train once, then try six fictional readings:
+
+```sh
+cargo tabrivet train examples/airfoil/ramp5.yaml --run runs/airfoil-ramps
+cat > runs/airfoil-ramps/readings.csv <<'CSV'
+frequency_hz,angle_deg,chord_m,velocity_m_s,displacement_m
+100,0,0.3048,31.7,0.00331266
+200,0,0.3048,31.7,0.00331266
+500,0,0.3048,31.7,0.00331266
+20000,0,0.3048,31.7,0.00331266
+21000,0,0.3048,31.7,0.00331266
+,0,0.3048,31.7,0.00331266
+CSV
+cargo tabrivet audit-ramps runs/airfoil-ramps/best.safetensors runs/airfoil-ramps/readings.csv
+```
+
+**Two of six rows** fall outside the range. One is below 200 Hz and one
+above 20,000 Hz. The endpoints themselves count as in range. The empty
+reading counts as missing. Try `examples/airfoil/test.csv` instead:
+all 309 readings are in range.
+
+The CLI verifies the model and reports its `content_sha256`, the CSV
+digest, elapsed time and peak process RAM. It also works with a training
+checkpoint and an [inference-only build](install.md#standalone-cpu-prediction). In Rust:
+
+```rust
+let model = tabrivet::artifact::inspect("runs/airfoil-ramps/best.safetensors".as_ref())?;
+let audit = model.header.profile.audit_ramps("runs/airfoil-ramps/readings.csv".as_ref())?;
+println!("{} rows, {} clipped values", audit.clipped_rows, audit.clipped_values);
+for c in audit.columns {
+    println!("{}: {} below, {} above, {} missing",
+             c.name, c.below_train_min, c.above_train_max, c.missing);
+}
+```
+
+Supply a nonempty CSV with all model features in any order. Labels,
+group IDs and training files are optional. The scan reads the CSV once
+without running the network. It checks raw float32 values against the
+saved knots. For a constant feature, every other observed value falls
+outside the range. At least one feature must use ramps.
+
+`clipped_values` counts each affected cell. `clipped_rows` counts a
+row just once even when two features cross their limits. Use this
+difference to see how widespread a change is.
+
 ## Compare equal widths
 
 Adding four channels also changes how a network starts training.

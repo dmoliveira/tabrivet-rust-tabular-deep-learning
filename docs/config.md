@@ -180,6 +180,8 @@ frequency. Other numbers keep their usual scaling.
   zero-based `piecewise_layout`. Here `start: 4, width: 5, missing: 13`
   means positions 4 through 8 and a flag at 13. A fresh fold fits its own
   edges. `--from` and `resume` use the saved ones.
+- [`audit-ramps`](piecewise.md#check-for-clipping) compares a new feature
+  CSV with the saved endpoints. It counts clipped rows and values separately.
 - Request 2–64 intervals per numeric column, at most 32 columns and
   1,024 intervals in total. In TOML, put `piecewise_bins = { frequency_hz = 5 }`
   under `[schema]`. With `init`, repeat `--piecewise-bins COLUMN=COUNT`.

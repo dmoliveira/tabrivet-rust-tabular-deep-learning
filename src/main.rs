@@ -652,6 +652,14 @@ enum Serving {
     },
     /// Verify a tabular model and display its profile and any training state. For text use `text inspect`.
     Inspect { model: PathBuf },
+    /// Count incoming values clipped by a model's fitted numeric ramps, without labels.
+    AuditRamps {
+        /// Tabular prediction bundle or training checkpoint.
+        model: PathBuf,
+        /// Feature CSV with a header. Use @data/ for paths under TABRIVET_DATA_ROOT.
+        #[arg(value_parser = input_path())]
+        input: PathBuf,
+    },
 }
 
 #[cfg(feature = "train")]
@@ -1191,6 +1199,13 @@ fn assess(command: Assessment) -> Result<()> {
 
 fn serve(command: Serving) -> Result<()> {
     let result = match command {
+        Serving::AuditRamps { model, input } => {
+            let start = std::time::Instant::now();
+            let info = artifact::inspect(&model)?;
+            let mut report = serde_json::to_value(info.header.profile.audit_ramps(&input)?)?;
+            report["content_sha256"] = info.content_sha256.into();
+            return print_measured(report, start);
+        }
         Serving::Inspect { model } => {
             let info = artifact::inspect(&model)?;
             let layout = piecewise_layout(&info.header.profile);
