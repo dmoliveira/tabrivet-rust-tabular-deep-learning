@@ -38,6 +38,47 @@ fn positive(list: &[Hit]) -> &[Hit] {
 }
 
 #[test]
+fn selective_positive_postings_preserve_catalog_ties_and_reuse() -> Result<()> {
+    let rows = CsrMatrix::from_sorted_rows(
+        5,
+        (0..256).map(|i| match i {
+            0 => vec![(2, 1.)],           // encountered last, wins the cutoff tie
+            1 => vec![(0, 1.), (1, -1.)], // cancels
+            2 => vec![(0, 1.), (1, 1.)],  // must only be ranked once
+            3 => vec![(0, 1.)],
+            4 => vec![(1, -1.)],
+            _ => vec![(3, 1.)],
+        }),
+    )?;
+    let row_index = SparseCosineIndex::new(rows.clone())?;
+    let index = inverted(&rows, IndexPrecision::F32)?;
+    let mut reference = row_index.session(2, 4096)?;
+    let mut search = index.session(2, index.session_bytes(2)?)?;
+    let bytes = search.buffer_bytes();
+    let q = [(0, 1.), (1, 1.), (2, 1.)];
+    let all: Vec<_> = (0..256).collect();
+    for _ in 0..2 {
+        search.set_positive_only(false);
+        same(search.search(&q)?, reference.search(&q)?);
+        search.set_positive_only(true);
+        assert!(search.search(&[(2, 0.)]).is_err());
+        let expected = positive(reference.search(&q)?);
+        assert_eq!([expected[0].0, expected[1].0], [2, 0]);
+        same(search.search(&q)?, expected);
+        same(search.search_within(&q, &all)?, expected);
+        assert!(search.search(&[(4, 1.)])?.is_empty());
+        assert!(search.search_within(&q, &[1, 4])?.is_empty());
+        same(
+            search.search(&[(1, -1.)])?,
+            positive(reference.search(&[(1, -1.)])?),
+        );
+        same(search.search(&[(3, 1.)])?, &[(5, 1.), (6, 1.)]);
+        assert_eq!(search.buffer_bytes(), bytes);
+    }
+    Ok(())
+}
+
+#[test]
 #[ignore = "requires the pinned Lean toolchain"]
 fn lean_disjoint_supports_preserve_the_sign_of_zero() -> Result<()> {
     let output = std::process::Command::new("lean")

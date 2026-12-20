@@ -1,0 +1,64 @@
+{
+  "dataset": "HIGGS",
+  "sha256": "ea302c18164d4e3d916a1e2e83a9a8d07069fa6ebc7771e4c0540d54e593b698",
+  "seed": 42,
+  "threads": 1,
+  "split": [
+    "fit",
+    "validation",
+    "test"
+  ],
+  "rows": [
+    10000000,
+    500000,
+    500000
+  ],
+  "positives": [
+    5299505,
+    265111,
+    264507
+  ],
+  "platform": "Darwin",
+  "arch": "arm64",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "pandas": "2.2.3",
+  "scipy": "1.18.1",
+  "sklearn": "1.8.0",
+  "engines": {
+    "tabrivet": {
+      "fit_s": 48.280488834,
+      "infer_s": 0.254610875,
+      "peak_rss_bytes": 2527084544,
+      "roc_auc": 0.764671452964153,
+      "accuracy": 0.697188,
+      "logloss": 0.5791826282504877,
+      "test_rows_s": 1963781.0050336616
+    },
+    "xgboost": {
+      "fit_s": 133.64399666618556,
+      "version": "3.4.1",
+      "trained_rounds": 60,
+      "best_round": 60,
+      "infer_s": 0.42923604184761643,
+      "peak_rss_bytes": 2745188352,
+      "roc_auc": 0.806331011646468,
+      "accuracy": 0.726928,
+      "logloss": 0.5354888671328435,
+      "test_rows_s": 1164860.2429744368
+    },
+    "sklearn": {
+      "fit_s": 30.107997708953917,
+      "version": "1.8.0",
+      "infer_s": 0.10603362508118153,
+      "peak_rss_bytes": 2715811840,
+      "roc_auc": 0.8087722810880267,
+      "accuracy": 0.729572,
+      "logloss": 0.5301830983819029,
+      "test_rows_s": 4715485.29645374
+    }
+  },
+  "cpu": "Apple M5 Pro",
+  "rustc": "1.100.1",
+  "tabrivet": "0.1.0-alpha.1"
+}

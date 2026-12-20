@@ -1,7 +1,7 @@
 //! Store a list of original product IDs and values for each feature.
 use super::{
-    Catalog, Cell, IndexPrecision, Scan, SparseCosineIndex, SparseCosineSession, max_abs, pack_at,
-    quantized, scratch, session_bytes, sparse_norm, validate_query,
+    Catalog, Cell, IndexPrecision, Scan, SparseCosineIndex, SparseCosineSession, TopK, max_abs,
+    pack_at, quantized, scratch, session_bytes, similarity, sparse_norm, validate_query,
 };
 use crate::matrix::{CsrMatrix, transpose_into};
 use anyhow::{Result, ensure};
@@ -80,6 +80,8 @@ enum Columns {
 /// the row layout for very narrow candidate lists. Use [`Self::tiled_session`]
 /// to cap the sums per caller. Both layouts include zero and negative scores
 /// unless [`SparseCosineSession::set_positive_only`] is enabled.
+/// On selective positive-only Float32 queries covering the full catalog,
+/// an untiled session can clear and rank just the IDs on the query's lists.
 pub struct InvertedCosineIndex {
     columns: Columns,
     norms: Vec<f64>,
@@ -346,6 +348,53 @@ fn complement(query: &[Cell], width: usize) -> Option<u32> {
 }
 
 impl Workspace<'_> {
+    // Unvisited products score zero and cannot enter a positive-only
+    // result. Reuse the existing sums; no per-caller ID list or bitset.
+    pub(super) fn try_positive_postings(
+        &mut self,
+        query: &[Cell],
+        norms: &[f64],
+        top: &mut TopK<usize>,
+    ) -> Result<bool> {
+        let Self::F32(lists, _, sums) = self else {
+            return Ok(false);
+        };
+        let limit = norms.len() / 16;
+        if sums.len() != norms.len() || norms.len() < 256 || query.len() > limit {
+            return Ok(false);
+        }
+        // Distinct query columns: visits never exceed the index length.
+        let mut visits = 0;
+        for &(j, _) in query {
+            visits += lists.column(j as usize).0.len();
+            if visits > limit {
+                return Ok(false);
+            }
+        }
+        // A preceding dense, filtered or failed request can leave nonzero
+        // sums. Reset all touched slots *before* the first contribution.
+        let ids = || query.iter().flat_map(|&(j, _)| lists.column(j as usize).0);
+        for &id in ids() {
+            sums[id as usize] = 0.;
+        }
+        for &(j, q) in query {
+            let (products, values) = lists.column(j as usize);
+            for (&id, &x) in products.iter().zip(values) {
+                sums[id as usize] += f64::from(x) * f64::from(q);
+            }
+        }
+        let scale = sparse_norm(query);
+        for &id in ids() {
+            let i = id as usize;
+            // Repeated IDs now read zero, including after cancellation.
+            let dot = std::mem::take(&mut sums[i]);
+            if dot > 0. {
+                top.add_by_id(similarity(dot, scale, norms[i]), i)?;
+            }
+        }
+        Ok(true)
+    }
+
     pub(super) fn width(&self) -> usize {
         match self {
             Self::F32(lists, ..) => lists.offsets.len() - 1,

@@ -137,7 +137,7 @@ list can beat one on several. Try the [three-product example](csr-cosine.md#try-
 ## How much work does a query do?
 
 **Rows** expands one shopper profile and reads only eligible product
-rows. **Postings** clears one sum per product, then visits all the
+rows. By default **Postings** clears one sum per product, then visits all the
 lists for the query’s nonzero words. Each visit adds a weight product
 to one sum, even for excluded IDs. Both methods select the best
 eligible scores, with smaller IDs first on ties.
@@ -153,6 +153,24 @@ Int8 drops **191** query coordinates in the larger catalog. That saves
 955 visits, but only **20** eligible pairs lose their last shared
 word. A dropped word may have matched an excluded product, or a
 product may still match on another word.
+
+## Skip products that cannot score above zero
+
+If you prefer a short list to a zero score, call
+`session.set_positive_only(true)` before `session.search(query)?`.
+Each product missing from all the query’s lists scores zero. The
+Float32 index can skip those products entirely. It clears just the
+shared products, adds their contributions in feature order, then
+considers each positive sum once. Smaller IDs still win ties.
+
+This shortcut applies to the full catalog with room for all sums, at
+least 256 products, and at most one query feature and one posting visit
+per 16 products on average. Other searches use the regular scan.
+
+On RetailRocket, the median request with a known item fell from **297
+to 21.8 µs**. Median worker peak RAM rose from **157.3 to 162.2 MiB**.
+All 246,746 lists matched the original search, including popularity
+fallbacks. [See the three pairs and Amazon replay](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/atlas_events).
 
 ## When does the switch pay off?
 

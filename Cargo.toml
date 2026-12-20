@@ -41,6 +41,19 @@ name = "scifact_direct"
 path = "benchmarks/scifact/direct.rs"
 
 [[example]]
+name = "atlas_events"
+path = "benchmarks/atlas_events/main.rs"
+
+[[example]]
+name = "atlas_vectors"
+path = "benchmarks/atlas_vectors/main.rs"
+
+[[example]]
+name = "atlas_higgs"
+path = "benchmarks/atlas_higgs/main.rs"
+required-features = ["train"]
+
+[[example]]
 name = "requests"
 path = "benchmarks/native/requests.rs"
 

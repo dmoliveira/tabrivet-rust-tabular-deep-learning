@@ -407,6 +407,15 @@ impl<'a> SparseCosineSession<'a> {
         ids: impl ExactSizeIterator<Item = usize> + Clone,
     ) -> Result<()> {
         self.top.clear();
+        // A checked, strictly increasing list of catalog length is the
+        // whole catalog. A partial list must never admit other posting IDs.
+        if POSITIVE
+            && ids.len() == self.norms.len()
+            && let Scan::Inverted(work) = &mut self.scan
+            && work.try_positive_postings(query, self.norms, &mut self.top)?
+        {
+            return Ok(());
+        }
         let mut consider = |id: usize, product: f64, scale: f64| {
             // Both lengths are strictly positive. Test the completed dot
             // before division, never individual terms or partial sums.

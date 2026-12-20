@@ -1,0 +1,148 @@
+{
+  "data": {
+    "archive_bytes": 94441517,
+    "bounds_utc": [
+      "2000-11-01T04:24:18.000+00:00",
+      "2022-07-01T00:00:00.000+00:00",
+      "2023-01-01T00:00:00.000+00:00",
+      "2023-09-09T00:39:36.667+00:00"
+    ],
+    "catalogue": 111029,
+    "cold_users": 12856,
+    "event_types": {
+      "review": 701528
+    },
+    "events": 701528,
+    "fit_users": 619130,
+    "items": 112565,
+    "native_items_returned": 4556,
+    "revision": "amazon-2023-all-beauty",
+    "sha256": "ee00e66835567c3f12fde6a482f8d7055c22cac2d0924f677263affdd8a0e349",
+    "test": 14405,
+    "train": 659565,
+    "users": 631986,
+    "validation": 27558
+  },
+  "dataset": "amazon",
+  "k": 10,
+  "oracle": {
+    "distinct_seeds": 33,
+    "exact_lists_including_fallback": 13006
+  },
+  "performance": {
+    "csr_bytes": 6326096,
+    "distinct_pairs": 679732,
+    "index_bytes": 11723252,
+    "known_seed_request_ns": {
+      "n": 1250,
+      "p50": 97334,
+      "p95": 254417,
+      "p99": 2446875,
+      "sum": 223105465
+    },
+    "native_build_ns": {
+      "n": 5,
+      "p50": 79334083,
+      "p95": 134984584,
+      "p99": 134984584,
+      "sum": 432453833
+    },
+    "native_request_ns": {
+      "n": 14212,
+      "p50": 42,
+      "p95": 96000,
+      "p99": 144959,
+      "sum": 223579857
+    },
+    "pop_build_ns": {
+      "n": 5,
+      "p50": 46313791,
+      "p95": 114679167,
+      "p99": 114679167,
+      "sum": 287407540
+    },
+    "pop_bytes": 80,
+    "pop_request_ns": {
+      "n": 14212,
+      "p50": 41,
+      "p95": 42,
+      "p99": 42,
+      "sum": 452050
+    },
+    "prepare_s": 25.05360950017348,
+    "python_peak_rss_bytes": 310804480,
+    "session_bytes": 888632,
+    "verify_and_score_s": 1.2745844591408968,
+    "worker_peak_rss_bytes": 63668224,
+    "worker_with_pipe_s": 0.8020064155571163
+  },
+  "protocol_sha256": "482bd388db445ea1900f6d71845f16cb8907c46c64b47a22a2fe75cd34b23b3f",
+  "python": "3.15.3",
+  "quality": {
+    "all": {
+      "distinct_items": 5397,
+      "item_coverage": 0.7153974430239022,
+      "native_ndcg": 0.00838691340813085,
+      "native_recall": 0.01977202364199268,
+      "pop_ndcg": 0.007130945065869921,
+      "pop_recall": 0.01836476217281171,
+      "reachable": 11334,
+      "repeat_targets": 15,
+      "requests": 14212,
+      "target_coverage": 0.7974950745848579,
+      "targets": 14212
+    },
+    "cold_user": {
+      "distinct_items": 5067,
+      "item_coverage": 0.7193605683836589,
+      "native_ndcg": 0.008156884955089327,
+      "native_recall": 0.02007816690934171,
+      "pop_ndcg": 0.007432354679025326,
+      "pop_recall": 0.019158556211203923,
+      "reachable": 10572,
+      "repeat_targets": 6,
+      "requests": 13049,
+      "target_coverage": 0.8101770250593915,
+      "targets": 13049
+    },
+    "contains_unseen": {
+      "distinct_items": 1536,
+      "item_coverage": 0.0,
+      "native_ndcg": 0.0,
+      "native_recall": 0.0,
+      "pop_ndcg": 0.0,
+      "pop_recall": 0.0,
+      "reachable": 0,
+      "repeat_targets": 0,
+      "requests": 2878,
+      "target_coverage": 0.0,
+      "targets": 2878
+    },
+    "fallback": {
+      "distinct_items": 5027,
+      "item_coverage": 0.7189178436443207,
+      "native_ndcg": 0.007482240102345431,
+      "native_recall": 0.019287147045209074,
+      "pop_ndcg": 0.007482240102345431,
+      "pop_recall": 0.019287147045209074,
+      "reachable": 10479,
+      "repeat_targets": 0,
+      "requests": 12962,
+      "target_coverage": 0.8084400555469835,
+      "targets": 12962
+    },
+    "known_seed": {
+      "distinct_items": 853,
+      "item_coverage": 0.7303634232121923,
+      "native_ndcg": 0.017768013719803456,
+      "native_recall": 0.0248,
+      "pop_ndcg": 0.0034881560556335074,
+      "pop_recall": 0.0088,
+      "reachable": 855,
+      "repeat_targets": 15,
+      "requests": 1250,
+      "target_coverage": 0.684,
+      "targets": 1250
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "data": {
+    "archive_bytes": 304719974,
+    "bounds_utc": [
+      "2015-05-03T03:00:04.384+00:00",
+      "2015-08-21T02:59:47.789+00:00",
+      "2015-09-04T02:59:47.789+00:00",
+      "2015-09-18T02:59:47.789+00:00"
+    ],
+    "catalogue": 225427,
+    "cold_users": 127251,
+    "event_types": {
+      "addtocart": 69332,
+      "transaction": 22457,
+      "view": 2664312
+    },
+    "events": 2756101,
+    "fit_users": 1280329,
+    "items": 235061,
+    "native_items_returned": 101268,
+    "revision": "ecommerce-dataset",
+    "sha256": "5dc06173eaa4a4d3b0a5f6afc4daffb0218d95e409aaacba5fdaa0214eacf2a2",
+    "test": 246963,
+    "train": 2262404,
+    "users": 1407580,
+    "validation": 246734
+  },
+  "dataset": "rocket",
+  "k": 20,
+  "oracle": {
+    "distinct_seeds": 33,
+    "exact_lists_including_fallback": 133564
+  },
+  "performance": {
+    "csr_bytes": 17406808,
+    "distinct_pairs": 1950423,
+    "index_bytes": 28551148,
+    "known_seed_request_ns": {
+      "n": 113370,
+      "p50": 244167,
+      "p95": 591500,
+      "p99": 3010417,
+      "sum": 42348304281
+    },
+    "native_build_ns": {
+      "n": 5,
+      "p50": 234666916,
+      "p95": 286340417,
+      "p99": 286340417,
+      "sum": 1202459291
+    },
+    "native_request_ns": {
+      "n": 246746,
+      "p50": 42,
+      "p95": 414375,
+      "p99": 1330375,
+      "sum": 42352062302
+    },
+    "pop_build_ns": {
+      "n": 5,
+      "p50": 163647708,
+      "p95": 188966250,
+      "p99": 188966250,
+      "sum": 805838124
+    },
+    "pop_bytes": 160,
+    "pop_request_ns": {
+      "n": 246746,
+      "p50": 42,
+      "p95": 125,
+      "p99": 250,
+      "sum": 14776503
+    },
+    "prepare_s": 29.53308270825073,
+    "python_peak_rss_bytes": 1091321856,
+    "session_bytes": 1804216,
+    "verify_and_score_s": 15.199042583815753,
+    "worker_peak_rss_bytes": 165691392,
+    "worker_with_pipe_s": 44.00316970795393
+  },
+  "protocol_sha256": "482bd388db445ea1900f6d71845f16cb8907c46c64b47a22a2fe75cd34b23b3f",
+  "python": "3.15.3",
+  "quality": {
+    "all": {
+      "distinct_items": 72440,
+      "item_coverage": 0.8670071783545003,
+      "native_ndcg": 0.16173627871522542,
+      "native_recall": 0.19243979638980976,
+      "pop_ndcg": 0.005545202259521193,
+      "pop_recall": 0.011821198047114576,
+      "reachable": 232098,
+      "repeat_targets": 52168,
+      "requests": 246746,
+      "target_coverage": 0.9399572338047334,
+      "targets": 246924
+    },
+    "cold_user": {
+      "distinct_items": 65465,
+      "item_coverage": 0.8772015580844726,
+      "native_ndcg": 0.14262145076911414,
+      "native_recall": 0.1719862664273967,
+      "pop_ndcg": 0.0061154460402931664,
+      "pop_recall": 0.01271243763579139,
+      "reachable": 192743,
+      "repeat_targets": 36084,
+      "requests": 204511,
+      "target_coverage": 0.9419097883985731,
+      "targets": 204630
+    },
+    "contains_unseen": {
+      "distinct_items": 9651,
+      "item_coverage": 0.0017614754947673816,
+      "native_ndcg": 0.00010054391878185979,
+      "native_recall": 0.00010119409026512852,
+      "pop_ndcg": 0.0,
+      "pop_recall": 0.0,
+      "reachable": 17,
+      "repeat_targets": 2532,
+      "requests": 14823,
+      "target_coverage": 0.0011453210267466146,
+      "targets": 14843
+    },
+    "fallback": {
+      "distinct_items": 58544,
+      "item_coverage": 0.8652295709210167,
+      "native_ndcg": 0.0072197194089009,
+      "native_recall": 0.013668126199616123,
+      "pop_ndcg": 0.0072197194089009,
+      "pop_recall": 0.013668126199616123,
+      "reachable": 122190,
+      "repeat_targets": 2539,
+      "requests": 133376,
+      "target_coverage": 0.916008216261601,
+      "targets": 133394
+    },
+    "known_seed": {
+      "distinct_items": 36648,
+      "item_coverage": 0.9287819253438114,
+      "native_ndcg": 0.3435198247506868,
+      "native_recall": 0.40275866631383966,
+      "pop_ndcg": 0.0035751890345439626,
+      "pop_recall": 0.009648349063538269,
+      "reachable": 109908,
+      "repeat_targets": 49629,
+      "requests": 113370,
+      "target_coverage": 0.9680965383599048,
+      "targets": 113530
+    },
+    "transactions": {
+      "distinct_items": 1495,
+      "item_coverage": 0.954515050167224,
+      "native_ndcg": 0.715801599765343,
+      "native_recall": 0.7321529745042493,
+      "pop_ndcg": 0.005274032718910124,
+      "pop_recall": 0.016619452313503303,
+      "reachable": 1823,
+      "repeat_targets": 1840,
+      "requests": 1765,
+      "target_coverage": 0.9609910384818134,
+      "targets": 1897
+    }
+  }
+}

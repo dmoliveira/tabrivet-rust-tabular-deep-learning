@@ -1,0 +1,37 @@
+{
+  "revision": "sift-128-euclidean",
+  "sha256": "dd6f0a6ed6b7ebb8934680f861a33ed01ff33991eaee4fd60914d854a0ca5984",
+  "base": 1000000,
+  "dimensions": 128,
+  "queries": 10000,
+  "recall_at_10": 0.99935,
+  "total_hits": 99935,
+  "queries_with_misses": 65,
+  "stored_cutoff_ties": 137,
+  "misses_on_tied_queries": 65,
+  "misses_equal_distance_profile": 65,
+  "scipy": {
+    "ordered_matches_of_10": 10,
+    "max_distance_error": 1.4091245191139024e-05
+  },
+  "build_s": 0.577623666,
+  "index_bytes": 568000000,
+  "worker_peak_rss_bytes": 1089421312,
+  "wall_s": 165.987312,
+  "qps": 60.246,
+  "batch_ms": {
+    "p50": 243.036709,
+    "p95": 387.724292,
+    "p99": 505.180417
+  },
+  "host_load_1m_before_after": [
+    29.35,
+    21.9
+  ],
+  "callers": 2,
+  "batch": 8,
+  "numpy": "2.3.5",
+  "scipy_version": "1.18.1",
+  "h5py": "3.15.1",
+  "python": "3.12.16"
+}

@@ -199,17 +199,20 @@ impl<T> TopK<T> {
         if self.heap.len() == self.k && self.heap.peek().is_some_and(|worst| score <= worst.score) {
             return Ok(());
         }
-        let entry = Entry {
+        self.insert(Entry {
             score,
             index,
             value: value(),
-        };
+        });
+        Ok(())
+    }
+
+    fn insert(&mut self, entry: Entry<T>) {
         if self.heap.len() < self.k {
             self.heap.push(entry);
         } else if let Some(mut worst) = self.heap.peek_mut() {
             *worst = entry;
         }
-        Ok(())
     }
 
     pub fn take(&mut self) -> Vec<Entry<T>> {
@@ -224,6 +227,23 @@ impl<T> TopK<T> {
         entries.clear();
         self.heap = BinaryHeap::from(entries);
         result
+    }
+}
+
+impl TopK<usize> {
+    // For an entire query visited out of catalog order. Each ID occurs
+    // once. In contrast to add_with, a later arrival can win an equal score.
+    fn add_by_id(&mut self, score: f64, id: usize) -> Result<()> {
+        ensure!(score.is_finite(), "non-finite ranking score");
+        let entry = Entry {
+            score,
+            index: id as u64,
+            value: id,
+        };
+        if self.heap.len() < self.k || self.heap.peek().is_some_and(|worst| entry < *worst) {
+            self.insert(entry);
+        }
+        Ok(())
     }
 }
 
