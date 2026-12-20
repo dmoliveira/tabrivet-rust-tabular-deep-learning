@@ -599,7 +599,12 @@ split-clock digests and overlapping pass intervals. Each split digest covers
 the private fit, score and serving records for all its models. The checker
 also rejects unexpected fields in runtime and supervised records before
 publication. It cross-checks schedules, quality and resource
-limits. For the three HIGGS jobs and six temporal jobs, it checks that
+limits. For Amazon and RetailRocket it checks that requests with a known
+last product and requests served by popularity add up to the full replay.
+Recall and NDCG use the number of timestamp groups as weights. The worker
+clock includes five index builds and both serving methods. Building the
+index includes popularity, so those build times count once.
+For the three HIGGS jobs and six temporal jobs, it checks that
 the measured phases fit their enclosing timers. For OTTO list generation,
 the total time must also cover the minimum implied by the block p50,
 p95 and p99. It then regenerates the Markdown and its SHA-256
