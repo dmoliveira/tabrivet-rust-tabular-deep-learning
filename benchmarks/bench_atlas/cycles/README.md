@@ -91,7 +91,8 @@ jobs discard scratch after verification. Never publish the run directory.
 
 Plan for at least 6 GiB free for scratch, in addition to the build and datasets.
 Dense HIGGS needs about 2.9 GiB of temporary CSV. The runner requires
-4 GiB above the disk reserve before it starts this job. It owns the compact
+4 GiB above the disk reserve before it starts this job. The [HIGGS pilot](../../atlas_higgs/memory.md)
+requires 1.5 GiB above the reserve for its temporary file. The runner owns the compact
 scratch directory, so a stopped worker can leave its receipts and logs
 without stranding gigabytes of partial temporary inputs.
 The runner takes an exclusive lock on the pass and samples group RSS, host

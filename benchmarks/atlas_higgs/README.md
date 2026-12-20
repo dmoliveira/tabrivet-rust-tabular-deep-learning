@@ -6,7 +6,7 @@ host, no warm-up or repeats. No tuning or equal-compute claim. A faster run
 with lower ROC-AUC is a tradeoff, not a matched-quality speedup.
 
 Verify Bench Atlas UCI 280 `uci-280-csv-gz` bytes and SHA-256 against metadata.
-Decode headerless rows once in memory in file order. Require finite float32,
+Decode headerless rows once in file order. Require finite float32,
 binary first column, clip all 28 predictors to [-8, 8], no other scaling.
 First 10 million fit, next 500,000 validation, last 500,000 test. Preserve
 the source split without deduplication; no event grouping information.
@@ -38,9 +38,27 @@ Bench Atlas checkout with the pinned gzip, and Python with NumPy, pandas,
 SciPy, sklearn and XGBoost:
 
 ```sh
+mkdir -p runs
 cargo build --release --locked --example atlas_higgs
 python -B benchmarks/atlas_higgs/evaluate.py "${BENCH_ATLAS:-../BenchAtlas}" \
-  target/release/examples/atlas_higgs
+  target/release/examples/atlas_higgs --scratch-parent runs
+```
+
+Use an existing, private local scratch directory. The [bounded replay](memory.md)
+decodes blocks of 100,000 rows. The pilot rewinds a temporary 1,276,000,000-byte
+file for each worker. The original in-memory pilot below used a pipe. Both
+handoffs sit outside the fit and inference clocks. The dense follow-up writes
+its three CSVs directly from blocks, with no extra binary file.
+
+To check the handoff before comparing results, use a full Git checkout
+and a new scratch directory. This one-time check needs room in memory
+for the original decoded table.
+
+```sh
+mkdir runs/higgs-check
+git show 81a7af8:benchmarks/atlas_higgs/evaluate.py > runs/higgs-check/original.py
+python -B benchmarks/atlas_higgs/check_decode.py "${BENCH_ATLAS:-../BenchAtlas}" \
+  runs/higgs-check/original.py
 ```
 
 ## Observations

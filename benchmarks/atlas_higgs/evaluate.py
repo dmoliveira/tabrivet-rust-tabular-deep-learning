@@ -1,4 +1,5 @@
-"""Decode once, run isolated HIGGS workers, verify their test scores."""
+"""Decode once in bounded blocks, run isolated HIGGS workers, verify their scores."""
+import argparse
 import hashlib
 import json
 import os
@@ -7,6 +8,7 @@ import platform
 import resource
 import subprocess
 import sys
+from tempfile import TemporaryFile
 from time import perf_counter
 
 for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
@@ -33,26 +35,52 @@ def decode(atlas):
     with source.open("rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
     assert digest == expected["sha256"]
-    rows = np.empty((TOTAL, 29), dtype=np.float32)
-    n = 0
-    with pd.read_csv(source, header=None, dtype=np.float32, chunksize=BLOCK) as chunks:
-        for frame in chunks:
-            a = frame.to_numpy()
-            assert a.shape == (BLOCK, 29) and np.isfinite(a).all()
-            assert np.isin(a[:, 0], [0, 1]).all()
-            rows[n:n+BLOCK, 0] = a[:, 0]
-            np.clip(a[:, 1:], -8, 8, out=rows[n:n+BLOCK, 1:])
-            n += BLOCK
-    assert n == TOTAL
-    return rows, digest, pd.__version__
+
+    def blocks():
+        with pd.read_csv(source, header=None, dtype=np.float32, chunksize=BLOCK) as chunks:
+            for _, frame in zip(range(0, TOTAL, BLOCK), chunks, strict=True):
+                a = frame.to_numpy()
+                assert a.shape == (BLOCK, 29) and np.isfinite(a).all()
+                assert np.isin(a[:, 0], [0, 1]).all()
+                rows = np.empty((BLOCK, 29), dtype=np.float32)
+                rows[:, 0] = a[:, 0]
+                np.clip(a[:, 1:], -8, 8, out=rows[:, 1:])
+                yield rows
+
+    return blocks(), digest, pd.__version__
+
+
+def stage(blocks, scratch):
+    """Only the test labels and counts have to outlive the decoder."""
+    assert all(boundary % BLOCK == 0 for boundary in (FIT, VALID, TOTAL))
+    positives = [0, 0, 0]
+    test = np.empty(TEST, dtype=np.float32)
+    for i, rows in zip(range(0, TOTAL, BLOCK), blocks, strict=True):
+        labels = rows[:, 0]
+        positives[int(i >= FIT) + int(i >= VALID)] += int(labels.sum(dtype=np.int64))
+        if i >= VALID:
+            test[i-VALID:i-VALID+BLOCK] = labels
+        written = scratch.write(memoryview(rows).cast("B"))
+        assert written == rows.nbytes
+    assert scratch.tell() == TOTAL * 29 * 4
+    return positives, test
+
+
+def inputs(source):
+    x = np.empty((TOTAL, 28), dtype=np.float32)
+    y = np.empty(TOTAL, dtype=np.float32)
+    rows = np.empty((BLOCK, 29), dtype=np.float32)
+    for i in range(0, TOTAL, BLOCK):
+        length = source.readinto(rows)
+        assert length == rows.nbytes
+        x[i:i+BLOCK] = rows[:, 1:]
+        y[i:i+BLOCK] = rows[:, 0]
+    assert not source.read(1)
+    return x, y
 
 
 def worker(engine):
-    a = np.empty((TOTAL, 29), dtype=np.float32)
-    assert sys.stdin.buffer.readinto(a) == a.nbytes and not sys.stdin.buffer.read(1)
-    x = a[:, 1:].copy()
-    y = a[:, 0].copy()
-    del a
+    x, y = inputs(sys.stdin.buffer)
     test = x[VALID:]
     stats = {}
     if engine == "xgboost":
@@ -113,28 +141,29 @@ def verify(y, p):
     return scores
 
 
-def evaluate(atlas, binary):
+def evaluate(atlas, binary, scratch):
     import scipy
     import sklearn
 
     verify(np.array([0, 1, 0, 1]), np.array([0., .5, .5, 1.]))
-    rows, digest, pandas_version = decode(Path(atlas))
-    y = rows[:, 0]
+    blocks, digest, pandas_version = decode(Path(atlas))
+    positives, y = stage(blocks, scratch)
     results = {}
     for engine in ("tabrivet", "xgboost", "sklearn"):
         print(f"Running {engine}", file=sys.stderr, flush=True)
         cmd = [binary] if engine == "tabrivet" else [sys.executable, "-B", __file__, engine]
-        out = subprocess.run(cmd, input=memoryview(rows).cast("B"), stdout=subprocess.PIPE,
-                             check=True, timeout=420).stdout
+        scratch.seek(0)
+        out = subprocess.run(cmd, stdin=scratch, stdout=subprocess.PIPE, check=True, timeout=420).stdout
+        assert scratch.tell() == TOTAL * 29 * 4
         p = np.frombuffer(out, dtype=np.float32, count=TEST).astype(np.float64)
         stats = json.loads(out[TEST*4:])
         assert 0 < stats["peak_rss_bytes"] < 10 * 2**30
         assert stats["fit_s"] > 0 and stats["infer_s"] > 0
-        stats.update(verify(y[VALID:], p), test_rows_s=TEST/stats["infer_s"])
+        stats.update(verify(y, p), test_rows_s=TEST/stats["infer_s"])
         results[engine] = stats
     return dict(dataset="HIGGS", sha256=digest, seed=42, threads=1,
                 split=["fit", "validation", "test"], rows=[FIT, VALID-FIT, TEST],
-                positives=[int(s.sum()) for s in (y[:FIT], y[FIT:VALID], y[VALID:])],
+                positives=positives,
                 platform=platform.system(), arch=platform.machine(), python=platform.python_version(),
                 numpy=np.__version__, pandas=pandas_version, scipy=scipy.__version__,
                 sklearn=sklearn.__version__, engines=results)
@@ -143,7 +172,13 @@ def evaluate(atlas, binary):
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run with assertions enabled")
-    if len(sys.argv) == 2:
+    if len(sys.argv) == 2 and sys.argv[1] in ("xgboost", "sklearn"):
         worker(sys.argv[1])
     else:
-        print(json.dumps(evaluate(*sys.argv[1:]), indent=2, allow_nan=False))
+        cli = argparse.ArgumentParser(description=__doc__)
+        cli.add_argument("atlas", type=Path)
+        cli.add_argument("binary", type=Path)
+        cli.add_argument("--scratch-parent", type=Path)
+        args = cli.parse_args()
+        with TemporaryFile(dir=args.scratch_parent, buffering=0) as scratch:
+            print(json.dumps(evaluate(args.atlas, args.binary, scratch), indent=2, allow_nan=False))

@@ -9,7 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
-from evaluate import BLOCK, FIT, VALID, decode, np, verify
+from evaluate import BLOCK, FIT, TEST, VALID, decode, np, verify
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "bench_atlas"))
@@ -22,30 +22,38 @@ def prepare(atlas, folder):
     import pandas as pd
 
     reference = read(HERE / "results.json")
+    require(reference["rows"] == [FIT, VALID-FIT, TEST]
+            and reference["split"] == ["fit", "validation", "test"], "HIGGS split")
     start = perf_counter()
-    rows, sha, _ = decode(atlas)
+    blocks, sha, _ = decode(atlas)
     require(reference["sha256"] == sha, "HIGGS source changed")
     parts = {}
     names = ["target", *(f"x{i}" for i in range(28))]
-    for key, data in zip(reference["split"], np.split(rows, [FIT, VALID]), strict=True):
+    test = np.empty(TEST, dtype="<f4")
+    for key, count in zip(reference["split"], reference["rows"], strict=True):
         name = "valid" if key == "validation" else key
         path = folder / f"{name}.csv"
+        require(count % BLOCK == 0, "unaligned partition")
+        positive = 0
         with path.open("xb") as out:
-            for offset in range(0, len(data), BLOCK):
+            for offset in range(0, count, BLOCK):
                 require(shutil.disk_usage(folder).free >= 768 * 2**20, "low scratch space")
-                block = data[offset:offset+BLOCK]
+                block = next(blocks)
+                positive += int(block[:, 0].sum(dtype=np.int64))
+                if name == "test":
+                    test[offset:offset+BLOCK] = block[:, 0]
                 frame = pd.DataFrame(block, columns=names)
                 frame["target"] = frame.target.astype(int)
                 buf = frame.to_csv(index=False, header=offset == 0, lineterminator="\n").encode()
                 check = pd.read_csv(BytesIO(buf), header=0 if offset == 0 else None, dtype=np.float32)
                 require(np.array_equal(block, check.to_numpy()), "float32 CSV round-trip")
                 out.write(buf)
-        positive = int(data[:, 0].sum(dtype=np.int64))
-        parts[name] = dict(rows=len(data), counts=[len(data)-positive, positive], csv_sha256=digest(path))
-        print(name, len(data), path.stat().st_size, flush=True)
+        parts[name] = dict(rows=count, counts=[count-positive, positive], csv_sha256=digest(path))
+        print(name, count, path.stat().st_size, flush=True)
+    require(next(blocks, None) is None, "unexpected extra HIGGS rows")
     require([v["rows"] for v in parts.values()] == reference["rows"] and
             [v["counts"][1] for v in parts.values()] == reference["positives"], "HIGGS partition")
-    rows[VALID:, 0].astype("<f4").tofile(folder / "test.y")
+    test.tofile(folder / "test.y")
     return dict(id="higgs", classes=2, partitions=parts, sha256=sha, preparation_s=perf_counter()-start)
 
 

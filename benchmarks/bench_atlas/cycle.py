@@ -115,7 +115,8 @@ def command(args, name, folder, release):
         return [BENCH / "atlas_temporal/session.py", atlas, binary / "atlas_sessions",
                 *(["--fill"] if name == "fill" else [])]
     if name == "pilot":
-        return [BENCH / "atlas_higgs/evaluate.py", atlas, binary / "atlas_higgs"]
+        return [BENCH / "atlas_higgs/evaluate.py", atlas, binary / "atlas_higgs",
+                "--scratch-parent", folder]
     check(name == "dense", "unknown workload")
     return [BENCH / "atlas_higgs/dense.py", atlas, folder / "work",
             "--previous", args.previous, "--compact"]
@@ -182,7 +183,7 @@ def collect(args, env):
             continue
         prior = attempts(root, name)
         check(not prior or args.retry, f"inspect {name} before --retry")
-        scratch = 4096 if name == "dense" else 1024 if name in SCALE + ["fashion", "cover"] else 128
+        scratch = {"dense": 4096, "pilot": 1536}.get(name, 1024 if name in SCALE + ["fashion", "cover"] else 128)
         check(not pressure() and shutil.disk_usage(root).free > (args.reserve_mib + scratch) * MIB,
               f"{name}: insufficient host headroom")
         folder = root / "tasks" / name / f"attempt-{len(prior)+1:03}"
