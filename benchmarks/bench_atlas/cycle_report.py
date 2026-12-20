@@ -261,11 +261,15 @@ def main():
     check(not args.publish, "--publish requires --collect")
     paths = [args.input] if args.input else sorted((HERE / "cycles").glob("[0-9][0-9][0-9].json"))
     check(paths, "no passes found")
+    receipts = set()
     for path in paths:
         data = read(path)
         raw, text = report(data, reference, path.stem)
         check(raw == path.read_bytes() and text == path.with_suffix(".md").read_text(encoding="utf-8"),
               f"{path.name}: aggregate or Markdown drift")
+        for record in data["processes"].values():
+            check(record["receipt"] not in receipts, f"{path.name}: reused job receipt")
+            receipts.add(record["receipt"])
         print(path.name, "verified: 50 catalogue entries, 227 supervised fits, 23 companion jobs")
 
 

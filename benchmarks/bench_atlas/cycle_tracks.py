@@ -106,27 +106,47 @@ def tracks(data, catalogue):
     prior = published_tracks()
     sources = dict(session="otto", fill="otto", topics="rcv1", pilot="higgs", dense="higgs", churn="rel")
     records = data["companions"]
+    methods = changed = 0
     for name, rec in records.items():
         label = catalogue[sources.get(name, name)]["name"]
         for current, old in zip(rows(name, rec), rows(name, prior[name]), strict=True):
             method, count, metric, score, sd, fit, response, rss = current
             check(current[:3] == old[:3] and (metric in ("AUUC", "ARI") or score >= 0)
                   and positive(fit) and positive(rss), name)
+            methods += 1
+            changed += score != old[3]
             spread = "" if sd is None else f" ± {sd:.6f}"
             yield (f"| {label} | {method} | {count} | {metric} | {old[3]:.6f} → {score:.6f}{spread} "
-                   f"| {fit:.6f} | {response} | {rss:,.2f} |")
+                    f"| {fit:.6f} | {response} | {rss:,.2f} |")
+    yield ""
+    yield (f"**{changed}/{methods} primary values changed** before display rounding. "
+           "These are method rows, including controls and the two OTTO recency checks. "
+           "Matching aggregate scores alone cannot establish identical predictions.")
     yield ""
     if "m5" in records:
         yield (f'* M5: forecasting tiles the last week. Reading, joining, forecasting and scoring all levels '
                f'took **{records["m5"]["wall_s"]:.3f} s** after verification.')
     if "topics" in records:
         r = records["topics"]
-        yield f'* RCV1: {r["different"]:,} differing decisions out of {r["rows"] * r["topics"]:,}.'
+        yield (f'* RCV1: {r["different"]:,} differing decisions out of {r["rows"] * r["topics"]:,}; '
+               f'macro-F1 {r["macro_f1"]:.6f}.')
     for key in EVENTS:
         if key in records:
             r = records[key]["performance"]["known_seed_request_ns"]
-            yield (f'* {catalogue[key]["name"]}: {r["n"]:,} requests with a known seed, '
+            q = records[key]["quality"]["all"]
+            k = 10 if key == "amazon" else 20
+            yield (f'* {catalogue[key]["name"]}: Rust Recall@{k} {q["native_recall"]:.6f}, '
+                   f'NDCG@{k} {q["native_ndcg"]:.6f}. The catalogue covers {q["reachable"]:,} '
+                   f'of {q["targets"]:,} targets. {r["n"]:,} requests with a known seed, '
                    f'p95 {latency(r["p95"] / 1000)}. The table includes popularity fallback.')
+    if "fill" in records:
+        parts = records["fill"]["per_type"].values()
+        yield (f'* OTTO: popularity filled spare slots for {sum(p["fill_new_hits"] for p in parts):,} '
+               f'new-product hits, retaining {sum(p["fill_repeat_hits"] for p in parts):,} repeat hits.')
+    if "pilot" in records:
+        for key, row in records["pilot"]["engines"].items():
+            yield (f'* HIGGS pilot · {key}: accuracy {row["accuracy"]:.6f}, '
+                   f'log loss {row["logloss"]:.6f}, 500,000-row inference {row["infer_s"]:.3f} s.')
     if "dense" in records:
         r = records["dense"]["run"]
         s = r["serving"]

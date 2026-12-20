@@ -200,6 +200,11 @@ def companions(data, reference):
             check(all(rec["data"][k] == old["data"][k] for k in ("train", "test", "validation", "catalogue"))
                   and rec["performance"]["native_request_ns"]["n"] == rec["quality"]["all"]["requests"]
                   == old["quality"]["all"]["requests"], "event request counts")
+            q = rec["quality"]["all"]
+            check(q["targets"] == old["quality"]["all"]["targets"] and 0 <= q["reachable"] <= q["targets"]
+                  and q["reachable"] / q["targets"] == q["target_coverage"]
+                  and all(0 <= q[k] <= 1 for k in ("native_recall", "native_ndcg", "pop_recall", "pop_ndcg")),
+                  "event target coverage or quality")
         elif key in VECTORS:
             check(all(rec[k] == old[k] for k in ("base", "dimensions", "queries", "batch", "callers"))
                   and 0 <= rec["total_hits"] <= rec["queries"] * 10, "vector split")
@@ -214,7 +219,16 @@ def companions(data, reference):
                   and rec["queries"] == 300 and rec["documents"] == 5183, "SciFact identity")
         elif key == "pilot":
             check(rec["rows"] == old["rows"] and rec["positives"] == old["positives"]
-                  and rec["engines"]["xgboost"]["version"] == "3.4.1", "pilot split or version")
+                  and rec["engines"]["xgboost"]["version"] == "3.4.1"
+                  and rec["engines"]["sklearn"]["version"] == data["manifest"]["packages"]["scikit-learn"],
+                  "pilot split or version")
+            n = rec["rows"][-1]
+            for row in rec["engines"].values():
+                check(0 <= row["roc_auc"] <= 1 and 0 <= row["accuracy"] <= 1 and row["logloss"] >= 0
+                      and round(row["accuracy"] * n) / n == row["accuracy"]
+                      and min(row["infer_s"], row["fit_s"], row["peak_rss_bytes"]) > 0
+                      and math.isclose(n / row["infer_s"], row["test_rows_s"], rel_tol=1e-12),
+                      "pilot score or throughput")
         elif key == "dense":
             check(rec["partitions"] == old["partitions"], "dense split")
             validate_trial(trial(rec["run"]), old["run"])
