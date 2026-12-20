@@ -15,6 +15,7 @@
 [ESC-50 training percentile protocol](percentiles/protocol.md) ·
 [Notebook](compare.ipynb) · [Full pass reports and replay instructions](cycles/) ·
 [TabRivet vs XGBoost and sklearn](cycles/engines.md) ·
+[Recommendation quality and time by route](cycles/recommendations.md) ·
 [Recurring costs and prediction changes](cycles/trends.md)
 
 Try **Forest Cover** first. Numeric ramps raised TabRivet accuracy from

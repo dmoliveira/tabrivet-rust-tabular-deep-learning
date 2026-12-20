@@ -63,6 +63,8 @@ for recommending *new* products.
 
 Both overall request medians reflect fallback, not index search. See JSON
 for control timings, exact boundaries, coverage slices and storage.
+The [full-pass comparison](../bench_atlas/cycles/recommendations.md) shows
+how often cosine search ran and how much of the request time it used.
 
 ## Visiting only shared products
 

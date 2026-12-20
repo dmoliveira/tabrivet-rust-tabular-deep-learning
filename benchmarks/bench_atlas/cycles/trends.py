@@ -12,6 +12,7 @@ from cycle_report import ENGINES, MIB, NAMES, archive, compared, cost_flags
 from cycle_tracks import rows
 from cycles.durations import durations
 from cycles.engines import chart as engine_chart, engines
+from cycles.recommendations import chart as recommendation_chart, recommendations
 from evidence import check, read
 
 MEMORY = {"m5": "M5", "dense": "HIGGS dense", "pilot": "HIGGS pilot", "fashion": "Fashion-MNIST",
@@ -209,7 +210,8 @@ def render(passes, reference):
            "full scores, worker peaks, serving latency and retry log. "
            "[Compare p50, p95 and p99 on flagged requests](serving.md). "
            "[Compare job times, retries and gaps](durations.md). "
-           "[Compare TabRivet to each reference engine](engines.md).")
+           "[Compare TabRivet to each reference engine](engines.md). "
+           "[Separate cosine search from popularity fallback](recommendations.md).")
     yield ""
     yield "## Resource-intensive jobs"
     yield ""
@@ -262,7 +264,7 @@ def render(passes, reference):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="regenerate history, job times, engine comparisons and charts")
+    parser.add_argument("--write", action="store_true", help="regenerate full-pass summaries and charts")
     args = parser.parse_args()
     base = read(HERE.parent / "results.json")
     files = sorted(HERE.glob("[0-9][0-9][0-9].json"))
@@ -270,7 +272,9 @@ if __name__ == "__main__":
     verified = dict(archive(files, base))
     for name, lines in (("trends.md", render(verified, base)), ("serving.md", serving(verified, base)),
                          ("durations.md", durations(verified)), ("memory.svg", memory_chart(verified)),
-                         ("engines.md", engines(verified)), ("engines.svg", engine_chart(verified))):
+                         ("engines.md", engines(verified)), ("engines.svg", engine_chart(verified)),
+                         ("recommendations.md", recommendations(verified)),
+                         ("recommendations.svg", recommendation_chart(verified))):
         text = "\n".join(lines) + "\n"
         dest = HERE / name
         if args.write:

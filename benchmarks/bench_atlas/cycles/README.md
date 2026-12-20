@@ -2,6 +2,7 @@
 
 [History across passes](trends.md) tracks changes in models, checkpoints and
 predictions. Compare [TabRivet with each reference engine](engines.md),
+[cosine search with popularity fallback](recommendations.md),
 [time by job and processing step](durations.md),
 [HIGGS and temporal timings](durations.md#inside-the-companion-jobs),
 [p50, p95 and p99 on flagged requests](serving.md),
@@ -613,6 +614,7 @@ requires the private run or a new replay.
 
 After reviewing and adding a new pair here, run
 `python3 -B benchmarks/bench_atlas/cycles/trends.py --write` to rebuild
-the history, job durations, serving percentiles, [engine comparisons](engines.md)
-and both charts. With no arguments this checks every pair and all summaries
+the history, job durations, serving percentiles, [engine comparisons](engines.md),
+[recommendation routes](recommendations.md) and charts.
+With no arguments this checks every pair and all summaries
 offline. Number reports in time order, starting at `001` without gaps.

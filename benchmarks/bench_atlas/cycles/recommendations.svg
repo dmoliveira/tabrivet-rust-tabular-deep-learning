@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 246" role="img" aria-labelledby="title desc">
+<title id="title">Pass 004 · cosine search as a share of requests and time</title>
+<desc id="desc">Each bar runs from zero to 100%. The colored part shows requests with a known last product. The remainder used popularity fallback.</desc>
+<rect width="760" height="246" rx="12" fill="#f6f8fb"/>
+<g font-family="system-ui,sans-serif" fill="#172e49">
+<text x="22" y="33" font-size="21" font-weight="700">Pass 004 · share using cosine search</text>
+<text x="22" y="75" font-size="18" font-weight="600">All Beauty</text>
+<text x="22" y="113" font-size="16">Requests</text>
+<rect x="108" y="97" width="181" height="20" rx="3" fill="#dce5ed"/>
+<rect x="108" y="97" width="15.92" height="20" rx="3" fill="#08766d"/>
+<text x="366" y="113" text-anchor="end" font-size="16">8.80%</text>
+<text x="22" y="158" font-size="16">Time</text>
+<rect x="108" y="142" width="181" height="20" rx="3" fill="#dce5ed"/>
+<rect x="108" y="142" width="166.20" height="20" rx="3" fill="#355ba7"/>
+<text x="366" y="158" text-anchor="end" font-size="16">91.82%</text>
+<text x="392" y="75" font-size="18" font-weight="600">RetailRocket</text>
+<text x="392" y="113" font-size="16">Requests</text>
+<rect x="478" y="97" width="181" height="20" rx="3" fill="#dce5ed"/>
+<rect x="478" y="97" width="83.16" height="20" rx="3" fill="#08766d"/>
+<text x="736" y="113" text-anchor="end" font-size="16">45.95%</text>
+<text x="392" y="158" font-size="16">Time</text>
+<rect x="478" y="142" width="181" height="20" rx="3" fill="#dce5ed"/>
+<rect x="478" y="142" width="180.84" height="20" rx="3" fill="#355ba7"/>
+<text x="736" y="158" text-anchor="end" font-size="16">99.91%</text>
+<text x="22" y="211" font-size="15">Each bar represents 100% of requests or measured request time.</text>
+<text x="22" y="232" font-size="15">Gray shows popularity fallback.</text>
+</g></svg>
