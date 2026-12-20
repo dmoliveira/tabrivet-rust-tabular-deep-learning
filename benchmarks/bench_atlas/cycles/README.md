@@ -179,6 +179,36 @@ one row. This replay compares **different contiguous rows** against a full
 export. On the 64 probes, batches of 8, 16 and 64 matched that export, but
 32 did not. There is no single size above which all calls agreed.
 
+## Replay recurring single-row flags
+
+The [paired latency protocol](latency.md) fixes six blocks, both process
+orders and two serving paths. Keep the original Cancer and Fashion-MNIST
+models from a [noncompact study](../README.md#run-and-inspect) and use
+the [pinned environment](../README.md#rebuild-the-workers), including
+`ATLAS_XGBOOST` for 3.4.1. With a full Git checkout, create two private
+worker directories and a new output directory:
+
+```sh
+set -e
+for rev in 5b3449c 82c5d54; do
+  dest="runs/atlas/serving-$rev"
+  mkdir "$dest"
+  git archive "$rev" | tar -x -C "$dest"
+  cargo build --locked --release -j1 --manifest-path "$dest/Cargo.toml" \
+    -p xtask --features external-xgb --example atlas_tree
+  cp "$dest/target/release/examples/atlas_tree" "$dest/"
+  cp "$dest/benchmarks/bench_atlas/linear.py" "$dest/"
+done
+"$PY" -B benchmarks/bench_atlas/cycles/latency.py \
+  --study runs/atlas/main --collect runs/atlas/latency-pairs \
+  --original runs/atlas/serving-5b3449c --current runs/atlas/serving-82c5d54
+python3 -B benchmarks/bench_atlas/cycles/latency.py --input runs/atlas/latency-pairs/latency.json
+```
+
+The release hashes can differ in a new build. Keep the library, model,
+probe and score files fixed. Run alone on the benchmark host. Compare
+within pairs: these estimates do not time a library upgrade.
+
 ## Generate and verify a report
 
 From the same shell, preview the verified jobs or write the first full report

@@ -1,0 +1,245 @@
+"""Replay two recurring reference-worker flags with paired, order-balanced requests."""
+import argparse
+from importlib.metadata import version
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+from statistics import median
+import struct
+import subprocess
+import sys
+from time import perf_counter
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from atlas_paths import resolve
+from cycle import THREADS, write
+from cycle_records import fingerprint, positive
+from evidence import SEEDS, check, read, sha, valid_sha
+from ieee_report import minimum_elapsed_ns
+
+STUDY = HERE.parent / "results.json"
+PROTOCOL = HERE / "latency.md"
+BUILDS = ("original", "002")
+CASES = ("linear", *(f"tree-{seed}" for seed in SEEDS))
+SCRIPTS = ("d05e8b90f915b0c72bca2d6d9c540533816c80db4ab23962612b50d9f97ff97c",
+           "c693b65eef0b276f1349093059ece4c86e3544f696498e29bb695d74d3a2042e")
+TREES = ("ea47ac06ee7b3741ed91407f6888d8e03e2ccc7ba4fe66df3530c76815f5b3b7",
+         "e7467b798153dd18a26b1e60fae78f46dfe0753720c7f3fefe9583c67652110b")
+
+
+def schedule():
+    for i in range(6):
+        for j, case in enumerate(CASES):
+            yield i + 1, case, BUILDS if (i+j) % 2 == 0 else BUILDS[::-1]
+
+
+def reference():
+    main = read(STUDY)["main"]
+    for case in CASES:
+        engine, _, seed = case.partition("-")
+        task = main["cancer" if engine == "linear" else "fashion"]
+        row, = [r for r in task["runs"] if r["engine"] == engine and str(r["seed"] or "") == seed]
+        yield case, (task, row)
+
+
+def inputs(study):
+    records = {}
+    for case, (task, row) in reference():
+        folder = study / task["id"]
+        model = "model.npz" if case == "linear" else "trees.ubj"
+        check(sha(folder / case / model) == row["fit"]["model_sha256"]
+              and sha(folder / "probe.f32") == task["input"]["hashes"]["probe.f32"]
+              and sha(folder / case / "score.bin") == row["answers_sha256"], "model, probe or export drift")
+        size = task["classes"] * 8
+        with (folder / case / "score.bin").open("rb") as f:
+            rows = f.read(64 * size)
+        served = folder / case / "serve.bin"
+        fmt = "<" + "d" * task["classes"]
+        expected = struct.iter_unpack(fmt, rows[:size] + rows + rows)
+        peak = 0.
+        for a, b in zip(struct.iter_unpack(fmt, served.read_bytes()), expected, strict=True):
+            check(a.index(max(a)) == b.index(max(b))
+                  and all(abs(x-y) <= 1e-6 + 1e-5*abs(y) for x, y in zip(a, b)), "probe drift")
+            peak = max(peak, *(abs(x-y) for x, y in zip(a, b)))
+        check(row["probe"] == dict(max_abs=peak, decisions_changed=0, outside_tolerance=0), "probe error")
+        records[case] = dict(model=row["fit"]["model_sha256"], probe=task["input"]["hashes"]["probe.f32"],
+                             answers=row["answers_sha256"], served=sha(served))
+    return records
+
+
+def reduce_clocks(raw):
+    result = {k: raw[k] for k in ("load_ns", "first_ns", "peak_rss_bytes", "wall_s")}
+    total = raw["load_ns"] + raw["first_ns"]
+    for key, n in (("single", 512), ("batch", 128)):
+        values = sorted(raw[key])
+        check(len(values) == n and all(type(v) is int and v > 0 for v in values), "unresolved or missing clocks")
+        result[key] = [values[(p*n + 99)//100 - 1] for p in (50, 95, 99)]
+        total += sum(values)
+    check(total <= raw["wall_s"] * 1e9, "impossible summed clocks")
+    return dict(**result, clocks=fingerprint([raw["single"], raw["batch"]]))
+
+
+def run(folder, source, case, task, build, env):
+    folder.mkdir()
+    worker = "linear.py" if case == "linear" else "atlas_tree"
+    shape = [str(task["input"]["width"]), str(task["classes"])]
+    if case == "linear":
+        work = folder / "cancer"
+        (work / case).mkdir(parents=True)
+        for f in ("probe.f32", "linear/model.npz"):
+            shutil.copyfile(source / f, work / f)
+        cmd = [sys.executable, "-IB", build / worker, "serve", work, *shape]
+        output = work / case / "serve.bin"
+    else:
+        output = folder / "serve.bin"
+        cmd = [build / worker, "serve", source, source / case / "trees.ubj", *shape,
+               "--seed", case.split("-")[1], "--output", output]
+    start = perf_counter()
+    raw = subprocess.check_output(cmd, env=env, timeout=90)
+    wall = perf_counter() - start
+    clocks = dict(**json.loads(raw), wall_s=wall)
+    write(folder / "clocks.json", clocks)
+    check(output.read_bytes() == (source / case / "serve.bin").read_bytes(), "changed served values")
+    return dict(**reduce_clocks(clocks), served=sha(output))
+
+
+def collect(args):
+    env = dict(os.environ, **dict.fromkeys(THREADS, "1"), ATLAS_XGBOOST_VERSION="3.4.1")
+    builds = dict(zip(BUILDS, (args.original, args.current), strict=True))
+
+    def identity():
+        library = Path(env["ATLAS_XGBOOST"])
+        return dict(library=sha(library), scripts=[sha(d / "linear.py") for d in builds.values()],
+                    trees=[sha(d / "atlas_tree") for d in builds.values()])
+
+    workers = identity()
+    check(tuple(workers["scripts"]) == SCRIPTS and workers["library"] ==
+          read(HERE.parent / "direct.json")["libraries"]["3.4.1"], "wrong script or library")
+    records = inputs(args.study)
+    tasks = dict(reference())
+    args.collect.mkdir(mode=0o700)
+    pairs = []
+    for block, case, order in schedule():
+        task = tasks[case][0]
+        pair = {key: run(args.collect / f"{block}-{case}-{key}", args.study / task["id"],
+                         case, task, builds[key], env) for key in order}
+        pairs.append(dict(block=block, case=case, pair=pair))
+        print(block, case, "verified", flush=True)
+    check(workers == identity() and records == inputs(args.study), "workers or inputs changed")
+    result = dict(protocol=sha(PROTOCOL), study=sha(STUDY), python=platform.python_version(),
+                  packages={k: version(k) for k in ("scikit-learn", "numpy", "scipy")},
+                  workers=workers, inputs=records, pairs=pairs)
+    validate(result)
+    write(args.collect / "latency.json", result)
+    return result
+
+
+def validate(data, *, published=False):
+    manifest = read(HERE / "001.json")["manifest"]
+    pins = data["workers"]
+    check(data["protocol"] == sha(PROTOCOL) and data["study"] == sha(STUDY)
+          and data["python"] == manifest["python"] and data["packages"] ==
+          {k: manifest["packages"][k] for k in ("scikit-learn", "numpy", "scipy")}
+          and pins["library"] == manifest["workers"]["3.4.1"] and tuple(pins["scripts"]) == SCRIPTS
+          and len(pins["trees"]) == len(set(pins["trees"])) == 2 and all(map(valid_sha, pins["trees"]))
+          and (not published or tuple(pins["trees"]) == TREES), "worker, environment or study identity")
+    check(tuple(data["inputs"]) == CASES, "case coverage")
+    for key, (task, row) in reference():
+        r = data["inputs"][key]
+        check(r["model"] == row["fit"]["model_sha256"] and r["answers"] == row["answers_sha256"]
+              and r["probe"] == task["input"]["hashes"]["probe.f32"] and valid_sha(r["served"]), "input identity")
+    seen = set()
+    for row, expected in zip(data["pairs"], schedule(), strict=True):
+        check((row["block"], row["case"], tuple(row["pair"])) == expected, "pair order")
+        for r in row["pair"].values():
+            check(r["served"] == data["inputs"][row["case"]]["served"]
+                  and valid_sha(r["clocks"]) and r["clocks"] not in seen, "output or repeated clocks")
+            seen.add(r["clocks"])
+            check(positive(r["wall_s"]) and all(type(r[k]) is int and r[k] > 0 for k in
+                  ("first_ns", "load_ns", "peak_rss_bytes")), "startup, RSS or wall")
+            minimum = r["load_ns"] + r["first_ns"]
+            for key, count in (("single", 512), ("batch", 128)):
+                a, b, c = r[key]
+                check(all(type(v) is int for v in r[key]) and 0 < a <= b <= c, "percentile order")
+                minimum += minimum_elapsed_ns(count, r[key])
+            check(minimum <= r["wall_s"] * 1e9, "impossible latency")
+
+
+def crosses(a, b):
+    return b - a >= 1000 and 4 * (b - a) >= a
+
+
+def decision(pairs, cases):
+    by_model = []
+    orders = dict.fromkeys(BUILDS, 0)
+    for case in cases:
+        rows = [p["pair"] for p in pairs if p["case"] == case]
+        by_model.append([median(r[k]["single"][1] for r in rows) for k in BUILDS])
+        for pair in rows:
+            orders[next(iter(pair))] += int(crosses(*(pair[k]["single"][1] for k in BUILDS)))
+    center = list(map(median, zip(*by_model)))
+    flags = sum(crosses(*v) for v in by_model)
+    passed = (crosses(*center) and flags > len(cases)//2 and min(orders.values()) > 3*len(cases)//2)
+    return center, flags, orders, passed
+
+
+def report(data):
+    yield "# Single-row latency · did the two recurring flags reproduce?"
+    yield ""
+    yield ("Six pairs per saved model, alternating first worker. Each cell runs from the original "
+           "study worker to the pass 002 worker. Medians across fresh processes, with the full "
+           "range of single-row p95s. The library versions are fixed.")
+    for name, cases in (("Cancer · sklearn ridge", CASES[:1]), ("Fashion-MNIST · XGBoost", CASES[1:])):
+        center, flags, orders, passed = decision(data["pairs"], cases)
+        n = 3*len(cases)
+        yield ""
+        yield f'## {name} · flag {"reproduced" if passed else "did not reproduce"}'
+        yield ""
+        yield (f'Median single p95 {center[0]/1000:.3f} → {center[1]/1000:.3f} µs. '
+               f'Both limits crossed on {flags}/{len(cases)} model medians, '
+               f'{orders["original"]}/{n} original-first pairs and {orders["002"]}/{n} pass-002-first pairs.')
+        yield ""
+        yield "| Model | Single p95 µs (range) | Batch-64 p95 µs | Worker peak MiB |"
+        yield "|---|---|---|---|"
+        for case in cases:
+            rows = [p["pair"] for p in data["pairs"] if p["case"] == case]
+
+            def cell(key):
+                def show(worker):
+                    v = [(p[worker][key][1]/1000 if key != "peak_rss_bytes" else p[worker][key]/2**20)
+                         for p in rows]
+                    span = f" ({min(v):.3f}–{max(v):.3f})" if key == "single" else ""
+                    return f"{median(v):.3f}{span}"
+                return " → ".join(map(show, BUILDS))
+
+            yield f'| {case} | {cell("single")} | {cell("batch")} | {cell("peak_rss_bytes")} |'
+    yield ""
+    yield ("All 48 processes reproduced their saved cold, single and batch outputs byte for byte. "
+           "The 30,720 timed requests include Python prediction or a fresh DMatrix. "
+           "The screen requires +25% and +1 µs for single p95. A negative result does not establish "
+           "equivalence or explain why another run was slow.")
+    yield ""
+    yield "[Protocol](latency.md) · [Measurements](latency.json) · [Reproduction](README.md)"
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--collect", type=resolve)
+    mode.add_argument("--input", type=resolve)
+    for option in ("study", "original", "current"):
+        cli.add_argument("--" + option, type=resolve)
+    args = cli.parse_args()
+    if args.collect and not (args.study and args.original and args.current):
+        cli.error("collection requires --study, --original and --current")
+    payload = collect(args) if args.collect else read(args.input or HERE / "latency.json")
+    validate(payload, published=not (args.collect or args.input))
+    text = "\n".join(report(payload)) + "\n"
+    if args.collect or args.input:
+        print(text, end="")
+    else:
+        check(text == (HERE / "latency-scores.md").read_text(encoding="utf-8"), "latency report drift")
+        print("Verified the Cancer and Fashion-MNIST serving replays, 24 pairs in both orders")
