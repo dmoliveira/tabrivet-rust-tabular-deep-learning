@@ -1,5 +1,9 @@
 # Bench Atlas · full passes
 
+[History across passes](trends.md) tracks changes in models and predictions,
+recurring costs and the highest memory samples. A flag recurs when the same
+track, split, engine and cost cross both thresholds in consecutive passes.
+
 | Pass · UTC | Rust release | Jobs | Changed supervised scores | Changed companion primary values | Cost flags |
 |---|---|---:|---:|---:|---:|
 | [001 · 20 Dec 2026](001.md) · [JSON](001.json) | `81a7af8` | 58/58 | 0/227 | 0/33 | [12](001.md#cost-increases-to-investigate) |
@@ -175,7 +179,12 @@ changes an answer.
 
 With no arguments, `cycle_report.py` checks all archived pairs offline using
 only standard-library Python 3.11+. It rejects reused job receipts and
-cross-checks the recorded schedules,
-quality and resource limits, then regenerates the Markdown and its SHA-256
+overlapping pass intervals. It cross-checks schedules, quality and resource
+limits, then regenerates the Markdown and its SHA-256
 link to the aggregate. Rechecking raw scores, request samples or row order
 requires the private run or a new replay.
+
+After reviewing and adding a new pair here, run
+`python3 -B benchmarks/bench_atlas/cycles/trends.py --write` to rebuild just
+the history. With no arguments this checks every pair and the history
+offline. Number the reports in time order, starting at `001` without gaps.

@@ -11,7 +11,8 @@
 [Olist numeric ramps](olist-ramps-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
 [Native ridge vs LSQR](ridge/scores.md) · [Rust ridge example](ridge/) ·
-[Notebook](compare.ipynb) · [Full pass reports and replay instructions](cycles/)
+[Notebook](compare.ipynb) · [Full pass reports and replay instructions](cycles/) ·
+[Recurring costs and prediction changes](cycles/trends.md)
 
 Try **Forest Cover** first. Numeric ramps raised TabRivet accuracy from
 85.99% to 90.32%, but increased median training time from 17.41 to 31.72 s.
@@ -68,7 +69,7 @@ python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
 python3 -B benchmarks/bench_atlas/ridge/summary.py
-python3 -B benchmarks/bench_atlas/cycle_report.py
+python3 -B benchmarks/bench_atlas/cycles/trends.py
 python3 -B benchmarks/bench_atlas/cycles/bike.py
 python3 -B benchmarks/atlas_higgs/memory.py
 python3 -B benchmarks/atlas_temporal/successors.py

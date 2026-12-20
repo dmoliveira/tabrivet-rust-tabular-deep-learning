@@ -235,6 +235,26 @@ def report(data, reference, label, *, preview=False):
     return raw, text
 
 
+def archive(paths, reference):
+    """Yield verified reports in time order, rejecting duplicate or overlapping work."""
+    receipts = set()
+    previous = None
+    for path in paths:
+        data = read(path)
+        raw, text = report(data, reference, path.stem)
+        check(raw == path.read_bytes() and text == path.with_suffix(".md").read_text(encoding="utf-8"),
+              f"{path.name}: aggregate or Markdown drift")
+        for record in data["processes"].values():
+            check(record["receipt"] not in receipts, f"{path.name}: reused job receipt")
+            receipts.add(record["receipt"])
+        attempts = [*data["processes"].values(),
+                    *(p for failures in data["failures"].values() for p in failures if p)]
+        starts = [datetime.fromisoformat(p["started"]) for p in attempts]
+        check(previous is None or previous <= min(starts), f"{path.name}: overlapping or out-of-order pass")
+        previous = max(t + timedelta(seconds=p["wall_s"]) for t, p in zip(starts, attempts, strict=True))
+        yield path.stem, data
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     mode = cli.add_mutually_exclusive_group()
@@ -261,16 +281,8 @@ def main():
     check(not args.publish, "--publish requires --collect")
     paths = [args.input] if args.input else sorted((HERE / "cycles").glob("[0-9][0-9][0-9].json"))
     check(paths, "no passes found")
-    receipts = set()
-    for path in paths:
-        data = read(path)
-        raw, text = report(data, reference, path.stem)
-        check(raw == path.read_bytes() and text == path.with_suffix(".md").read_text(encoding="utf-8"),
-              f"{path.name}: aggregate or Markdown drift")
-        for record in data["processes"].values():
-            check(record["receipt"] not in receipts, f"{path.name}: reused job receipt")
-            receipts.add(record["receipt"])
-        print(path.name, "verified: 50 catalogue entries, 227 supervised fits, 23 companion jobs")
+    for label, _ in archive(paths, reference):
+        print(f"{label}.json verified: 50 catalogue entries, 227 supervised fits, 23 companion jobs")
 
 
 if __name__ == "__main__":
