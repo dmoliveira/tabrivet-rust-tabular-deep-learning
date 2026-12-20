@@ -31,7 +31,8 @@ including the ones that lost to a reference.
   before deployment decisions. No pooled leaderboard across units or folds.
 * **Eight further sources with native work.** [HIGGS](../atlas_higgs/)
   has a separate three-engine pilot and an [exploratory dense run](scores.md#higgs-dense-follow-up)
-  on the same 11 million rows. [Amazon and RetailRocket](../atlas_events/),
+  on the same 11 million rows. See the [memory and disk replay](../atlas_higgs/memory-scores.md).
+  [Amazon and RetailRocket](../atlas_events/),
   [OTTO](../atlas_temporal/session.md), [SciFact](../scifact/),
   [SIFT and GloVe](../atlas_vectors/) test retrieval and recommendations;
   [RCV1](../atlas_stream/native.md) tests inference on reference centroids.
@@ -67,6 +68,7 @@ python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
 python3 -B benchmarks/bench_atlas/ridge/summary.py
 python3 -B benchmarks/bench_atlas/cycle_report.py
+python3 -B benchmarks/atlas_higgs/memory.py
 ```
 
 The checker validates protocol hashes, inventory, split structure, engine

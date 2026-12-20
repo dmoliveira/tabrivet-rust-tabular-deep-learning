@@ -61,6 +61,38 @@ python -B benchmarks/atlas_higgs/check_decode.py "${BENCH_ATLAS:-../BenchAtlas}"
   runs/higgs-check/original.py
 ```
 
+## Reproduce the bounded comparison
+
+[Full results and costs](memory-scores.md) · [Aggregate JSON](memory.json).
+The dense job's highest group sample fell from **2,551 to 1,221 MiB**,
+but it took **368 s** instead of **296 s**. The dense model and all
+500,000 predictions matched. The three pilot workers reproduced the
+original correct counts. Check the report without the data with
+`python3 -B benchmarks/atlas_higgs/memory.py`.
+
+Use the [pinned Python environment](../bench_atlas/README.md#rebuild-the-workers)
+and the [full pass build](../bench_atlas/cycles/README.md#replay) at
+`81a7af8` for the Rust workers. Set `ATLAS_BIN` to that release directory.
+Run `memory.py` from this checkout with the bounded Python drivers
+introduced before `82c5d54` and the original decoder extracted above.
+`ATLAS_XGBOOST` must point to the library in the same
+3.4.1 installation as the Python package. Run on a quiet macOS or Linux
+host with at least 6 GiB free disk, using a new private output directory:
+
+```sh
+export PYTHONPATH="$PWD/runs/atlas/xgb${PYTHONPATH:+:$PYTHONPATH}"
+"$PY" -B benchmarks/atlas_higgs/memory.py --collect runs/higgs-bounded \
+  --original runs/higgs-check/original.py --atlas "$BENCH_ATLAS" \
+  --previous runs/atlas/5e70b7e/target/release
+python3 -B benchmarks/atlas_higgs/memory.py --input runs/higgs-bounded/memory.json
+```
+
+The collector runs the decoder check, pilot and dense fit in sequence,
+sampling the process group against 4,608 MiB and reserving 1,024 MiB of
+disk. It verifies the original split and the dense CSV, model and test
+prediction digests. The pilot verifies metrics and counts without saving
+individual predictions.
+
 ## Observations
 
 | Worker | ROC-AUC ↑ | Accuracy ↑ | Log loss ↓ | Fit s ↓ | Test rows/s ↑ | Peak MiB ↓ |
