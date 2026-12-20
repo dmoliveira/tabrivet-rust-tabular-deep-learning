@@ -23,6 +23,7 @@
 //! Evaluate a score matrix with [`CsrMatrix::report_recommendations`] or
 //! split hits into repeats and discoveries with [`CsrMatrix::report_discovery`].
 //! To learn from sparse rows directly, use [`classifier`].
+//! For a continuous target, [`ridge`] fits a linear model on dense or CSR rows.
 //!
 //! ```
 //! use tabrivet::matrix::{CsrMatrix, DenseMatrix};
@@ -42,6 +43,7 @@ mod builder;
 pub mod classifier;
 mod groups;
 mod presence;
+pub mod ridge;
 mod sparse_product;
 pub use builder::CsrBuilder;
 pub use groups::{GroupedRows, RowGroups};
