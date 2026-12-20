@@ -10,6 +10,7 @@
 [Four weeks for labels](olist-wait-scores.md) ·
 [Fixed purchase dates](olist-controls-scores.md) ·
 [Olist numeric ramps](olist-ramps-scores.md) ·
+[Choosing the encoding on validation](encoding-choice-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
 [Native ridge vs LSQR](ridge/scores.md) · [Rust ridge example](ridge/) ·
 [Predict a rating in Rust](../../docs/ranking.md#predict-a-star-rating) ·
@@ -64,6 +65,7 @@ From this checkout, Python 3.11+ with the standard library is enough:
 
 ```sh
 python3 -B benchmarks/bench_atlas/report.py
+python3 -B benchmarks/bench_atlas/encoding_choice.py
 python3 -B benchmarks/bench_atlas/width64/summary.py
 python3 -B benchmarks/bench_atlas/compact_report.py
 python3 -B benchmarks/bench_atlas/sensitivity_report.py
