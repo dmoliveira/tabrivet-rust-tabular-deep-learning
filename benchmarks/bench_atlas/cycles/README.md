@@ -459,6 +459,31 @@ Host pressure blocked the first launch before measurement. The retry
 ran all 324 processes in 170.62 s. Sampled group RSS peaked at 183.33 MiB
 under a 768 MiB ceiling. The tables use each worker's high-water RSS.
 
+## Replay the pass 004 batch reversals
+
+The [protocol](native-004.md) checks four native batch flags, three
+comparisons with XGBoost and one training flag. Use the [original
+releases and environment](../README.md#rebuild-the-workers) at `7ed8b30`
+and [build the pass workers](#replay) at `3128ce0`. Set `ATLAS_XGBOOST`
+to the 3.4.1 library. Keep `ecg` and `news` from the original study,
+including their split metadata, model files, rows, subset mask, test
+predictions and probe outputs. The collector rebuilds Home Credit and
+IEEE-CIS from their pinned archives. Each table reader exits before
+training starts.
+
+```sh
+rev=$(git rev-parse 3128ce0)
+"$PY" -B benchmarks/bench_atlas/cycles/native_004.py \
+  --collect runs/atlas/native-004 --atlas "$BENCH_ATLAS" --study runs/atlas/main \
+  --original runs/atlas/7ed8b30/target/release --current "runs/atlas/$rev/release"
+python3 -B benchmarks/bench_atlas/cycles/native_004.py \
+  --input runs/atlas/native-004/native-004.json
+```
+
+Use an empty destination name and at least 8 GiB free. Add `--data
+'@data/'` for a separate `TABRIVET_DATA_ROOT`. Keep the per-worker files
+private. The second command checks the aggregate and prints the report.
+
 ## Recheck ESC-50 training memory
 
 Fold 2 reported a 74.00 MiB XGBoost worker peak in the original study
