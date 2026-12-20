@@ -209,6 +209,30 @@ The release hashes can differ in a new build. Keep the library, model,
 probe and score files fixed. Run alone on the benchmark host. Compare
 within pairs: these estimates do not time a library upgrade.
 
+## Recheck classifier training
+
+The [Bank and HAR protocol](classifiers.md) uses the original
+[worker build and Python environment](../README.md#rebuild-the-workers)
+and the pass 002 release at `82c5d54`. Build the latter using the
+[pass instructions](#replay) in a checkout of that revision. Run from
+this checkout, with `BENCH_ATLAS` set to the pinned metadata and data
+root. The collector recreates all six recipes and both splits from the
+verified exports. It needs a new private destination.
+
+```sh
+rev=$(git rev-parse 82c5d54)
+"$PY" -B benchmarks/bench_atlas/cycles/classifiers.py \
+  --collect runs/atlas/classifier-pairs --atlas "$BENCH_ATLAS" \
+  --original runs/atlas/7ed8b30/target/release --current "runs/atlas/$rev/release"
+python3 -B benchmarks/bench_atlas/cycles/classifiers.py \
+  --input runs/atlas/classifier-pairs/classifiers.json
+```
+
+Use `--data '@data/'` if the exports are under `TABRIVET_DATA_ROOT`.
+Encoding, scoring and serving use each fit’s own selected model. The
+temporary test matrices are discarded after their digests and scores
+are checked. Keep the raw training and timing logs for independent review.
+
 ## Generate and verify a report
 
 From the same shell, preview the verified jobs or write the first full report
