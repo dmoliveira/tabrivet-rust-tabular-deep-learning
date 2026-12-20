@@ -7,6 +7,24 @@ track, split, engine and cost cross both thresholds in consecutive passes.
 | Pass · UTC | Rust release | Jobs | Changed supervised scores | Changed companion primary values | Cost flags |
 |---|---|---:|---:|---:|---:|
 | [001 · 20 Dec 2026](001.md) · [JSON](001.json) | `81a7af8` | 58/58 | 0/227 | 0/33 | [12](001.md#cost-increases-to-investigate) |
+| [002 · 20 Dec 2026](002.md) · [JSON](002.json) | `82c5d54` | 58/58 | 0/227 | 0/33 | [40](002.md#cost-increases-to-investigate) |
+
+**Pass 002.** Every model, checkpoint and prediction digest matched both
+the original study and pass 001. Seven of the 40 cost flags recurred:
+six serving measurements on the reference engines and XGBoost training
+RSS on ESC-50 fold 2. The two new native flags were fit time on Bank
+with ramps and HAR. See the [serving](latency.md) and
+[classifier training](classifiers.md) replay protocols.
+
+All workloads finished on their first attempt with the standard allocator.
+The highest group sample was **4,337.8 MiB** on Fashion-MNIST. Dense
+HIGGS went from 2,551.2 to 1,205.4 MiB, but the job took 371.03 s
+versus 295.91 s. Preparation alone grew from 152.80 to 228.68 s;
+the [formatter study](../../atlas_higgs/format.md) isolates that step.
+The [run log](002.md#run-log) starts after setup. An initial Cargo build
+exited 101 because the source snapshot omitted eight example files.
+Restoring the exact files from `82c5d54` fixed the build before collection.
+Use the complete checkout at that revision for a replay.
 
 **Pass 001.** All 227 model and test-output digests matched. The reference
 ridge model on Forest Cover again had one probe margin outside tolerance.
