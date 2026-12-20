@@ -1,0 +1,110 @@
+{
+  "id": "higgs",
+  "classes": 2,
+  "partitions": {
+    "fit": {
+      "rows": 10000000,
+      "counts": [
+        4700495,
+        5299505
+      ],
+      "csv_sha256": "96a99268b16963a40b1658a2336cfb3dce556c5e92a67589e196765935bd4493"
+    },
+    "valid": {
+      "rows": 500000,
+      "counts": [
+        234889,
+        265111
+      ],
+      "csv_sha256": "790e8fb809360d9b201ab7d01bf47a61488f36e212b8275effd1a3929d6153b6"
+    },
+    "test": {
+      "rows": 500000,
+      "counts": [
+        235493,
+        264507
+      ],
+      "csv_sha256": "cae1e9bfee8ab5012cb8a08374580f837030d2369758eeb72f8e1e3222c03eff"
+    }
+  },
+  "sha256": "ea302c18164d4e3d916a1e2e83a9a8d07069fa6ebc7771e4c0540d54e593b698",
+  "preparation_s": 255.02740016626194,
+  "run": {
+    "engine": "native",
+    "seed": 42,
+    "metrics": {
+      "accuracy": 0.757552,
+      "macro_f1": 0.7562764351078166,
+      "confusion": [
+        [
+          171302,
+          64191
+        ],
+        [
+          57033,
+          207474
+        ]
+      ],
+      "log_loss": 0.48865399229312884,
+      "brier": 0.16212173996408039,
+      "ap": 0.8544624908457517,
+      "auc": 0.8415566683802705
+    },
+    "fit": {
+      "wall_s": 160.67748375004157,
+      "epochs": 4,
+      "selected": 4,
+      "validation": {
+        "accuracy": 0.758136,
+        "kind": "classification",
+        "log_loss": 0.48867579565694486,
+        "macro_f1": 0.7567617948943001,
+        "rows": 500000
+      },
+      "peak_rss_bytes": 14909440,
+      "recipe_sha256": "87682c6abece7743d1e8df138d65332b3c64b6ec172a3be2ad2592164b16de36",
+      "content_sha256": "3ea56ad92ef033b8e58b53ed11a064cf5961671bc7faf1503451b487991b0afd"
+    },
+    "serving": {
+      "peak_rss_bytes": 2949120,
+      "first_ns": 4334,
+      "load_ns": 195250,
+      "single_ns": [
+        1375,
+        1500,
+        1542
+      ],
+      "batch_ns": [
+        74125,
+        85208,
+        108833
+      ]
+    },
+    "model_bytes": 34164,
+    "answers_sha256": "32172aed8972f859e06b0b665a6e829e1528b59243801bbaf0f4da53434b4791",
+    "probe": {
+      "max_abs": 0.0,
+      "decisions_changed": 0,
+      "outside_tolerance": 0
+    },
+    "previous_sha256": "416f53dcd0c2f7748df860decffcad6d4deb1dc169fdeaebc15212ab4c1f9bda",
+    "raw_vs_encoded": {
+      "max_abs": 0.0,
+      "decisions_changed": 0,
+      "outside_tolerance": 0
+    }
+  },
+  "validation_losses": [
+    0.5006631007829669,
+    0.4942517429896681,
+    0.4902179769613388,
+    0.48867579565694486
+  ],
+  "encoding": {
+    "peak_rss_bytes": 2949120,
+    "rows": 500000,
+    "width": 56,
+    "wall_s": 2.0706187919713557
+  },
+  "protocol_sha256": "74fb148d9d54fd93b9ec67b667c292320fc824de7b23f4bbbeecca2858ba0443"
+}

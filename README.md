@@ -1235,6 +1235,18 @@ ranking benchmarks.
 
 ## What we measured
 
+### Bench Atlas · three engines
+
+[Pick a dataset, score and seed](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html)
+or [read the tables](benchmarks/bench_atlas/scores.md). We checked all
+50 catalogue entries, with 44 full-data evaluations. On Forest Cover,
+test accuracy rose from **85.99% to 90.32%** with numeric ramps, versus
+**81.41%** for XGBoost. On Housing, trees still led on RMSE. The
+[replay guide](benchmarks/bench_atlas/) covers splits, fit time, request
+latency, peak RAM and checks against earlier runtimes. Compare both
+[XGBoost serving interfaces](benchmarks/bench_atlas/scores.md#in-place-requests)
+before drawing conclusions about latency. Data stays local.
+
 ### Prediction quality · held-out test
 
 Native Rust vs XGBoost 3.4.1 trees. Same input rows, different training

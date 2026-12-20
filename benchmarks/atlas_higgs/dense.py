@@ -1,0 +1,108 @@
+"""One dense HIGGS follow-up. Preserve the original pilot and its test set."""
+import argparse
+from contextlib import nullcontext
+from io import BytesIO
+import json
+from pathlib import Path
+import shutil
+import sys
+from tempfile import TemporaryDirectory
+from time import perf_counter
+
+from evaluate import BLOCK, FIT, VALID, decode, np, verify
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "bench_atlas"))
+from collect import CLI, NATIVE, digest, read, require, run, worker, write
+from splits import resolve
+from verify import record
+
+
+def prepare(atlas, folder):
+    import pandas as pd
+
+    reference = read(HERE / "results.json")
+    start = perf_counter()
+    rows, sha, _ = decode(atlas)
+    require(reference["sha256"] == sha, "HIGGS source changed")
+    parts = {}
+    names = ["target", *(f"x{i}" for i in range(28))]
+    for key, data in zip(reference["split"], np.split(rows, [FIT, VALID]), strict=True):
+        name = "valid" if key == "validation" else key
+        path = folder / f"{name}.csv"
+        with path.open("xb") as out:
+            for offset in range(0, len(data), BLOCK):
+                require(shutil.disk_usage(folder).free >= 768 * 2**20, "low scratch space")
+                block = data[offset:offset+BLOCK]
+                frame = pd.DataFrame(block, columns=names)
+                frame["target"] = frame.target.astype(int)
+                buf = frame.to_csv(index=False, header=offset == 0, lineterminator="\n").encode()
+                check = pd.read_csv(BytesIO(buf), header=0 if offset == 0 else None, dtype=np.float32)
+                require(np.array_equal(block, check.to_numpy()), "float32 CSV round-trip")
+                out.write(buf)
+        positive = int(data[:, 0].sum(dtype=np.int64))
+        parts[name] = dict(rows=len(data), counts=[len(data)-positive, positive], csv_sha256=digest(path))
+        print(name, len(data), path.stat().st_size, flush=True)
+    require([v["rows"] for v in parts.values()] == reference["rows"] and
+            [v["counts"][1] for v in parts.values()] == reference["positives"], "HIGGS partition")
+    rows[VALID:, 0].astype("<f4").tofile(folder / "test.y")
+    return dict(id="higgs", classes=2, partitions=parts, sha256=sha, preparation_s=perf_counter()-start)
+
+
+def replay(atlas, folder, previous, results, compact):
+    info = prepare(atlas, folder)
+    write(folder / "split.json", info)
+    recipe = folder / "dense.yaml"
+    shutil.copyfile(HERE / recipe.name, recipe)
+    model_dir = folder / "native-42"
+    report = run(CLI, "train", recipe, "--run", model_dir)
+    for key, split in (("fit", "train"), ("valid", "validation")):
+        require(report["inputs"][split]["sha256"] == info["partitions"][key]["csv_sha256"], "input drift")
+        if compact:
+            (folder / f"{key}.csv").unlink()
+    require(report["completed_epochs"] == 4 and report["updates"] == 78128, "incomplete fit")
+    fit = dict(wall_s=report["wall_s"], epochs=report["completed_epochs"], selected=report["best"]["epoch"],
+               validation=report["best"]["metrics"], peak_rss_bytes=report["peak_rss_bytes"],
+               recipe_sha256=digest(recipe))
+    write(model_dir / "fit.json", fit)
+    write(results / "fit.json", fit)
+    print("fit", fit, flush=True)
+    model = model_dir / "best.safetensors"
+    encoded = run(NATIVE, "encode", folder / "test.csv", model, "0", "0", "--output", folder / "test")
+    require(encoded["rows"] == info["partitions"]["test"]["rows"] and encoded["width"] == 56, "test shape")
+    write(folder / "encoded.json", encoded)
+    np.fromfile(folder / "test.f32", "<f4", count=64 * encoded["width"]).tofile(folder / "probe.f32")
+    entry = ("native", 42)
+    _, _, execute = worker(folder, entry)
+    for action in ("score", "serve"):
+        write(model_dir / f"{action}.json", execute(action))
+    trial = record(folder, info, entry, previous)
+    y = np.fromfile(folder / "test.y", "<f4")
+    p = np.fromfile(model_dir / "score.bin", "<f8").reshape(-1, 2)[:, 1]
+    scores = verify(y, p)
+    for key, field in (("roc_auc", "auc"), ("accuracy", "accuracy"), ("logloss", "log_loss")):
+        require(abs(scores[key] - trial["metrics"][field]) < 1e-12, key)
+    epochs = [e["validation"]["log_loss"] for e in
+              map(json.loads, (model_dir / "metrics.jsonl").read_bytes().splitlines())
+              if e["event"] == "epoch"]
+    return dict(**info, run=trial, validation_losses=epochs, encoding=encoded,
+                protocol_sha256=digest(HERE / "dense.md"))
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("Run with assertions enabled")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("atlas", type=resolve)
+    parser.add_argument("output", type=resolve)
+    parser.add_argument("--previous", type=resolve, required=True)
+    parser.add_argument("--compact", action="store_true")
+    args = parser.parse_args()
+    args.output.mkdir(parents=True)
+    scratch = TemporaryDirectory(dir=args.output) if args.compact else nullcontext(args.output)
+    with scratch as path:
+        folder = Path(path) / "higgs"
+        folder.mkdir()
+        result = replay(args.atlas, folder, args.previous, args.output, args.compact)
+        write(args.output / "dense.json", result)
+        print(result["run"]["metrics"])

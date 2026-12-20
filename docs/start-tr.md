@@ -160,6 +160,10 @@ MRR@5 ise 1’de kalıyor. İkinci adımda `second = 3` yapın. MAP@3 nasıl de�
 cinsinden ölçer. Büyük hatalara daha fazla ağırlık verir. RMSE ne kadar
 düşükse o kadar iyidir. [Sonuçlar ve grafikler](evaluation.md).
 
+[Bench Atlas](bench-atlas.md) ile TabRivet, XGBoost ve scikit-learn’ü karşılaştırın.
+Önce **Bike Sharing**, sonra **Warm p95** seçeneğini seçin. 64 satırlık bir
+istek ne kadar sürüyor? Tahmin hatasını ve en yüksek bellek kullanımını da inceleyin.
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

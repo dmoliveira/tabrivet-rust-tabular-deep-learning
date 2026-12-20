@@ -1,0 +1,25 @@
+version: 1
+data:
+  train: fit.csv
+  validation: valid.csv
+schema:
+  task: binary
+  target: target
+  features: [x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13,
+             x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, x26, x27]
+model:
+  width: 64
+  blocks: 1
+training:
+  seed: 42
+  epochs: 4
+  patience: 4
+  checkpoint_steps: 0
+  batch_size: 512
+  shuffle_batches: 32
+  threads: 1
+  device: cpu
+  dropout: 0.05
+  weight_decay: 0.01
+  learning_rate: 0.003
+  cosine_steps: 78128

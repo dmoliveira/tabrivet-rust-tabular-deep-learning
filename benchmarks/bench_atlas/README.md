@@ -1,0 +1,252 @@
+# Bench Atlas · what changes the result?
+
+[Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html) ·
+[Scores, time and RAM](scores.md) · [50 sources](scores.md#catalogue-coverage) ·
+[Per-fit aggregates](results.json) · [In-place serving](direct.md) · [Notebook](compare.ipynb)
+
+Try **Forest Cover** first. Numeric ramps raised TabRivet accuracy from
+85.99% to 90.32%, but increased median training time from 17.41 to 31.72 s.
+On **Bank**, the gain was just 0.00309 average precision and trees still led.
+The [paired changes](scores.md#paired-changes) show every attempted recipe,
+including the ones that lost to a reference.
+
+## Scope
+
+* **28 sources, 34 supervised splits, 196 fits.** All twelve prepared
+  exports, a second Concrete split, both Energy targets and all five ESC-50
+  folds. Each split compares TabRivet `7ed8b30`, XGBoost 3.4.1 and
+  scikit-learn 1.8.0. The [prepared](../bench-atlas-protocol.md) and
+  [additional](extras.md) tracks use three seeds; the [scale](scale.md)
+  and [sensor](sensors.md) screen uses one. The [follow-up](followup.md)
+  adds 31 fits on five previously seen tests. They need fresh holdouts
+  before deployment decisions. No pooled leaderboard across units or folds.
+* **Eight further sources with native work.** [HIGGS](../atlas_higgs/)
+  has a separate three-engine pilot and an [exploratory dense run](scores.md#higgs-dense-follow-up)
+  on the same 11 million rows. [Amazon and RetailRocket](../atlas_events/),
+  [OTTO](../atlas_temporal/session.md), [SciFact](../scifact/),
+  [SIFT and GloVe](../atlas_vectors/) test retrieval and recommendations;
+  [RCV1](../atlas_stream/native.md) tests inference on reference centroids.
+* **Eight reference-only sources.** [Six specialist workloads](../atlas_special/),
+  [Criteo Uplift](../atlas_stream/) and [M5](../atlas_temporal/) have different
+  tasks and clocks. The HIGGS streaming control and RelBench logistic
+  control reuse sources already counted. Digits includes an independent
+  archive check of 240 initializations and a fresh reference replay.
+* **Five parser checks and one missing archive.** [One Click Logs shard](../atlas_temporal/click.json)
+  has 1,529,035 rows. [Four samples](samples.json) cover Camelyon17
+  metadata, Speech Commands test PCM, COCO validation annotations and an
+  MVTec bottle PNG/mask pair. MSLR-WEB10K was unavailable. None of these
+  six contributes a quality score. “Full” here means the specified workload
+  on the cached edition, not every optional table or a hidden competition test.
+
+## Check the report without datasets
+
+From this checkout, Python 3.11+ with the standard library is enough:
+
+```sh
+python3 -B benchmarks/bench_atlas/report.py
+```
+
+The checker validates protocol hashes, inventory, split structure, engine
+and seed schedules, checkpoint ranges, confusion-derived scores, runtime
+comparisons, timing order and the companion studies. It regenerates the
+Markdown and chart in memory and checks the committed files. `--write` updates the generated
+files. Only a replay with the inputs can independently verify row membership,
+ranking scores, model outputs or timings. No raw rows, individual identifiers,
+models or prediction vectors are in the report.
+
+## Get one edition
+
+Use [Bench Atlas at 0b742aa](https://github.com/dmoliveira/bench-atlas/tree/0b742aab4769b17891922229da1ce40b525a969d)
+and an existing absolute data directory. Point `TABRIVET_DATA_ROOT` at
+the directory **containing** `raw/`, `prepared/` and `samples/`, on a local
+or external drive. Set `BENCH_ATLAS` to the metadata checkout. For example,
+from TabRivet with a sibling checkout:
+
+```sh
+export BENCH_ATLAS="$(cd ../BenchAtlas && pwd)"
+export TABRIVET_DATA_ROOT="${TABRIVET_DATA_ROOT:-$BENCH_ATLAS/data}"
+mkdir -p "$TABRIVET_DATA_ROOT"
+make -C "$BENCH_ATLAS" download ID=bike DATA_DIR="$TABRIVET_DATA_ROOT"
+make -C "$BENCH_ATLAS" verify ID=bike DATA_DIR="$TABRIVET_DATA_ROOT"
+make -C "$BENCH_ATLAS" prepare ID=bike DATA_DIR="$TABRIVET_DATA_ROOT"
+```
+
+`prepare` extracts `train.csv`, `test.csv` and their `.ids` files into
+`prepared/bike/hour-2011-2012/`. HAR also needs `.groups`. Repeat for
+the other prepared IDs. The raw adapters read pinned ZIP, gzip, Parquet
+and other members directly. Use `make plan ID=…` to check size and access,
+then set `MAX_MIB` as needed. Follow the [download and access guide](https://github.com/dmoliveira/bench-atlas/blob/0b742aab4769b17891922229da1ce40b525a969d/DOWNLOADS.md)
+for competition receipts, restricted sources and `make sample`. Keep
+GroupLens data local. Each catalogue link lists the provider and terms.
+
+The complete snapshot used **60 files, 17,493,516,889 bytes** before
+unpacking: 52 matched upstream pins and receipts, eight competition ZIPs
+matched local receipts. The inventory also checked 13 sample outputs,
+24 prepared CSVs, 24 ID files and two group files. It rejects drift or
+unaccounted files. Run it for the full snapshot, not a Bike-only replay:
+
+```sh
+mkdir -p runs/atlas
+python3 -B benchmarks/bench_atlas/inventory.py "$BENCH_ATLAS" --data "$TABRIVET_DATA_ROOT" > runs/atlas/inventory.json
+python3 -B benchmarks/bench_atlas/samples.py "$BENCH_ATLAS" --data "$TABRIVET_DATA_ROOT"
+```
+
+Specialist scripts take a checkout containing `docs/` and `data/`. For
+external storage, supply a fresh local directory with symlinks named `docs`
+and `data` to the metadata and cache respectively. Use the individual
+guides above for their commands and dependencies.
+
+## Rebuild the workers
+
+Recorded on Apple M5 Pro, 64 GiB, macOS 26.4.1, Rust 1.100.1, Python
+3.12.16. One compute thread per worker, concurrent processes on a shared
+host. Event and search scripts also used Python 3.15.3. Use a fresh
+environment for the supervised study:
+
+```sh
+mkdir -p runs/atlas
+python3.12 -m venv runs/atlas/venv
+PY="$PWD/runs/atlas/venv/bin/python"
+"$PY" -m pip install numpy==2.3.5 pandas==2.2.3 scipy==1.18.1 scikit-learn==1.8.0 duckdb==1.4.4
+"$PY" -m pip install --no-deps --target runs/atlas/old-xgb xgboost==3.2.0
+"$PY" -m pip install --no-deps --target runs/atlas/xgb xgboost==3.4.1
+export ATLAS_XGBOOST="$PWD/runs/atlas/xgb/xgboost/lib/libxgboost.dylib"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1
+```
+
+Use `libxgboost.so` on Linux. The recorded runtime library SHA-256 was
+`5aef338ede7b84ae7d3405a306614de1d326ccaad033a2f14242aedd421359bc`.
+The `xgb` Rust binding loads it at runtime. `ATLAS_BIN` selects the current
+release directory (default `target/release`). To reproduce the historical
+pair, build **both** versions with this checkout’s same stand-alone worker
+source. Use a full history clone and fresh destinations. Run from the root:
+
+```sh
+set -e
+for rev in 7ed8b30 5e70b7e; do
+  dest="$PWD/runs/atlas/$rev"
+  mkdir "$dest"
+  git archive "$rev" | tar -x -C "$dest"
+  mkdir -p "$dest/examples/atlas_native"
+  cp benchmarks/native/bench_atlas/native.rs "$dest/examples/atlas_native/main.rs"
+  cp benchmarks/native/bench_atlas/common.rs "$dest/examples/atlas_native/"
+  cargo build --locked --release --manifest-path "$dest/Cargo.toml" --bin tabrivet --example atlas_native
+done
+cargo build --locked --release -p xtask --features external-xgb --example atlas_tree
+export ATLAS_BIN="$PWD/runs/atlas/7ed8b30/target/release"
+cp target/release/examples/atlas_tree "$ATLAS_BIN/examples/"
+```
+
+## Run and inspect
+
+Use the same shell. The first command suffices for Bike alone. `@data/`
+resolves against the external root; ordinary paths work too.
+
+```sh
+study() {
+  "$PY" -B benchmarks/bench_atlas/study.py runs/atlas/main "$@" \
+    --atlas "$BENCH_ATLAS" --data '@data/' \
+    --previous runs/atlas/5e70b7e/target/release \
+    --old-xgb runs/atlas/old-xgb --xgb runs/atlas/xgb
+}
+study bike
+```
+
+Inspect `runs/atlas/main/bike/results.json` or a generated seed YAML.
+`splits.recipe` emits JSON mappings valid as YAML. To try the [piecewise
+encoding](../../docs/config.md) on the local export, the relevant fields
+in `ramps-42.yaml` are:
+
+```yaml
+schema:
+  task: regression
+  target: target
+  features: [season, yr, mnth, hr, holiday, weekday, workingday]
+  piecewise_bins: {season: 16, yr: 16, mnth: 16, hr: 16, holiday: 16, weekday: 16, workingday: 16}
+```
+
+Use `tabrivet check runs/atlas/main/bike/ramps-42.yaml` to check the
+generated full recipe. In Rust, the matched workers use
+`Predictor::transform_batch`, `predict_transformed`, `transform_sparse`,
+`predict_sparse` and `matrix::classifier::Config`. See the [worker source](../native/bench_atlas/).
+
+To complete the supervised schedule, keep the five follow-up inputs and
+Cover (for the numerical diagnostic). `--compact` removes each other
+task's scratch files after verification. Allow several GiB of free space.
+For the optional [in-place C API measurements](direct.md) omit `--compact`
+from the first line that uses it, to retain the selected trees and probes.
+Completed destinations are skipped. An incomplete directory stops the run;
+inspect its partial evidence before resuming any missing step.
+
+```sh
+study ecg housing concrete mixtures cover
+study cancer bank fraud fashion har news imdb movies adult energy_heat energy_cool ames mol --compact
+study credit santander porto ieee rossmann olist taxi rel cifar arxiv esc1 esc2 esc3 esc4 esc5 --compact
+"$PY" -B benchmarks/bench_atlas/followup.py runs/atlas/main runs/atlas/followup \
+  --previous runs/atlas/5e70b7e/target/release \
+  --old-xgb runs/atlas/old-xgb --xgb runs/atlas/xgb
+"$PY" -B benchmarks/bench_atlas/evidence.py runs/atlas/inventory.json \
+  runs/atlas/main runs/atlas/followup runs/atlas/replay.json
+```
+
+The packer checks this edition’s snapshot and recorded agreements.
+On a new host, inspect the supervised runs independently of the published
+companion studies. Floating-point reductions, runtime builds and host load
+can affect results.
+
+```sh
+python3 -B benchmarks/bench_atlas/report.py --input runs/atlas/replay.json --output runs/atlas/report
+```
+
+## How to compare versions and costs
+
+* Only validation chose the earliest minimum log loss or RMSE. No refit
+  on validation. Seeds in order: 42, 7, 123. Cost summaries use medians;
+  quality uses means and population SD. The scale screen has no seed
+  spread. The linear control is one deterministic fit per input set.
+* The adapters check IDs at preparation. `verify.py` checks label order,
+  finite scores, probability mass, independent metric formulas and checkpoint
+  minima. It compares **the same saved model** across TabRivet `7ed8b30` and `5e70b7e`:
+  byte-identical CSV with batch size 512 or identical sparse output.
+  Then it compares raw and encoded routes. `inplace.py` checks the same
+  selected UBJ trees against two XGBoost runtimes with in-place prediction.
+  This tests inference compatibility, not equivalence of retraining.
+* Fit wall includes startup, reading input and saving. Dense TabRivet
+  scans CSV, fits preprocessing and writes checkpoints. CSR and reference
+  fits start from encoded files. RSS covers the individual process up to
+  its last reading, including libraries, inputs and working buffers. The
+  training and serving processes are separate. A smaller artifact need
+  not imply less peak RAM.
+* Serving uses the first 64 encoded test rows in memory. Record load, one
+  cold prediction, then 64 warm-ups per batch size and 512 single or 128
+  64-row requests. Report nearest-rank p50/p95/p99 per **request**. A
+  fresh DMatrix is built for each main XGBoost call. sklearn includes Python
+  and its runtime. These local measurements exclude networks and queues.
+* The [second request study](scores.md#in-place-requests) times the C API
+  without constructing a DMatrix. Across 78 processes, all **59,982 calls**
+  agreed exactly, including the cold calls and warm-ups. TabRivet had lower
+  median single-row p95 and serving RSS on all 13 prepared splits including
+  grouped Concrete. At 64 rows XGBoost 3.4.1 had lower p95 on Cancer and
+  random Concrete. The two studies ran under different host loads.
+
+### Discrepancies and failed attempts
+
+The recorded TabRivet and XGBoost comparisons were exact. One Forest Cover
+ridge margin exceeded `1e-6 + 1e-5 × |reference|` by the test criterion:
+the absolute difference was 0.00000225007534. No class changed. Repeating
+the same row with the same float32 coefficients produced the discrepancy
+at batch sizes 8, 16 and 64 but not 1, 2 or 4 on this host. The float64
+calculation lay within 0.000002 of both. The largest absolute linear
+difference on Housing was $0.03125, within tolerance. No speed win is
+inferred from the flagged measurement. Reproduce the minimal batch check
+locally with `"$PY" -B benchmarks/bench_atlas/margins.py runs/atlas/main/cover`.
+
+An early inventory reader assumed all sample receipts had the same keys.
+The corrected reader verified all output files. A RelBench relation lost
+its DuckDB connection before evaluation; the reader now owns the connection.
+The streaming uplift control first encountered an empty treatment arm in a
+block; it now skips empty updates and checks total arm counts. The first
+RCV1 index rejected empty centroids; inactive output columns are retained
+as negative. Event replay initially used a wrong executable path. All
+these attempts stopped before a valid score. No successful measurement was
+replaced.

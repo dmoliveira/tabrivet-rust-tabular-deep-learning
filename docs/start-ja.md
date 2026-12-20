@@ -132,6 +132,10 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 
 `cargo notebooks regression` の **RMSE ↓** は燃費の予測誤差をマイル毎ガロンで表します。大きな誤差ほど重く評価され、値は小さいほど良好です。[結果とグラフを見る](evaluation.md)。
 
+[Bench Atlas](bench-atlas.md) で TabRivet、XGBoost、scikit-learn を比較しましょう。
+**Bike Sharing** を選び、次に **Warm p95** を選びます。64 行をまとめて送ると
+応答にどれだけ時間がかかりますか？ 予測誤差とメモリ使用量のピークも確認しましょう。
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

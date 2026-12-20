@@ -914,6 +914,16 @@ body, .menu-title, .sidebar, .content {
 }
 @media print { .tr-response[data-packing] { display: none; } }
 
+.tr-response[data-bench-atlas] .tr-controls { grid-template-columns: 1.5fr 1fr; }
+.tr-response[data-bench-atlas] label:first-child { grid-column: auto; }
+.tr-response[data-bench-atlas] .tr-track [data-model="direct"] { background: #b0702c; }
+.tr-response[data-bench-atlas] .tr-track [data-model="prior"] { background: #966da6; }
+.tr-response[data-bench-atlas] select:disabled { opacity: .7; cursor: default; }
+.tr-response[data-bench-atlas] .tr-plot { margin-bottom: 0; font-variant-numeric: tabular-nums; }
+@container (max-width: 510px) {
+  .tr-response[data-bench-atlas] .tr-controls { grid-template-columns: 1fr; }
+}
+@media print { .tr-response[data-bench-atlas] { display: none; } }
 .tr-response[data-atlas] { font-variant-numeric: tabular-nums; }
 .tr-response[data-atlas] .tr-controls { grid-template-columns: minmax(0, 2fr) minmax(128px, 1fr); }
 .tr-response[data-atlas] .tr-plot { margin: 16px 0 0; padding-top: 16px; }

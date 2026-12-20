@@ -110,6 +110,7 @@
 # Measure
 
 - [Benchmarks and results](evaluation.md)
+- [Bench Atlas: three engines](bench-atlas.md)
 - [Dataset atlas](atlas.md)
   - [Classification and alerts](atlas-classes.md)
   - [Forecasts and numeric targets](atlas-numbers.md)

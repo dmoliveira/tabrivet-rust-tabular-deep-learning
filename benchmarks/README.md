@@ -6,10 +6,18 @@
 for accuracy, F1 and throughput. Compare only the same task, data split and
 batch size.
 
+## Bench Atlas
+
+[Explore 50 catalogue entries](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html)
+or open the [score and cost tables](bench_atlas/scores.md). The
+[replay guide](bench_atlas/) covers external data, the Rust workers,
+Python references and version checks. Check the aggregates offline with
+`python3 -B benchmarks/bench_atlas/report.py`.
+
 ## Reproduce a report
 
-All benchmark commands and workers are Rust programs. From the repository
-root, start with the offline Iris example:
+The built-in comparisons use Rust commands and workers. From the
+repository root, start with the offline Iris example:
 
 ```sh
 cargo xtask verify

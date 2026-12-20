@@ -56,3 +56,34 @@ quality measures and both clocks. TabRivet had the lowest worker RSS,
 but trailed by 0.0441 ROC-AUC. This pilot uses a sparse online classifier
 on nearly dense data. The [separate streaming reference](../atlas_stream/)
 fits another 500,000 rows and includes feature preparation in the clocks.
+
+## Dense follow-up
+
+On the same 500,000 test rows, a [dense residual network](dense.yaml)
+reached **0.84156 ROC-AUC**, **75.76% accuracy** and **0.48865 log loss**.
+The AUC difference was +0.07689 versus the CSR classifier, +0.03523 versus
+XGBoost and +0.03278 versus the sklearn MLP. The [follow-up](dense.md)
+used a known test and one seed. It changed the architecture, optimizer,
+scaling and training budget together. It does not isolate the effect of
+the dense representation.
+
+The trainer streamed four passes over 10 million rows. The fourth epoch
+had the lowest validation loss. Independently recomputing the 28 means and
+population standard deviations from the fit rows reproduced the saved
+values within 3 × 10⁻¹³. All 14 million normalized float32 test values
+matched the exported matrix. Every test prediction matched across raw and
+encoded inputs, and the two CLI revisions wrote identical prediction CSVs.
+
+| Operation | Time | Peak RSS |
+|---|---:|---:|
+| Prepare and verify CSVs | 255.03 s | — |
+| Train, validate and checkpoint | 160.68 s | 14.22 MiB |
+| Encode the test set | 2.07 s | 2.81 MiB |
+| Serve one prepared row, warm p95 | 1.500 µs | 2.81 MiB |
+| Serve 64 prepared rows, warm p95 | 85.208 µs | Same process |
+
+The [33.36 KiB model and request measurements](dense.json) use the
+[supervised study clocks](../bench-atlas-protocol.md). The Rust trainer's
+peak excludes the separate Python preparation process and its in-memory
+array. The original pilot workers kept their inputs in memory. Their fit
+times and memory peaks have different scopes.

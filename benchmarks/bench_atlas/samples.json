@@ -1,0 +1,38 @@
+{
+  "cam": {
+    "rows": 455954,
+    "split_counts": {
+      "0": 410359,
+      "1": 45595
+    },
+    "centers": 5,
+    "multiple_split_centers": 5,
+    "bytes": 15052571,
+    "parse_s": 0.6731992498971522,
+    "peak_bytes": 40468480
+  },
+  "speech": {
+    "clips": 4890,
+    "frames": 78240000,
+    "sample_rate": 16000,
+    "bytes": 112563277,
+    "parse_s": 0.7570331250317395,
+    "peak_bytes": 141410304
+  },
+  "coco": {
+    "image_metadata": 5000,
+    "categories": 80,
+    "annotations": 36781,
+    "bytes": 19987840,
+    "parse_s": 0.30879999976605177,
+    "peak_bytes": 176521216
+  },
+  "mvtec": {
+    "image_mask_pairs": 1,
+    "width": 900,
+    "height": 900,
+    "bytes": 551837,
+    "parse_s": 0.00506545789539814,
+    "peak_bytes": 30359552
+  }
+}

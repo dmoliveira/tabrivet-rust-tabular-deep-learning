@@ -130,6 +130,10 @@
 
 在 `cargo notebooks regression` 中，**RMSE ↓** 用每加仑行驶的英里数衡量预测误差。较大的误差权重更高，RMSE 越低越好。[查看结果和图表](evaluation.md)。
 
+在 [Bench Atlas](bench-atlas.md) 中比较 TabRivet、XGBoost 和 scikit-learn。
+先选 **Bike Sharing**，再选 **Warm p95**。一次请求处理 64 行需要多长时间？
+再看看预测误差和内存使用峰值。
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

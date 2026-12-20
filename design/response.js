@@ -120,6 +120,82 @@
     draw();
     root.hidden = false;
   }
+  function benchAtlas(root, tasks) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const measures = [
+      "Test score", "Accuracy ↑", "Log loss ↓", "Fit · seconds ↓", "Fit peak · MiB ↓",
+      "Serve peak · MiB ↓", "Model · KiB ↓", "Load · µs ↓", "Cold call · µs ↓",
+      ...[50, 95, 99].map(p => `Warm p${p} · µs ↓`),
+    ];
+    const { choose, plot } = panel(root, draw);
+    const task = choose("Dataset and split", tasks.map(t => [
+      t.name + (t.follow ? "-follow" : ""), t.label + (t.follow ? " · follow-up" : ""),
+    ]));
+    const measure = choose("Measure", measures.map((label, i) => [i, label]));
+    const batch = choose("Warm request", [[1, "1 row"], [64, "64 rows"]]);
+    const seed = choose("Training seed", [["all", "Summary"], [42, "42"], [7, "7"], [123, "123"]]);
+    task.value = "cover";
+    const colors = { native: "TabRivet", ramps: "Standalone", tree: "XGBoost", linear: "linear",
+      "3.4.1": "direct", "3.2.0": "prior" };
+    function draw() {
+      const t = tasks[task.selectedIndex], runs = t.rows[0].values.length;
+      seed.disabled = runs === 1;
+      if (seed.disabled) seed.value = "all";
+      for (const i of [1, 2]) {
+        measure.options[i].disabled = t.rows[0].center[i] == null || measures[i] === t.metric;
+      }
+      if (measure.selectedOptions[0].disabled) measure.value = "0";
+      const index = measure.selectedIndex, summary = seed.value === "all", score = index < 3;
+      batch.disabled = index < 9;
+      const col = batch.disabled ? index : index + batch.selectedIndex * 3;
+      const metric = (index ? measures[index] : t.metric) +
+        (batch.disabled ? "" : ` · ${batch.selectedOptions[0].text}`);
+      const names = { native: "TabRivet", ramps: "TabRivet + ramps", tree: "XGBoost", linear: t.linear };
+      const records = t.rows.map(r => {
+        const values = summary ? r.center : r.values[r.values.length === 1 ? 0 : seed.selectedIndex - 1];
+        return { ...r, value: values[col] };
+      }).filter(r => r.value != null);
+      const direct = records.some(r => r.engine === "3.4.1");
+      if (direct) {
+        names.tree = "XGB · DMatrix";
+        names["3.4.1"] = "XGB 3.4.1 · in-place";
+        names["3.2.0"] = "XGB 3.2.0 · in-place";
+      }
+      const max = metric.endsWith("↑") ? 1 : Math.max(...records.map(r => r.value));
+      const digits = max >= 1000 ? 2 : score ? 5 : 3;
+      const header = element("div", undefined, "tr-plot-heading");
+      header.append(element("strong", metric), element("span", runs === 1 ? "One seed · 42" :
+        summary ? (score ? "Mean · 3 seeds" : "Median · 3 processes") : `Seed ${seed.value}`));
+      const widths = `${number(t.channels)} channels` + (t.ramps ? ` · ${number(t.ramps)} with ramps` : "");
+      const split = t.sizes.map(n => number(n)).join(" / ") + (t.positives == null ? "" :
+        ` · ${number(t.positives)} test positives (${number(100 * t.positives / t.sizes[2], 3)}%)`);
+      plot.replaceChildren(header, element("p", `${t.split} · ${widths}`, "tr-meaning"),
+        element("p", `Fit / validation / test: ${split}`));
+      for (const r of records) {
+        const text = number(r.value, digits) + (r.flagged && !score ? " †" : "");
+        bar(plot, colors[r.engine], names[r.engine])(max ? r.value / max : 0, text);
+      }
+      const notes = [];
+      if (t.follow) notes.push("Exploratory: these test scores were already known before the follow-up.");
+      if (col === 0 && runs > 1 && summary) {
+        notes.push("Seed SD: " + records.filter(r => r.sd != null)
+          .map(r => `${names[r.engine]} ${number(r.sd, digits)}`).join(" · ") + ".");
+      }
+      if (col === 2 && t.linear === "Ridge") notes.push("Ridge produces margins, so it has no log loss.");
+      else notes.push(`${t.linear} is one scikit-learn fit, shared across seed views.`);
+      if (!score) {
+        if (col <= 4) notes.push(t.linear === "Logistic" ? "Each fit reads the same TF-IDF files." :
+          "Native dense fits include CSV scans and checkpoints. Other fits read encoded inputs.");
+        else if (col === 6) notes.push("Saved model only. Excludes shared feature extraction.");
+        else if (direct) notes.push("Encoded inputs. XGB = XGBoost. The DMatrix path builds one per call. The in-place runs used the same trees under different host load. The linear model includes Python.");
+        else notes.push("Encoded inputs. XGBoost builds a DMatrix per call. The linear model includes Python.");
+        if (records.some(r => r.flagged)) notes.push("† One ridge margin exceeded tolerance; class unchanged.");
+      }
+      plot.append(element("p", notes.join(" "), "tr-size"));
+    }
+    draw();
+    root.hidden = false;
+  }
   function action(text, click) {
     const button = element("button", text);
     button.type = "button";
@@ -6244,6 +6320,7 @@
     if (root.hasAttribute("data-listeners")) return listeners(root, source);
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
+    if (root.hasAttribute("data-bench-atlas")) return benchAtlas(root, JSON.parse(source));
     if (root.hasAttribute("data-headlines")) return headlines(root, JSON.parse(source));
     if (root.hasAttribute("data-reviews")) return reviews(root, JSON.parse(source));
     if (root.hasAttribute("data-sentiment")) return sentiment(root, JSON.parse(source));

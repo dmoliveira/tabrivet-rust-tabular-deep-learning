@@ -161,6 +161,10 @@ Dalam `cargo notebooks regression`, **RMSE ↓** mengukur galat dalam mil
 per galon. Galat besar mendapat bobot lebih tinggi. Semakin rendah
 RMSE, semakin baik. [Lihat hasil dan grafik](evaluation.md).
 
+Bandingkan TabRivet, XGBoost, dan scikit-learn di [Bench Atlas](bench-atlas.md).
+Pilih **Bike Sharing**, lalu **Warm p95**. Berapa lama waktu yang dibutuhkan
+untuk satu permintaan berisi 64 baris? Periksa juga galat prediksi dan penggunaan memori puncak.
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

@@ -559,6 +559,10 @@ directory before editing it for additional experiments.
 Look at **RMSE ↓** and **MAE ↓** in rentals per hour. Lower is better.
 MAE is the average absolute miss; RMSE gives large errors more weight.
 
+[Compare TabRivet, XGBoost and scikit-learn](bench-atlas.md) on the
+calendar-only Bike test. Choose **Bike Sharing**, then **Warm p95**.
+How does a 64-row request compare with 64 individual predictions?
+
 ## Follow a prediction and read a benchmark
 
 ```sh

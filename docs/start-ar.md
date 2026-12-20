@@ -141,6 +141,10 @@
 
 في مثال `cargo notebooks regression` يقيس **RMSE ↓** خطأ التنبؤ بالأميال لكل غالون، ويعطي الأخطاء الكبيرة وزنًا أكبر. كلما انخفضت قيمته كان ذلك أفضل. [اطّلع على النتائج والرسوم البيانية](evaluation.md).
 
+قارن بين TabRivet وXGBoost وscikit-learn في [Bench Atlas](bench-atlas.md).
+اختر **Bike Sharing** ثم **Warm p95**. كم يستغرق طلب واحد يضم 64 صفًا؟
+راجع أيضًا مقدار الخطأ وأقصى استهلاك للذاكرة.
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

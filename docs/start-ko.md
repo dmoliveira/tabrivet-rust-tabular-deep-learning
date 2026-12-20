@@ -134,6 +134,10 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 
 `cargo notebooks regression`에서 **RMSE ↓**는 연비 예측 오차를 갤런당 마일로 나타냅니다. 큰 오차에 더 큰 가중치를 주며, 낮을수록 좋습니다. [결과와 그래프 보기](evaluation.md).
 
+[Bench Atlas](bench-atlas.md)에서 TabRivet, XGBoost, scikit-learn을 비교해 보세요.
+**Bike Sharing**을 고른 뒤 **Warm p95**를 선택하세요. 64행을 한 번에 요청하면
+응답까지 얼마나 걸리나요? 예측 오차와 최대 메모리 사용량도 확인하세요.
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

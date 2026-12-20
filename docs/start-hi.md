@@ -135,6 +135,10 @@ Digits के लिए [मॉडलों के आकार की तुल
 
 `cargo notebooks regression` में **RMSE ↓** अनुमान की गलती को मील प्रति गैलन में मापता है। बड़ी गलतियों का असर ज़्यादा होता है। RMSE जितना कम हो, उतना अच्छा है। [नतीजे और ग्राफ़ देखें](evaluation.md)।
 
+[Bench Atlas](bench-atlas.md) में TabRivet, XGBoost और scikit-learn की तुलना करें।
+पहले **Bike Sharing**, फिर **Warm p95** चुनें। एक बार में 64 पंक्तियाँ भेजने पर
+जवाब आने में कितना समय लगता है? अनुमान की गलती और मेमोरी का अधिकतम इस्तेमाल भी देखें।
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

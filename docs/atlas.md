@@ -5,6 +5,10 @@ same rows. The atlas covers **20 bundled datasets**, plus the hourly
 table from Bike Sharing. Several tables support more than one question.
 That gives **21 tables and 27 fits**.
 
+For external datasets, [explore Bench Atlas](bench-atlas.md). Compare
+TabRivet with XGBoost and scikit-learn, including the official IMDb and
+Newsgroups tests, a grouped Concrete split and calendar-only Bike forecasts.
+
 For short text, open the separate [News Aggregator benchmark](news.md).
 It compares three models across three seeds and follows headlines in
 time order. The command can replay the results without downloading titles.

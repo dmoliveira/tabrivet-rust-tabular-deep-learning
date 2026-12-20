@@ -162,6 +162,10 @@ In `cargo notebooks regression`, **RMSE ↓** misura l’errore in miglia
 per gallone e dà più peso agli errori grandi. Più è basso, meglio è.
 [Vedi risultati e grafici](evaluation.md).
 
+In [Bench Atlas](bench-atlas.md) confronta TabRivet, XGBoost e scikit-learn.
+Scegli **Bike Sharing** e poi **Warm p95**. Quanto dura una richiesta di
+64 righe? Controlla anche l’errore e il picco di memoria.
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

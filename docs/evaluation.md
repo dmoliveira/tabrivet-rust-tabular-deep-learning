@@ -1,8 +1,13 @@
 # Benchmarks and results
 
-TabRivet had lower error than XGBoost on hourly bike rentals. On Iris, both models
-got **28 of 30** flowers right, but they assigned different probabilities.
-For speed, the result depends on how many rows you send at once.
+On the original Bike split below, TabRivet had lower error than XGBoost.
+On the [Bench Atlas calendar-only split](bench-atlas.md), XGBoost beat
+the original network. The test windows and features differ. On Iris,
+both models got **28 of 30** flowers right, but assigned different probabilities.
+
+**[Compare three engines on Bench Atlas](bench-atlas.md)** by test score,
+fit time, warm request latency and peak RAM. Check where a different
+representation helped and which prediction paths agreed across versions.
 
 **↓ Lower is better** · **↑ Higher is better** · [Metric definitions](metrics.md)
 

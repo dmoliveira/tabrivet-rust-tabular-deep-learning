@@ -160,6 +160,10 @@ In `cargo notebooks regression` misst der **RMSE ↓** den Fehler in Meilen
 pro Gallone. Große Abweichungen wiegen schwerer. Je kleiner der Wert,
 desto besser. [Ergebnisse und Diagramme](evaluation.md).
 
+Vergleiche TabRivet, XGBoost und scikit-learn in [Bench Atlas](bench-atlas.md).
+Wähle **Bike Sharing**, dann **Warm p95**. Wie lange dauert eine Anfrage
+mit 64 Zeilen? Prüfe auch den Vorhersagefehler und den Spitzenwert des Speicherverbrauchs.
+
 ```sh
 {{#include ../design/start.txt:analyze}}
 ```

@@ -1,0 +1,217 @@
+# Bench Atlas: three engines on the same rows
+
+On **Forest Cover**, changing how the network reads ten numbers raised
+accuracy from **85.99% to 90.32%**. On **Housing**, the same idea cut
+RMSE by about $8,048, but XGBoost still led. On **HAR**, a linear
+classifier beat both. The choice depends on what you need to predict and
+how much training time and memory you have.
+
+<img class="tr-cover" src="assets/bench-atlas.webp" width="1200" height="400" alt="Three paths connect a stopwatch, a bicycle below a mountain forest and a magnifier over punched cards.">
+
+## Compare a dataset
+
+Choose **Forest Cover** and switch from **Test score** to **Fit · seconds**.
+Then choose **Warm p95** and switch between 1 and 64 rows. Each bar measures
+one whole request. **↑ Higher is better. ↓ Lower is better.**
+
+<div class="tr-response" data-bench-atlas hidden>
+<template><!--
+{{#include ../design/bench-atlas.json}}
+--></template>
+</div>
+
+**Summary** shows the mean test score and the median cost across seeds
+42, 7 and 123. The scale screen uses 42 alone. The scikit-learn control is
+one fit: logistic regression for text, ridge for the other tasks. Ridge
+returns scores rather than probabilities, so it has no log loss here.
+
+[Full results and timings](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/scores.md)
+· [Data, code and replay](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/bench_atlas)
+· [Notebook](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/compare.ipynb)
+
+## What did four points of accuracy cost?
+
+Forest Cover has seven classes and **116,203 test rows**. The original
+network gives each number one slope. [Quantile ramps](config.md#give-a-number-several-slopes)
+let that slope change across up to 16 ranges learned on the fit set.
+
+| Forest Cover | Accuracy ↑ | Fit s ↓ | Fit peak MiB ↓ | 1 row p95 µs ↓ | Serve peak MiB ↓ |
+|---|---:|---:|---:|---:|---:|
+| TabRivet | 85.99% | 17.41 | 13.42 | 1.958 | 2.91 |
+| TabRivet + ramps | 90.32% | 31.72 | 16.80 | 3.334 | 3.11 |
+| XGBoost | 81.41% | 83.68 | 914.64 | 229.125 | 16.81 |
+| Ridge † | 69.99% | 6.36 | 874.39 | 37.209 | 145.23 |
+
+The extra accuracy cost **14.31 seconds** of training and **1.38 µs**
+at p95 for a single prediction. All six ramp trials improved the native
+mean and won at least two of three paired seeds. The gain varied: on Bank,
+average precision rose only from 0.43658 to 0.43967, still below 0.46631
+for trees. On random Concrete, ramps beat trees on mean RMSE but won
+only **one** of the three seed pairs against them.
+
+### What the clocks include
+
+One CPU thread per release worker, on a shared Apple M5 Pro with 64 GiB.
+Fit wall includes startup, reads and saving. The dense neural CLI also
+scans CSV and writes checkpoints. Tree, linear and sparse classifiers start
+from encoded inputs. Peak RAM is the process high-water resident set (RSS),
+measured separately during training and serving. It includes libraries.
+
+Serving starts with encoded rows already in memory. We timed the first
+prediction, warmed up 64 times per size, then measured 512 individual calls
+and 128 batches of 64. A p95 of 3.334 µs means at least 95% of calls finished
+within that time in the median run. The main XGBoost path builds a fresh
+DMatrix per call to avoid cached answers. The scikit-learn path includes
+Python. These are local calls without network latency.
+
+### Does the serving interface matter?
+
+Across the 34 original splits, TabRivet's original recipe had lower
+single-row and batch p95 and lower serving peak RAM than the DMatrix
+path. It used less peak RAM during training on 31 splits and fit faster on
+18. The [in-place replay](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/direct.md)
+changes the picture. It uses the same trees and input buffers, through the
+XGBoost C API, on all 12 prepared datasets plus grouped Concrete.
+
+Choose **Cancer → Warm p95 → 64 rows**. With XGBoost 3.4.1 the original
+path took 140.79 µs, versus **75.75 µs** in place and **85.79 µs** for
+TabRivet. In-place XGBoost also had lower batch p95 on random Concrete.
+TabRivet had lower single-row p95 and serving peak RAM on all 13 splits.
+All 59,982 in-place calls across both XGBoost versions matched the original
+predictions. The runs took place under different host loads, so the timings
+can't isolate the effect of a version upgrade.
+
+## Which gaps closed?
+
+Five follow-ups used **previously seen tests**. We fixed the changes before
+refitting, kept the same row order, and refit both references whenever the
+inputs changed. Every new native recipe beat its original on all three seeds.
+These results suggest what to try on fresh data.
+
+* **Forecasting hourly rentals.** With calendar inputs alone, TabRivet
+  missed by 104.65 rentals per hour on average. Ramps cut that to 63.94.
+  Treating hour and other calendar fields as categories and combining hour
+  with working-day status cut it to **60.40**, versus **64.10** for trees
+  with the same inputs. This test uses the last 3,476 hours, unlike the
+  [earlier 2,168-hour test](evaluation.md).
+* **Rare heartbeats.** ECG5000 has just one fit example of the rarest
+  class. Weighting classes by inverse square root of frequency raised
+  macro-F1 from **0.42982 to 0.57400**, versus 0.53290 for trees.
+  Recall on class 3 rose from 1.16% to 41.47%, but class 5 recall was
+  still only 4.55%. Ordinary accuracy above 92% hid that weakness.
+* **Predicting prices and strength.** Housing ratios and spatial features
+  reduced RMSE from $60,731 to $46,756. Trees still did better at $43,874.
+  Ingredient ratios and log age helped both models on Concrete. With
+  entire mixtures held out, native RMSE was **5.19 MPa** and tree RMSE
+  was **4.59 MPa**. A random row split asks a different question.
+
+## Scores by split
+
+These **34 splits** come from **28 sources**. We ran 196 fits, then 31
+exploratory fits. The grouped Concrete split, Energy targets and ESC folds
+reuse data. Validation selects the earliest lowest log loss or RMSE.
+Each selected checkpoint gets a test score; the mean includes every seed.
+The linear control is deterministic. A dash means the recipe wasn't run.
+
+On the **12 original exports**, the original TabRivet recipe had the best
+mean primary score on five, XGBoost on four and scikit-learn on three.
+Some differences were small: on Fashion-MNIST, TabRivet averaged 88.53%
+accuracy versus 88.50% for trees but won only one of the three seed pairs.
+XGBoost also had lower log loss (0.314 versus 0.339).
+
+Across **all 34 splits**, XGBoost led on 20, TabRivet on nine and
+scikit-learn on five. The count includes all five ESC-50 folds, where
+trees led every time. On IEEE-CIS transaction fraud, the gap was 0.84669
+versus 0.88695 ROC-AUC in favor of trees.
+
+AP is average precision, sensitive to the fraction of positives. ROC-AUC
+measures ranking across positive–negative pairs. Macro-F1 gives each class
+equal weight. For regression, MAE is the average absolute miss and RMSE
+penalizes large misses more. Rossmann RMSPE is relative to positive sales;
+Porto Seguro uses Gini = 2 × ROC-AUC − 1. [More metric definitions](metrics.md).
+
+{{#include ../design/bench-atlas.md}}
+
+## What the split can hide
+
+* **Identity and time.** The twelve prepared exports contain 1,199,793
+  records and 255,611 test rows. No source ID crossed the outer boundary.
+  Validation uses 15% of training, stratified where appropriate. Fraud
+  keeps timestamp ties together. HAR holds out entire participants.
+  Concrete groups by seven ingredients without age for validation and for
+  the separate mixture test. The raw editions also use supplied folds,
+  scaffold groups or temporal boundaries where available.
+* **Variation across people.** On HAR the network averaged 0.93649
+  macro-F1 across nine held-out participants, ranging from 0.8239 to
+  0.9903 across participants and seeds. On Adult, the seed-42 model's
+  error was 11.11% for the 135 records in the source's “Other” race
+  category. Its 95% Wilson interval spans 6.85%–17.52%.
+  [See all subgroup counts and intervals](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/scores.md#who-was-scored).
+* **Class imbalance.** Fraud has 36 validation and just 75 positive test
+  cases out of 56,962. Calling every test case negative already gets
+  99.87% accuracy. Native AP was 0.81504 versus 0.79934 for trees, while
+  trees had lower log loss. On Olist, a delivery had to finish before the
+  next boundary to enter fit or validation. That removed 3,654 orders
+  beyond the 2,971 unobserved outcomes. Only 34 validation orders were
+  late. Native AP of 0.04624 fell below the 5.26% test prevalence.
+* **Repeated inputs.** Removing 215 blank posts from the official
+  Newsgroups test raised native macro-F1 from 0.67768 to 0.69488.
+  Removing 123 previously seen IMDb reviews changed accuracy from
+  0.88588 to 0.88550. The main scores keep them. On RelBench churn,
+  344,026 of 351,885 test rows matched at least one earlier four-feature
+  vector. The 0.00038 AUC gap over trees rests on one seed.
+* **Representation.** The five ESC-50 folds average 0.3345 ± 0.0239
+  accuracy for TabRivet, 0.3910 ± 0.0271 for trees and 0.2570 ± 0.0163
+  for ridge. Four recording IDs cross official folds. These are clip
+  scores on spectral summaries. CIFAR uses pooled pixels; Arxiv uses
+  supplied paper vectors without edges. No specialist encoders were fit.
+
+## Did an upgrade change the predictions?
+
+We replayed **105 saved native models** on `7ed8b30` and `5e70b7e`.
+Dense CSV outputs matched byte for byte at batch size 512. Sparse text
+outputs also matched exactly. Raw and encoded predictions agreed, as did
+the serving probes. For **84 tree models**, Python `inplace_predict` on
+XGBoost 3.2.0 and 3.4.1 reproduced the Rust worker's scores exactly.
+These checks exercise the same saved models across runtimes. They don't
+establish that two versions train identically.
+
+**† One numerical exception.** A Forest Cover ridge margin differed by
+0.00000225 between single-row and batch prediction, outside the original
+tolerance. Repeating one row with the same float32 coefficients reproduced
+the difference in NumPy. No class changed. The timing stays visible with
+a flag. [Reproduce the discrepancy](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/bench_atlas#discrepancies-and-failed-attempts).
+
+## Beyond the three-engine table
+
+The [50-entry inventory](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/scores.md#catalogue-coverage)
+has **44 full-data evaluations**: 36 with a native fit, search or inference
+step and eight reference-only. The other six entries below have no model score.
+
+| Native study | Result | What limits the comparison? |
+|---|---|---|
+| [HIGGS](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/atlas_higgs) | ROC-AUC 0.76467 for sparse TabRivet, 0.80633 for trees and 0.80877 for sklearn MLP | 11 million rows, one seed, unequal training budgets. The MLP was fastest in the original pilot. |
+| [Amazon All Beauty](inverted-cosine.md) | NDCG@10 0.00713 → 0.00839 | 91.2% of requests used the popularity fallback. |
+| [RetailRocket](inverted-cosine.md) | Recall@20 0.01182 → 0.19244 | Most purchased targets had previous interactions. |
+| [OTTO](repeats.md#fill-empty-slots-without-dropping-recent-items) | Weighted Recall@20 0.86655 for recent items, 0.85963 with reserved popularity slots, 0.86705 filling only vacancies | Last event per session, 97.24% of order targets previously seen in that session. |
+| [SciFact](story-search.md) | BM25 NDCG@10 0.66168 | All 300 top-100 lists matched an independent scorer. |
+| [SIFT1M and GloVe](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/atlas_vectors) | Recall@10 0.99935 and 0.99999 | Exhaustive search, 10,000 queries each. Cutoff ties still count as misses. |
+| [RCV1-v2](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_stream/native.md) | Micro-F1 0.47279 | SciPy fit the centroids. Rust matched all 80,470,295 decisions, including two inactive topics. |
+
+**HIGGS follow-up.** Almost all 28 input values are present on each row.
+We tried a [dense network](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_higgs/dense.yaml)
+on the same split. It reached **0.84156 ROC-AUC and 75.76% accuracy**.
+The Rust trainer streamed 10 million rows four times in 160.68 seconds,
+peaking at 14.22 MiB. Preparing the CSVs in Python took another 255.03
+seconds and used separate memory. Warm p95 was 1.50 µs for one prepared
+row and 85.21 µs for 64. This exploratory run used a known test, a
+different optimizer and more passes than the original neural models.
+
+For the **reference-only** results, see [anomaly detection, survival,
+clustering and online classification](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/atlas_special),
+[Criteo Uplift](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/atlas_stream)
+and [M5 forecasting](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/atlas_temporal).
+
+**Parser checks only:** one Click Logs shard, Camelyon17 metadata, the
+Speech Commands test archive, COCO validation annotations and one MVTec
+image/mask pair. MSLR-WEB10K was missing. [Inspect sample counts and RAM](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/samples.json).
