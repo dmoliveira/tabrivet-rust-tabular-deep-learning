@@ -42,10 +42,9 @@ training events after an earlier session's target.
 [Aggregate](successors.json) · [Rust example](../../src/ranking/next.rs)
 
 `NextItems::fit` takes chronological item IDs and session offsets. Set the
-allocation limit with `NextItems::fit_bytes`. At prediction time, pass
+allocation limit with `NextItems::fit_bytes`. For one action, pass
 `next.after(last_item)` and the action's popularity list to
-`RecentItems::fill_from` in that order. Each call starts at the same
-recent history, so the three actions can reuse one buffer.
+`RecentItems::fill_from` in that order.
 
 Verify the archived measurements or run the full guarded comparison with
 Python 3.11+ on macOS or Linux. The replay needs the local OTTO archive
@@ -58,6 +57,40 @@ cargo build --locked --release -j1 --example atlas_successors
 mkdir -p runs
 python3 -B benchmarks/atlas_temporal/successors.py --atlas "${BENCH_ATLAS:-../BenchAtlas}" \
   --collect runs/otto-next --worker target/release/examples/atlas_successors
+```
+
+### Reuse the same products across actions
+
+For several actions, add the shared suggestions once. Each `fill` replaces
+only the previous action's popularity choices. Consume the borrowed list
+before the next call. `set_history` resets the entire prefix.
+
+```rust
+use tabrivet::ranking::RecentItems;
+
+let mut shelf = RecentItems::new(4)?;
+shelf.set_history(&[2, 5]);
+shelf.extend_prefix(&[5, 7]); // usually next.after(5)
+assert_eq!(shelf.fill(&[2, 3]), [5, 2, 7, 3]); // clicks
+assert_eq!(shelf.fill(&[7, 9]), [5, 2, 7, 9]); // orders
+```
+
+In [four paired replays](shared-scores.md), sharing reduced median paired
+generation time by **31.2%** and block p95 by **25.4%**. Every position
+matched for all three actions. History and successors filled the entire
+list for 94.37% of sessions. A shorter shared list may save less work.
+Compare only within each pair: the earlier discovery run measured quality
+against a different baseline. Both paths share an index and run in the
+same process, so the memory measurement covers both.
+
+Use the same archive and worker build as above. The [protocol](shared.md)
+fixes the timing boundaries and target checks. The first command checks the
+[aggregate](shared.json) offline. The second runs the four fresh processes.
+
+```sh
+python3 -B benchmarks/atlas_temporal/shared.py
+python3 -B benchmarks/atlas_temporal/shared.py --atlas "${BENCH_ATLAS:-../BenchAtlas}" \
+  --collect runs/otto-shared --worker target/release/examples/atlas_successors
 ```
 
 ## Lower-memory M5 evaluation
