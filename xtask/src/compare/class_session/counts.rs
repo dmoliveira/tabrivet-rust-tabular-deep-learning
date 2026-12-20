@@ -1,13 +1,13 @@
 use super::{Case, Events, Input};
 use anyhow::{Context, Result, ensure};
 
-fn requests(e: Events) -> Result<u64> {
+pub(super) fn requests(e: Events) -> Result<u64> {
     e.allocations
         .checked_add(e.reallocations)
         .context("request count overflow")
 }
 
-fn balanced(e: Events) -> Result<()> {
+pub(super) fn balanced(e: Events) -> Result<()> {
     ensure!(
         e.allocations == e.frees
             && e.allocated_bytes == e.freed_bytes

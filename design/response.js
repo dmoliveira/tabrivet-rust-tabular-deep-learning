@@ -2060,6 +2060,54 @@
     draw();
     root.hidden = false;
   }
+  function rowGroups(root, fixtures) {
+    if (location.pathname.endsWith("/print.html")) return;
+    const { choose, plot } = choicePanel(root, draw);
+    const dataset = choose("Dataset", fixtures.map(f => [f.dataset, f.dataset]));
+    const input = choose("Input", [["dense", "Dense"], ["csr", "CSR"]]);
+    const batch = choose("Rows per batch", [["32", "32"], ["512", "512"], ["whole", "Whole file"]]);
+    const metric = choose("Measure", [
+      ["retained_bytes", "Retained bytes"], ["allocated_bytes", "Allocated bytes"],
+      ["requests", "Heap requests"], ["scored", "Rows scored"], ["input_bytes", "Scorer input bytes"],
+    ]);
+    dataset.value = "MSNBC";
+    input.value = "csr";
+    batch.value = "whole";
+    const heading = element("div", undefined, "tr-plot-heading"), title = element("strong");
+    heading.append(title, element("span", "↓ Lower is better"));
+    const count = element("p", undefined, "tr-meaning");
+    plot.append(heading, count);
+    const all = bar(plot, "text", "All rows"), shared = bar(plot, "network", "Grouped");
+    const change = element("strong", undefined, "tr-size"), decision = element("p");
+    const labels = element("p"), peak = element("p");
+    plot.append(change, decision, labels, peak);
+    function draw() {
+      const f = fixtures[dataset.selectedIndex];
+      const n = batch.value === "whole" ? f.rows : Number(batch.value);
+      const c = f.cases.find(r => r.batch === n && r.route === input.selectedOptions[0].text);
+      const key = metric.value, [a, b] = c.costs[key], max = Math.max(a, b);
+      const format = v => number(v) + (key.endsWith("_bytes") ? " B" : "");
+      title.textContent = metric.selectedOptions[0].text +
+        (key === "retained_bytes" ? " · largest answer" : " · one pass");
+      count.textContent = `${number(f.rows)} lists delivered · top ${f.k} hits ↑ ${number(f.hits)} · ` +
+        (c.calls === 1 ? "one call" : `${number(c.calls)} calls · ${number(c.tail[0])} in the last batch`);
+      all(a / max, format(a));
+      shared(b / max, format(b));
+      const lower = key.endsWith("_bytes") ? "less" : "fewer";
+      change.textContent = a === b ? "Both methods use the same amount." :
+        `Grouped: ${format(Math.abs(b - a))} ${b < a ? lower : "more"} (${number(100 * Math.abs(b - a) / a, 2)}%).`;
+      decision.textContent = (c.qualified ? "Halved all three storage costs." : "Missed the 50% cutoff on at least one storage cost.") +
+        ` Calls with no repeats: ${number(c.fallback)} of ${number(c.calls)}.`;
+      labels.textContent = c.conflicts
+        ? `${number(c.conflicts)} groups have different labels across ${number(c.affected)} rows. ` +
+          `Copying the first label would change ${number(c.changed)} outcomes and give a false hit count of ${number(c.copied)}.`
+        : "No group has conflicting labels in these batches.";
+      const rss = f.peak_rss_bytes == null ? "unavailable" : `${number(f.peak_rss_bytes / 1048576, 2)} MiB`;
+      peak.textContent = `Process peak for both methods and all ${f.dataset} batches: ${rss}. Scale: 0 to ${format(max)} for this pair.`;
+    }
+    draw();
+    root.hidden = false;
+  }
   function digitTemperature(root, fits) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, () => draw());
@@ -6157,6 +6205,7 @@
     if (root.hasAttribute("data-suffix")) return suffix(root, JSON.parse(source));
     if (root.hasAttribute("data-section-lists")) return sectionLists(root, JSON.parse(source));
     if (root.hasAttribute("data-class-allocations")) return classAllocations(root, JSON.parse(source));
+    if (root.hasAttribute("data-row-groups")) return rowGroups(root, JSON.parse(source));
     if (root.hasAttribute("data-packing")) return packing(root, JSON.parse(source));
     if (root.hasAttribute("data-letter-precision")) return letterPrecision(root, JSON.parse(source));
     if (root.hasAttribute("data-robust")) return robust(root, JSON.parse(source));

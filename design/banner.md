@@ -368,3 +368,13 @@ whole stack of letters, the other a single delivery. The nuthatch returns
 from the allocation lesson. The Codex subscription image tool
 (`gpt-codex-images`) made the 2172 × 724 original. The web copy uses
 `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
+
+## Two readers, one list
+
+The [news trays](../docs/assets/trays.webp) hold a globe, a sailboat and
+a rocket. The [printing press](../docs/assets/press.webp) makes matching
+copies. In [the shared edition](../docs/assets/broadsheet.webp), the
+nuthatch and goldfinch can read the same sheet. The Codex subscription
+image tool (`gpt-codex-images`) produced the originals. For the new
+2172 × 724 sheet we used
+`cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.

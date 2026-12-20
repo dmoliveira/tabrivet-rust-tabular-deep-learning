@@ -58,6 +58,7 @@
 - [Combine three spam scores](ensemble-review.md)
 - [Suggest three news sections](class-session.md)
 - [Time a borrowed shortlist](class-speed.md)
+- [Share a list across readers](row-groups.md)
 - [Weight evaluation rows](weighted-evaluation.md)
 - [Set a spam review budget](spam.md)
 - [Follow later bank calls](bank.md)

@@ -46,7 +46,7 @@ pub struct Args {
         conflicts_with_all=["models","previous","current"])]
     archive: Option<PathBuf>,
     /// Include every pair, its answer digest, and all six process peaks.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires="archive", conflicts_with_all=["models","previous","current"])]
     json: bool,
 }
 

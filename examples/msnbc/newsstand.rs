@@ -1,4 +1,4 @@
-//! The two newsstand examples share the same model order and CSV layout.
+//! The newsstand examples share the same model order and CSV layout.
 use anyhow::{Result, ensure};
 use std::{fs::File, path::Path};
 use tabrivet::{Ensemble, Task};

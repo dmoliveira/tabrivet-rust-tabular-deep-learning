@@ -58,6 +58,10 @@ Le lecteur l’a-t-il choisie ?
 Avec **MSNBC · Mean**, choisissez **Dense · 512**, puis divisez **Rows/s** par **Calls/s**.
 Pourquoi le résultat est-il inférieur à 512 ?
 
+[Partagez une même liste entre plusieurs lecteurs](row-groups.md#compare-the-batches).
+Avec **MSNBC** et **CSR**, comparez les valeurs de **Retained bytes** pour **Whole file** et **32**.
+Pourquoi **Grouped** peut-il utiliser plus de mémoire avec de petits lots ?
+
 ### Trois prédictions en un seul entraînement
 
 ```sh

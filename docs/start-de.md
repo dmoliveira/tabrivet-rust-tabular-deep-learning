@@ -57,6 +57,10 @@ Hat der Leser dieses Ressort gewählt?
 Wähle bei **MSNBC · Mean** die Einstellung **Dense · 512** und teile **Rows/s** durch **Calls/s**.
 Warum liegt das Ergebnis unter 512?
 
+[Nutze eine Liste für mehrere Leser](row-groups.md#compare-the-batches).
+Vergleiche bei **MSNBC** und **CSR** die Werte von **Retained bytes** für **Whole file** und **32**.
+Warum kann **Grouped** bei kleinen Batches mehr Speicher benötigen?
+
 ### Drei Vorhersagen aus einem Trainingslauf
 
 ```sh

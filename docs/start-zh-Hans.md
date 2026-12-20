@@ -43,6 +43,10 @@
 在 **MSNBC · Mean** 下选择 **Dense · 512**，然后用 **Rows/s** 除以 **Calls/s**。
 为什么结果小于 512？
 
+[让多位读者共用一个列表](row-groups.md#compare-the-batches)。
+选择 **MSNBC** 和 **CSR**，比较 **Whole file** 和 **32** 下的 **Retained bytes** 值。
+批次较小时，为什么 **Grouped** 可能会占用更多内存？
+
 ### 一次训练，得到三组预测
 
 ```sh

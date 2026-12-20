@@ -121,6 +121,12 @@ pub(super) fn buffer_bytes(dataset: &str, mode: &str, k: usize) -> usize {
     Shape::new(dataset, mode, k).setup().allocated_bytes as usize
 }
 
+pub(super) fn matrix_mean(x: &Input, n: usize) -> Events {
+    let mut events = Events::default();
+    Shape::new(&x.dataset, "mean", x.k).owned(&mut events, "dense", n as u64);
+    events
+}
+
 pub(super) fn check(x: &Input, c: &Case) -> Result<()> {
     let layout = Shape::new(&x.dataset, &x.mode, x.k);
     let mut owned = Events::default();

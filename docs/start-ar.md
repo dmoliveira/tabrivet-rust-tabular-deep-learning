@@ -47,6 +47,10 @@
 مع <span dir="ltr">**MSNBC · Mean**</span>، اختر <span dir="ltr">**Dense · 512**</span> ثم اقسم قيمة <span dir="ltr">**Rows/s**</span> على قيمة <span dir="ltr">**Calls/s**</span>.
 لماذا يقلّ الناتج عن ٥١٢؟
 
+[شارك قائمة واحدة بين عدة قرّاء](row-groups.md#compare-the-batches).
+مع <span dir="ltr">**MSNBC**</span> و<span dir="ltr">**CSR**</span>، قارن قيمة <span dir="ltr">**Retained bytes**</span> بين <span dir="ltr">**Whole file**</span> و<span dir="ltr">**32**</span>.
+لماذا قد يستهلك <span dir="ltr">**Grouped**</span> ذاكرة أكبر مع الدفعات الصغيرة؟
+
 ### ثلاثة تنبؤات من تدريب واحد
 
 ```sh

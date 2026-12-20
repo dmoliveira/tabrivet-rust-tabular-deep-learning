@@ -113,6 +113,8 @@ pub(crate) enum Ensembles {
     ClassSession(compare::class_session::Args),
     /// Verify and time owned versus borrowed class shortlists on a single CPU.
     ClassSpeed(paired::ensemble::class_speed::Args),
+    /// Check retained class lists for repeated dense and CSR inputs.
+    RowGroups(compare::class_session::groups::Args),
     /// Score equal sweeps and classes versus equal rows on the frozen ensemble predictions.
     WeightedEvaluation(paired::ensemble::weighted::Args),
     /// Compare detailed and grouped evaluation, including a binary external sort.
@@ -241,6 +243,7 @@ impl Ensembles {
             Self::EnsembleCsv(args) => paired::ensemble::shared::csv_costs::run(args),
             Self::ClassSession(args) => compare::class_session::run(args),
             Self::ClassSpeed(args) => paired::ensemble::class_speed::run(args),
+            Self::RowGroups(args) => compare::class_session::groups::run(args),
             Self::WeightedEvaluation(args) => paired::ensemble::weighted::run(args),
             Self::GroupCosts(args) => compare::group_costs::run(args),
             Self::ReportSpeed(args) => compare::group_costs::speed::run(args),

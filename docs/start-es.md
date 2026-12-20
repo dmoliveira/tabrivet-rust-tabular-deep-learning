@@ -56,6 +56,10 @@ Para el visitante 13 del conjunto de validación, compara **Seed 42**, **Seed 7*
 Con **MSNBC · Mean**, elige **Dense · 512** y divide **Rows/s** entre **Calls/s**.
 ¿Por qué el resultado no llega a 512?
 
+[Comparte una misma lista entre varios lectores](row-groups.md#compare-the-batches).
+Con **MSNBC** y **CSR**, compara los valores de **Retained bytes** para **Whole file** y **32**.
+¿Por qué puede usar más memoria **Grouped** con lotes pequeños?
+
 ### Tres predicciones en un solo entrenamiento
 
 ```sh

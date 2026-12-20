@@ -72,6 +72,7 @@ mod rerank;
 mod retail;
 mod review;
 mod robust;
+mod row_groups;
 mod row_projection;
 mod scaling;
 mod scans;
@@ -656,6 +657,7 @@ pub(crate) fn published(write: bool) -> Result<()> {
     figures.extend(clicks::figures(data)?);
     figures.extend(sections::figures(data, write)?);
     figures.extend(suffix::figures(data, write)?);
+    figures.extend(row_groups::figures(data, write)?);
     figures.extend(packing::figures(data, write)?);
     figures.extend(rank_pairs::figures(data, write)?);
     figures.extend(rank_weighting::figures(data, write)?);

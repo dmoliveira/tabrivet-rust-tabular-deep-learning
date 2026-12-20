@@ -43,6 +43,10 @@
 **MSNBC · Mean**에서 **Dense · 512**를 선택한 다음 **Rows/s**를 **Calls/s**로 나누세요.
 왜 결과가 512보다 작을까요?
 
+[여러 독자가 하나의 목록을 공유하도록 해 보세요](row-groups.md#compare-the-batches).
+**MSNBC**와 **CSR**을 선택한 다음 **Whole file**과 **32**의 **Retained bytes** 값을 비교하세요.
+배치가 작을 때 **Grouped**가 메모리를 더 많이 쓸 수 있는 이유는 무엇인가요?
+
 ### 한 번 학습해 세 가지 예측 얻기
 
 ```sh

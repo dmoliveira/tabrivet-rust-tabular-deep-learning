@@ -43,6 +43,7 @@ cargo xtask rank-inputs --archive --json > ranking.json
 cargo xtask rank-projection --archive --json > queries.json
 cargo xtask rank-session --archive --json > sessions.json
 cargo xtask class-speed --archive --json > class-speed.json
+cargo xtask row-groups --archive --json > row-groups.json
 ```
 
 In `inputs.json`, find the entry in `workloads` with `primary: true`.
@@ -3659,6 +3660,118 @@ seeds and the three members of each shared model to `members/`. These
 12 extra files let you recompute the means independently. Use the full
 Solo export for seed 42. For Scaled, average the three raw members
 before applying the temperature.
+
+## Retained class lists
+
+[Frozen plan and mapping hashes](row-groups-protocol.md) ·
+[Three process records](results/row-groups.json.gz) ·
+[Build receipt](results/row-groups-build.json) ·
+[All 18 comparisons](../design/row-groups.md) ·
+[Change the batch size](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/row-groups.html#compare-the-batches)
+
+Suppose every answer in a batch must stay available for random access.
+**All rows** scores and keeps one vector per row. **Grouped** scores
+distinct fitted rows, keeps the first-occurrence and inverse indices,
+then lends each result in original order. If every input differs, it
+drops both arrays and scores the original matrix. Both methods use
+the same resident ensemble. A [session](#class-shortlist-sessions)
+serves a different consumer who can release each answer immediately.
+
+```sh
+cargo xtask row-groups --archive
+cargo xtask row-groups --archive --json > row-groups.json
+```
+
+**Only whole-file MSNBC CSR met the storage rule.** The rule requires
+exact lists and maps everywhere and at least 50% lower warmed values
+on each of three measures. On the primary comparison:
+
+| Measure | All rows | Grouped | Reduction |
+| --- | ---: | ---: | ---: |
+| Largest retained answer heap ↓ | 2,667,816 B | 936,584 B | 64.89% |
+| Cumulative allocated bytes ↓ | 15,266,860 | 5,092,096 | 66.65% |
+| Allocations + resizes ↓ | 37,068 | 8,026 | 78.35% |
+
+Group lookup, both arrays, matrix selection, scoring, consumption and
+release count. In this build, **5,092,096** comprises 3,297,848 bytes
+for scoring and results, 360,440 for indices, 793,640 for successive
+hash tables and 640,168 for the selected CSR matrix. Only the lists
+(576,144 bytes) and indices survive to the final drop. Dense copies
+3,296,824 bytes instead. Its **7,748,752** total exceeds half the
+baseline by **115,322** bytes.
+
+At 32 rows, the largest MSNBC answer grew **2,304 → 2,736 bytes**.
+At 512, the largest answer shrank **36,864 → 30,976 bytes** while
+allocated bytes rose **37.31%** on Dense and fell **11.70%** on CSR.
+Every Spambase case retained more memory. On Digits every batch fell
+back. Checking for duplicates in one batch added 37,912 bytes and
+three requests without reducing the 55,368 bytes of answers.
+
+### Data and collection
+
+Use the [Mean fixtures, extraction links and exact identities](class-session-protocol.md#eight-fixtures)
+from UCI (CC BY 4.0), including all nine original models in seed order
+42, 7, 123. Train profiles are shared within each ensemble. No refitting,
+new selection or test rows. Hits are validation counts, with higher better.
+
+| Data | Train | Validation | Channels / active | k | Hits ↑ | Peak RSS ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Spambase](../examples/README.md#spambase) | 2,871 | 875 | 114 / 57 | 1 | 832 | 6.58 MiB |
+| [Digits](../examples/README.md#handwritten-digits) | 3,054 | 769 | 128 / 62 | 3 | 768 | 6.66 MiB |
+| [MSNBC](../examples/README.md#predict-the-next-news-section) | 172,530 | 37,053 | 103 / 9 | 3 | 32,322 | 93.36 MiB |
+
+20 December 2026 UTC, Apple M5 Pro, macOS 26.4.1, 64 GiB, Rust
+1.100.1, release inference only, `stats_alloc` 0.1.10, one Rayon
+thread. One verification-only rehearsal, then the first complete
+collection with no retries. Each dataset ran in one fresh process.
+Peak RSS covers setup, references, both prepared inputs and **both**
+methods through the last traversal, before JSON formatting. Unavailable
+counters stay null. These peaks do not measure per-method differences.
+The worker records no latency.
+
+At each cap (32, 512, whole file), run Dense then CSR. Within each
+format run All rows then Grouped. Each method gets a first and a warmed
+pass. **72 traversals, 10,328 batch calls, 928,728 lists delivered,
+734,168 ensemble rows scored.** The two passes matched on every batch.
+Inputs and reference generation precede the counters. Logical scorer
+bytes include the leading offset in every CSR batch. The caller’s
+matrix, weights, stack and allocator overhead are outside retained heap.
+
+### Replay and reproduce
+
+The [worker](../examples/row_groups_alloc.rs) checks the full and ranked
+CSV digests, all class IDs and probability bits, identical mappings,
+CSR nonzeros and row reconstruction. It checks a quiet consumer, runs
+allocator controls and verifies balanced frees on every call. The
+archive keeps one reference list per whole-file key and all batch
+counters. The [offline replay](../xtask/src/compare/class_session/groups.rs)
+verifies the receipt and archive, rebuilds first occurrences independently
+from the validation files, checks all nine map hashes and reconstructs
+the complete ranked CSVs. It also [recomputes every published allocation](../xtask/src/compare/class_session/groups/costs.rs)
+for this compiler and target. A separate Python audit matched all calls
+against counts derived before collection.
+
+In `row-groups.json`, `cases[].first` and `cases[].warm` hold pairs
+`[All rows, Grouped]`. `tail` gives original and distinct rows in the
+last call. `grouping.affected` counts every row in mixed-label groups.
+For whole-file MSNBC, 1,954 such groups cover 29,672 readers. Replacing
+each label with the first one would change **12,731** outcomes and
+misreport **30,873** hits. All methods actually found **32,322**.
+
+For new data or locally fitted models, use the [runnable example](../examples/class_groups.rs).
+To collect the exact study, use the original three independent
+[tune directories](#collect-on-another-machine) under `runs/classes`.
+The collector always requires the original model content and CSV
+hashes. Fits from other builds can differ. Replay the published archive
+without these models using the commands above.
+
+```sh
+cargo build --locked --release --no-default-features --example row_groups_alloc
+cargo xtask row-groups --models runs/classes --worker target/release/examples/row_groups_alloc
+cargo xtask row-groups --archive runs/row-groups.YOUR_ID --json
+```
+
+Use the directory printed by the collector in the last command.
 
 ## Classifier CSV buffers
 

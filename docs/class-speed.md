@@ -14,8 +14,9 @@ requests and only seven of 48 larger batches.
 
 **Owned** gives you a vector you can keep. **Session** lends you a
 slice until you score the next reader. Both callers here use the
-suggestions immediately. To keep *every* list, choose Owned: copying
-borrowed lists would add work that neither clock measures.
+suggestions immediately. Copying borrowed lists would add work
+that neither clock measures. To keep the lists, choose Owned or
+[share matching results](row-groups.md) across readers.
 
 ## Time the same list
 

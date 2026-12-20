@@ -55,6 +55,10 @@ O leitor escolheu essa seção?
 Com **MSNBC · Mean**, escolha **Dense · 512** e divida **Rows/s** por **Calls/s**.
 Por que o resultado fica abaixo de 512?
 
+[Compartilhe uma mesma lista entre vários leitores](row-groups.md#compare-the-batches).
+Com **MSNBC** e **CSR**, compare os valores de **Retained bytes** para **Whole file** e **32**.
+Por que **Grouped** pode usar mais memória com lotes pequenos?
+
 ### Três previsões com um único treinamento
 
 ```sh

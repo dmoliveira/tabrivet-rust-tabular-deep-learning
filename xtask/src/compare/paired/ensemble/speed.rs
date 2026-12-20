@@ -50,7 +50,7 @@ pub struct Args {
         conflicts_with_all=["models","cli","previous","current","verify_only"])]
     archive: Option<PathBuf>,
     /// Include every paired measurement, decision and input identity.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires="archive", conflicts_with_all=["models","cli","previous","current","verify_only"])]
     json: bool,
 }
 

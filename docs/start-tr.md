@@ -56,6 +56,10 @@ Okur bu kategoriyi seçti mi?
 **MSNBC · Mean** için **Dense · 512** seçeneğini belirleyin, ardından **Rows/s** değerini **Calls/s** değerine bölün.
 Sonuç neden 512’nin altında kalıyor?
 
+[Birden fazla okur için aynı listeyi kullanın](row-groups.md#compare-the-batches).
+**MSNBC** ve **CSR** ile **Whole file** ve **32** için **Retained bytes** değerlerini karşılaştırın.
+**Grouped** küçük gruplarda neden daha fazla bellek kullanabilir?
+
 ### Tek eğitimle üç tahmin alın
 
 ```sh

@@ -100,6 +100,12 @@ RAM ↓ fell **450 KiB**. Only 27 of 80 requests met the speed rule.
 [Check the Spambase batch](class-speed.md#check-all-80-decisions)
 where p99 increased **13.12%**.
 
+**Repeated inputs · [Keep one list per history](row-groups.md#compare-the-batches).**
+The three networks scored **8,002** different histories for **37,053**
+MSNBC readers in one CSR batch. Retained answer bytes ↓ fell from
+**2,667,816 to 936,584**. At 32 readers per batch the largest answer
+grew **18.75%**. Top-three hits ↑ stayed at **32,322**.
+
 **Three members · [Share hidden weights](shared-ensemble.md).** On
 Digits, replacing three independent fits with one shared network reduced
 deployed bytes ↓ from **398,880 to 142,680** and mistakes ↓ from **64

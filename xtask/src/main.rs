@@ -657,6 +657,37 @@ fn json_reports_cannot_start_fresh_benchmarks() {
         ("ensemble", &["--include-test"]),
         ("ensemble", &["--xgboost", "lib"]),
         ("shared-ensemble", &["--include-test"]),
+        ("shared-temperature", &["--measure"]),
+        ("shared-temperature", &["--include-test"]),
+        (
+            "shared-scratch",
+            &[
+                "--models",
+                "models",
+                "--previous",
+                "old",
+                "--current",
+                "new",
+            ],
+        ),
+        (
+            "shared-speed",
+            &[
+                "--models",
+                "models",
+                "--previous",
+                "old",
+                "--current",
+                "new",
+                "--cli",
+                "cli",
+            ],
+        ),
+        (
+            "class-session",
+            &["--models", "models", "--worker", "worker"],
+        ),
+        ("row-groups", &["--models", "models", "--worker", "worker"]),
         (
             "class-speed",
             &["--models", "models", "--cli", "cli", "--worker", "worker"],

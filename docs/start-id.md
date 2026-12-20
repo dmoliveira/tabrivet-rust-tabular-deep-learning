@@ -57,6 +57,10 @@ Apakah pembaca memilih rubrik itu?
 Pada **MSNBC · Mean**, pilih **Dense · 512**, lalu bagi nilai **Rows/s** dengan nilai **Calls/s**.
 Mengapa hasilnya kurang dari 512?
 
+[Gunakan satu daftar untuk beberapa pembaca](row-groups.md#compare-the-batches).
+Dengan **MSNBC** dan **CSR**, bandingkan nilai **Retained bytes** untuk **Whole file** dan **32**.
+Mengapa **Grouped** bisa memakai lebih banyak memori saat ukuran batch kecil?
+
 ### Tiga prediksi dari satu kali pelatihan
 
 ```sh

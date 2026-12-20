@@ -43,6 +43,10 @@
 **MSNBC · Mean** で **Dense · 512** を選び、**Rows/s** を **Calls/s** で割ります。
 結果が 512 を下回るのはなぜですか？
 
+[複数の読者で同じリストを共有してみましょう](row-groups.md#compare-the-batches)。
+**MSNBC** と **CSR** を選び、**Whole file** と **32** で **Retained bytes** の値を比べます。
+バッチが小さいと、**Grouped** でメモリ使用量が増えることがあるのはなぜですか？
+
 ### 1 回の学習で 3 通りの予測を得る
 
 ```sh

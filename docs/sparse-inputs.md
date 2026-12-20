@@ -106,9 +106,9 @@ zero. CSR compares stored column IDs and values.
 The 8 MiB limit covers the two index arrays and the selected matrix.
 The temporary hash table, original input, model and predictions are
 separate. If every row differs, the scorer gets the original matrix
-after the grouping check. Grouping still costs work. The [comparison
-plan](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/row-groups-protocol.md)
-defines how to measure that cost. The timings below score every row.
+after the grouping check. [Compare the cost of grouping](row-groups.md#compare-the-batches):
+the largest answer used **64.89% fewer bytes** for the whole MSNBC file
+and **18.75% more** in batches of 32. The timings below score every row.
 
 ## Choose a batch
 

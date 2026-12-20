@@ -75,6 +75,10 @@ scores for each section? Did the reader choose it?
 With **MSNBC · Mean**, choose **Dense · 512** and divide **Rows/s** by **Calls/s**.
 Why does the result fall short of 512?
 
+[Share a list across readers](row-groups.md#compare-the-batches).
+With **MSNBC** and **CSR**, compare **Retained bytes** for **Whole file** and **32**.
+Why can **Grouped** use more memory than **All rows** at 32?
+
 ## Compare three predictions from one fit
 
 ```sh

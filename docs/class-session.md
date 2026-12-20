@@ -143,7 +143,8 @@ fn show_first(models: &tabrivet::Ensemble, mut file: csv::Reader<std::fs::File>)
 
 `guesses` borrows the session. Use `guesses.to_vec()` to save one
 exceptional list. If you need them all, use
-[`top_classes_batch`](classification.md#choose-a-shortlist-by-input).
+[`top_classes_batch`](classification.md#choose-a-shortlist-by-input)
+or [keep one list per distinct input](row-groups.md#try-it-in-rust).
 For a file, `top_classes_csv` can write the lists directly.
 
 ### Choose a session input

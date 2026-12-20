@@ -50,7 +50,7 @@ pub struct Args {
     #[arg(long,num_args=0..=1,default_missing_value=RESULTS,conflicts_with_all=["include_test","measure"])]
     archive: Option<PathBuf>,
     /// Print the full verified comparison, including all accepted pairs.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires="archive", conflicts_with_all=["include_test","measure"])]
     json: bool,
 }
 

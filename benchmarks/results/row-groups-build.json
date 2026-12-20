@@ -1,0 +1,33 @@
+{
+  "base": "169755873abb69568fadfeba06c311adc7d3b7d8",
+  "worker_sources": "1dae31c01be9c4883592da2d17484b4afc2c6671",
+  "src_tree": "d3b8d316c70d830cf90f249e35e1fa16a4b49651",
+  "worker": "cdf7a41dde947bf6e5f9f60907b7a40bdd5565857e4e41240d67d1a9516b2276",
+  "command": "cargo build --locked --release --no-default-features --example row_groups_alloc",
+  "inputs": {
+    "benchmarks/row-groups-protocol.md": "594049439f5148ccdb312538eb135af8d199948ef89ce66fffad58c8f691db8f",
+    "benchmarks/class-session-protocol.md": "753d4e989d51e04b9d161ba7654ac4c5bdb4accd5fed68d08c9d3a02349c9abe",
+    "benchmarks/shared-scratch-protocol.md": "128ed1b1bafb9d63d8b5a7542ac9b51d92d5b9fd359ae3d072a155f8197b6249",
+    "Cargo.lock": "0b31fcada22e1ef1bb7563bb9b03eb6e7ff142bd51b037beb3ec3cbdc169fb25",
+    "Cargo.toml": "5a57e44e6854c54458f972f622cb338181afb8f8e4e1bb5d8c2821417736c472",
+    "build.rs": "291887a09c40530b73eacd3703739e9011bd421e57dabb5fa80a2d16b3c4d88c",
+    ".cargo/config.toml": "805b8ff9ed19dc7dcf624f25f898d4f8cbd2a11e4bd733e9a79d6b3b18f319f3",
+    "benchmarks/native/allocations.rs": "1bf9801e983170749fe6e23c1f67e5354809d7f2bf4313a95298546edb6da801",
+    "benchmarks/native/class_session/inputs.rs": "6171ba7cdbca65e1f3a58798437c299947bd30cdb56a3fdae80b9427adff7f5b",
+    "examples/row_groups_alloc.rs": "be80deaab7e17b19e233617399e647ad1386e000945dbbfde6dd568183497d31"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "platform": "macOS 26.4.1 (25E253) arm64",
+  "cpu": "Apple M5 Pro",
+  "ram_bytes": 68719476736,
+  "RAYON_NUM_THREADS": 1,
+  "collection": {
+    "date_utc": "2026-12-20",
+    "verification_only": 1,
+    "failed_attempts": 0,
+    "retained_attempt": 1,
+    "processes": 3,
+    "archive": "6ad8bc5f7c2f707c5de871b81d55aceda62a3ba17a0718966e9c3cc17bc2a701"
+  }
+}

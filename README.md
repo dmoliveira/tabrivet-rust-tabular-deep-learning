@@ -1168,6 +1168,12 @@ batch, the largest fitted input used **40,968 bytes** in CSR versus
 cargo run --locked --release --no-default-features --example class_batches -- runs/newsstand/trial-001 csr 512
 ```
 
+Need random access to every list? In one CSR batch, [sharing lists
+for identical inputs](examples/class_groups.rs) kept all 37,053 results
+in **936,584 heap bytes** instead of **2,667,816**. At 32 rows per
+batch, the indices cost more than they saved. [Compare all 18 cases](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/row-groups.html#compare-the-batches)
+or run `cargo xtask row-groups --archive`.
+
 To [adjust probabilities without changing class order](docs/classification.md#adjust-the-probabilities),
 fit `temperature` on separate labeled rows. Use the saved JSON with
 `predict --temperature`, `evaluate --temperature` or `benchmark --temperature`.

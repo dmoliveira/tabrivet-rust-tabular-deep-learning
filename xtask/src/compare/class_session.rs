@@ -1,6 +1,7 @@
 //! Match full and ranked CSVs before comparing owned results with a
 //! per-caller session. Charge construction once, even for short files.
 mod counts;
+pub(crate) mod groups;
 mod layout;
 #[cfg(test)]
 mod tests;
@@ -57,7 +58,7 @@ pub struct Args {
     #[arg(long, num_args=0..=1, default_missing_value=RESULTS, conflicts_with_all=["models","worker","pinned"])]
     archive: Option<PathBuf>,
     /// Print every comparison, both-API process peaks and any replayed validation scores.
-    #[arg(long, requires = "archive")]
+    #[arg(long, requires="archive", conflicts_with_all=["models","worker","pinned"])]
     json: bool,
 }
 

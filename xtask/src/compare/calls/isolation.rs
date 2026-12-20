@@ -46,6 +46,8 @@ impl Guard {
                 | "shared_calls"
                 | "class_alloc"
                 | "class_calls"
+                | "row_groups_alloc"
+                | "row_groups_allo"
                 | "dense_filter"
                 | "csr_cosine"
                 | "csr_cosine_alloc"

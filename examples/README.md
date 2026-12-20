@@ -635,6 +635,17 @@ cargo run --locked --release --no-default-features --example class_session -- ru
 [Compare the next sections and the heap requests](../docs/class-session.md)
 or run `cargo xtask class-session --archive` without fitting.
 
+To keep the lists for random access, [score each distinct history once](class_groups.rs).
+Both runs count the same 32,322 top-three hits on the original fits.
+The first scores 8,002 rows. The second scores 32,007 because a history
+can recur in later batches. Readers 14 and 25 share a list but have
+different labels. [Measure the cost of the indices](../docs/row-groups.md).
+
+```sh
+cargo run --locked --release --no-default-features --example class_groups -- runs/newsstand/trial-001 csr 37053
+cargo run --locked --release --no-default-features --example class_groups -- runs/newsstand/trial-001 dense 32
+```
+
 For a [second comparison](../docs/sections.md), run `cargo xtask sections`.
 It copies the data into a fresh run, adds `unit` and `section_weight` to
 training only, and writes YAML recipes beside the copies. Counts come from
