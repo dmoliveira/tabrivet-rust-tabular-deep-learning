@@ -1,0 +1,77 @@
+{
+  "source": "0349ba38a2efd30d0f5acc6394c1110e140e1a990c650d7b5ca44c5b25dd12f5",
+  "protocol": "2380feb2bedd076660487f7f85c400b5a76ca20baada4237d51690b4b446e44b",
+  "workers": {
+    "original": "e2531ab38851c93198b8e5da320696bd7382818e729df01105a9943c1a7c976f",
+    "blocked": "4b686fd0e5e05fc8f32cf378d0007128bcc6caa2b50a9188a2628d71fc94d825"
+  },
+  "trials": [
+    {
+      "pair": 1,
+      "worker": "original",
+      "scores": "d8d28e72fe3a613d6228aa5b0ace4341d764c586cf40279d5e24693c46b1d30a",
+      "wall_s": 27.691111375112087,
+      "peak_rss_mib": 3332.734375,
+      "load_weights_s": 3.366156666073948,
+      "fit_s": 0.0001239171251654625,
+      "inference_s": 0.0006217500194907188
+    },
+    {
+      "pair": 1,
+      "worker": "blocked",
+      "scores": "d8d28e72fe3a613d6228aa5b0ace4341d764c586cf40279d5e24693c46b1d30a",
+      "wall_s": 4.670070875436068,
+      "peak_rss_mib": 677.203125,
+      "load_weights_s": 3.6080787498503923,
+      "fit_s": 0.0008149170316755772,
+      "inference_s": 0.0003497907891869545
+    },
+    {
+      "pair": 2,
+      "worker": "blocked",
+      "scores": "d8d28e72fe3a613d6228aa5b0ace4341d764c586cf40279d5e24693c46b1d30a",
+      "wall_s": 4.740271832793951,
+      "peak_rss_mib": 680.515625,
+      "load_weights_s": 3.4598288340494037,
+      "fit_s": 0.0008033751510083675,
+      "inference_s": 0.0004802080802619457
+    },
+    {
+      "pair": 2,
+      "worker": "original",
+      "scores": "d8d28e72fe3a613d6228aa5b0ace4341d764c586cf40279d5e24693c46b1d30a",
+      "wall_s": 33.97677879082039,
+      "peak_rss_mib": 3245.46875,
+      "load_weights_s": 2.6806717081926763,
+      "fit_s": 0.00011966610327363014,
+      "inference_s": 0.0004613748751580715
+    },
+    {
+      "pair": 3,
+      "worker": "original",
+      "scores": "d8d28e72fe3a613d6228aa5b0ace4341d764c586cf40279d5e24693c46b1d30a",
+      "wall_s": 36.39745833305642,
+      "peak_rss_mib": 3332.171875,
+      "load_weights_s": 2.801094749942422,
+      "fit_s": 0.00012216717004776,
+      "inference_s": 0.00045187491923570633
+    },
+    {
+      "pair": 3,
+      "worker": "blocked",
+      "scores": "d8d28e72fe3a613d6228aa5b0ace4341d764c586cf40279d5e24693c46b1d30a",
+      "wall_s": 6.139858208131045,
+      "peak_rss_mib": 677.296875,
+      "load_weights_s": 4.590171666815877,
+      "fit_s": 0.0008191252127289772,
+      "inference_s": 0.0003760838881134987
+    }
+  ],
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "machine": "arm64",
+    "logical_cpus": 18
+  }
+}

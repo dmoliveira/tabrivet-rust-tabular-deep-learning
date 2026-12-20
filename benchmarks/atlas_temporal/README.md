@@ -22,6 +22,36 @@ or mismatched counts. Only aggregate results leave memory.
 * **Criteo Click Logs**: parse every column in the one supplied shard, check
   schema, labels, missingness and RAM. No dictionary, classifier or log loss.
 
+## Lower-memory M5 evaluation
+
+Scoring up to 512 groups at a time reduced median peak RSS by **79.67%**
+and median wall time by **86.05%**. The 42,840 series gave exactly the
+same 12 level scores and WRMSSE (0.8697007023310611). This measures the
+complete Python evaluation after archive verification. The forecast still
+repeats the last seven days four times.
+
+| Pair · first process | Original peak MiB | Blocked peak MiB | Original wall s | Blocked wall s |
+|---|---:|---:|---:|---:|
+| 1 · original | 3,332.73 | 677.20 | 27.691 | 4.670 |
+| 2 · blocked | 3,245.47 | 680.52 | 33.977 | 4.740 |
+| 3 · original | 3,332.17 | 677.30 | 36.397 | 6.140 |
+
+The row-major panel took longer to load and price: median **2.801 → 3.608 s**.
+Copying the final week also took longer (0.122 → 0.815 ms). Tiling it took
+0.461 → 0.376 ms. Most of the savings came after prediction, when computing
+the hierarchy scores. [Protocol](m5-memory.md) · [Six measurements](m5-memory.json)
+
+Verify the measurements offline with `python3 -B benchmarks/atlas_temporal/m5_memory.py`.
+To replay on macOS or Linux, use the pinned environment, a full Git checkout
+and a fresh directory. Run from the revision containing this comparison:
+
+```sh
+mkdir runs/m5-replay
+git show 8698905:benchmarks/atlas_temporal/run.py > runs/m5-replay/original.py
+python -B benchmarks/atlas_temporal/m5_memory.py --atlas ../BenchAtlas \
+  --original runs/m5-replay/original.py --collect runs/m5-replay/pairs
+```
+
 ## Reproduction
 
 See also the [three-list Rust session replay](session.md) on the same

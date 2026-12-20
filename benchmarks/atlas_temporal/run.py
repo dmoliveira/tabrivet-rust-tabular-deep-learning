@@ -107,19 +107,45 @@ def scales(history):
     return scale
 
 
+def sales_panel(stream):
+    """Keep one row-major panel, without a second full table during parsing."""
+    import pandas as pd
+    days = [f"d_{i}" for i in range(1, 1942)]
+    values = np.empty((30490, len(days)), dtype=np.int32)
+    keys = []
+    offset = 0
+    with pd.read_csv(stream, dtype=dict.fromkeys(days, "int32"), chunksize=1024) as chunks:
+        for frame in chunks:
+            end = offset + len(frame)
+            check(end <= len(values), "extra sales rows")
+            values[offset:end] = frame[days].to_numpy()
+            keys.append(frame.iloc[:, :6].copy())
+            offset = end
+    check(offset == len(values) and values.min() >= 0, "sales panel")
+    return pd.concat(keys, ignore_index=True), values
+
+
+def group_scales(history, groups, count):
+    """Reduce a block of complete time series before allocating the next."""
+    result = np.empty(count, dtype=np.float64)
+    for start in range(0, count, 512):
+        end = min(count, start + 512)
+        totals = np.zeros((end - start, history.shape[1]), dtype=np.int64)
+        for row in np.flatnonzero((groups >= start) & (groups < end)):
+            totals[groups[row] - start] += history[row]
+        result[start:end] = scales(totals)
+    return result
+
+
 def m5(root):
     import pandas as pd
     start = clock()
     with ZipFile(next(root.glob("*.zip"))) as z:
         with z.open("sales_train_evaluation.csv") as stream:
-            days = [f"d_{i}" for i in range(1, 1942)]
-            sales = pd.read_csv(stream, dtype=dict.fromkeys(days, "int32"))
-        ids = sales.iloc[:, :6]
-        values = sales[days].to_numpy()
-        del sales
-        check(values.shape == (30490, 1941) and values.min() >= 0, "sales panel")
+            ids, values = sales_panel(stream)
         history = values[:, :1913]
-        revenue = dollars(z, ids, history[:, -28:])
+        # Match the original column-major panel's floating-point reductions.
+        revenue = dollars(z, ids, np.asfortranarray(history[:, -28:]))
     load_s = clock() - start
     start = clock()
     week = history[:, -7:].copy()
@@ -136,14 +162,13 @@ def m5(root):
         else:
             groups = ids.groupby([k+"_id" for k in level.split()]).ngroup().to_numpy()
         check(np.array_equal(np.unique(groups), np.arange(expected)), "hierarchy")
-        totals = np.zeros((expected, 1913), dtype=np.int64)
         residual = np.zeros((expected, 28), dtype=np.float64)
-        np.add.at(totals, groups, history)
         np.add.at(residual, groups, errors)
         weights = np.bincount(groups, weights=revenue) / revenue.sum()
         check(np.isclose(weights.sum(), 1) and np.array_equal(
             residual.sum(axis=0), errors.sum(axis=0)), "rollup totals")
-        score = weights @ np.sqrt(np.mean(residual**2, axis=1) / scales(totals))
+        scale = group_scales(history, groups, expected)
+        score = weights @ np.sqrt(np.mean(residual**2, axis=1) / scale)
         levels[level] = dict(series=expected, weighted_rmsse=float(score))
     return dict(bottom_series=len(ids), history_days=1913, horizon=28,
                 all_series=sum(x["series"] for x in levels.values()), levels=levels,
