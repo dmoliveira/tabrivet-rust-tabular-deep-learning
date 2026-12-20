@@ -78,9 +78,7 @@ These cross-category exceptions prevent recording-disjoint
 evaluation with all official memberships intact. The adapter checks filenames
 against metadata, checks the exception counts and records pairwise
 `shared_recording_counts` in each manifest. Interpret scores as held-out clip
-accuracy, not evidence of performance on entirely unseen recordings. The
-[training percentile study](percentiles/protocol.md) also checks the
-1,991 test clips whose recording IDs are absent from fit and validation.
+accuracy, not evidence of performance on entirely unseen recordings.
 
 Decode five-second mono 44.1 kHz signed 16-bit PCM, divide by 32768 and take
 complete 1,024-sample symmetric Hann windows at hop 512 without padding.

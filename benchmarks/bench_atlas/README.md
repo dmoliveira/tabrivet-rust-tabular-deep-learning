@@ -11,6 +11,7 @@
 [Olist numeric ramps](olist-ramps-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
 [Native ridge vs LSQR](ridge/scores.md) · [Rust ridge example](ridge/) ·
+[ESC-50 training percentile protocol](percentiles/protocol.md) ·
 [Notebook](compare.ipynb) · [Full pass reports and replay instructions](cycles/) ·
 [Recurring costs and prediction changes](cycles/trends.md)
 
