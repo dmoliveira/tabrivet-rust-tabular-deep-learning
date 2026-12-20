@@ -10,6 +10,35 @@ thresholds in consecutive passes.
 |---|---|---:|---:|---:|---:|
 | [001 · 20 Dec 2026](001.md) · [JSON](001.json) | `81a7af8` | 58/58 | 0/227 | 0/33 | [12](001.md#cost-increases-to-investigate) |
 | [002 · 20 Dec 2026](002.md) · [JSON](002.json) | `82c5d54` | 58/58 | 0/227 | 0/33 | [40](002.md#cost-increases-to-investigate) |
+| [003 · 20 Dec 2026](003.md) · [JSON](003.json) | `c52ed6f` | 58/58 | 0/227 | 0/33 | [49](003.md#cost-increases-to-investigate) |
+
+**Pass 003.** All 58 jobs finished on the first attempt. All 227 model,
+checkpoint, prediction and metric comparisons matched the original study
+and pass 002. The Forest Cover ridge probe again had one out-of-tolerance
+margin with no class change. The highest group sample was **3,878.9 MiB**
+on the HIGGS pilot, up from 3,033.1 MiB. Both used the standard allocator.
+
+With the [block reader](fashion-scores.md), Fashion-MNIST's group peak
+fell from 4,337.8 to 2,522.0 MiB. Wall time rose from 655.85 to 712.85 s.
+[Preparation](trends.md#preparation-versus-training) accounted for 3.28 s
+of the increase. Native and XGBoost fits added 20.07 and 36.36 s
+respectively. These are separate runs on a shared host.
+
+* **Four new native flags.** Fit wall rose from 22.64 to 49.32 s on
+  Santander and 26.47 to 39.36 s on IEEE-CIS versus the original study.
+  XGBoost fit wall also rose on Santander. Batch p95 crossed the limits
+  on Housing with ramps and ESC-50 fold 3. The [paired protocol](native-003.md)
+  checks both release orders.
+* **18 recurring flags.** The [Bike](bike-serving.md) and
+  [seven-split](recurring.md) protocols cover all 17 recurring serving
+  flags. XGBoost fit RSS on [ESC-50 fold 2](esc-memory.md) crossed both
+  thresholds in all three passes, as did XGBoost batch p95 on Ames and
+  Housing and single-row p95 on Housing.
+* **Largest relative increase.** On the [expanded Bike split](003.md#exploratory-follow-up--known-tests),
+  sklearn batch p95 rose from 31.875 to 852.208 µs versus the original.
+  Its median rose from 31.041 to 49.958 µs. This flag was absent in
+  pass 002, which used the same script, model and probe. The clocks
+  show a much wider spread in pass 003 but do not explain the cause.
 
 **Pass 002.** Every model, checkpoint and prediction digest matched both
 the original study and pass 001. Seven of the 40 cost flags recurred:
@@ -29,7 +58,7 @@ HIGGS went from 2,551.2 to 1,205.4 MiB, but the job took 371.03 s
 versus 295.91 s. Preparation alone grew from 152.80 to 228.68 s;
 the [faster CSV writer](../../atlas_higgs/format-scores.md) missed its
 memory limit. The [Fashion-MNIST reader](fashion-scores.md) cut median
-split-preparation peak from 2,267 to 601 MiB. The next full pass uses
+split-preparation peak from 2,267 to 601 MiB. Pass 003 used
 the checked byte reader and the pandas HIGGS writer.
 The [run log](002.md#run-log) starts after setup. An initial Cargo build
 exited 101 because the source snapshot omitted eight example files.
