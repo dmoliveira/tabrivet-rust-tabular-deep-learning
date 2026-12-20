@@ -1,19 +1,25 @@
 """Shared fit, prediction and order checks for paired native training replays."""
 from itertools import product
+from pathlib import Path
 from statistics import median
+from tempfile import TemporaryDirectory
 
 from cycle import write
 from cycle_records import fingerprint, positive
-from evidence import SEEDS, check, sha, valid_sha
+from evidence import SEEDS, check, read, sha, valid_sha
 from ieee_report import minimum_elapsed_ns
+
+
+def alternating(builds, tags, blocks):
+    for block in range(blocks):
+        for i, tag in enumerate(tags):
+            yield block, tag, builds if (block + i) % 2 == 0 else builds[::-1]
 
 
 def schedule(builds, recipes):
     # Keep alternating at seed boundaries, even with an odd number of recipes.
-    for block in range(4):
-        for i, (seed, recipe) in enumerate(product(SEEDS, recipes)):
-            order = builds if (block + i) % 2 == 0 else builds[::-1]
-            yield block, f"{recipe}-{seed}", order
+    tags = [f"{recipe}-{seed}" for seed, recipe in product(SEEDS, recipes)]
+    return alternating(builds, tags, 4)
 
 
 def binaries(paths):
@@ -35,7 +41,7 @@ def train(source, dest, tag, build, base, task):
     start = cpu()
     raw = run(build / "tabrivet", "train", recipe, "--run", dest)
     elapsed = cpu() - start
-    write(dest / "fit.json", raw)
+    write(dest / "fit.json", dict(**raw, cpu_s=elapsed))
     check(raw["status"] in ("completed", "early_stopped"), "incomplete fit")
     for key, part in (("train", "fit"), ("validation", "valid")):
         check(raw["inputs"][key]["sha256"] == task["partitions"][part]["csv_sha256"], "input drift")
@@ -74,7 +80,40 @@ def score(data, dest, build, base, task):
     return dict(answers=answers, serving=clock_summary(result), serve_s=result["wall_s"])
 
 
+def dense_trial(source, dest, tag, build, task, base):
+    """Encode the test rows with this fit's checkpoint, then check the full export and probe."""
+    import numpy as np
+    from collect import run
+    from splits import digest
+    from verify import quality
+
+    record, curve, loop = train(source, dest, tag, build, base, task)
+    encoded = task["ramp_input" if base["engine"] == "ramps" else "input"]
+    with TemporaryDirectory(dir=dest) as tmp:
+        data = Path(tmp)
+        result = run(build / "examples/atlas_native", "encode", source / "test.csv",
+                     dest / "best.safetensors", "0", "0", "--output", data / "test")
+        check(result["width"] == encoded["width"] and result["rows"] == task["partitions"]["test"]["rows"],
+              "test dimensions")
+        with (data / "test.f32").open("rb") as f:
+            (data / "probe.f32").write_bytes(f.read(64 * encoded["width"] * 4))
+        hashes = {k: digest(data / k) for k in ("test.f32", "probe.f32")}
+        check(all(v == encoded["hashes"][k] for k, v in hashes.items()), "encoded matrix or probe drift")
+        write(dest / "encoded.json", dict(**result, hashes=hashes))
+        record.update(score(data, dest, build, base, task))
+    predictions = np.fromfile(dest / "score.bin", "<f8").reshape(-1, max(1, task["classes"]))
+    metrics = quality(source, task, base["engine"], predictions)
+    check(metrics == base["metrics"], "quality drift")
+    raw = read(dest / "serve.json")
+    record.update(loop_s=loop, primary=metrics[task["primary"]], clocks=fingerprint([raw["single"], raw["batch"]]))
+    return record, curve
+
+
 def verify(data, builds, recipes, base, traces, *, shared_scorer=False):
+    verify_ordered(data, builds, schedule(builds, recipes), base, traces, shared_scorer=shared_scorer)
+
+
+def verify_ordered(data, builds, plan, base, traces, *, shared_scorer=False):
     pins = data["workers"]
     check(tuple(pins) == builds and all(len(v) == 2 and all(map(valid_sha, v)) for v in pins.values()),
           "release identities")
@@ -83,7 +122,7 @@ def verify(data, builds, recipes, base, traces, *, shared_scorer=False):
     check(len(trainers) == 2 and trainers.isdisjoint(scorers) and (shared_scorer or len(scorers) == 2),
           "need distinct release workers")
     check(traces.keys() == base.keys() and all(map(valid_sha, traces.values())), "traces")
-    for row, (block, name, order) in zip(data["pairs"], schedule(builds, recipes), strict=True):
+    for row, (block, name, order) in zip(data["pairs"], plan, strict=True):
         check((row["block"], row["tag"], tuple(row["pair"])) == (block, name, order), "pair order")
         ref = base[name]
         for r in row["pair"].values():
@@ -101,6 +140,29 @@ def verify(data, builds, recipes, base, traces, *, shared_scorer=False):
                 check(all(type(v) is int for v in s[key]) and 0 < a <= b <= c, "request times")
                 minimum += minimum_elapsed_ns(n, s[key])
             check(minimum <= r["serve_s"] * 1e9, "impossible request times")
+
+
+def verify_dense(data, builds, plan, refs):
+    verify_ordered(data, builds, plan, {k: row for k, (_, row) in refs.items()},
+                   {k: fingerprint(v) for k, v in data["curves"].items()})
+    for tag, curve in data["curves"].items():
+        task, row = refs[tag]
+        fit = row["fit"]
+        metric = "log_loss" if task["classes"] else "rmse"
+        check(len(curve) == fit["epochs"] and all(map(positive, curve))
+              and curve.index(min(curve)) + 1 == fit["selected"]
+              and min(curve) == fit["validation"][metric], "validation selection")
+    seen = set()
+    for pair in data["pairs"]:
+        task, row = refs[pair["tag"]]
+        check(pair.keys() == {"tag", "block", "pair"}, "unexpected pair fields")
+        for r in pair["pair"].values():
+            check(r.keys() == {"wall_s", "cpu_s", "loop_s", "peak_bytes", "model", "selected", "trace",
+                               "answers", "serving", "serve_s", "primary", "clocks"}
+                  and r["serving"].keys() == row["serving"].keys() and r["primary"] == row["metrics"][task["primary"]]
+                  and positive(r["loop_s"]) and r["loop_s"] <= r["wall_s"]
+                  and valid_sha(r["clocks"]) and r["clocks"] not in seen, "quality, fit loop or clocks")
+            seen.add(r["clocks"])
 
 
 def crosses(pair):

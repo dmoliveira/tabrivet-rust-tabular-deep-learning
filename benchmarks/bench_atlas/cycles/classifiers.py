@@ -4,15 +4,14 @@ import os
 from pathlib import Path
 from statistics import mean
 import sys
-from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from atlas_paths import resolve
 from cycle import THREADS, write
-from cycle_records import fingerprint, positive
-from evidence import check, read, sha, valid_sha
-from fit_pairs import binaries, costs, decision, schedule, score, train, verify
+from cycle_records import fingerprint
+from evidence import check, read, sha
+from fit_pairs import binaries, costs, decision, dense_trial, schedule, verify_dense
 
 STUDY = HERE.parent / "results.json"
 PROTOCOL = HERE / "classifiers.md"
@@ -48,32 +47,6 @@ def prepare_inputs(atlas, data, root, refs):
             check(sha(path) == row["fit"]["recipe_sha256"], "recipe drift")
 
 
-def trial(source, dest, tag, build, task, base):
-    import numpy as np
-    from collect import run
-    from verify import quality
-
-    record, curve, loop = train(source, dest, tag, build, base, task)
-    encoded = task["ramp_input" if base["engine"] == "ramps" else "input"]
-    with TemporaryDirectory(dir=dest) as tmp:
-        data = Path(tmp)
-        result = run(build / "examples/atlas_native", "encode", source / "test.csv",
-                     dest / "best.safetensors", "0", "0", "--output", data / "test")
-        check(result["width"] == encoded["width"] and result["rows"] == task["partitions"]["test"]["rows"],
-              "test dimensions")
-        with (data / "test.f32").open("rb") as f:
-            (data / "probe.f32").write_bytes(f.read(64 * encoded["width"] * 4))
-        check(all(sha(data / k) == encoded["hashes"][k] for k in ("test.f32", "probe.f32")),
-              "encoded matrix or probe drift")
-        record.update(score(data, dest, build, base, task))
-    predictions = np.fromfile(dest / "score.bin", "<f8").reshape(-1, task["classes"])
-    metrics = quality(source, task, base["engine"], predictions)
-    check(metrics == base["metrics"], "quality drift")
-    raw = read(dest / "serve.json")
-    record.update(loop_s=loop, primary=metrics[task["primary"]], clocks=fingerprint([raw["single"], raw["batch"]]))
-    return record, curve
-
-
 def collect(args):
     os.environ.update(dict.fromkeys(THREADS, "1"))
     builds = dict(zip(BUILDS, (args.original, args.current), strict=True))
@@ -88,7 +61,7 @@ def collect(args):
         pair = {}
         for key in order:
             dest = args.collect / f"{block}-{tag}-{key}"
-            pair[key], curve = trial(args.collect / task["id"], dest, tag, builds[key], task, base)
+            pair[key], curve = dense_trial(args.collect / task["id"], dest, tag, builds[key], task, base)
             check(curves.setdefault(tag, curve) == curve, "validation trajectory changed")
         pairs.append(dict(block=block, tag=tag, pair=pair))
         print(block, tag, "verified", flush=True)
@@ -105,30 +78,13 @@ def validate(data, *, published=False):
     check(data.keys() == {"protocol", "study", "workers", "curves", "pairs"}
           and data["protocol"] == sha(PROTOCOL) and data["study"] == sha(STUDY)
           and fingerprint(data["curves"]) == CURVES, "protocol, study or validation curves")
-    refs = references()
-    verify(data, BUILDS, TASKS, {k: row for k, (_, row) in refs.items()},
-           {k: fingerprint(v) for k, v in data["curves"].items()})
+    verify_dense(data, BUILDS, schedule(BUILDS, TASKS), references())
     if published:
         old = read(HERE / "bike.json")["workers"][BUILDS[0]]
         current = read(HERE / "002.json")["manifest"]
         check(current["revision"].startswith(BUILDS[1]) and data["workers"][BUILDS[0]] == old
               and data["workers"][BUILDS[1]] == [current["workers"][k] for k in ("cli", "atlas_native")],
               "different release workers")
-    for tag, curve in data["curves"].items():
-        fit = refs[tag][1]["fit"]
-        check(len(curve) == fit["epochs"] and curve.index(min(curve)) + 1 == fit["selected"]
-              and min(curve) == fit["validation"]["log_loss"], "validation selection")
-    seen = set()
-    for pair in data["pairs"]:
-        task, row = refs[pair["tag"]]
-        check(pair.keys() == {"tag", "block", "pair"}, "unexpected pair fields")
-        for r in pair["pair"].values():
-            check(r.keys() == {"wall_s", "cpu_s", "loop_s", "peak_bytes", "model", "selected", "trace",
-                               "answers", "serving", "serve_s", "primary", "clocks"}
-                  and r["serving"].keys() == row["serving"].keys() and r["primary"] == row["metrics"][task["primary"]]
-                  and positive(r["loop_s"]) and r["loop_s"] <= r["wall_s"]
-                  and valid_sha(r["clocks"]) and r["clocks"] not in seen, "quality, fit loop or clocks")
-            seen.add(r["clocks"])
 
 
 def render(data):
