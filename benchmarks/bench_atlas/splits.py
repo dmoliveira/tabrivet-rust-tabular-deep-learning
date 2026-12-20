@@ -39,6 +39,20 @@ def profiles(atlas):
     return {p["id"]: p for p in json.loads(path.read_bytes())}
 
 
+def fashion_frame(path):
+    # Direct uint8 parsing silently wraps out-of-range pixels. Check each
+    # block before narrowing it, including the class column.
+    frames = []
+    with pd.read_csv(path, keep_default_na=False, chunksize=4096) as blocks:
+        for block in blocks:
+            values = block.to_numpy(copy=False)
+            require(values.size and np.issubdtype(values.dtype, np.integer)
+                    and values.min() >= 0 and values.max() <= 255, "expected Fashion-MNIST bytes")
+            require(block.target.max() < 10, "invalid Fashion-MNIST class")
+            frames.append(block.astype(np.uint8))
+    return pd.concat(frames, ignore_index=True)
+
+
 def read(data, profile):
     name, rev = profile["id"], profile["revision"]
     raw = data / "raw" / name / rev
@@ -54,8 +68,12 @@ def read(data, profile):
             key = ext + "_sha256"
             if key in expected:
                 require(digest(base / f"{part}.{ext}") == expected[key], f"{name} {part}.{ext} drift")
-        frame = pd.read_csv(base / f"{part}.csv", keep_default_na=False, float_precision="round_trip",
-                            na_values=[""] if name == "housing" else None)
+        path = base / f"{part}.csv"
+        if name == "fashion":
+            frame = fashion_frame(path)
+        else:
+            frame = pd.read_csv(path, keep_default_na=False, float_precision="round_trip",
+                                na_values=[""] if name == "housing" else None)
         ids = np.loadtxt(base / f"{part}.ids", dtype=np.int64)
         require(len(ids) == len(frame) == expected["target"]["rows"], "row count")
         require(frame.shape[1] == profile["features"] + 1 and "target" in frame, "columns")
