@@ -7,6 +7,7 @@
 [Test sample sensitivity](sensitivity-scores.md) · [IEEE-CIS fraud](ieee-scores.md) ·
 [Olist deliveries](olist-scores.md) ·
 [Four weeks for labels](olist-wait-scores.md) ·
+[Fixed purchase dates](olist-controls-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
 [Notebook](compare.ipynb)
 
@@ -57,6 +58,7 @@ python3 -B benchmarks/bench_atlas/ieee_report.py
 python3 -B benchmarks/bench_atlas/olist_report.py
 python3 -B benchmarks/bench_atlas/label_audit.py
 python3 -B benchmarks/bench_atlas/olist_wait_report.py
+python3 -B benchmarks/bench_atlas/olist_controls_report.py
 python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
@@ -524,6 +526,43 @@ files that differ on replay. A process must allow enough time for all
 
 The host was busy. Route TabRivet had lower batch p95 on two seeds and
 XGBoost on the third. [Switch between seeds and schedules](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html#what-if-we-wait-four-weeks).
+
+### Hold purchases fixed
+
+**The Route winner changed when we waited for training labels.** In the
+[fixed-date comparison](olist-controls-scores.md), XGBoost AP fell from
+0.08480 to 0.06230. TabRivet moved from 0.06679 to 0.06665. The 2,026
+extra validation labels changed none of the six Route TabRivet checkpoints.
+[Compare each seed](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html#which-labels-changed-the-winner).
+
+Use the same verified archive, `bin`, `PY`, single-threaded environment
+and [worker builds](#rebuild-the-workers) as above. The [protocol](olist-controls.md)
+retains the 14 published fits with both waits. Each additional schedule
+changes only when we stop counting arrivals. Run in a fresh directory:
+
+```sh
+controls=runs/atlas/olist-controls
+control() {
+  "$PY" -B benchmarks/bench_atlas/olist_controls.py "$@" --data '@data/' --auditor "$bin"
+}
+for arm in original route; do
+  for wait in close fit valid; do
+    control fit "$arm" "$wait" "$controls" --previous runs/atlas/5e70b7e/target/release \
+      --old-xgb runs/atlas/old-xgb --xgb runs/atlas/xgb
+  done
+done
+control audit "$controls" --output "$controls/olist-controls.json"
+control audit "$controls" --input "$controls/olist-controls.json"
+python3 -B benchmarks/bench_atlas/olist_controls_report.py --input "$controls/olist-controls.json"
+```
+
+The same 87,955 purchases enter each Rust audit. Excluding the 11,486
+purchases in the gaps first keeps the purchase groups fixed as the cutoffs move.
+The replay checks raw partitions, encoded inputs, saved models, scores
+and review queues. The report lists any prediction files that differ from
+the first run. Changing validation alone must preserve ridge predictions
+and, for unchanged checkpoints, the model and test predictions. This
+includes comparisons with the retained run.
 
 ## Replay version changes
 

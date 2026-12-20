@@ -171,6 +171,7 @@ tem a maior **Average precision**? Ele também identifica mais atrasos
 quando você só pode analisar 96 pedidos?
 Quantas entregas atrasadas a mais foram registradas após esperar
 [quatro semanas](bench-atlas.md#what-if-we-wait-four-weeks)?
+[Quais rótulos](bench-atlas.md#which-labels-changed-the-winner) mudaram o vencedor em Route?
 
 Em [Concrete](bench-atlas.md#what-if-you-train-again), escolha **Seed 123**.
 Qual versão do XGBoost tem o menor RMSE? Compare com **Ramps 32**.

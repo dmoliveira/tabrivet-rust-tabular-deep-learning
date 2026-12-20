@@ -969,7 +969,9 @@ cargo tabrivet audit-labels examples/shipments/clock.csv --origin purchase --ava
 For an earlier set of validation orders, waiting revealed 66 more late
 deliveries. Both models improved on the same 9,695 test orders. TabRivet
 won all three Route comparisons on average precision, but XGBoost with
-the original inputs led overall.
+the original inputs led overall. [Holding the purchase dates fixed](benchmarks/bench_atlas/olist-controls-scores.md)
+showed why Route changed hands: extra training labels lowered XGBoost’s
+score while TabRivet’s barely moved.
 
 If customers or participants have multiple rows, [keep each person in
 one fold](docs/tuning.md#keep-each-person-together). Preview the five

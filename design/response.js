@@ -268,19 +268,23 @@
     draw();
     root.hidden = false;
   }
-  function benchQueue(root, { budget, positives, series, total }) {
+  function benchQueue(root, { budget, positives, series, recipes, total }) {
     if (location.pathname.endsWith("/print.html")) return;
     const { choose, plot } = panel(root, draw);
     const waiting = root.hasAttribute("data-bench-wait");
-    const orders = waiting || root.hasAttribute("data-bench-olist");
-    const task = waiting ? "Schedule" : orders ? "Delivery" : "Fraud";
+    const inputs = recipes ? choose("Purchase inputs", Object.keys(recipes).map(k => [k, k])) : null;
+    if (inputs) inputs.value = "Route";
+    const orders = inputs !== null || waiting || root.hasAttribute("data-bench-olist");
+    const task = inputs ? "Cutoff" : waiting ? "Schedule" : orders ? "Delivery" : "Fraud";
     const measure = choose(`${task} comparison`, [
       ["hits", orders ? "Late orders found ↑" : "Frauds found ↑"],
       ["recall", "Recall at 1% ↑"], ["precision", "Precision at 1% ↑"],
       ["auc", "ROC-AUC ↑"], ["ap", "Average precision ↑"],
       ...(orders ? [["accuracy", "Accuracy ↑"], ["log_loss", "Log loss ↓"]] : []),
-      ["single", "1 row p95 · µs ↓"],
-      ["batch", "64 rows p95 · µs ↓"], ["tail", "64 rows p99 · µs ↓"], ["rss", "Serve peak · MiB ↓"],
+      ...(inputs ? [] : [
+        ["single", "1 row p95 · µs ↓"], ["batch", "64 rows p95 · µs ↓"],
+        ["tail", "64 rows p99 · µs ↓"], ["rss", "Serve peak · MiB ↓"],
+      ]),
     ]);
     if (orders) measure.value = "ap";
     const seed = choose(`${task} model seed`, [["all", "Summary"], ...pairedSeeds]);
@@ -289,13 +293,14 @@
       const ratio = metric === "precision" || metric === "recall";
       const key = ratio ? "hits" : metric;
       const serving = ["single", "batch", "tail", "rss"].includes(key);
-      const values = Object.values(series).flatMap(group => Object.values(group).flatMap(r => r[key] || []));
+      const groups = inputs ? recipes[inputs.value] : series;
+      const values = Object.values(groups).flatMap(group => Object.values(group).flatMap(r => r[key] || []));
       const scale = serving || (orders && key === "ap") ? Math.max(...values) :
         key !== "hits" ? 1 : metric === "recall" ? positives : budget;
       const label = index ? `Seed ${seed.value}` : serving ? "Median · 3 seeds" : "Mean · 3 seeds";
       const digits = serving ? 3 : key === "hits" ? (index ? 0 : 1) : 5;
       plot.replaceChildren();
-      for (const [title, group] of Object.entries(series)) {
+      for (const [title, group] of Object.entries(groups)) {
         if (!Object.values(group).some(record => record[key])) continue;
         const heading = element("div", undefined, "tr-plot-heading");
         heading.append(element("strong", title), element("span", label));
@@ -6512,7 +6517,7 @@
     if (root.hasAttribute("data-weighted-evaluation")) return weightedEvaluation(root, JSON.parse(source));
     if (root.hasAttribute("data-atlas")) return atlas(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-atlas")) return benchAtlas(root, JSON.parse(source));
-    if (root.matches("[data-bench-ieee], [data-bench-olist], [data-bench-wait]")) return benchQueue(root, JSON.parse(source));
+    if (root.matches("[data-bench-ieee], [data-bench-olist], [data-bench-wait], [data-bench-cutoffs]")) return benchQueue(root, JSON.parse(source));
     if (root.hasAttribute("data-label-audit")) return labelAudit(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-refit")) return benchRefit(root, JSON.parse(source));
     if (root.hasAttribute("data-bench-combined")) return benchCombined(root, JSON.parse(source));

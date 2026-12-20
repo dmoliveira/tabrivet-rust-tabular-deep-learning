@@ -338,6 +338,32 @@ was 2.84 and 6.40 MiB. The host was busy. Switch to **Seed 123**:
 XGBoost had the lower batch p95 on that pair.
 [See the schedule, checkpoint choices and all 14 fits](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/olist-wait-scores.md).
 
+### Which labels changed the winner?
+
+**Extra training labels reversed the Route result on every seed.**
+We held the earlier purchase dates fixed and ran 42 more fits. Compare
+**At close** (count arrivals only until each purchase window closes)
+with **Fit only** (allow four extra weeks for training outcomes).
+TabRivet AP barely moved, from 0.06679 to 0.06665. XGBoost went from
+0.08480 to 0.06230. That drop put TabRivet ahead.
+
+<div class="tr-response" data-bench-cutoffs role="group" aria-label="Olist arrival cutoffs with purchase dates fixed" hidden>
+<template><!--
+{{#include ../design/bench-olist-controls.json}}
+--></template>
+</div>
+
+**Validation only** allows four extra weeks for checkpoint selection.
+**Both** allows them for training and selection. The extra 2,026 validation
+labels included 66 late deliveries. They left all six Route TabRivet
+checkpoint choices and test predictions unchanged.
+
+Switch to **Original**. XGBoost already reached **0.13118** at close,
+before either wait. Waiting for both sets of labels lowered it to
+**0.10982**. The earlier gain over 0.07244 therefore cannot be credited
+to waiting. The purchase dates and which orders we set aside mattered.
+[Inspect all 56 fits and the paired changes](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/olist-controls-scores.md).
+
 ## Scores by split
 
 These **34 splits** come from **28 sources**. We ran 196 fits, then 31

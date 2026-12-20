@@ -21,12 +21,16 @@ ARMS = ("original", "route")
 WEEK4 = pd.Timedelta(weeks=4)
 
 
-def schedule(purchase, arrival, a, b, target, folder, auditor):
+def schedule(purchase, arrival, a, b, target, folder, auditor, wait):
     """Select by purchase time before checking any label. Preserve all missing outcomes."""
     end_fit, end_valid = a - WEEK4, b - WEEK4
     fit_gap = (purchase >= end_fit) & (purchase < a)
     valid_gap = (purchase >= end_valid) & (purchase < b)
     keep = ~(fit_gap | valid_gap)
+    # There are no retained origins anywhere in either gap. Moving a cutoff
+    # to the start of its gap changes label availability, not the cohort.
+    fit_cut = a if wait in ("both", "fit") else end_fit
+    valid_cut = b if wait in ("both", "valid") else end_valid
     excluded = dict(fit_gap=int(fit_gap.sum()), valid_gap=int(valid_gap.sum()),
                     unobserved=int((keep & arrival.isna()).sum()))
     projection = pd.DataFrame(dict(purchase=purchase, arrival=arrival,
@@ -34,13 +38,14 @@ def schedule(purchase, arrival, a, b, target, folder, auditor):
     path = folder / "orders.csv"
     projection.loc[keep].to_csv(path, index=False, date_format="%Y-%m-%d %H:%M:%S", lineterminator="\n")
     report = run(auditor, "audit-labels", path, "--origin", "purchase", "--available", "arrival",
-                 "--target", "late", "--validation-start", str(a), "--test-start", str(b))
+                 "--target", "late", "--validation-start", str(fit_cut), "--test-start", str(valid_cut))
     check(report["input"] == dict(rows=int(keep.sum()), sha256=digest(path))
-          and (report["validation_start"], report["test_start"]) == (str(a), str(b)), "audit settings")
+          and report["columns"] == dict(origin="purchase", available="arrival", target="late", order="text")
+          and (report["validation_start"], report["test_start"]) == (str(fit_cut), str(valid_cut)), "audit settings")
     windows = {}
     for key, origins, stop, cutoff in (
-        ("fit", purchase < end_fit, end_fit, a),
-        ("valid", (purchase >= a) & (purchase < end_valid), end_valid, b),
+        ("fit", purchase < end_fit, end_fit, fit_cut),
+        ("valid", (purchase >= a) & (purchase < end_valid), end_valid, valid_cut),
         ("test", purchase >= b, None, None),
     ):
         cohort = arrival.notna() & origins
@@ -58,10 +63,10 @@ def schedule(purchase, arrival, a, b, target, folder, auditor):
             early = cohort & (arrival < stop)
             counts["before"] = [int(early.sum()), int(target.loc[early].sum())]
         windows[key] = counts
-    return arrival.where(keep), excluded, dict(input=report["input"], windows=windows)
+    return (arrival.where(keep), fit_cut, valid_cut), excluded, dict(input=report["input"], windows=windows)
 
 
-def prepare(args, root, arm):
+def prepare(args, root, arm, wait="both"):
     start = perf_counter()
     ref = read(HERE / "olist.json")["arms"][arm]
     raw = args.data / "raw/olist" / ref["revision"]
@@ -75,8 +80,8 @@ def prepare(args, root, arm):
         frame, purchase, arrival, original_a, b = olist(archive)
         check(ref["outer"] == f"time: validation ≥ {original_a}, test ≥ {b}", "purchase boundaries")
         a = original_a - WEEK4
-        eligible, excluded, labels = schedule(purchase, arrival, a, b, frame.target, root, args.auditor)
-        _, parts, split = temporal((frame, purchase, eligible, a, b), excluded)
+        timing, excluded, labels = schedule(purchase, arrival, a, b, frame.target, root, args.auditor, wait)
+        _, parts, split = temporal((frame, purchase, *timing), excluded)
         if arm == "route":
             frame, _, _ = routes(archive, frame, purchase, np.concatenate(parts))
     folder = root / arm
@@ -90,30 +95,39 @@ def prepare(args, root, arm):
     return info, labels
 
 
-def pins(args):
+def control_pins(wait):
+    check(wait in ("close", "fit", "valid", "both"), "unknown observation schedule")
+    return {} if wait == "both" else dict(wait=wait, controls=sha(HERE / "olist-controls.md"),
+                                         reference=sha(HERE / "olist-wait.json"))
+
+
+def pins(args, wait):
     spec = bindings(args, "olist-wait.md")
+    spec.update(control_pins(wait))
     spec["baseline"] = sha(HERE / "olist.json")
     spec["workers"]["auditor"] = digest(args.auditor)
     return spec
 
 
-def train(args):
-    spec = pins(args)
+def train(args, wait="both"):
+    spec = pins(args, wait)
     folder = args.study / args.arm
     args.study.mkdir(exist_ok=True, parents=True)
     check(not folder.exists(), "inspect the existing fit directory")
     with TemporaryDirectory(dir=args.study) as tmp:
-        info, labels = prepare(args, Path(tmp), args.arm)
+        info, labels = prepare(args, Path(tmp), args.arm, wait)
         (Path(tmp) / args.arm).rename(folder)
     write(folder / "workers.json", spec)
     write(folder / "labels.json", labels)
     fit(folder, info, SEEDS, None, args.previous)
     check_trees(args, [folder], selected=SEEDS)
-    check(pins(args) == spec, "worker drift")
+    check(pins(args, wait) == spec, "worker drift")
 
 
-def assemble(args):
+def assemble(args, wait="both"):
     spec = read(args.study / "original/workers.json")
+    check(spec.get("wait", "both") == wait and all(spec[k] == v for k, v in control_pins(wait).items()),
+          "observation schedule drift")
     check(spec["protocol"] == sha(HERE / "olist-wait.md") and spec["main"] == sha(HERE / "results.json")
           and spec["baseline"] == sha(HERE / "olist.json") and digest(CLI) == spec["workers"]["cli"]
           and digest(args.auditor) == spec["workers"]["auditor"], "study or worker drift")
@@ -123,7 +137,7 @@ def assemble(args):
         folder = args.study / arm
         check(read(folder / "workers.json") == spec and read(folder / "labels.json") == saved, "mixed schedules")
         with TemporaryDirectory(dir=args.study) as tmp:
-            info, labels = prepare(args, Path(tmp), arm)
+            info, labels = prepare(args, Path(tmp), arm, wait)
         observed = read(folder / "split.json")
         check(labels == saved and dict(info, preparation_s=observed["preparation_s"]) == observed,
               "reconstructed split differs")

@@ -176,6 +176,7 @@ obtient le meilleur score **Average precision** ? Détecte-t-il aussi le
 plus de retards si vous ne vérifiez que 96 commandes ?
 Combien de retards supplémentaires a-t-on pu constater en attendant
 [quatre semaines](bench-atlas.md#what-if-we-wait-four-weeks) ?
+[Quelles observations](bench-atlas.md#which-labels-changed-the-winner) ont changé le classement sur Route ?
 
 Dans [Concrete](bench-atlas.md#what-if-you-train-again), choisissez **Seed 123**.
 Quelle version de XGBoost a la RMSE la plus faible ? Comparez-la à **Ramps 32**.
