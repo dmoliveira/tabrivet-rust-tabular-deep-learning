@@ -120,6 +120,12 @@ p99 ↓ went from **3.657 to 3.344 µs**, peak RAM ↓ from **17.260 to
 17.223 MiB**. Nine of 55 requests met the speed rule. [Inspect the
 three regressions](shared-speed.md#inspect-the-slow-rounds).
 
+**Fixed width · [Check a close call](residual-speed.md#compare-the-two-builds).**
+Both builds classified **404 of 425** selection messages correctly.
+For batches of up to 32, Fixed won six warm rounds but saved **9.90%**,
+just under the 10% target. With one sparse message, p99 rose **24.26%**.
+Five of 24 affected requests qualified. We kept Generic.
+
 **New review site · [Sentiment Labelled Sentences](sentiment.md#check-both-tests).**
 Train on 1,227 Amazon and IMDb sentences. On 999 Yelp sentences,
 words-only logistic regression averaged **0.51425 log loss ↓**. Adding

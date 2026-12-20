@@ -114,6 +114,11 @@ Comparez **Rows/s** et **Calls/s**.
 Pourquoi y a-t-il en moyenne moins de 32 lignes par appel ?
 Combien de messages contient le dernier appel ?
 
+[Essayez une largeur fixe](residual-speed.md#compare-the-two-builds).
+Pour **Spambase**, choisissez **Scaled · top 1** et **Rows · 32**.
+Comparez **Warm call** et **p99**.
+**Fixed** a-t-il remporté les six manches sur les deux critères ?
+
 ## 4. Recommander des livres avec YAML
 
 ```yaml

@@ -4,6 +4,7 @@
 mod experiment;
 mod references;
 mod report;
+mod residual_build;
 #[cfg(test)]
 mod tests;
 
@@ -45,7 +46,7 @@ pub struct Args {
     /// Same worker source built with the candidate (Reuse or Fixed).
     #[arg(long, required_unless_present = "archive")]
     current: Option<PathBuf>,
-    /// Check all 110 processes without timing. Write to a new check/ subdirectory.
+    /// Check all 110 scoring passes and any heap probes without timing. Write to check/.
     #[arg(long)]
     verify_only: bool,
     /// Verify the published timings or a local run directory without predicting.
@@ -398,6 +399,15 @@ pub(in crate::compare) fn verified(dir: &Path) -> Result<Value> {
     Ok(report)
 }
 
+pub(in crate::compare) fn verified_residual(dir: &Path) -> Result<Value> {
+    let experiment = Experiment::Residual;
+    if dir == Path::new(RESULTS) {
+        return residual_build::replay(dir);
+    }
+    let study: Study = builds::read_bounded(dir, experiment.file(), "", 256 << 20)?;
+    study.analyze(experiment, Some(dir))
+}
+
 pub fn run(args: Args) -> Result<()> {
     execute(Experiment::Reuse, args)
 }
@@ -433,14 +443,7 @@ fn execute(experiment: Experiment, args: Args) -> Result<()> {
     };
     let report = match experiment {
         Experiment::Reuse => verified(&dir)?,
-        Experiment::Residual => {
-            ensure!(
-                dir != Path::new(RESULTS),
-                "supply a local residual-speed archive directory"
-            );
-            let study: Study = builds::read_bounded(&dir, experiment.file(), "", 256 << 20)?;
-            study.analyze(experiment, Some(&dir))?
-        }
+        Experiment::Residual => verified_residual(&dir)?,
     };
     if args.json {
         println!("{}", serde_json::to_string_pretty(&report)?);

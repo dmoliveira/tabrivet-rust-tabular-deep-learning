@@ -42,6 +42,7 @@
 - [Share one input across three models](ensemble-inputs.md)
 - [What does one prediction allocate?](shared-scratch.md)
 - [Time a call or a batch](shared-speed.md)
+- [Try a fixed width](residual-speed.md)
 - [Score one message at a time](messages.md)
 - [Score a review and find a neighbor](text-pair.md)
 - [Find matching headlines](story-search.md)

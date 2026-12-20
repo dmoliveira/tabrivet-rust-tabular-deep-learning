@@ -1,6 +1,7 @@
 //! Compare complete public calls. Both sides keep the short final batch,
 //! so report actual rows/s as well as calls/s.
 mod classes;
+mod residual;
 use super::{Group, generated, grouped, list, number, panel};
 use crate::compare::paired::ensemble::speed;
 use anyhow::{Context, Result, ensure};
@@ -11,6 +12,7 @@ use std::{fmt::Write, path::Path};
 enum Study {
     Shared,
     Classes,
+    Residual,
 }
 
 impl Study {
@@ -18,6 +20,7 @@ impl Study {
         match self {
             Study::Shared => ["Before", "Reuse"],
             Study::Classes => ["Owned", "Session"],
+            Study::Residual => ["Generic", "Fixed"],
         }
     }
 
@@ -38,8 +41,8 @@ impl Study {
             return Ok("Value".into());
         }
         let mode = match self {
-            Study::Shared if w["scaled"] == true => "Scaled",
-            Study::Shared => "Raw",
+            Study::Shared | Study::Residual if w["scaled"] == true => "Scaled",
+            Study::Shared | Study::Residual => "Raw",
             Study::Classes => super::class_session::model(w)?,
         };
         Ok(if w["k"] == 0 {
@@ -94,14 +97,18 @@ fn pair(m: &Value, key: &str, factor: f64, digits: usize) -> Result<String> {
 
 fn tables(rows: &[Value], study: Study, write: bool) -> Result<()> {
     let (stem, datasets, count) = match study {
-        Study::Shared => (
-            "shared-speed",
+        Study::Shared | Study::Residual => (
+            if study == Study::Shared {
+                "shared-speed"
+            } else {
+                "residual-speed"
+            },
             [
                 ("airfoil", "Airfoil"),
                 ("spam", "Spambase"),
                 ("digits", "Digits"),
             ],
-            55,
+            if study == Study::Shared { 55 } else { 26 },
         ),
         Study::Classes => (
             "class-speed",
@@ -170,6 +177,17 @@ fn tables(rows: &[Value], study: Study, write: bool) -> Result<()> {
             }
             match study {
                 Study::Shared => data["scaled"] = w["scaled"].clone(),
+                Study::Residual => {
+                    for key in [
+                        "scaled",
+                        "primary",
+                        "calls_per_pass",
+                        "allocated_bytes",
+                        "requests",
+                    ] {
+                        data[key] = w[key].clone();
+                    }
+                }
                 Study::Classes => {
                     let count = |key: &str| w[key].as_u64().map(grouped).context("missing count");
                     writeln!(
@@ -331,5 +349,6 @@ fn shared(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
 pub(super) fn figures(dir: &Path, write: bool) -> Result<Vec<(&'static str, String)>> {
     let mut graphs = shared(dir, write)?;
     graphs.extend(classes::figures(dir, write)?);
+    graphs.extend(residual::figures(dir, write)?);
     Ok(graphs)
 }

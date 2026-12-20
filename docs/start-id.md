@@ -111,6 +111,11 @@ Bandingkan **Rows/s** dan **Calls/s**.
 Mengapa jumlah baris per panggilan rata-rata kurang dari 32?
 Berapa banyak pesan dalam panggilan terakhir?
 
+[Coba lebar tetap](residual-speed.md#compare-the-two-builds).
+Untuk **Spambase**, pilih **Scaled · top 1** dan **Rows · 32**.
+Bandingkan **Warm call** dan **p99**.
+Apakah **Fixed** unggul dalam kedua metrik waktu di keenam putaran?
+
 ## 4. Rekomendasikan buku dengan YAML
 
 ```yaml

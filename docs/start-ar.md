@@ -100,6 +100,11 @@
 لماذا يقل متوسط عدد الصفوف في كل استدعاء عن ٣٢ صفًا؟
 كم رسالة في الاستدعاء الأخير؟
 
+[جرّب عرضًا ثابتًا](residual-speed.md#compare-the-two-builds).
+في <span dir="ltr">**Spambase**</span>، اختر <span dir="ltr">**Scaled · top 1**</span> و<span dir="ltr">**Rows · 32**</span>.
+قارن بين <span dir="ltr">**Warm call**</span> و<span dir="ltr">**p99**</span>.
+هل فاز <span dir="ltr">**Fixed**</span> في الجولات الست كلها وفق كلا المقياسين؟
+
 ## ٤. استخدم YAML لاقتراح الكتب
 
 ```yaml

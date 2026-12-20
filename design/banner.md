@@ -378,3 +378,11 @@ nuthatch and goldfinch can read the same sheet. The Codex subscription
 image tool (`gpt-codex-images`) produced the originals. For the new
 2172 × 724 sheet we used
 `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.
+
+## Counting the mail
+
+For the [fixed-width experiment](../docs/residual-speed.md), the
+[nuthatch with an abacus](../docs/assets/abacus.webp) moves one letter
+at a time. The Codex subscription image tool (`gpt-codex-images`)
+produced the original 2172 × 724 woodcut illustration. The web copy
+uses `cwebp -q 88 -m 6 -sharp_yuv -metadata none -resize 1200 400`.

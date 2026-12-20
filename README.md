@@ -795,6 +795,12 @@ reduction of **8.53%** missed the 10% target. Peak RAM ↓ was **17.260 →
 [Replay the six pairs and inspect three regressions](benchmarks/README.md#shared-prediction-speed)
 with `cargo xtask shared-speed --archive`.
 
+A [fixed-width experiment](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/residual-speed.html#compare-the-two-builds)
+won all six warm rounds for up to 32 raw messages. The paired reduction
+was **9.90%** against a 10% target. Only **5 of 24** affected requests
+qualified, and p99 rose **24.26%** for one sparse message. We kept
+the generic projection. Replay with `cargo xtask residual-speed --archive`.
+
 ## What if the visits have no order?
 
 <a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/msweb.html"><img src="docs/assets/msweb.webp" width="100%" alt="Support and search point to a missing visit to the knowledge base"></a>

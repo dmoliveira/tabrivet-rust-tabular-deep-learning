@@ -95,6 +95,11 @@ Digits의 [모델 크기를 비교하세요](shared-ensemble.md#compare-file-siz
 호출당 평균 행 수가 32행보다 적은 이유는 무엇인가요?
 마지막 호출에서는 이메일을 몇 통 처리하나요?
 
+[고정 너비를 사용해 보세요](residual-speed.md#compare-the-two-builds).
+**Spambase**에서 **Scaled · top 1**과 **Rows · 32**를 선택하세요.
+**Warm call**과 **p99**를 비교해 보세요.
+**Fixed**가 두 지표 모두에서 여섯 번 다 이겼나요?
+
 ## 4. YAML로 도서 추천 설정하기
 
 ```yaml

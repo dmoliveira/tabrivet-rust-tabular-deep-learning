@@ -93,6 +93,11 @@ Digits の[モデルのサイズを比べましょう](shared-ensemble.md#compar
 呼び出し 1 回あたりの平均行数が 32 行未満になるのはなぜでしょうか？
 最後の呼び出しではメールを何通処理するでしょうか？
 
+[固定幅を試します](residual-speed.md#compare-the-two-builds)。
+**Spambase** で **Scaled · top 1** と **Rows · 32** を選びます。
+**Warm call** と **p99** を比較します。
+**Fixed** は両方の指標で 6 回とも勝ちましたか？
+
 ## 4. YAML で本の推薦を設定する
 
 ```yaml

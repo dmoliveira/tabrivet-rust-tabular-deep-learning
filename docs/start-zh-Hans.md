@@ -91,6 +91,11 @@
 为什么每次调用平均处理的行数少于 32 行？
 最后一次调用处理了多少封邮件？
 
+[试试固定宽度](residual-speed.md#compare-the-two-builds)。
+在 **Spambase** 中选择 **Scaled · top 1** 和 **Rows · 32**。
+比较 **Warm call** 和 **p99**。
+**Fixed** 在六轮测试中是否每次都在两项指标上领先？
+
 ## 4. 用 YAML 配置图书推荐
 
 ```yaml

@@ -112,6 +112,11 @@ Compara **Rows/s** y **Calls/s**.
 ¿Por qué hay menos de 32 filas por llamada en promedio?
 ¿Cuántos mensajes hay en la última llamada?
 
+[Prueba un ancho fijo](residual-speed.md#compare-the-two-builds).
+Para **Spambase**, elige **Scaled · top 1** y **Rows · 32**.
+Compara **Warm call** y **p99**.
+¿Ganó **Fixed** las seis rondas en ambas métricas?
+
 ## 4. Recomienda libros con YAML
 
 ```yaml

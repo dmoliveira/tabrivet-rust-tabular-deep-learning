@@ -131,6 +131,11 @@ Keep **Scaled · full** and **Dense · 32**. Compare **Rows/s** and **Calls/s**.
 Why are there fewer than 32 rows per call on average? How many messages
 are in the last call?
 
+[Try a fixed width](residual-speed.md#compare-the-two-builds).
+For **Spambase**, choose **Scaled · top 1** and **Rows · 32**.
+Compare **Warm call** and **p99**.
+Did **Fixed** win all six rounds on both clocks?
+
 ## Recommend two books per reader
 
 The YAML recipe learns readers’ preferences from earlier visits and scores

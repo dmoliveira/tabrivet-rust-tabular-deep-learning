@@ -112,6 +112,7 @@ two differences are far apart: **+2.78** and **+49.26 µs**.
 This was the only warm increase over 5%: **+27.73%**. The p99 workers
 ran separately and saw a paired change of **+2.87%**. These clocks
 tell us where to investigate, but cannot identify the cause.
+We chose this request for a [new comparison of two projections](residual-speed.md#compare-the-two-builds).
 
 Two other shortlists crossed the p99 limit. Compare them in the
 viewer with **Raw** and **p99** selected:

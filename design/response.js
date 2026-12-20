@@ -2200,10 +2200,10 @@
     draw();
     root.hidden = false;
   }
-  // Both studies checked the same requests. Offer only combinations that
-  // existed in the measured builds, preserving the batch size on changes.
+  // Some datasets are single-request controls. Offer only measured
+  // combinations and preserve the batch size when the new route permits.
   const sharedRoutes = { dense: "Dense", csr: "CSR", rows: "Rows", row: "Direct" };
-  function sharedRequest(choose, rows) {
+  function sharedRequest(choose, rows, primary) {
     const dataset = choose("Dataset", ["Spambase", "Digits", "Airfoil"].map(d => [d, d]));
     const output = choose("Prediction", []), input = choose("Input · batch", []);
     const route = r => `${r.route}-${r.batch}`;
@@ -2212,23 +2212,26 @@
     return () => {
       if (previous !== dataset.value) {
         data = rows.filter(r => r.dataset === dataset.value);
-        const airfoil = dataset.value === "Airfoil", last = output.value;
+        const last = output.value || (primary && kind(primary));
         const top = data.find(r => r.k)?.k;
-        output.replaceChildren(...(airfoil ? [new Option("Value", "raw-full")] :
+        const choices = dataset.value === "Airfoil" ? [new Option("Value", "raw-full")] :
           ["Scaled", "Raw"].flatMap(mode => [
             new Option(`${mode} · full`, `${mode.toLowerCase()}-full`),
             new Option(`${mode} · top ${top}`, `${mode.toLowerCase()}-top`),
-          ])));
-        output.disabled = airfoil;
-        if (last && !airfoil) output.value = last;
+          ]).filter(o => data.some(r => kind(r) === o.value));
+        output.replaceChildren(...choices);
+        output.disabled = choices.length === 1;
+        if (choices.some(o => o.value === last)) output.value = last;
       }
       if (previous !== dataset.value || prediction !== output.value) {
         previous = dataset.value;
         prediction = output.value;
         options = data.filter(r => kind(r) === prediction);
-        const last = input.value || "dense-1";
+        const last = input.value || (primary ? route(primary) : "dense-1");
         input.replaceChildren(...options.map(r => new Option(`${sharedRoutes[r.route]} · ${r.batch}`, route(r))));
-        input.value = options.some(r => route(r) === last) ? last : last.replace("dense", "csr");
+        input.disabled = options.length === 1;
+        const next = [last, last.replace("dense", "csr")].find(id => options.some(r => route(r) === id));
+        if (next) input.value = next;
       }
       return options[input.selectedIndex];
     };
@@ -2287,23 +2290,29 @@
   }
   function batchSpeed(root, rows) {
     const classes = root.hasAttribute("data-class-speed");
+    const residual = root.hasAttribute("data-residual");
     const percent = x => x == null ? "unavailable" : `${x > 0 ? "+" : ""}${number(x, 2)}%`;
     return pairedProcesses(root, rows, {
-      pick: classes ? classRequest : sharedRequest,
-      control: classes ? "Owned" : "Before", after: classes ? "Session" : "Reuse",
+      pick: classes ? classRequest : choose => sharedRequest(choose, rows, rows.find(r => r.primary)),
+      control: classes ? "Owned" : residual ? "Generic" : "Before",
+      after: classes ? "Session" : residual ? "Fixed" : "Reuse",
       name: s => `${s.dataset}${classes ? ` · ${s.mode} · top ${s.k}` : ""} · ${sharedRoutes[s.route]} · ` +
         (s.batch === 1 ? "one row" : `up to ${s.batch} rows`),
       size: s => {
         const total = `${number(s.rows * s.passes)} rows in ${number(s.calls)} warm calls per process`;
-        if (!classes) return total;
+        if (!classes && !residual) return total;
         const last = s.rows - (s.calls_per_pass - 1) * s.batch;
         return total + (last < s.batch ? ` · ${last} ${last === 1 ? "row" : "rows"} in the last call of each pass` : "");
       },
       verdict: s => {
         const peak = s.peak_mib?.paired_delta;
         const memory = peak == null ? "unavailable" : `${peak > 0 ? "+" : ""}${number(peak, 3)} MiB`;
-        return `Speed rule: ${s.result}. Across six pairs: warm time ${percent(s.warm_change_percent)} ` +
+        const rule = `Speed rule: ${s.result}. Across six pairs: warm time ${percent(s.warm_change_percent)} ` +
           `(${s.warm_ns.wins} wins), p99 ${percent(s.p99_change_percent)}, peak RAM ${memory}.`;
+        if (!residual) return rule;
+        const scope = s.primary ? "Primary" : s.dataset === "Spambase" ? "Width 48" : "Control · no 48-wide block";
+        return `${scope} · ${rule} In a separate pass, each build requested ${number(s.allocated_bytes)} bytes ` +
+          `in ${number(s.requests)} heap requests for ${number(s.rows)} rows.`;
       },
       measures: {
         warm_ns: ["Warm call", "µs", 4, false, .001],

@@ -1,0 +1,25 @@
+{
+  "revision": "6a95b5a5a0d169a89905690ee755d73fce2ece52",
+  "workflow": ".github/workflows/residual-speed.yml",
+  "workflow_sha256": "4201169d39bac0fee10f6d8c68d2522121b9fc496580888ea63e8aa3d917602c",
+  "run": 50572969967,
+  "attempt": 1,
+  "url": "https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/50572969967",
+  "started": "2026-12-20T02:57:00Z",
+  "artifact_id": 17344169582,
+  "artifact_bytes": 4346834,
+  "artifact_sha256": "736eb3d31325ffd1273784b40836abc24c2ef830d71496efb441034d8e31d3e4",
+  "files": {
+    "common.sha256": "df0fb675ecd4fa6cf18b77a4d77e607115beee75607f9f07cca5c877ff0728b2",
+    "fixed-tests.txt": "d391af0f3d78dcdeae3434a78d5f25ee7859b58888a444669336aebd8f59cc09",
+    "generic-tests.txt": "d391af0f3d78dcdeae3434a78d5f25ee7859b58888a444669336aebd8f59cc09",
+    "host.txt": "a59994ec1ef88b998c877254e7d3a805b7217e357b7b93883c9de6a6ab8313b2",
+    "inputs.sha256": "323fb87dac30fa49ded60a55ecc2c57c5df8b2243a9db6b0c11dc8f79f24decd",
+    "residual-speed.json.gz": "25bd0ade51616fdc099553e015daeb1cb8879eb59fb2309b16e6070c77694aec",
+    "sources.txt": "78475919feef3c04c31b50cb37bc5cd8a9ba1f4823c228a61278f31bbaf5ef56",
+    "workers.sha256": "2546279c2bb57722a717e2b7ccebf7be349179a311bf09819da494e8c1c4d3e4"
+  },
+  "binding": "bdbc1df4c9e76c2a297728bccd76c793815ac80298cad4d6f6da2513d68d012a",
+  "verification_sha256": "c27f8619ad49852437007d608c54cc379912683223d70c16909fc5c36c0da30b",
+  "report_sha256": "46e9222cdc7e929dc976ad84a5e9472be7591782665510d37516e27c5deec271"
+}

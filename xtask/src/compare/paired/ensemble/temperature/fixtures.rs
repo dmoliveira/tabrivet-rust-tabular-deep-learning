@@ -44,6 +44,13 @@ fn airfoil(run: &Run, base: &Path) -> Result<Fit> {
 }
 
 impl Fits {
+    pub fn shared_files(&self) -> impl Iterator<Item = (&'static str, &str)> {
+        self.airfoil
+            .iter()
+            .map(|fit| ("airfoil", fit.model_sha256.as_str()))
+            .chain(self.classifier_files())
+    }
+
     pub fn classifier_files(&self) -> impl Iterator<Item = (&'static str, &str)> {
         self.classifiers
             .iter()

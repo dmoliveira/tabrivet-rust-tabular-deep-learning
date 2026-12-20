@@ -111,6 +111,11 @@ Vergleiche **Rows/s** und **Calls/s**.
 Warum sind es im Schnitt weniger als 32 Zeilen pro Aufruf?
 Wie viele Nachrichten enthält der letzte Aufruf?
 
+[Probiere eine feste Breite aus](residual-speed.md#compare-the-two-builds).
+Wähle für **Spambase** die Einstellungen **Scaled · top 1** und **Rows · 32**.
+Vergleiche **Warm call** und **p99**.
+Hat **Fixed** bei beiden Zeitmessungen alle sechs Runden gewonnen?
+
 ## 4. Bücher mit YAML empfehlen
 
 ```yaml

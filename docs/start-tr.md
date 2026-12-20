@@ -111,6 +111,11 @@ neden yalnızca 439 bellek ayırma isteği yeterli?
 Çağrı başına ortalama satır sayısı neden 32’den az?
 Son çağrıda kaç ileti var?
 
+[Sabit bir genişlik deneyin](residual-speed.md#compare-the-two-builds).
+**Spambase** için **Scaled · top 1** ve **Rows · 32** seçeneklerini belirleyin.
+**Warm call** ve **p99** değerlerini karşılaştırın.
+**Fixed** her iki zaman ölçümünde de altı turun tamamını kazandı mı?
+
 ## 4. YAML ile kitap önerin
 
 ```yaml

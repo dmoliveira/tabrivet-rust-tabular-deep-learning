@@ -2,6 +2,81 @@ use super::*;
 use crate::compare::calls::Ledger;
 
 #[test]
+fn fixed_projection_rejects_rebound_clock_or_heap_records() -> Result<()> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join(RESULTS);
+    let (study, build) = residual_build::load(&dir)?;
+    let experiment = Experiment::Residual;
+    let file = experiment.file();
+    assert_eq!(digest(&dir.join(file))?, build["files"][file]);
+    let lock = &study.lock;
+    let timing = &lock.probes;
+    let heap = lock.heap.as_ref().context("heap")?;
+    let intact = heap.owned_report(timing)?;
+    let case = &intact["cases"][29];
+    // 13 full batches and one of nine; 24 B per list and 16 B per choice.
+    assert_eq!(case["calls"], 14);
+    assert_eq!(case["allocated_bytes"], json!([17000, 17000]));
+    assert_eq!(case["requests"], json!([439, 439]));
+    let primary = Request {
+        dataset: Dataset::Spam,
+        rows: 425,
+        route: "rows",
+        batch: 32,
+        scaled: true,
+        k: 1,
+        passes: 128,
+        calls_per_pass: 14,
+        csv_sha256: timing[29][0]["csv_sha256"].as_str().unwrap().to_owned(),
+        model: 1,
+    };
+    assert!(experiment.primary(&primary));
+    primary.replay(experiment, &study.runs[23], &timing[29])?;
+    let attempts = serde_json::to_value(&study.runs[23].attempts)?;
+    // Rebind a clock with the same scores but a different input route,
+    // including the excluded first round on the individual clock.
+    for histogram in [false, true] {
+        let mut altered = attempts.clone();
+        let warmup = altered
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|a| a["histogram"] == histogram && a["round"] == 0)
+            .unwrap();
+        assert_eq!(timing[29][0]["csv_sha256"], timing[30][0]["csv_sha256"]);
+        warmup["samples"][0]["output"] = timing[30][0].clone();
+        let ledger: Ledger = serde_json::from_value(altered)?;
+        let changed = ledger.bind(&lock.plan, &study.binding, &timing[29])?;
+        assert!(primary.replay(experiment, &changed, &timing[29]).is_err());
+    }
+    for edit in 0..4 {
+        let mut data = serde_json::to_value(heap)?;
+        // Change both builds together. Equality alone would miss the edit.
+        for side in 0..2 {
+            let spam = &mut data["probes"][side][1];
+            let events = &mut spam["cases"][22]["events"];
+            match edit {
+                0 => {
+                    events["allocated_bytes"] = 17008.into();
+                    events["freed_bytes"] = 17008.into();
+                }
+                1 => events["reallocations"] = 1.into(),
+                2 => spam["input"]["content_sha256"] = "a".repeat(64).into(),
+                _ => spam["input"]["temperature"] = 1.5.into(),
+            }
+        }
+        data["binding"] = json_digest(&json!([data["workers"], data["probes"]]))?.into();
+        let changed: scratch::Study = serde_json::from_value(data)?;
+        assert!(
+            changed.owned_report(timing).is_err(),
+            "accepted edit {edit}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn residual_adoption_requires_the_primary_and_twelve_affected_wins_without_flags() {
     let experiment = Experiment::Residual;
     let mut work = Vec::new();

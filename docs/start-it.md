@@ -113,6 +113,11 @@ Confronta **Rows/s** e **Calls/s**.
 Perché in media ci sono meno di 32 righe per chiamata?
 Quanti messaggi contiene l’ultima chiamata?
 
+[Prova una larghezza fissa](residual-speed.md#compare-the-two-builds).
+Per **Spambase**, scegli **Scaled · top 1** e **Rows · 32**.
+Confronta **Warm call** e **p99**.
+**Fixed** ha vinto tutti e sei i round su entrambe le metriche?
+
 ## 4. Consiglia libri con YAML
 
 ```yaml

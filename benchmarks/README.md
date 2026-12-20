@@ -3383,6 +3383,127 @@ comparison. In each workload, `metrics.warm_ns` ↓ and
 verification. It is null if any measured peak is unavailable; see
 `metrics.peak_bytes` for the individual readings.
 
+## Fixed-width residual blocks
+
+[Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/residual-speed.html#compare-the-two-builds)
+· [Frozen plan](residual-speed-protocol.md)
+· [One-file change](native/residual48.patch)
+· [Archive](results/residual-speed.json.gz)
+· [Build receipt](results/residual-speed/build.json)
+
+```sh
+cargo xtask residual-speed --archive
+cargo xtask residual-speed --archive --json > residual.json
+```
+
+The first command checks the published collection offline. The second
+also emits all six pairs for each measure. `workloads[decision.primary]`
+is the calibrated Spambase top-one call with up to 32 raw rows. Inspect
+`decision.affected_qualified` and `decision.adopt` separately: the
+Airfoil and Digits controls can veto adoption but cannot add to the
+number of qualifying Spambase requests.
+
+**Decision: keep Generic.** Fixed won 137 of the 144 measured warm
+pairs on Spambase. All 24 paired warm times fell, but only **5/24**
+qualified against the required 12. The primary missed its 10% target
+and one request exceeded the 5% p99 limit. The controls raised no
+flags. All 312 measured outer processes reported peaks and every
+paired peak increase was below 1 MiB.
+
+| Request | Warm µs ↓ | Wins ↑ | Paired warm Δ ↓ | p99 µs ↓ | Paired p99 Δ ↓ | Peak MiB ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Spambase · Scaled top 1 · Rows 32** | **70.3130 → 63.2062** | **6/6** | **−9.90%** | **95.6700 → 87.0365** | **−10.24%** | **17.672 → 17.746** |
+| Spambase · Scaled top 1 · CSR 1 | 2.2103 → 2.0012 | 6/6 | −9.43% | 2.4315 → 3.5970 | +24.26% | 17.818 → 17.631 |
+| Spambase · Scaled top 1 · CSR 32 | 71.9313 → 64.5346 | 5/6 | −10.13% | 83.2380 → 75.8145 | −8.50% | 17.719 → 17.576 |
+| Airfoil · Dense 1 · control | 1.6772 → 1.6619 | 3/6 | +0.01% | 1.6990 → 1.6740 | −0.68% | 17.588 → 17.707 |
+| Digits · Scaled top 3 · Rows 32 · control | 319.5786 → 342.7652 | 3/6 | +0.40% | 396.8875 → 396.2420 | −3.73% | 17.727 → 17.574 |
+
+Each arrow compares side medians, Generic → Fixed. For Δ, take the
+median of the six within-round differences, then divide by the Generic
+median. The primary saved 6.9638 µs per call, short of 7.0313 µs.
+Median paired peak fell 28 KiB. Fixed took 62.901–63.583 µs per warm
+call and 76.741–91.571 µs at p99. [All decisions](../design/residual-speed-decisions.md)
+· [Rates, latency and RAM](../design/residual-speed-costs.md)
+· [All 55 heap checks](../design/residual-speed-heap.md).
+
+### What did the builds score?
+
+We fitted three shared members per dataset once, using seed 42 and
+the [same UCI files and split rules](shared-speed-protocol.md#same-fitted-inputs-and-answers).
+Preprocessing used the training rows. We timed the selection rows,
+preserving the final nine messages and twelve digits. The checks below
+describe selection, not held-out performance. RMSE ↓ is in dB; lower
+is better. A higher hit count ↑ is better.
+
+| Model | Train / selection / calibration | Selected epoch | Fit wall s ↓ | Fit peak MiB ↓ | Both builds |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Airfoil · width 32 | 887 / 307 / — | 147 | 0.867 | 17.715 | 2.42274 RMSE ↓ |
+| Spambase · width 48 | 2,871 / 425 / 450 | 17 | 0.451 | 17.488 | 404/425 top 1 ↑ |
+| Digits · width 96 | 3,054 / 364 / 405 | 18 | 0.667 | 17.586 | 357/364 top 1, 364/364 top 3 ↑ |
+
+The clocks used the [same five pinned executables](results/residual-speed/workers.sha256)
+throughout: one CLI for fixtures and exports, two inference timers,
+two separate allocation probes. The primary used 17,000 heap bytes
+in 439 allocations per 425 messages on both builds. Each build scored
+21,085 rows across 12,564 calls in the allocation checks. The timers
+used one CPU thread. Warm calls include encoding for raw inputs, scoring,
+return and drop. Percentiles use separate processes. Wall and peak
+include setup and verification through process exit.
+
+### Where are the measurements?
+
+[Run 50572969967](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/actions/runs/50572969967),
+attempt 1, [Ubuntu 24.04 · Intel Xeon 6973P-C](results/residual-speed/host.txt),
+Rust 1.100.1. All 364 pairs passed the guard on the first attempt:
+104 warm-up and 624 measured processes. Each clock covered 5,038,848
+measured calls and 11,892,480 rows across both sides. The archive
+contains every attempt, exact histograms, heap probes, fits and nine
+reference CSVs. Offline replay checks the [inputs](results/residual-speed/inputs.sha256),
+[source identities](results/residual-speed/sources.txt), worker IDs
+and hosted report. Independent Python replay agreed on all 26 decisions.
+
+| SHA-256 | Digest |
+| --- | --- |
+| Original artifact ZIP · `17344169582` | `736eb3d31325ffd1273784b40836abc24c2ef830d71496efb441034d8e31d3e4` |
+| `residual-speed.json.gz` | `25bd0ade51616fdc099553e015daeb1cb8879eb59fb2309b16e6070c77694aec` |
+| `verification.json` | `c27f8619ad49852437007d608c54cc379912683223d70c16909fc5c36c0da30b` |
+| `residual.json` · UTF-8, LF | `46e9222cdc7e929dc976ad84a5e9472be7591782665510d37516e27c5deec271` |
+
+### Repeat the projection check
+
+Use the [collector revision](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/6a95b5a5a0d169a89905690ee755d73fce2ece52)
+with Rust 1.100.1 and new directories. The [workflow](../.github/workflows/residual-speed.yml)
+also checks the two source trees and runs the release arithmetic and
+SDK tests against both versions. The CLI fits the models once.
+
+```sh
+base=3c555fa61e269db79ebb6587a279885c1e3da2ef
+git worktree add --detach ../generic "$base"
+git worktree add --detach ../fixed "$base"
+git -C ../fixed apply --index "$PWD/benchmarks/native/residual48.patch"
+for side in generic fixed; do
+  cargo build --manifest-path "../$side/Cargo.toml" \
+    --target-dir "runs/$side" --locked --release --no-default-features \
+    --example shared_calls --example shared_alloc
+done
+cargo xtask shared-fixtures runs/projection
+cargo xtask residual-speed --verify-only --models runs/projection \
+  --cli target/release/tabrivet \
+  --previous runs/generic/release/examples/shared_calls \
+  --current runs/fixed/release/examples/shared_calls
+```
+
+Check `runs/projection/check/verification.json` for the 55 untimed
+SDK pairs and six allocator probes. The two builds must reproduce the
+same nine CLI exports, including all probabilities and shortlist ranks.
+Keep `shared_alloc` beside each `shared_calls` executable.
+
+For a separate local measurement on a quiet 64-bit Unix host, omit
+`--verify-only` from the last command. Keep the entire `runs/projection`
+directory. Use `cargo xtask residual-speed --archive runs/projection
+--json` to recheck the models, CSVs, verification record and all 26
+attempt logs. Compare only within a collection.
+
 ## Ranked digit exports
 
 The [Digits explorer](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/ensemble-review.html#shortlist-three-digits)
