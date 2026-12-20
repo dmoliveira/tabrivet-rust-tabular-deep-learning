@@ -163,7 +163,7 @@ def validate_tracks(data, records, samples):
     for key in ("sift", "glove"):
         rec = records[key]
         check(rec["sha256"] == digest(key) and rec["scipy"]["ordered_matches_of_10"] == 10
-              and rec["total_hits"] / (10 * rec["queries"]) == rec["recall_at_10"], key)
+              and rec["total_hits"] / rec["queries"] / 10 == rec["recall_at_10"], key)
     doc = records["beir"]
     check(doc["sha256"]["zip"] == digest("beir") and doc["oracle_exact_top100_queries"] == doc["queries"], "SciFact")
     for key in ("amazon", "rocket"):

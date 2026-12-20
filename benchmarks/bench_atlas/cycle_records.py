@@ -10,6 +10,7 @@ from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint, po
 from cycle_timeline import PROCESS_CLOCK, check_order, finish, observe_handoff, utc
 from cycles.companion_times import phases as companion_phases
 from cycles.event_replay import check_replay
+from cycles.vector_replay import check_search
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
 from request_clocks import clocks as request_time
 
@@ -179,8 +180,7 @@ def companions(data, reference):
         elif key in EVENTS:
             check_replay(rec, old, data["manifest"]["python"], data["processes"][key]["wall_s"])
         elif key in VECTORS:
-            check(all(rec[k] == old[k] for k in ("base", "dimensions", "queries", "batch", "callers"))
-                  and 0 <= rec["total_hits"] <= rec["queries"] * 10, "vector split")
+            check_search(key, rec, old, data["manifest"], data["processes"][key]["wall_s"])
         elif key == "m5":
             check(sum(r["series"] for r in rec["levels"].values()) == rec["all_series"] == 42840
                   and all(rec[k] == old[k] for k in ("bottom_series", "history_days", "horizon")), key)

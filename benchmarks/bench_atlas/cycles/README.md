@@ -605,6 +605,14 @@ last product and requests served by popularity add up to the full replay.
 Recall and NDCG use the number of timestamp groups as weights. The worker
 clock includes five index builds and both serving methods. Building the
 index includes popularity, so those build times count once.
+
+For [SIFT and GloVe](../../atlas_vectors/), the checker distinguishes
+missing neighbors from queries with misses. It verifies the cutoff ties,
+SciPy audit, index size and throughput. The 1,250 timed batches share
+two callers, so the minimum total implied by their p50, p95 and p99
+must fit **twice** the search wall. The job includes one build and one
+search wall, plus transfer and verification.
+
 For the three HIGGS jobs and six temporal jobs, it checks that
 the measured phases fit their enclosing timers. For OTTO list generation,
 the total time must also cover the minimum implied by the block p50,
