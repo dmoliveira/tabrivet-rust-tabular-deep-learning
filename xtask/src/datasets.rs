@@ -9,6 +9,7 @@ use std::{
 
 #[path = "../../src/config/dataset.rs"]
 mod dataset;
+pub(crate) use dataset::dataset_path;
 
 pub(crate) fn root() -> Result<PathBuf> {
     Ok(dataset::configured_root()?.unwrap_or_else(|| "data".into()))
@@ -18,7 +19,7 @@ pub(crate) fn root() -> Result<PathBuf> {
 /// examples and the logical filenames used by published manifests intact.
 pub(crate) fn directory(explicit: Option<PathBuf>, name: &str) -> Result<PathBuf> {
     if let Some(path) = explicit {
-        return dataset::dataset_path(path);
+        return dataset_path(path);
     }
     Ok(root()?.join(name))
 }
@@ -32,7 +33,14 @@ pub(crate) fn scratch(root: &Path) -> Result<fs::File> {
 
 pub(crate) fn input_path() -> impl clap::builder::TypedValueParser<Value = PathBuf> {
     use clap::builder::{PathBufValueParser, TypedValueParser};
-    PathBufValueParser::new().try_map(dataset::dataset_path)
+    PathBufValueParser::new().try_map(dataset_path)
+}
+
+// A removable drive may support exclusive rename but not hard links.
+// Only publish complete, staged splits, never overwrite a concurrent writer.
+fn add_split(stage: &Path, dest: &Path, csv: &str) -> Result<()> {
+    tempfile::TempPath::try_from_path(stage.join(csv))?.persist_noclobber(dest.join(csv))?;
+    Ok(())
 }
 
 mod airfoil;

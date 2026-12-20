@@ -67,9 +67,7 @@ pub(crate) fn prepare(root: &Path, include_test: bool) -> Result<Value> {
             let csv = format!("{name}.csv");
             let existing = dest.join(&csv);
             if *name == "test" && !existing.try_exists()? {
-                // The staged file is complete and on the same filesystem.
-                // hard_link fails rather than replacing a concurrent writer.
-                fs::hard_link(stage.path().join(&csv), existing)?;
+                super::add_split(stage.path(), &dest, &csv)?;
                 continue;
             }
             ensure!(

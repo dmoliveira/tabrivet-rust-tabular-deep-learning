@@ -47,6 +47,11 @@ fn tool_archive(url: &str, variable: &str, digest: &str) -> Result<File> {
 
 fn fetch(url: &str, variable: &str, digest: &str, scratch: Option<&Path>) -> Result<File> {
     let mut file = if let Some(path) = env::var_os(variable).filter(|s| !s.is_empty()) {
+        let path = if scratch.is_some() {
+            crate::datasets::dataset_path(path)?
+        } else {
+            PathBuf::from(path)
+        };
         File::open(&path).with_context(|| format!("opening {path:?}"))?
     } else {
         let agent = ureq::Agent::config_builder()

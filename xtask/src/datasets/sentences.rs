@@ -57,7 +57,7 @@ fn publish(stage: &Path, dest: &Path, summary: &Value) -> Result<()> {
         }
         // Verify every existing split before adding either opt-in file.
         for csv in missing {
-            fs::hard_link(stage.join(&csv), dest.join(csv))?;
+            super::add_split(stage, dest, &csv)?;
         }
     } else {
         fs::rename(stage, dest)?;

@@ -44,5 +44,14 @@ fn preparation_uses_an_existing_root_or_an_explicit_override() -> Result<()> {
         assert!(expected.is_dir());
     }
     assert!(!absent.exists());
+    // An explicit output directory and a portable archive can live apart.
+    fs::write(volume.join("local copy.zip"), b"bad archive")?;
+    let err = xtask(&volume)
+        .env("ABALONE_ARCHIVE", "@data/local copy.zip")
+        .arg("calibration-data")
+        .arg(temp.path().join("explicit"))
+        .output()?;
+    assert!(!err.status.success());
+    assert!(String::from_utf8(err.stderr)?.contains("SHA-256 mismatch"));
     Ok(())
 }

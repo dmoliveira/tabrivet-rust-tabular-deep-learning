@@ -22,6 +22,13 @@ temporary workbooks use the destination drive. An explicit destination,
 such as `cargo xtask retail "scratch/my catalog" --all-items`, takes
 precedence and puts `retail-full/` inside that folder.
 
+Already have the original ZIP on that drive? Point the preparation
+command at the copy. It checks the archive digest before extraction.
+
+```sh
+RETAIL_ARCHIVE='@data/archives/online+retail.zip' cargo xtask retail --all-items
+```
+
 With the setting unset, preparation defaults to `data/`. A configured
 but unavailable folder stops preparation instead of filling the local
 disk. To reuse existing splits, copy their subfolders to the new root
