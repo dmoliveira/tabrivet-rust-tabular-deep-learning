@@ -5,9 +5,10 @@ from io import BytesIO
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from time import perf_counter
+from time import perf_counter, perf_counter_ns
 
 from evaluate import BLOCK, FIT, TEST, VALID, decode, np, verify
 
@@ -18,7 +19,23 @@ from splits import resolve
 from verify import record
 
 
-def prepare(atlas, folder):
+def csv_block(block, header, formatter=None):
+    import pandas as pd
+
+    if formatter is not None:
+        require(block.flags.c_contiguous and block.dtype == np.float32
+                and block.shape == (len(block), 29), "expected contiguous native float32 rows")
+        child = subprocess.run([formatter, "--csv", str(len(block)), str(header).lower()],
+                               input=memoryview(block).cast("B"), capture_output=True, timeout=120, check=True)
+        peak = int(child.stderr)
+        require(peak > 0, "missing formatter peak")
+        return child.stdout, peak
+    frame = pd.DataFrame(block, columns=["target", *(f"x{i}" for i in range(28))])
+    frame["target"] = frame.target.astype(int)
+    return frame.to_csv(index=False, header=header, lineterminator="\n").encode(), 0
+
+
+def prepare(atlas, folder, *, formatter=None, clocks=None):
     import pandas as pd
 
     reference = read(HERE / "results.json")
@@ -28,7 +45,6 @@ def prepare(atlas, folder):
     blocks, sha, _ = decode(atlas)
     require(reference["sha256"] == sha, "HIGGS source changed")
     parts = {}
-    names = ["target", *(f"x{i}" for i in range(28))]
     test = np.empty(TEST, dtype="<f4")
     for key, count in zip(reference["split"], reference["rows"], strict=True):
         name = "valid" if key == "validation" else key
@@ -42,9 +58,10 @@ def prepare(atlas, folder):
                 positive += int(block[:, 0].sum(dtype=np.int64))
                 if name == "test":
                     test[offset:offset+BLOCK] = block[:, 0]
-                frame = pd.DataFrame(block, columns=names)
-                frame["target"] = frame.target.astype(int)
-                buf = frame.to_csv(index=False, header=offset == 0, lineterminator="\n").encode()
+                before = perf_counter_ns()
+                buf, peak = csv_block(block, offset == 0, formatter)
+                if clocks is not None:
+                    clocks.append((perf_counter_ns() - before, peak))
                 check = pd.read_csv(BytesIO(buf), header=0 if offset == 0 else None, dtype=np.float32)
                 require(np.array_equal(block, check.to_numpy()), "float32 CSV round-trip")
                 out.write(buf)
@@ -59,6 +76,10 @@ def prepare(atlas, folder):
 
 def replay(atlas, folder, previous, results, compact):
     info = prepare(atlas, folder)
+    return train(info, folder, previous, results, compact)
+
+
+def train(info, folder, previous, results, compact):
     write(folder / "split.json", info)
     recipe = folder / "dense.yaml"
     shutil.copyfile(HERE / recipe.name, recipe)

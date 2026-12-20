@@ -1,5 +1,7 @@
 //! Private pipe: native float32 [label, inputs...] in; p(1) then JSON out.
-use anyhow::{Result, ensure};
+mod csv_block;
+
+use anyhow::{Context, Result, ensure};
 use serde_json::json;
 use std::io::{self, Read, Write};
 use std::time::Instant;
@@ -41,6 +43,19 @@ fn split(input: &mut impl Read, n: usize) -> Result<(CsrMatrix, Vec<usize>)> {
 
 fn main() -> Result<()> {
     let mut input = io::BufReader::with_capacity(1 << 20, io::stdin().lock());
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    match args.as_slice() {
+        [] => {}
+        [flag, rows, header] if flag == "--csv" => {
+            let mut out = io::BufWriter::with_capacity(1 << 18, io::stdout().lock());
+            csv_block::write(&mut input, &mut out, rows.parse()?, header.parse()?)?;
+            out.flush()?;
+            let peak = proc_memstat::snapshot().peak_rss.context("missing RSS")?;
+            eprintln!("{peak}");
+            return Ok(());
+        }
+        _ => anyhow::bail!("expected no arguments or --csv ROWS true|false"),
+    }
     let (train, y) = split(&mut input, 10_000_000)?;
     let (valid, v) = split(&mut input, HOLDOUT)?;
     let (test, _) = split(&mut input, HOLDOUT)?;
