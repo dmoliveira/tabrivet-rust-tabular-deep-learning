@@ -1,5 +1,6 @@
 //! Fill spare OTTO slots with next-item counts before falling back to popularity.
 mod session_data;
+mod shared;
 use anyhow::{Result, ensure};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -151,15 +152,7 @@ fn clocks(mut times: Vec<u64>) -> Value {
     json!({"total_ns":total, "block_ns":latency, "sessions_s":SESSIONS as f64*1e9/total as f64})
 }
 
-fn main() -> Result<()> {
-    let start = Instant::now();
-    let data = session_data::read(false)?;
-    let prepare_s = start.elapsed().as_secs_f64();
-    let budget = NextItems::fit_bytes(CATALOG, data.items.len(), K)?;
-    let start = Instant::now();
-    let index = NextItems::fit(CATALOG, &data.offsets, &data.items, K, 1 << 30)?;
-    let build_s = start.elapsed().as_secs_f64();
-    let audit = audit(&data, &index)?;
+fn discovery(data: &Sessions, index: &NextItems) -> Result<Value> {
     let mut hits = KINDS.map(|_| Hits::default());
     let mut shelf = RecentItems::new(K)?;
     let mut buffers = [(); 2].map(|_| vec![[[0; K]; 3]; BLOCK]);
@@ -168,8 +161,8 @@ fn main() -> Result<()> {
         let n = BLOCK.min(SESSIONS - begin);
         for i in [block % 2, 1 - block % 2] {
             times[i].push(generate(
-                &data,
-                (i == 1).then_some(&index),
+                data,
+                (i == 1).then_some(index),
                 &mut shelf,
                 begin,
                 &mut buffers[i][..n],
@@ -196,12 +189,41 @@ fn main() -> Result<()> {
         per_type[kind] = json!(row);
     }
     let [fill, next] = times.map(clocks);
-    let result = json!({"sessions":SESSIONS, "events":EVENTS, "fit_events":data.items.len(),
+    Ok(json!({"fill":fill, "next":next, "per_type":per_type,
+        "weighted_recall20":{"fill":scores[0],"next":scores[1]}}))
+}
+
+fn main() -> Result<()> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let trial = match args.as_slice() {
+        [] => None,
+        [flag, n] if flag == "--shared" => {
+            let n: usize = n.parse()?;
+            ensure!((1..=4).contains(&n), "expected a trial from 1 to 4");
+            Some(n)
+        }
+        _ => anyhow::bail!("expected no options or --shared TRIAL"),
+    };
+    let start = Instant::now();
+    let data = session_data::read(false)?;
+    let prepare_s = start.elapsed().as_secs_f64();
+    let budget = NextItems::fit_bytes(CATALOG, data.items.len(), K)?;
+    let start = Instant::now();
+    let index = NextItems::fit(CATALOG, &data.offsets, &data.items, K, 1 << 30)?;
+    let build_s = start.elapsed().as_secs_f64();
+    let audit = audit(&data, &index)?;
+    let mut result = match trial {
+        Some(n) => shared::compare(&data, &index, n)?,
+        None => discovery(&data, &index)?,
+    };
+    let setup = json!({"sessions":SESSIONS, "events":EVENTS, "fit_events":data.items.len(),
         "equal_time_boundaries":data.tied, "prepare_s":prepare_s, "build_s":build_s,
         "index_bytes":index.storage_bytes(), "fit_budget_bytes":budget, "audit":audit,
-        "blocks":SESSIONS.div_ceil(BLOCK), "fill":fill, "next":next,
-        "peak_bytes":proc_memstat::snapshot().peak_rss, "per_type":per_type,
-        "weighted_recall20":{"fill":scores[0],"next":scores[1]}});
+        "blocks":SESSIONS.div_ceil(BLOCK), "peak_bytes":proc_memstat::snapshot().peak_rss});
+    let Value::Object(fields) = setup else {
+        unreachable!()
+    };
+    result.as_object_mut().unwrap().extend(fields);
     println!("{result}");
     Ok(())
 }
