@@ -1,0 +1,126 @@
+name: Measure width-48 residual projections
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+      LC_ALL: C
+      GIT_TERMINAL_PROMPT: "0"
+      GIT_EDITOR: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 3c555fa61e269db79ebb6587a279885c1e3da2ef
+          path: generic
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 3c555fa61e269db79ebb6587a279885c1e3da2ef
+          path: fixed
+          persist-credentials: false
+      - name: Check the plan, shared sources, host and toolchain
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          mkdir -p runs
+          {
+            echo "revision $GITHUB_SHA"
+            echo "run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+            echo "runner $ImageOS $ImageVersion"
+            uname -srm
+            rustc -vV
+            cargo --version
+            lscpu
+            grep '^MemTotal:' /proc/meminfo
+          } > runs/host.txt
+          cat runs/host.txt
+          test "$(uname -m)" = x86_64
+          test -z "${RUSTFLAGS:-}${CARGO_ENCODED_RUSTFLAGS:-}${CARGO_TARGET_DIR:-}"
+          test "$(git --no-pager rev-parse HEAD)" = "$GITHUB_SHA"
+          plan=benchmarks/residual-speed-protocol.md
+          echo "e16e3b5f3fa855ae459f6788a369b20d4360bc03e3a96a81abe15dcca582b4ea  $plan" > runs/inputs.sha256
+          echo "6ae60f1a4c43f65ae803e19962447c674634f9bb27ac2fc71196108de271c77c  benchmarks/native/residual48.patch" >> runs/inputs.sha256
+          sha256sum src/model/row/tests.rs tests/inference/shared/scratch.rs >> runs/inputs.sha256
+          sha256sum --check --strict runs/inputs.sha256
+          grep -E '^[0-9a-f]{64}  ' "$plan" > runs/common.sha256
+          test "$(wc -l < runs/common.sha256)" -eq 10
+          sha256sum --check --strict runs/common.sha256
+      - name: Pin the exact one-file change and test both release builds
+        run: |
+          git --no-pager -C fixed apply --index ../benchmarks/native/residual48.patch
+          for side in generic fixed; do
+            (
+              cd "$side"
+              test ! -e target
+              rev=$(git --no-pager rev-parse HEAD)
+              test "$rev" = 3c555fa61e269db79ebb6587a279885c1e3da2ef
+              tree=$(git --no-pager write-tree --prefix=src/)
+              if [ "$side" = generic ]; then
+                test "$tree" = d3b8d316c70d830cf90f249e35e1fa16a4b49651
+              else
+                test "$tree" = 2d5ae8b5a4c84756ab73873c4f18ad6e4a51c298
+                test "$(git --no-pager diff --cached --name-only HEAD -- .)" = src/model/row.rs
+              fi
+              echo "$side $rev $tree $(sha256sum src/model/row.rs)" >> ../runs/sources.txt
+              sha256sum --check --strict ../runs/common.sha256
+              git --no-pager diff --exit-code -- src build.rs Cargo.toml Cargo.lock
+              cargo build --locked --release --no-default-features --example shared_calls --example shared_alloc
+              cp ../src/model/row/tests.rs src/model/row/tests.rs
+              cp ../tests/inference/shared/scratch.rs tests/inference/shared/scratch.rs
+              cargo test --locked --release --no-default-features --lib --test inference -- \
+                residual_blocks_preserve request_local_scratch | tee "../runs/$side-tests.txt"
+              test "$(grep -c 'test result: ok. 1 passed;' "../runs/$side-tests.txt")" -eq 2
+              git --no-pager restore --worktree -- src/model/row/tests.rs tests/inference/shared/scratch.rs
+              sha256sum --check --strict ../runs/common.sha256
+              git --no-pager diff --exit-code -- src tests build.rs Cargo.toml Cargo.lock
+            )
+          done
+      - name: Fit once and pin the five executables before any probes
+        run: |
+          cargo build --locked -p xtask --bin xtask
+          cargo build --locked --release --bin tabrivet
+          sha256sum target/release/tabrivet {generic,fixed}/target/release/examples/shared_calls \
+            {generic,fixed}/target/release/examples/shared_alloc > runs/workers.sha256
+          sha256sum target/debug/xtask examples/{airfoil,spam,digits}/{train.csv,validation.csv} \
+            examples/airfoil/regression.yaml examples/{spam,digits}/classifier.yaml >> runs/inputs.sha256
+          dir=runs/residual-speed
+          target/debug/xtask shared-fixtures "$dir"
+          sha256sum "$dir"/{fits.json.gz,models.json} "$dir"/42/*/shared/best.safetensors \
+            "$dir"/42/*/{train,validation}.csv "$dir"/42/{spam,digits}/calibration.csv \
+            "$dir"/42/{spam,digits}/shared/temperature.json >> runs/inputs.sha256
+          sha256sum --check --strict runs/{common,inputs,workers}.sha256
+      - name: Verify all 55 pairs, check heap work, then time 26 cases sequentially
+        run: |
+          target/debug/xtask residual-speed --models runs/residual-speed --cli target/release/tabrivet \
+            --previous generic/target/release/examples/shared_calls \
+            --current fixed/target/release/examples/shared_calls
+      - name: Replay all ledgers and check the independent executable manifest
+        run: |
+          dir=runs/residual-speed
+          target/debug/xtask residual-speed --archive "$dir" --json > "$dir/report.json"
+          sha256sum --check --strict runs/{common,inputs,workers}.sha256
+          diff -u <(jq -er '.fixtures.cli_sha256, .workers[], .heap.workers[]' "$dir/report.json") \
+            <(cut -d' ' -f1 runs/workers.sha256)
+          jq -e '(.workloads | length) == 26 and .decision.primary == 23 and
+            (.heap.cases | length) == 55 and .heap.calls == 12564 and .heap.rows == 21085 and
+            ([.workloads[].guard.accepted_pairs] | add) == 364 and
+            .measured_calls_per_clock == 5038848 and .measured_rows_per_clock == 11892480' "$dir/report.json"
+          sha256sum "$dir"/{verification.json,residual-speed.json.gz,report.json}
+      - name: Keep all attempts and diagnostics even if the schedule is interrupted
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: residual-speed-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          path: runs/

@@ -2,6 +2,45 @@ use super::*;
 use crate::compare::calls::Ledger;
 
 #[test]
+fn residual_adoption_requires_the_primary_and_twelve_affected_wins_without_flags() {
+    let experiment = Experiment::Residual;
+    let mut work = Vec::new();
+    for i in 0..26 {
+        let dataset = match i {
+            0 => "airfoil",
+            25 => "digits",
+            _ => "spam",
+        };
+        work.push(
+            json!({"dataset":dataset, "qualified":i < 12 || i == 23 || i == 25,
+            "metrics":{"peak_mib":{}, "flags":{"warm":false,"p99":false,"peak":false}}}),
+        );
+    }
+    let decision = |work: &[Value]| experiment.decision(work, 23);
+    assert_eq!(decision(&work)["adopt"], true);
+    // Even when both controls qualify, they cannot make up for a miss.
+    work[1]["qualified"] = false.into();
+    assert_eq!(decision(&work)["qualified"], 13);
+    assert_eq!(decision(&work)["adopt"], false);
+    work[1]["qualified"] = true.into();
+    work[23]["qualified"] = false.into();
+    work[24]["qualified"] = true.into();
+    assert_eq!(decision(&work)["affected_qualified"], 12);
+    assert_eq!(decision(&work)["adopt"], false);
+    work[23]["qualified"] = true.into();
+    for path in ["/flags/warm", "/flags/p99", "/flags/peak", "/peak_mib"] {
+        let mut changed = work.clone();
+        changed[0]["qualified"] = false.into();
+        *changed[0]["metrics"].pointer_mut(path).unwrap() = if path == "/peak_mib" {
+            Value::Null
+        } else {
+            true.into()
+        };
+        assert_eq!(decision(&changed)["adopt"], false, "{path}");
+    }
+}
+
+#[test]
 fn clock_pairs_cannot_move_between_requests_or_skip_excluded_samples() -> Result<()> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")

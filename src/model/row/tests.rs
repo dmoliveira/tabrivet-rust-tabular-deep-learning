@@ -1,6 +1,70 @@
 use super::{Layer, RowNetwork};
 
 #[test]
+fn residual_blocks_preserve_sequential_sums_and_logits() {
+    // Compute one output at a time from the original, unpacked tensors.
+    // Cross-route comparisons alone would share the same residual kernel.
+    for width in [47, 48, 49] {
+        let projection = |outputs: usize, step: usize| {
+            let bias = (0..outputs).map(|j| -(j as f32) / 73.).collect::<Vec<_>>();
+            let weights = (0..outputs * width)
+                .map(|i| match i % width {
+                    1 => 1.,
+                    3 => -1.,
+                    _ => ((i * step % 137) as f32 - 68.) / 271.,
+                })
+                .collect::<Vec<_>>();
+            let layer = Layer::transpose(bias.clone(), weights.iter().copied());
+            let reference = move |input: &[f32]| {
+                weights
+                    .chunks_exact(width)
+                    .zip(&bias)
+                    .map(|(row, &b)| {
+                        let mut sum = b;
+                        for (&x, &w) in input.iter().zip(row) {
+                            if x != 0. {
+                                sum += x * w;
+                            }
+                        }
+                        sum
+                    })
+                    .collect::<Vec<_>>()
+            };
+            (layer, reference)
+        };
+        let (first, a) = projection(width, 17);
+        let (second, b) = projection(width, 29);
+        let (head, logits) = projection(3, 43);
+        let blocks = [first, second];
+        let mixed = (0..width)
+            .map(|i| match i {
+                1 | 3 => 1e20, // equal positive activations, opposite weights
+                i if i % 7 == 0 => -0.,
+                _ => (i as f32 - 11.) / 19.,
+            })
+            .collect();
+        let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        for input in [vec![-0.; width], mixed] {
+            let mut expected: Vec<_> = input.iter().copied().map(super::silu).collect();
+            for (i, project) in [&a, &b].into_iter().enumerate() {
+                let sums = project(&expected);
+                for (x, &d) in expected.iter_mut().zip(&sums) {
+                    *x += super::silu(d);
+                }
+                let mut x = input.clone();
+                let mut delta = vec![f32::NAN; width];
+                RowNetwork::residual(&blocks[..=i], &mut x, &mut delta);
+                assert_eq!(bits(&delta), bits(&sums));
+                assert_eq!(bits(&x), bits(&expected));
+                let mut actual = [f32::NAN; 3];
+                head.output(&x, &mut actual).unwrap();
+                assert_eq!(bits(&actual), bits(&logits(&expected)));
+            }
+        }
+    }
+}
+
+#[test]
 fn packed_columns_preserve_output_major_float32_sums() {
     // The large cancelling terms distinguish left-to-right accumulation
     // from a tree reduction. The small terms expose rounded products.

@@ -1,6 +1,6 @@
 //! Compute rates from the number of *actual* rows, including the short
 //! final batch. The two clocks have different jobs and never share samples.
-use super::{Request, SIDES, Study, calls, ledger};
+use super::{BoundLedger, Experiment, Request, Study, calls, ledger};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -9,55 +9,74 @@ impl Request {
     fn report(&self, summary: &calls::Summary, guard: Value) -> Result<Value> {
         Ok(summary.batch_report(serde_json::to_value(self)?, self.rows * self.passes, guard))
     }
-}
 
-impl Study {
-    pub(super) fn analyze(&self, local: Option<&Path>) -> Result<Value> {
-        let (manifest, work) = self.lock.check(&self.binding, local)?;
-        ensure!(
-            self.runs.len() == work.len(),
-            "missing or extra timing case"
-        );
-        let mut primary = None;
-        let mut workloads = Vec::with_capacity(work.len());
-        let (mut calls, mut rows) = (0, 0);
-        for (i, (w, run)) in work.iter().zip(&self.runs).enumerate() {
-            run.check_binding(
-                &self.lock.plan,
-                &self.binding,
-                &self.lock.probes[i],
-                local.map(|dir| ledger(dir, i)),
-            )?;
-            let count = w.calls_per_pass * w.passes;
-            let (summary, guard) = run.attempts.verify(&SIDES, count, [None; 2])?;
-            if w.dataset == super::Dataset::Spam
-                && w.route == "dense"
-                && w.batch == 1
-                && w.scaled
-                && w.k == 0
-            {
-                primary = Some(i);
-            }
-            workloads.push(w.report(&summary, guard)?);
-            calls += 12 * count;
-            rows += 12 * w.passes * w.rows;
+    pub(super) fn replay(
+        &self,
+        experiment: Experiment,
+        run: &BoundLedger,
+        pair: &[Value; 2],
+    ) -> Result<Value> {
+        let sides = experiment.sides();
+        if experiment == Experiment::Residual {
+            run.attempts.check_outputs(sides, pair.each_ref())?;
         }
-        ensure!(
-            (calls, rows) == (9_871_872, 22_960_128),
-            "changed protocol totals"
-        );
-        let primary = primary.context("missing primary comparison")?;
-        let decision = calls::batch_decision(&workloads, primary);
-        Ok(json!({
-            "plan":self.lock.plan,"workers":self.lock.workers, "binding":self.binding,
-            "fixtures":manifest, "measured_calls_per_clock":calls,"measured_rows_per_clock":rows,
-            "decision":decision,"workloads":workloads,
-        }))
+        let count = self.calls_per_pass * self.passes;
+        let (summary, guard) = run.attempts.verify(sides, count, [None; 2])?;
+        self.report(&summary, guard)
     }
 }
 
-pub(super) fn print(report: &Value) -> Result<()> {
-    println!("Before → Reuse · 6 measured pairs per clock · peak through process exit");
+impl Study {
+    pub(super) fn analyze(&self, experiment: Experiment, local: Option<&Path>) -> Result<Value> {
+        let (manifest, work) = self.lock.check(experiment, &self.binding, local)?;
+        let indices = experiment.indices();
+        ensure!(
+            self.runs.len() == indices.len(),
+            "missing or extra timing case"
+        );
+        let mut primary = None;
+        let mut workloads = Vec::with_capacity(indices.len());
+        let (mut calls, mut rows) = (0, 0);
+        for (i, (index, run)) in indices.into_iter().zip(&self.runs).enumerate() {
+            let w = &work[index];
+            let pair = &self.lock.probes[index];
+            run.check_binding(
+                &self.lock.plan,
+                &self.binding,
+                pair,
+                local.map(|dir| ledger(dir, i)),
+            )?;
+            if experiment.primary(w) {
+                primary = Some(i);
+            }
+            workloads.push(w.replay(experiment, run, pair)?);
+            calls += 12 * w.calls_per_pass * w.passes;
+            rows += 12 * w.passes * w.rows;
+        }
+        ensure!(
+            (calls, rows) == experiment.totals(),
+            "changed protocol totals"
+        );
+        let primary = primary.context("missing primary comparison")?;
+        let decision = experiment.decision(&workloads, primary);
+        let mut report = json!({
+            "plan":self.lock.plan,"workers":self.lock.workers, "binding":self.binding,
+            "fixtures":manifest, "measured_calls_per_clock":calls,"measured_rows_per_clock":rows,
+            "decision":decision,"workloads":workloads,
+        });
+        if let Some(heap) = &self.lock.heap {
+            report["heap"] = heap.owned_report(&self.lock.probes)?;
+        }
+        Ok(report)
+    }
+}
+
+pub(super) fn print(experiment: Experiment, report: &Value) -> Result<()> {
+    let (title, primary) = match experiment {
+        Experiment::Reuse => ("Before → Reuse", "Dense 1"),
+        Experiment::Residual => ("Generic → Fixed", "Rows 32 · top 1"),
+    };
+    println!("{title} · 6 measured pairs per clock · peak through process exit");
     for (i, w) in report["workloads"]
         .as_array()
         .context("workloads")?
@@ -75,12 +94,13 @@ pub(super) fn print(report: &Value) -> Result<()> {
         );
         calls::print_batch(w)?;
     }
-    println!("Scaled Spambase · Dense 1 · {}", report["decision"]);
+    println!("Scaled Spambase · {primary} · {}", report["decision"]);
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::SIDES;
     use super::*;
     use crate::compare::calls::Ledger;
 

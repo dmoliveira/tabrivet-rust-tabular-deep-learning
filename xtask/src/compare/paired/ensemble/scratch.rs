@@ -52,8 +52,8 @@ pub struct Args {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Study {
-    workers: [String; 2],
+pub(super) struct Study {
+    pub(super) workers: [String; 2],
     probes: [[Probe; 3]; 2],
     binding: String,
 }
@@ -188,6 +188,39 @@ impl Study {
         json_digest(&json!([self.workers, self.probes]))
     }
 
+    // A projection-only experiment must allocate exactly the owned outputs
+    // on BOTH sides. Match each allocator process to the timing preflight,
+    // including the model/temperature, rather than just comparing the sides.
+    pub(super) fn owned_report(&self, timing: &[[Value; 2]]) -> Result<Value> {
+        let report = self.analyze(false)?;
+        ensure!(report["pinned"] == false, "expected fresh shared fits");
+        for (side, probes) in self.probes.iter().enumerate() {
+            let mut checks = timing.iter();
+            for p in probes {
+                let input = serde_json::to_value(&p.input)?;
+                for c in &p.cases {
+                    let t = &checks.next().context("missing timing preflight")?[side];
+                    ensure!(
+                        input == t["input"]
+                            && t["csv_sha256"] == c.csv_sha256
+                            && t["route"] == c.route
+                            && t["batch"] == c.batch
+                            && t["scaled"] == c.scaled
+                            && t["k"] == c.k
+                            && t["calls_per_pass"] == c.calls,
+                        "heap and clock preflights disagree"
+                    );
+                    c.check_counts(p.input.dataset, p.input.rows, Some(1))?;
+                }
+            }
+            ensure!(checks.next().is_none(), "extra timing preflight");
+        }
+        Ok(json!({
+            "workers":self.workers, "inputs":report["inputs"], "cases":report["cases"],
+            "calls":report["calls"], "rows":report["rows"], "binding":self.binding
+        }))
+    }
+
     fn analyze(&self, published: bool) -> Result<Value> {
         let pinned = self.probes[0][0].pinned;
         let audited = self.workers == WORKERS;
@@ -256,7 +289,7 @@ impl Study {
     }
 }
 
-fn collect(root: &Path, bins: [&Path; 2]) -> Result<PathBuf> {
+pub(super) fn measure(root: &Path, bins: [&Path; 2]) -> Result<Study> {
     let hashes = || -> Result<_> { Ok([digest(bins[0])?, digest(bins[1])?]) };
     let workers = hashes()?;
     ensure!(workers[0] != workers[1], "supply two different executables");
@@ -278,6 +311,11 @@ fn collect(root: &Path, bins: [&Path; 2]) -> Result<PathBuf> {
         binding: String::new(),
     };
     study.binding = study.binding()?;
+    Ok(study)
+}
+
+fn collect(root: &Path, bins: [&Path; 2]) -> Result<PathBuf> {
+    let study = measure(root, bins)?;
     study.analyze(false)?;
     let dir = crate::output_dir("shared-scratch.")?;
     builds::save(&dir.join(FILE), &study)?;

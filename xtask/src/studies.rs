@@ -107,6 +107,8 @@ pub(crate) enum Ensembles {
     SharedScratch(paired::ensemble::scratch::Args),
     /// Verify and time 55 shared CPU workloads in two inference-only executables.
     SharedSpeed(paired::ensemble::speed::Args),
+    /// Compare generic and fixed residuals. Put shared_alloc beside each shared_calls.
+    ResidualSpeed(paired::ensemble::speed::Args),
     /// Check heap requests, timing and RAM for two ensemble CSV builds.
     EnsembleCsv(paired::ensemble::shared::csv_costs::Args),
     /// Compare owned and borrowed class shortlists on 80 matched CPU workloads.
@@ -240,6 +242,7 @@ impl Ensembles {
             } => paired::ensemble::temperature::prepare(&directory, classifiers_only),
             Self::SharedScratch(args) => paired::ensemble::scratch::run(args),
             Self::SharedSpeed(args) => paired::ensemble::speed::run(args),
+            Self::ResidualSpeed(args) => paired::ensemble::speed::residual(args),
             Self::EnsembleCsv(args) => paired::ensemble::shared::csv_costs::run(args),
             Self::ClassSession(args) => compare::class_session::run(args),
             Self::ClassSpeed(args) => paired::ensemble::class_speed::run(args),

@@ -1,19 +1,22 @@
 //! One verification pass over both executables before any clocks start.
 //! The same lock identifies the binaries, fits, reference CSVs and every
 //! request on both the throughput and individual-call clocks.
+mod experiment;
 mod references;
 mod report;
 #[cfg(test)]
 mod tests;
 
 use super::{
-    DATASETS, Dataset, RESULTS, SEEDS, digest, requests::batches, sha256, temperature::Fits,
+    DATASETS, Dataset, RESULTS, SEEDS, digest, requests::batches, scratch, sha256,
+    temperature::Fits,
 };
 use crate::compare::{
     calls::{self, BoundLedger, Guard, builds, json_digest},
     invoke, save, valid_hash,
 };
 use anyhow::{Context, Result, ensure};
+use experiment::Experiment;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -36,10 +39,10 @@ pub struct Args {
     /// Fixture training CLI, used only to export the nine reference files.
     #[arg(long, required_unless_present = "archive")]
     cli: Option<PathBuf>,
-    /// Inference-only shared_calls executable built at a20a334.
+    /// Inference-only shared_calls baseline (Before or Generic).
     #[arg(long, required_unless_present = "archive")]
     previous: Option<PathBuf>,
-    /// Same worker source built at 088d976.
+    /// Same worker source built with the candidate (Reuse or Fixed).
     #[arg(long, required_unless_present = "archive")]
     current: Option<PathBuf>,
     /// Check all 110 processes without timing. Write to a new check/ subdirectory.
@@ -105,6 +108,9 @@ struct Lock {
     fits: Fits,
     references: references::Files,
     probes: Vec<[Value; 2]>,
+    // Omit the field entirely for the original two-clock archive.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    heap: Option<Box<scratch::Study>>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -140,25 +146,38 @@ impl Lock {
             .workers
             .iter()
             .chain([&self.fits.cli_sha256])
+            .chain(self.heap.iter().flat_map(|h| &h.workers))
             .map(|id| id.to_ascii_lowercase())
             .collect::<Vec<_>>();
+        let count = ids.len();
         ids.sort_unstable();
         ids.dedup();
         ensure!(
-            ids.len() == 3 && ids.iter().all(|s| valid_hash(s)),
-            "expected distinct CLI, Before and Reuse binaries"
+            ids.len() == count && ids.iter().all(|s| valid_hash(s)),
+            "expected distinct CLI and worker binaries"
         );
         Ok(())
     }
 
     fn record(&self, manifest: &Value, binding: &str) -> Value {
-        json!({"plan":self.plan, "workers":self.workers, "fixtures":manifest,
-            "binding":binding, "probes":self.probes})
+        let mut record = json!({"plan":self.plan, "workers":self.workers, "fixtures":manifest,
+            "binding":binding, "probes":self.probes});
+        if let Some(heap) = &self.heap {
+            record["heap"] = json!(heap);
+        }
+        record
     }
 
-    fn check(&self, binding: &str, local: Option<&Path>) -> Result<(Value, Vec<Request>)> {
+    fn check(
+        &self,
+        experiment: Experiment,
+        binding: &str,
+        local: Option<&Path>,
+    ) -> Result<(Value, Vec<Request>)> {
         ensure!(
-            self.plan == plan()? && binding == json_digest(self)?,
+            self.plan == experiment.plan()?
+                && binding == json_digest(self)?
+                && self.heap.is_some() == (experiment == Experiment::Residual),
             "changed verification lock"
         );
         self.check_workers()?;
@@ -166,7 +185,7 @@ impl Lock {
         let models = &manifest["models"];
         let work = references::requests(&self.fits, models, &self.references, local)?;
         ensure!(
-            work.len() == self.probes.len(),
+            work.len() == 55 && work.len() == self.probes.len(),
             "missing or extra verification pair"
         );
         for (request, pair) in work.iter().zip(&self.probes) {
@@ -179,7 +198,7 @@ impl Lock {
             ensure!(
                 fs::read(dir.join("verification.json"))?
                     == serde_json::to_vec_pretty(&self.record(&manifest, binding))?
-                    && fs::read_dir(dir.join("attempts"))?.count() == work.len(),
+                    && fs::read_dir(dir.join("attempts"))?.count() == experiment.indices().len(),
                 "changed verification file or ledger count"
             );
         }
@@ -187,19 +206,27 @@ impl Lock {
     }
 }
 
-fn collect(root: &Path, cli: &Path, bins: [&Path; 2], verify_only: bool) -> Result<()> {
+fn collect(
+    experiment: Experiment,
+    root: &Path,
+    cli: &Path,
+    bins: [&Path; 2],
+    verify_only: bool,
+) -> Result<()> {
     ensure!(
         verify_only || cfg!(all(unix, target_pointer_width = "64")),
         "timing requires 64-bit Unix with ps"
     );
+    experiment.check_sources()?;
     let base = root.join(SEEDS[0].to_string());
     let hashes = || -> Result<_> { Ok([digest(bins[0])?, digest(bins[1])?]) };
     let mut lock = Lock {
-        plan: plan()?,
+        plan: experiment.plan()?,
         workers: hashes()?,
         fits: Fits::read(root)?,
         references: references::Files::new(),
         probes: vec![],
+        heap: None,
     };
     lock.check_workers()?;
     ensure!(
@@ -213,12 +240,16 @@ fn collect(root: &Path, cli: &Path, bins: [&Path; 2], verify_only: bool) -> Resu
         fs::create_dir(&check)?;
         check
     } else {
-        ensure!(!root.join(FILE).try_exists()?, "collection already exists");
+        ensure!(
+            !root.join(experiment.file()).try_exists()?,
+            "collection already exists"
+        );
         fs::create_dir(root.join("attempts"))?;
         root.to_owned()
     };
     lock.references = references::export(cli, &base, &out, models)?;
     let work = references::requests(&lock.fits, models, &lock.references, Some(&out))?;
+    ensure!(work.len() == 55, "expected 55 preflight requests");
     for (i, request) in work.iter().enumerate() {
         let mut pair = [Value::Null, Value::Null];
         for side in 0..2 {
@@ -236,6 +267,18 @@ fn collect(root: &Path, cli: &Path, bins: [&Path; 2], verify_only: bool) -> Resu
         );
         lock.probes.push(pair);
     }
+    if experiment == Experiment::Residual {
+        let alloc =
+            bins.map(|p| p.with_file_name(format!("shared_alloc{}", std::env::consts::EXE_SUFFIX)));
+        lock.heap = Some(Box::new(scratch::measure(
+            &base,
+            alloc.each_ref().map(|p| p.as_path()),
+        )?));
+        lock.check_workers()?;
+        let heap = lock.heap.as_ref().context("missing allocation probes")?;
+        heap.owned_report(&lock.probes)?;
+        println!("Verified the owned-only heap layout across all 55 pairs");
+    }
     ensure!(
         hashes()? == lock.workers && digest(cli)? == lock.fits.cli_sha256,
         "changed worker"
@@ -247,10 +290,15 @@ fn collect(root: &Path, cli: &Path, bins: [&Path; 2], verify_only: bool) -> Resu
     )?;
     println!("Verified 9 exports and 110 SDK passes in {}", out.display());
     if verify_only {
+        if experiment == Experiment::Residual {
+            builds::save(&out.join("lock.json.gz"), &lock)?;
+        }
         return Ok(());
     }
-    let mut runs = Vec::with_capacity(work.len());
-    for (i, (request, outputs)) in work.iter().zip(&lock.probes).enumerate() {
+    let indices = experiment.indices();
+    let mut runs = Vec::with_capacity(indices.len());
+    for (i, index) in indices.into_iter().enumerate() {
+        let (request, outputs) = (&work[index], &lock.probes[index]);
         let path = ledger(root, i);
         let mode = references::mode(request.scaled);
         println!(
@@ -260,25 +308,26 @@ fn collect(root: &Path, cli: &Path, bins: [&Path; 2], verify_only: bool) -> Resu
             request.batch,
             request.k
         );
-        let clocks = calls::measure_by_side(
+        let clocks = calls::measure_clocks(
             |side| request.command(&base, bins[side]),
-            &SIDES,
+            experiment.sides(),
             [mode; 2],
             request.passes,
             outputs.each_ref(),
             Some(Guard::new(&path)?),
+            experiment == Experiment::Residual,
         )?;
         let run = BoundLedger::capture(&lock.plan, &binding, outputs, &path, &clocks)?;
-        run.attempts
-            .verify(&SIDES, request.passes * request.calls_per_pass, [None; 2])?;
+        request.replay(experiment, &run, outputs)?;
         runs.push(run);
     }
     ensure!(
         hashes()? == lock.workers && digest(cli)? == lock.fits.cli_sha256,
         "changed worker"
     );
+    experiment.check_sources()?;
     builds::save(
-        &root.join(FILE),
+        &root.join(experiment.file()),
         &Study {
             lock,
             binding,
@@ -342,7 +391,7 @@ fn published(dir: &Path, study: &Study, report: &Value) -> Result<()> {
 pub(in crate::compare) fn verified(dir: &Path) -> Result<Value> {
     let study: Study = builds::read_bounded(dir, FILE, AUDITED, 256 << 20)?;
     let local = (dir != Path::new(RESULTS)).then_some(dir);
-    let report = study.analyze(local)?;
+    let report = study.analyze(Experiment::Reuse, local)?;
     if local.is_none() {
         published(dir, &study, &report)?;
     }
@@ -350,16 +399,29 @@ pub(in crate::compare) fn verified(dir: &Path) -> Result<Value> {
 }
 
 pub fn run(args: Args) -> Result<()> {
+    execute(Experiment::Reuse, args)
+}
+
+pub fn residual(args: Args) -> Result<()> {
+    execute(Experiment::Residual, args)
+}
+
+fn execute(experiment: Experiment, args: Args) -> Result<()> {
     let dir = match args.archive {
         Some(path) => path,
         None => {
             let root = args.models.context("missing fixtures")?;
             collect(
+                experiment,
                 &root,
                 args.cli.as_deref().context("missing CLI")?,
                 [
-                    args.previous.as_deref().context("missing Before worker")?,
-                    args.current.as_deref().context("missing Reuse worker")?,
+                    args.previous
+                        .as_deref()
+                        .context("missing baseline worker")?,
+                    args.current
+                        .as_deref()
+                        .context("missing candidate worker")?,
                 ],
                 args.verify_only,
             )?;
@@ -369,11 +431,21 @@ pub fn run(args: Args) -> Result<()> {
             root
         }
     };
-    let report = verified(&dir)?;
+    let report = match experiment {
+        Experiment::Reuse => verified(&dir)?,
+        Experiment::Residual => {
+            ensure!(
+                dir != Path::new(RESULTS),
+                "supply a local residual-speed archive directory"
+            );
+            let study: Study = builds::read_bounded(&dir, experiment.file(), "", 256 << 20)?;
+            study.analyze(experiment, Some(&dir))?
+        }
+    };
     if args.json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else {
-        report::print(&report)?;
+        report::print(experiment, &report)?;
     }
     Ok(())
 }

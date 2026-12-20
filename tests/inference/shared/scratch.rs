@@ -96,7 +96,7 @@ fn request_local_scratch_matches_parallel_heads_across_both_inline_limits() -> R
     let path = dir.path().join("mixed.safetensors");
     let cal = dir.path().join("cal.csv");
     fs::write(&cal, "x,key,y\n3,k000,3\n-1,,2\n,k001,3\n5,absent,2\n")?;
-    for (width, columns) in [(17, 6), (128, 256), (129, 257)] {
+    for (width, columns) in [(17, 6), (48, 114), (128, 256), (129, 257)] {
         mixed(&path, width, columns)?;
         let serial = Predictor::load(&path, Backend::Cpu)?;
         let parallel = Predictor::load(&path, Backend::Cpu)?.with_threads(2)?;
@@ -116,6 +116,20 @@ fn request_local_scratch_matches_parallel_heads_across_both_inline_limits() -> R
         let raw = bits(&parallel.predict_transformed(&dense)?);
         assert_ne!(raw[0], raw[1]);
         assert_eq!(bits(&serial.predict_sparse(&sparse)?), raw);
+        if width == 48 {
+            let lists = parallel.top_classes_sparse(&sparse, 1)?;
+            crate::class_session::routes(serial.class_session(1)?, &rows, &dense, &sparse, &lists)?;
+            for n in [63, 64, 65] {
+                assert_eq!(
+                    ranks(&serial.top_classes_batch(&rows[..n], 1)?),
+                    ranks(&lists[..n])
+                );
+                assert_eq!(
+                    ranks(&parallel.top_classes_batch(&rows[..n], 1)?),
+                    ranks(&lists[..n])
+                );
+            }
+        }
         for j in 0..2 {
             assert_eq!(
                 bits(&serial.predict_member_batch(j, &rows)?),

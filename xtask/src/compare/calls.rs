@@ -130,7 +130,7 @@ pub(in crate::compare) fn measure_recorded(
     )
 }
 
-fn measure_clocks(
+pub(in crate::compare) fn measure_clocks(
     command: impl Fn(usize) -> Command,
     sides: &'static [&'static str; 2],
     apis: [&str; 2],

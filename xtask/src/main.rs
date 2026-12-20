@@ -684,6 +684,19 @@ fn json_reports_cannot_start_fresh_benchmarks() {
             ],
         ),
         (
+            "residual-speed",
+            &[
+                "--models",
+                "models",
+                "--previous",
+                "generic",
+                "--current",
+                "fixed",
+                "--cli",
+                "cli",
+            ],
+        ),
+        (
             "class-session",
             &["--models", "models", "--worker", "worker"],
         ),

@@ -1,0 +1,12 @@
+diff --git a/src/model/row.rs b/src/model/row.rs
+--- a/src/model/row.rs
++++ b/src/model/row.rs
+@@ -297,3 +297,7 @@
+         for layer in blocks {
+-            layer.linear(x, delta);
++            if delta.len() == 48 {
++                layer.dense_fixed::<48>(x, std::iter::empty(), delta);
++            } else {
++                layer.linear(x, delta);
++            }
+             for (value, &d) in x.iter_mut().zip(delta.iter()) {
