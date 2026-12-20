@@ -1,0 +1,83 @@
+"""Order jobs on the UTC clock without rewriting monotonic elapsed times."""
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+
+from evidence import check, sha, valid_sha
+
+PROCESS_CLOCK = "utc-bounds-v1"
+
+
+def utc(value):
+    check(isinstance(value, str), "invalid UTC timestamp")
+    stamp = datetime.fromisoformat(value)
+    check(stamp.utcoffset() == timedelta(), "expected a UTC timestamp")
+    return stamp
+
+
+def finish(record):
+    if "finished" in record:
+        return utc(record["finished"])
+    if "handoff" in record:
+        # Written by the supervisor after it waited for the process to exit.
+        check(isinstance(record["handoff"], dict) and "process_written" in record["handoff"],
+              "missing handoff timestamp")
+        return utc(record["handoff"]["process_written"])
+    return utc(record["started"]) + timedelta(seconds=record["wall_s"])
+
+
+def file_hash(value):
+    """Reproduce the original compact JSON files, including their trailing newline."""
+    text = json.dumps(value, separators=(",", ":"), allow_nan=False) + "\n"
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def observe_handoff(folder, following):
+    """Only available on the original volume, before copying the private files."""
+    def stamp(seconds):
+        return datetime.fromtimestamp(seconds, timezone.utc).isoformat()
+
+    def written(name):
+        return stamp((folder / (name + ".json")).stat().st_mtime)
+
+    return dict(process_written=written("process"), result_written=written("result"),
+                receipt_written=written("receipt"), next_created=stamp(following.stat().st_birthtime),
+                result_sha256=sha(folder / "result.json"), next_result_sha256=sha(following / "result.json"))
+
+
+def check_handoff(manifest, job, record, following):
+    """Require both original seals and an independently observed legacy handoff."""
+    note = record["handoff"]
+    check("process_clock" not in manifest and "request_hashes" not in manifest
+          and following is not None and isinstance(note, dict)
+          and note.keys() == {"process_written", "result_written", "receipt_written",
+                              "next_created", "result_sha256", "next_result_sha256"},
+          "unexpected handoff evidence")
+    next_job, other = following
+    for key, row, digest in ((job, record, note["result_sha256"]),
+                             (next_job, other, note["next_result_sha256"])):
+        process = {k: v for k, v in row.items() if k not in ("receipt", "allocator", "handoff")}
+        seal = {"job": key, "pass": file_hash(manifest), "result": digest, "process": file_hash(process)}
+        check(isinstance(digest, str) and valid_sha(digest) and row.get("receipt") == file_hash(seal),
+              "handoff receipt mismatch")
+    start = utc(record["started"])
+    projected = start + timedelta(seconds=record["wall_s"])
+    check(job != next_job and start < finish(record) < utc(note["result_written"])
+          < utc(note["receipt_written"]) < utc(note["next_created"])
+          <= utc(other["started"]) < projected, "unverified handoff order")
+
+
+def check_order(manifest, attempts):
+    attempts.sort(key=lambda pair: utc(pair[1]["started"]))
+    for i, (job, record) in enumerate(attempts):
+        following = attempts[i + 1] if i + 1 < len(attempts) else None
+        if "handoff" in record:
+            check_handoff(manifest, job, record, following)
+        start, end = utc(record["started"]), finish(record)
+        check(start < end, "nonpositive process interval")
+        # Consistency check only. Never use this allowance between jobs.
+        wall = record["wall_s"]
+        check(abs((end - start).total_seconds() - wall) <= .05 + .001 * wall,
+              "UTC interval inconsistent with elapsed time")
+        if following:
+            check(end <= utc(following[1]["started"]), "overlapping jobs")

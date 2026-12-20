@@ -1,7 +1,7 @@
 """Account for serial process walls without pooling requests or double-counting fits."""
-from datetime import datetime, timedelta
 from math import fsum
 
+from cycle_timeline import finish, utc
 from cycles.companion_times import phases as companion_phases
 from evidence import check
 from report import NAMES
@@ -17,15 +17,15 @@ def attempt_times(data):
     check(abs(successful - main - follow - companions) < 1e-6, "unaccounted job")
     totals = (main, follow, companions, successful)
     if None in failures:
-        return *totals, None, None, None
-    intervals = []
-    for p in [*jobs.values(), *failures]:
-        start = datetime.fromisoformat(p["started"])
-        intervals.append((start, start + timedelta(seconds=p["wall_s"])))
-    intervals.sort()
-    gaps = sum((b[0] - a[1]).total_seconds() for a, b in zip(intervals, intervals[1:]))
+        return *totals, None, None, None, None
+    intervals = sorted((utc(p["started"]), finish(p)) for p in [*jobs.values(), *failures])
+    gaps = fsum((b[0] - a[1]).total_seconds() for a, b in zip(intervals, intervals[1:]))
     span = (intervals[-1][1] - intervals[0][0]).total_seconds()
-    return *totals, fsum(p["wall_s"] for p in failures), gaps, span
+    failed = fsum(p["wall_s"] for p in failures)
+    measured = [p for p in [*jobs.values(), *failures] if "finished" in p or "handoff" in p]
+    delta = fsum((finish(p) - utc(p["started"])).total_seconds() - p["wall_s"] for p in measured)
+    check(abs(span - successful - failed - gaps - delta) <= len(intervals) * 1e-6, "window balance")
+    return *totals, failed, gaps, delta if measured else None, span
 
 
 def phases(data, job):
@@ -113,10 +113,16 @@ def durations(passes):
     yield ("Wall seconds, one job at a time. The 34 main jobs, one follow-up job and 23 companion "
            "jobs add up to the successful time. The window also includes failed attempts and gaps "
            "between processes. It starts with the first workload attempt and excludes initial "
-           "setup and final reporting. A dash means an interrupted attempt lacked a clock.")
+           "setup and final reporting. A missing window means an interrupted attempt lacked a clock.")
     yield ""
-    yield "| Pass | Main | Follow-up | Companions | Successful | Failed | Gaps | Window |"
-    yield "|---|---:|---:|---:|---:|---:|---:|---:|"
+    yield ("Gaps use UTC boundaries. Clock Δ is the sum of the UTC job intervals minus their "
+           "monotonic durations. It includes supervisor overhead and clock differences. "
+           "For older jobs without finish stamps we estimate the end from elapsed time, "
+           "except where the run log documents a verified process-write bound. "
+           "A dash in Clock Δ means no independent end stamps.")
+    yield ""
+    yield "| Pass | Main | Follow-up | Companions | Successful | Failed | Gaps | Clock Δ | Window |"
+    yield "|---|---:|---:|---:|---:|---:|---:|---:|---:|"
     for label, data in passes.items():
         yield f"| [{label}]({label}.md#run-log) | {cells(attempt_times(data))} |"
     yield ""

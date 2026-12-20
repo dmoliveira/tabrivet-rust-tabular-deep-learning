@@ -1,7 +1,7 @@
 """Build one full pass from private receipts, or check all published reports offline."""
 import argparse
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import timedelta
 import hashlib
 import json
 from pathlib import Path
@@ -12,6 +12,7 @@ from atlas_paths import resolve
 from cycle import JOBS
 from cycle_clocks import check_requests
 from cycle_records import collect, trial, validate
+from cycle_timeline import finish, utc
 from cycle_tracks import MIB, parsers, tracks
 from evidence import HERE, check, read
 from report import ENGINES, GROUPS, METRICS, NAMES, detail, leaders, observations, score
@@ -199,6 +200,22 @@ def resources(data):
             if item and "allocator" in item:
                 env = " ".join(f"{k}={v}" for k, v in sorted(item["allocator"].items()))
                 yield f"* {job}, attempt {i}: macOS allocator settings `{env}`."
+    for job, p in procs.items():
+        if "handoff" in p:
+            note = p["handoff"]
+            next_job = min((k for k in procs if utc(procs[k]["started"]) > utc(p["started"])),
+                           key=lambda k: utc(procs[k]["started"]))
+            start = utc(procs[next_job]["started"])
+            estimate = utc(p["started"]) + timedelta(seconds=p["wall_s"])
+            yield ""
+            yield (f'**Clock check · {job} → {next_job}.** Adding the monotonic duration to the UTC '
+                   f'start projects an end {(estimate-start).total_seconds()*1000:.3f} ms after '
+                   f'the next start. The supervisor wrote the process record by {finish(p):%H:%M:%S.%f}, '
+                   f'the result by {utc(note["result_written"]):%H:%M:%S.%f} and the receipt by '
+                   f'{utc(note["receipt_written"]):%H:%M:%S.%f} UTC. The next attempt directory '
+                   f'was created at {utc(note["next_created"]):%H:%M:%S.%f} and the job started at '
+                   f'{start:%H:%M:%S.%f} UTC. Both receipts verify. The process write bounds the '
+                   'finish; both elapsed times are unchanged.')
     yield ""
     yield "| Job | Start UTC | Wall s | Highest group sample MiB | Lowest free disk sample MiB |"
     yield "|---|---|---:|---:|---:|"
@@ -222,8 +239,8 @@ def render(data, reference, label, digest):
     yield ""
     procs = list(data["processes"].values())
     if procs:
-        start = min(datetime.fromisoformat(p["started"]) for p in procs)
-        end = max(datetime.fromisoformat(p["started"]) + timedelta(seconds=p["wall_s"]) for p in procs)
+        start = min(utc(p["started"]) for p in procs)
+        end = max(map(finish, procs))
         yield (f'Jobs: {start:%Y-%m-%d %H:%M} – {end:%Y-%m-%d %H:%M} UTC. '
                f'TabRivet `{meta["revision"][:12]}` · XGBoost 3.4.1 · '
                f'scikit-learn {meta["packages"]["scikit-learn"]} · {" ".join(meta["system"])}.')
@@ -294,9 +311,9 @@ def archive(paths, reference):
                     check_requests(task["clocks"]["requests"], len(task["runs"]), requests)
         attempts = [*data["processes"].values(),
                     *(p for failures in data["failures"].values() for p in failures if p)]
-        starts = [datetime.fromisoformat(p["started"]) for p in attempts]
+        starts = [utc(p["started"]) for p in attempts]
         check(previous is None or previous <= min(starts), f"{path.name}: overlapping or out-of-order pass")
-        previous = max(t + timedelta(seconds=p["wall_s"]) for t, p in zip(starts, attempts, strict=True))
+        previous = max(map(finish, attempts))
         yield path.stem, data
 
 

@@ -18,6 +18,7 @@ from atlas_paths import resolve
 from companions import BENCH, SPECIAL
 from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint
 from cycle_guard import MIB, pressure, run
+from cycle_timeline import PROCESS_CLOCK
 from evidence import BASE, EXTRA, FOLLOW, HERE, SCALE, check, extract, read, sha, validate_task
 
 MAIN = BASE + EXTRA + SCALE
@@ -83,7 +84,7 @@ def identity(args, env):
                 baseline=sha(HERE / "results.json"), drivers=drivers.hexdigest(),
                 guard_mib=[args.rss_mib, args.reserve_mib],
                 fit_cpu=dict(clock="RUSAGE_CHILDREN", logical_cpus=cpus),
-                request_hashes=REQUEST_HASHES)
+                request_hashes=REQUEST_HASHES, process_clock=PROCESS_CLOCK)
 
 
 def check_fit_cpu(fit, clock):
@@ -249,7 +250,8 @@ def collect(args, env):
         supervised = name in MAIN or name == "followup"
         job_env = dict(env, ATLAS_FIT_CPU="1" if supervised else "0")
         stats = run_job(cmd, folder, job_env, args)
-        write(folder / "process.json", dict(started=started, **stats))
+        finished = datetime.now(timezone.utc).isoformat()
+        write(folder / "process.json", dict(started=started, finished=finished, **stats))
         check(stats["exit"] == 0 and not stats["stop"], f"{name}: {stats}")
         result = evidence(name, folder, reference)
         if supervised:

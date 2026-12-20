@@ -1,5 +1,4 @@
 """Reduce a pass to portable evidence and check the per-fit comparisons offline."""
-from datetime import datetime, timedelta
 import math
 import re
 from statistics import mean, pstdev
@@ -8,6 +7,7 @@ from companions import SPECIAL, published_tracks, validate_tracks
 from cycle import (COMPANIONS, EVENTS, EXAMPLES, JOBS, MAIN, VECTORS,
                    check_fit_cpu, evidence, history, preflight)
 from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint, positive
+from cycle_timeline import PROCESS_CLOCK, check_order, finish, observe_handoff, utc
 from cycles.companion_times import phases as companion_phases
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
 from ieee_report import minimum_elapsed_ns
@@ -49,9 +49,11 @@ def process_record(folder):
     if not path.exists():
         return None
     record = read(path)
-    note = folder.with_name(folder.name.replace("attempt-", "allocator-") + ".json")
-    if note.exists():
-        record["allocator"] = read(note)
+    for field in ("allocator", "handoff"):
+        note = folder.with_name(folder.name.replace("attempt-", field + "-") + ".json")
+        if note.exists():
+            check(not note.is_symlink() and field not in record, "invalid process note")
+            record[field] = read(note)
     return record
 
 
@@ -61,12 +63,14 @@ def collect(root, reference):
                 processes={}, failures={}, main={}, followup={}, companions={})
     for name in ("samples", "inventory"):
         check(sha(root / f"{name}.json") == data["manifest"][name], f"changed {name}")
+    folders = {}
     for job in JOBS:
         prior, folder = history(root, job)
         if prior:
             data["failures"][job] = [process_record(path) for path in prior]
         if folder is None:
             continue
+        folders[job] = folder
         process = process_record(folder)
         result = evidence(job, folder, reference)
         check(result == read(folder / "result.json"), f"{job}: changed private evidence")
@@ -82,6 +86,13 @@ def collect(root, reference):
             if requests:
                 proof = fingerprint({name: data[group][name]["clocks"] for name in result})
                 check(proof == read(folder / "receipt.json")["clocks"], f"{job}: changed clock evidence")
+    ordered = sorted(folders, key=lambda k: utc(data["processes"][k]["started"]))
+    for i, job in enumerate(ordered):
+        row = data["processes"][job]
+        if "handoff" in row:
+            check(i + 1 < len(ordered)
+                  and row["handoff"] == observe_handoff(folders[job], folders[ordered[i+1]]),
+                  "handoff differs from original filesystem evidence")
     return data
 
 
@@ -224,6 +235,10 @@ def check_processes(data):
             success = i == len(failures)
             fields = {"started", "exit", "stop", "wall_s", "samples", "sampled_group_bytes",
                       "minimum_free_bytes"}
+            if "process_clock" in manifest:
+                fields.add("finished")
+            elif success and "handoff" in p:
+                fields.add("handoff")
             if success:
                 fields.add("receipt")
                 check(valid_sha(p["receipt"]) and p["exit"] == 0 and p["stop"] is None
@@ -245,12 +260,10 @@ def check_processes(data):
                 check(p["minimum_free_bytes"] < reserve, "unexplained disk stop")
             else:
                 check(p["stop"] in (None, "host pressure", "wall limit"), "unknown stop condition")
-            start = datetime.fromisoformat(p["started"])
-            check(start.utcoffset() == timedelta() and (prior is None or prior <= start), "attempt order")
-            prior = start + timedelta(seconds=p["wall_s"])
-            intervals.append((start, prior))
-    intervals.sort()
-    check(all(a[1] <= b[0] for a, b in zip(intervals, intervals[1:])), "overlapping jobs")
+            check(prior is None or prior <= utc(p["started"]), "attempt order")
+            prior = finish(p)
+            intervals.append((key, p))
+    check_order(manifest, intervals)
 
 
 def check_manifest(manifest):
@@ -259,6 +272,9 @@ def check_manifest(manifest):
     packages = manifest["packages"]
     fields = {"revision", "system", "python", "packages", "workers", "inventory",
               "samples", "baseline", "drivers", "guard_mib"}
+    if "process_clock" in manifest:
+        fields.add("process_clock")
+        check(manifest["process_clock"] == PROCESS_CLOCK, "process clock format")
     if "request_hashes" in manifest:
         fields.add("request_hashes")
         check(manifest["request_hashes"] == REQUEST_HASHES, "request hash format")

@@ -154,6 +154,30 @@ array of integer nanoseconds as compact JSON in call order. The offline
 checker rejects a repeated series within or across passes that include
 these hashes. Earlier reports have one combined clock digest per split.
 
+### Elapsed time and UTC order
+
+`wall_s` measures elapsed time on a monotonic clock. A UTC clock can
+advance at a different rate. With `process_clock: utc-bounds-v1`, the
+supervisor records UTC before launch and after the worker returns, including
+scratch cleanup. Stopped workers also retain both times in their process
+records. Every finish must precede or equal the next start. The
+interval must agree with elapsed time within 50 ms plus 0.1% of the job
+wall. That check never permits an overlap. The [duration table](durations.md)
+shows the difference separately from gaps and measured costs.
+
+Earlier passes estimated finish as UTC start plus elapsed time. If that
+estimate crosses the next start, verify the supervisor log and retain the
+original process files. For adjacent successful jobs, a reviewed
+`tasks/JOB/handoff-NNN.json` may document the earlier job’s process,
+result and receipt write times and the next directory’s creation time.
+Use `cycle_timeline.observe_handoff` on the original attempt directories;
+collection rechecks those filesystem times and both result hashes. The
+offline report reconstructs both receipt hashes from the manifest,
+process records and result hashes. It requires all three writes in order
+before the next directory was created. The process write is an upper
+bound on finish, not a replacement duration. Missing evidence, failed
+attempts and overlaps between passes cannot use that bound.
+
 ### CPU time in supervised fits
 
 Passes with `fit_cpu` in the manifest also report user and system CPU

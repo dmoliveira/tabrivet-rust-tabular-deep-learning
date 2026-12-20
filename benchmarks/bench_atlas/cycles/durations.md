@@ -1,12 +1,14 @@
 # Where did the benchmark time go?
 
-Wall seconds, one job at a time. The 34 main jobs, one follow-up job and 23 companion jobs add up to the successful time. The window also includes failed attempts and gaps between processes. It starts with the first workload attempt and excludes initial setup and final reporting. A dash means an interrupted attempt lacked a clock.
+Wall seconds, one job at a time. The 34 main jobs, one follow-up job and 23 companion jobs add up to the successful time. The window also includes failed attempts and gaps between processes. It starts with the first workload attempt and excludes initial setup and final reporting. A missing window means an interrupted attempt lacked a clock.
 
-| Pass | Main | Follow-up | Companions | Successful | Failed | Gaps | Window |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| [001](001.md#run-log) | 2,715.10 | 41.96 | 1,383.24 | 4,140.30 | 408.85 | 508.62 | 5,057.76 |
-| [002](002.md#run-log) | 2,633.71 | 40.16 | 1,272.22 | 3,946.09 | 0.00 | 3.03 | 3,949.11 |
-| [003](003.md#run-log) | 2,997.45 | 80.28 | 1,331.24 | 4,408.97 | 0.00 | 3.69 | 4,412.66 |
+Gaps use UTC boundaries. Clock Δ is the sum of the UTC job intervals minus their monotonic durations. It includes supervisor overhead and clock differences. For older jobs without finish stamps we estimate the end from elapsed time, except where the run log documents a verified process-write bound. A dash in Clock Δ means no independent end stamps.
+
+| Pass | Main | Follow-up | Companions | Successful | Failed | Gaps | Clock Δ | Window |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [001](001.md#run-log) | 2,715.10 | 41.96 | 1,383.24 | 4,140.30 | 408.85 | 508.62 | — | 5,057.76 |
+| [002](002.md#run-log) | 2,633.71 | 40.16 | 1,272.22 | 3,946.09 | 0.00 | 3.03 | — | 3,949.11 |
+| [003](003.md#run-log) | 2,997.45 | 80.28 | 1,331.24 | 4,408.97 | 0.00 | 3.69 | — | 4,412.66 |
 
 ## Inside the successful supervised jobs
 
