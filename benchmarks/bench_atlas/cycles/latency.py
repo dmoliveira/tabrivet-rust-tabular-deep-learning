@@ -68,14 +68,26 @@ def reference(replay=SINGLES):
         yield label, (task, row)
 
 
+def probe_files(task):
+    """One dense matrix or the complete CSR triple, in the study's column order."""
+    files = {k: v for k, v in task["input"]["hashes"].items() if k.startswith("probe.")}
+    check(files.keys() in ({"probe.f32"}, {"probe.f32", "probe.col", "probe.ptr"}), "probe layout")
+    return files
+
+
+def probe_id(files):
+    return files["probe.f32"] if len(files) == 1 else fingerprint(files)
+
+
 def inputs(study, replay=SINGLES):
     records = {}
     for label, (task, row) in reference(replay):
         case = replay.models[label][1]
         folder = study / task["id"]
         model = "model.npz" if case == "linear" else "trees.ubj"
+        probes = probe_files(task)
         check(sha(folder / case / model) == row["fit"]["model_sha256"]
-              and sha(folder / "probe.f32") == task["input"]["hashes"]["probe.f32"]
+              and {p.name: sha(p) for p in folder.glob("probe.*")} == probes
               and sha(folder / case / "score.bin") == row["answers_sha256"], "model, probe or export drift")
         outputs = max(1, task["classes"])
         size = outputs * 8
@@ -91,7 +103,7 @@ def inputs(study, replay=SINGLES):
                   and all(abs(x-y) <= 1e-6 + 1e-5*abs(y) for x, y in zip(a, b)), "probe drift")
             peak = max(peak, *(abs(x-y) for x, y in zip(a, b)))
         check(row["probe"] == dict(max_abs=peak, decisions_changed=0, outside_tolerance=0), "probe error")
-        records[label] = dict(model=row["fit"]["model_sha256"], probe=task["input"]["hashes"]["probe.f32"],
+        records[label] = dict(model=row["fit"]["model_sha256"], probe=probe_id(probes),
                               answers=row["answers_sha256"], served=sha(served))
     check(fingerprint({k: r["served"] for k, r in records.items()}) == replay.served, "saved output drift")
     return records
@@ -116,7 +128,7 @@ def run(folder, source, case, task, build, env):
     if case == "linear":
         work = folder / task["id"]
         (work / case).mkdir(parents=True)
-        for f in ("probe.f32", "linear/model.npz"):
+        for f in (*probe_files(task), "linear/model.npz"):
             shutil.copyfile(source / f, work / f)
         cmd = [sys.executable, "-IB", build / worker, "serve", work, *shape]
         output = work / case / "serve.bin"
@@ -186,7 +198,7 @@ def validate(data, replay=SINGLES, *, published=False):
         r = data["inputs"][key]
         check(r.keys() == {"model", "answers", "probe", "served"}
               and r["model"] == row["fit"]["model_sha256"] and r["answers"] == row["answers_sha256"]
-              and r["probe"] == task["input"]["hashes"]["probe.f32"] and valid_sha(r["served"]), "input identity")
+              and r["probe"] == probe_id(probe_files(task)) and valid_sha(r["served"]), "input identity")
     seen = set()
     for row, expected in zip(data["pairs"], schedule(replay), strict=True):
         check(row.keys() == {"block", "case", "pair"}
