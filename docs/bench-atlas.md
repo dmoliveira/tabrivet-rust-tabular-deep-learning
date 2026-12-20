@@ -81,6 +81,54 @@ All 59,982 in-place calls across both XGBoost versions matched the original
 predictions. The runs took place under different host loads, so the timings
 can't isolate the effect of a version upgrade.
 
+### Can the same network answer faster?
+
+On Apple silicon, TabRivet now uses a fixed array for 64 running sums.
+We compared the old and new Rust code in alternating order on saved
+**validation** inputs. For Concrete batches of 64, median p95 fell from
+**72.69 to 49.98 µs**. All 16 dense and sparse cases ran faster in
+each of six pairs. Predictions, hidden vectors and heap allocations
+matched exactly. Peak serving RAM rose by at most 24 KiB on the paired
+measure. One control that skips the changed code, Bank with cached
+embeddings, had 7.88% higher p99.
+[See the paired results](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/bench_atlas/width64).
+The chart above shows the original test runs.
+
+### Is a smaller model worth it?
+
+On random Concrete, halving `model.width` to 32 **with ramps** cut mean
+test RMSE from 5.83 to **5.65 MPa**. The smaller model beat XGBoost's
+error on all three seeds. Its 64-row p95 was **35.35 µs** versus **86.17 µs**
+for in-place XGBoost, and serving peak RAM was 2.83 versus 5.66 MiB.
+Training took longer: 0.87 versus 0.06 seconds.
+
+The split matters. On unseen mixtures the smaller ramp network still
+answered faster, but XGBoost had lower RMSE, **5.20 vs 5.42 MPa**.
+With scalar inputs, shrinking the network raised error on both splits.
+On Cancer, the smaller network reached 97.95% accuracy, just below
+ridge at 98.25%.
+
+These 15 additional fits used previously seen tests. For timing we
+rotated the worker order and used the first 64 **validation** rows.
+The optimized 64-unit scalar network beat in-place XGBoost at batch p95
+on every seed of both original exceptions. The earlier Rust build also
+did so on Cancer in this replay. On random Concrete the new scalar
+network's p99 was still higher than XGBoost's, 291 versus 173 µs.
+
+<details>
+<summary>Test scores, paired request times and peak RAM by width</summary>
+
+Cancer uses ROC-AUC ↑. Concrete uses RMSE ↓ in MPa. Scores are three-seed
+means. Costs are medians across worker orderings, then across seeds.
+The Rust worker includes the Apple silicon change. XGBoost uses in-place
+prediction on the same channels as Scalar. The ramp models use more channels.
+
+{{#include ../design/bench-widths.md}}
+
+[Both builds, individual seeds and training costs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/compact-scores.md)
+
+</details>
+
 ## Which gaps closed?
 
 Five follow-ups used **previously seen tests**. We fixed the changes before
@@ -175,6 +223,11 @@ the serving probes. For **84 tree models**, Python `inplace_predict` on
 XGBoost 3.2.0 and 3.4.1 reproduced the Rust worker's scores exactly.
 These checks exercise the same saved models across runtimes. They don't
 establish that two versions train identically.
+
+After accepting the new 64-unit loop, we also replayed every retained
+model of that width, including dense HIGGS. All **1,633,495 predictions
+across 83 models** matched the earlier score files byte for byte.
+[See which models were available](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/bench_atlas/width64#post-decision-compatibility-check).
 
 **† One numerical exception.** A Forest Cover ridge margin differed by
 0.00000225 between single-row and batch prediction, outside the original

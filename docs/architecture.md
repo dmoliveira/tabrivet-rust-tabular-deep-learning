@@ -249,6 +249,10 @@ for the lifetime of the scoring pass or borrowed view.
 The default Rust build and [inference-only build](install.md#standalone-cpu-prediction)
 use the packed Rust network for every model within the normal
 schema and parameter limits. It reuses two hidden buffers across a batch.
+For layers with 16 or 32 outputs, the inner loop uses a fixed array of
+running sums. On macOS with Apple silicon, the same optimization applies
+to [64 outputs](bench-atlas.md#can-the-same-network-answer-faster).
+Each sum still visits input columns in order.
 Tests compare both kernels with an independent fixed model and a range of
 depths, widths, missing values and output shapes. Different float32 reduction
 orders can affect the last digits or a class decision near a tie.

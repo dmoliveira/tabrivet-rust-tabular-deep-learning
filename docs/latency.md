@@ -9,6 +9,7 @@ For a ranker, [time a complete list](rank-weighting.md#time-one-query) including
 For the width-16 CPU change, [compare each API across builds](rank-projection.md#compare-the-same-call).
 For categorical IDs, [compare session buffers and peak RAM](rank-inputs.md#compare-the-same-model).
 At the default width of 32, [compare single rows and short batches](row-projection.md#compare-request-and-row-rates).
+On Apple silicon, [check 64-wide networks and the cost of halving the width](bench-atlas.md#can-the-same-network-answer-faster).
 For three models, [measure the cost of encoding raw inputs](ensemble-inputs.md#compare-the-same-request).
 For three members in one model, [compare calls/s with rows/s](shared-speed.md#compare-one-call-with-a-batch).
 For a list of likely classes, [compare owned and borrowed results](class-speed.md#time-the-same-list).

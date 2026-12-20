@@ -30,7 +30,10 @@ jobs:
         run: cargo xtask check
       - name: Verify Bench Atlas summaries and chart against the saved measurements
         if: runner.os == 'Linux'
-        run: python3 -B benchmarks/bench_atlas/report.py
+        run: |
+          python3 -B benchmarks/bench_atlas/report.py
+          python3 -B benchmarks/bench_atlas/width64/summary.py
+          python3 -B benchmarks/bench_atlas/compact_report.py
       - name: Exercise the multilingual quickstarts on six datasets
         run: cargo xtask guide
       - name: Verify notebook cells and run the Rust lessons

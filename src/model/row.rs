@@ -90,6 +90,8 @@ impl Layer {
         match out.len() {
             16 => return self.dense_fixed::<16>(input, levels, out),
             32 => return self.dense_fixed::<32>(input, levels, out),
+            #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+            64 => return self.dense_fixed::<64>(input, levels, out),
             _ => {}
         }
         out.copy_from_slice(&self.bias);
@@ -109,6 +111,8 @@ impl Layer {
         match out.len() {
             16 => return self.sparse_fixed::<16>(input, out),
             32 => return self.sparse_fixed::<32>(input, out),
+            #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+            64 => return self.sparse_fixed::<64>(input, out),
             _ => {}
         }
         out.copy_from_slice(&self.bias);

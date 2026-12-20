@@ -199,7 +199,7 @@ def record(folder, info, entry, previous):
 def collect_predictions(folder, info, previous, *, include_ramps=True, native_only=False):
     records = []
     for entry in entries(info["id"], include_ramps=include_ramps):
-        if native_only and entry[0] != "native":
+        if native_only and entry[0] not in ("native", "ramps"):
             continue
         dest, _, execute = worker(folder, entry)
         for action in ("score", "serve"):

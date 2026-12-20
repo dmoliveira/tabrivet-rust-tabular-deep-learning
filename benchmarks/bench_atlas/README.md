@@ -2,7 +2,8 @@
 
 [Interactive comparison](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html) ·
 [Scores, time and RAM](scores.md) · [50 sources](scores.md#catalogue-coverage) ·
-[Per-fit aggregates](results.json) · [In-place serving](direct.md) · [Notebook](compare.ipynb)
+[Per-fit aggregates](results.json) · [In-place serving](direct.md) ·
+[Width 64 on Apple silicon](width64/) · [32 vs 64 units](compact-scores.md) · [Notebook](compare.ipynb)
 
 Try **Forest Cover** first. Numeric ramps raised TabRivet accuracy from
 85.99% to 90.32%, but increased median training time from 17.41 to 31.72 s.
@@ -44,6 +45,8 @@ From this checkout, Python 3.11+ with the standard library is enough:
 
 ```sh
 python3 -B benchmarks/bench_atlas/report.py
+python3 -B benchmarks/bench_atlas/width64/summary.py
+python3 -B benchmarks/bench_atlas/compact_report.py
 ```
 
 The checker validates protocol hashes, inventory, split structure, engine
@@ -173,8 +176,9 @@ generated full recipe. In Rust, the matched workers use
 To complete the supervised schedule, keep the five follow-up inputs and
 Cover (for the numerical diagnostic). `--compact` removes each other
 task's scratch files after verification. Allow several GiB of free space.
-For the optional [in-place C API measurements](direct.md) omit `--compact`
-from the first line that uses it, to retain the selected trees and probes.
+For the optional [in-place C API measurements](direct.md) and
+[width-64 worker comparison](width64/) omit `--compact` from the first
+line that uses it, to retain the selected models and probes.
 Completed destinations are skipped. An incomplete directory stops the run;
 inspect its partial evidence before resuming any missing step.
 
@@ -197,6 +201,59 @@ can affect results.
 ```sh
 python3 -B benchmarks/bench_atlas/report.py --input runs/atlas/replay.json --output runs/atlas/report
 ```
+
+## Compare 32 and 64 hidden units
+
+The [smaller-model study](compact.md) changes one YAML value:
+
+```yaml
+model: {width: 32, blocks: 1}
+```
+
+With 16-bin ramps on random Concrete, 32 units reduced test RMSE from
+5.83 to 5.65 MPa and cut paired batch p95 by 55.66% in the optimized
+block. Shrinking the scalar model raised RMSE from 6.34 to 6.85.
+On unseen mixtures, the smaller ramp model scored 5.42 versus 5.20
+for XGBoost. All three 32-unit recipes with better mean quality than
+their wider counterparts won two seed pairs each. These tests were known.
+
+It reuses the original three-seed fits for width 64 and trains 15 new
+networks. To follow it, retain `cancer`, `concrete` and `mixtures` without
+`--compact` when you run `study`. Inspect the generated full YAML in
+`runs/atlas/widths/concrete/native-42.yaml` or `ramps-42.yaml` after
+the run. The [tables](compact-scores.md) show the test scores, fit costs
+and matched 64-row requests on validation inputs. See the [second serving
+block](compact-serving.md) for the new Rust kernel.
+
+Use the environment and `ATLAS_BIN` from [Rebuild the workers](#rebuild-the-workers),
+the [C API header](direct.md#replay), and the isolated Fixed checkout
+from the [Apple silicon experiment](width64/#repeat-on-a-compatible-host).
+Use a new output directory. Run the clocks without other benchmark jobs.
+
+```sh
+fixed="$PWD/runs/atlas/build64/fixed"
+cargo build --locked --release --manifest-path "$fixed/Cargo.toml" --example atlas_native
+"$PY" -B benchmarks/bench_atlas/compact.py runs/atlas/main runs/atlas/widths \
+  --previous runs/atlas/5e70b7e/target/release \
+  --optimized "$fixed/target/release/examples/atlas_native" \
+  --header /absolute/path/to/c_api.h --xgb runs/atlas/xgb
+python3 -B benchmarks/bench_atlas/compact_report.py --input runs/atlas/widths/compact.json
+```
+
+The collector checks the original input, selected model, recipe and
+runtime digests. `fits` includes the original protocol's test-probe
+checks for each new network. The serving tables use `trials` instead:
+`original` and `optimized` contain one object per rotation, in worker
+order. Times ending in `_ns` are nanoseconds; `single_ns` and `batch_ns`
+give p50, p95 and p99. The process wall time `wall_s` includes startup.
+Only [aggregates](compact.json) belong in the repository.
+
+Across the two blocks, **708 worker processes** made 453,120 timed
+requests. All 30 neural checkpoints matched on all 3,882 validation
+predictions between builds. We checked all 71,208 exported Rust
+prediction rows and all 119,964 C API calls, including warm-ups. The
+old and new blocks saw different machine load. For an estimate of the
+code change alone, use the [fixed-width experiment](width64/).
 
 ## How to compare versions and costs
 
@@ -250,3 +307,10 @@ RCV1 index rejected empty centroids; inactive output columns are retained
 as negative. Event replay initially used a wrong executable path. All
 these attempts stopped before a valid score. No successful measurement was
 replaced.
+
+During the width study, `native_only` initially collected scalar
+predictions but skipped the native ramp networks. The missing ramp record
+stopped preparation before either paired timing block. We fixed the
+filter, kept all nine completed fits and their available results, then
+collected the missing ramp predictions and finished the schedule. The
+collector now checks the recipe count before preparing requests.

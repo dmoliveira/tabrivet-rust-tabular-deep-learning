@@ -41,11 +41,13 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-def dense_fit(folder, info, seed, ramps, *, class_weights=None):
+def dense_fit(folder, info, seed, ramps, *, class_weights=None, width=None):
     tag = ("ramps" if ramps else "native") + f"-{seed}"
     path = folder / f"{tag}.yaml"
     # JSON mappings are YAML flow style. The recipe stays portable inside this run.
     config = recipe(info, seed, ramps)
+    if width is not None:
+        config["model"]["width"] = width
     if class_weights is not None:
         config["training"]["class_weights"] = class_weights
     write(path, config)

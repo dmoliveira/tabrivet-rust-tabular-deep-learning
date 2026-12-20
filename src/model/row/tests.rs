@@ -4,7 +4,7 @@ use super::{Layer, RowNetwork};
 fn residual_blocks_preserve_sequential_sums_and_logits() {
     // Compute one output at a time from the original, unpacked tensors.
     // Cross-route comparisons alone would share the same residual kernel.
-    for width in [47, 48, 49] {
+    for width in [47, 48, 49, 63, 64, 65] {
         let projection = |outputs: usize, step: usize| {
             let bias = (0..outputs).map(|j| -(j as f32) / 73.).collect::<Vec<_>>();
             let weights = (0..outputs * width)
@@ -68,7 +68,7 @@ fn residual_blocks_preserve_sequential_sums_and_logits() {
 fn packed_columns_preserve_output_major_float32_sums() {
     // The large cancelling terms distinguish left-to-right accumulation
     // from a tree reduction. The small terms expose rounded products.
-    for width in [1, 15, 16, 17, 31, 32, 33] {
+    for width in [1, 15, 16, 17, 31, 32, 33, 63, 64, 65] {
         for inputs in [1, 12, 16, 32, 38, 257] {
             let bias: Vec<_> = (0..width).map(|j| -(j as f32) / 11.).collect();
             let weights: Vec<_> = (0..width * inputs)
@@ -126,7 +126,7 @@ fn packed_columns_preserve_output_major_float32_sums() {
 fn active_categories_continue_the_numeric_sum_in_column_order() {
     // A separate reduction of the categorical suffix would lose the
     // final unit. A bias-only projection also has to keep negative zero.
-    for width in [1, 15, 16, 17, 31, 32, 33] {
+    for width in [1, 15, 16, 17, 31, 32, 33, 63, 64, 65] {
         let weights = (0..width).flat_map(|_| [1e20, 1., 4., -1e20, -6., 1.]);
         let layer = Layer::transpose(vec![-0.; width], weights.collect::<Vec<_>>().into_iter());
         let mut sums = vec![0.; width];
@@ -144,7 +144,7 @@ fn active_categories_continue_the_numeric_sum_in_column_order() {
 
 #[test]
 fn reject_overflow_in_fixed_width_heads_and_reuse_the_output() {
-    for width in [16, 32] {
+    for width in [16, 32, 64] {
         let mut weights = vec![1.; width * width];
         weights[(width - 1) * width + 3] = f32::MAX;
         let model = RowNetwork {

@@ -12,7 +12,9 @@ batch size.
 or open the [score and cost tables](bench_atlas/scores.md). The
 [replay guide](bench_atlas/) covers external data, the Rust workers,
 Python references and version checks. Check the aggregates offline with
-`python3 -B benchmarks/bench_atlas/report.py`.
+`python3 -B benchmarks/bench_atlas/report.py`. For the two batch-latency
+gaps, see [the same model on two Rust builds](bench_atlas/width64/)
+and [32 vs 64 hidden units](bench_atlas/compact-scores.md).
 
 ## Reproduce a report
 
