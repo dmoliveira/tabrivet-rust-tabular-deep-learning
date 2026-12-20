@@ -49,6 +49,7 @@ jobs:
           python3 -B benchmarks/bench_atlas/cycles/bike.py
           python3 -B benchmarks/bench_atlas/cycles/margin_replay.py
           python3 -B benchmarks/bench_atlas/cycles/latency.py
+          python3 -B benchmarks/bench_atlas/cycles/classifiers.py
           python3 -B benchmarks/atlas_higgs/memory.py
           python3 -B benchmarks/atlas_higgs/format_study.py
           python3 -B benchmarks/atlas_temporal/m5_memory.py

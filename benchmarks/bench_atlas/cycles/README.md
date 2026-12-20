@@ -14,9 +14,11 @@ the original study and pass 001. Seven of the 40 cost flags recurred:
 six serving measurements on the reference engines and XGBoost training
 RSS on ESC-50 fold 2. The two new native flags were fit time on Bank
 with ramps and HAR. In [24 alternating serving pairs](latency-scores.md),
-neither the Cancer nor Fashion-MNIST single-row flag reproduced. The
-[Housing and Ames](homes.md), [ESC-50](esc-memory.md) and
-[classifier training](classifiers.md) checks cover the other flagged paths.
+neither the Cancer nor Fashion-MNIST single-row flag reproduced.
+[48 fresh native fits](classifiers-scores.md) also fell short of the
+training slowdown thresholds. Median fit time went from 1.718 to 1.795 s
+on Bank and 3.077 to 3.168 s on HAR. The [Housing and Ames](homes.md)
+and [ESC-50](esc-memory.md) checks cover the other recurring flags.
 
 All workloads finished on their first attempt with the standard allocator.
 The highest group sample was **4,337.8 MiB** on Fashion-MNIST. Dense
@@ -233,6 +235,8 @@ within pairs: these estimates do not time a library upgrade.
 
 ## Recheck classifier training
 
+Verify the [fit table](classifiers-scores.md) offline with
+`python3 -B benchmarks/bench_atlas/cycles/classifiers.py`.
 The [Bank and HAR protocol](classifiers.md) uses the original
 [worker build and Python environment](../README.md#rebuild-the-workers)
 and the pass 002 release at `82c5d54`. Build the latter using the
