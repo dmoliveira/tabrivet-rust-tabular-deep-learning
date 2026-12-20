@@ -1,4 +1,5 @@
 """Shared fit, prediction and order checks for paired native training replays."""
+from itertools import product
 from statistics import median
 
 from cycle import write
@@ -8,11 +9,11 @@ from ieee_report import minimum_elapsed_ns
 
 
 def schedule(builds, recipes):
+    # Keep alternating at seed boundaries, even with an odd number of recipes.
     for block in range(4):
-        for seed in SEEDS:
-            for i, recipe in enumerate(recipes):
-                order = builds if (block + i) % 2 == 0 else builds[::-1]
-                yield block, f"{recipe}-{seed}", order
+        for i, (seed, recipe) in enumerate(product(SEEDS, recipes)):
+            order = builds if (block + i) % 2 == 0 else builds[::-1]
+            yield block, f"{recipe}-{seed}", order
 
 
 def binaries(paths):
@@ -73,10 +74,14 @@ def score(data, dest, build, base, task):
     return dict(answers=answers, serving=clock_summary(result), serve_s=result["wall_s"])
 
 
-def verify(data, builds, recipes, base, traces):
+def verify(data, builds, recipes, base, traces, *, shared_scorer=False):
     pins = data["workers"]
-    check(tuple(pins) == builds and all(len(v) == 2 for v in pins.values())
-          and len({h for v in pins.values() for h in v if valid_sha(h)}) == 4, "release identities")
+    check(tuple(pins) == builds and all(len(v) == 2 and all(map(valid_sha, v)) for v in pins.values()),
+          "release identities")
+    trainers = {v[0] for v in pins.values()}
+    scorers = {v[1] for v in pins.values()}
+    check(len(trainers) == 2 and trainers.isdisjoint(scorers) and (shared_scorer or len(scorers) == 2),
+          "need distinct release workers")
     check(traces.keys() == base.keys() and all(map(valid_sha, traces.values())), "traces")
     for row, (block, name, order) in zip(data["pairs"], schedule(builds, recipes), strict=True):
         check((row["block"], row["tag"], tuple(row["pair"])) == (block, name, order), "pair order")
