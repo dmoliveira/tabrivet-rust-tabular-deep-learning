@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from statistics import median
 
 from atlas_paths import resolve
 from cycle import JOBS
@@ -104,7 +105,40 @@ def tables(data, reference):
                 engine = ENGINES[row["engine"]]
                 yield (f'| {NAMES[name]} · {count} | {engine} · {len(row["values"])} | {METRICS[task["primary"]]} '
                        f'| {score(old["center"][0])} → {detail(row)} | {score(cost[1])} | {score(cost[2])} '
-                       f'| {cost[3]:.3f} | {cost[4]:.2f} | {cost[10]:.3f} | {cost[13]:.3f} | {cost[5]:.2f} |')
+                        f'| {cost[3]:.3f} | {cost[4]:.2f} | {cost[10]:.3f} | {cost[13]:.3f} | {cost[5]:.2f} |')
+
+
+def cost_flags(data, reference):
+    # Column numbers follow report.observations: seconds, MiB and microseconds.
+    checks = [(3, "Fit s", .25, 1.), (4, "Fit MiB", .10, 16.), (5, "Serve MiB", .10, 4.),
+              (10, "One row µs", .25, 1.), (13, "64 rows µs", .25, 10.)]
+    for group in ("main", "followup"):
+        for name, task in data[group].items():
+            earlier = observations(reference[group][name])
+            for current, old in zip(observations(task), earlier, strict=True):
+                for i, unit, relative, absolute in checks:
+                    pairs = [(x[i], y[i]) for x, y in zip(old["values"], current["values"], strict=True)]
+                    before, after = [median(v) for v in zip(*pairs)]
+                    flagged = sum(b - a >= max(absolute, relative * a) for a, b in pairs)
+                    if flagged > len(pairs) // 2 and after - before >= max(absolute, relative * before):
+                        yield (group, name, current["engine"], unit, before, after, flagged, len(pairs))
+
+
+def costs(data, reference):
+    yield "## Cost increases to investigate"
+    yield ""
+    flags = list(cost_flags(data, reference))
+    yield (f'**{len(flags)} flags** against the original supervised study. Both the median and a '
+           'majority of matching seeds must cross the [screening thresholds](README.md#cost-screen). '
+           'Clocks come from separate runs on a shared host. A flag alone cannot establish a regression.')
+    if not flags:
+        return
+    yield ""
+    yield "| Track · split | Model | Cost ↑ | Earlier → fresh | Change | Seeds flagged |"
+    yield "|---|---|---|---:|---:|---:|"
+    for group, name, engine, unit, before, after, count, n in flags:
+        yield (f"| {group} · {NAMES[name]} | {ENGINES[engine]} | {unit} | {before:,.3f} → {after:,.3f} "
+               f"| {100 * (after / before - 1):+.1f}% | {count}/{n} |")
 
 
 def resources(data):
@@ -123,7 +157,15 @@ def resources(data):
         for i, item in enumerate(attempts, 1):
             why = "no sealed result" if item is None else (
                 item["stop"] or f'exit {item["exit"]}, failed to verify')
-            yield f"* {job}, attempt {i}: {why}."
+            details = "" if item is None else (
+                f' Wall {item["wall_s"]:.2f} s; sampled group {item["sampled_group_bytes"]/MIB:,.1f} MiB; '
+                f'minimum free disk {item["minimum_free_bytes"]/MIB:,.1f} MiB.')
+            yield f"* {job}, attempt {i}: {why}.{details}"
+    for job in JOBS:
+        for i, item in enumerate([*failures.get(job, []), procs.get(job)], 1):
+            if item and "allocator" in item:
+                env = " ".join(f"{k}={v}" for k, v in sorted(item["allocator"].items()))
+                yield f"* {job}, attempt {i}: macOS allocator settings `{env}`."
     yield ""
     yield "| Job | Start UTC | Wall s | Highest group sample MiB | Lowest free disk sample MiB |"
     yield "|---|---|---:|---:|---:|"
@@ -160,6 +202,8 @@ def render(data, reference, label, digest):
                'This counts the original recipes only. Folds and related targets are not independent datasets.')
         yield ""
     yield from comparison(data, reference)
+    yield ""
+    yield from costs(data, reference)
     yield ""
     yield from tables(data, reference)
     yield ""

@@ -82,6 +82,17 @@ def supervised(task, original, folder):
                 preparation_s=task["preparation_s"], runs=[trial(row) for row in task["runs"]])
 
 
+def process_record(folder):
+    path = folder / "process.json"
+    if not path.exists():
+        return None
+    record = read(path)
+    note = folder.with_name(folder.name.replace("attempt-", "allocator-") + ".json")
+    if note.exists():
+        record["allocator"] = read(note)
+    return record
+
+
 def collect(root, reference):
     preflight(root, reference)
     data = dict(manifest=read(root / "pass.json"), samples=read(root / "samples.json"),
@@ -93,11 +104,10 @@ def collect(root, reference):
         for path in attempts(root, job):
             if path != folder:
                 check(not (path / "receipt.json").exists(), f"duplicate result: {job}")
-                record = path / "process.json"
-                data["failures"].setdefault(job, []).append(read(record) if record.exists() else None)
+                data["failures"].setdefault(job, []).append(process_record(path))
         if folder is None:
             continue
-        process = read(folder / "process.json")
+        process = process_record(folder)
         result = evidence(job, folder, reference)
         check(result == read(folder / "result.json"), f"{job}: changed private evidence")
         data["processes"][job] = dict(**process, receipt=sha(folder / "receipt.json"))
@@ -214,6 +224,49 @@ def companions(data, reference):
         validate_tracks(reference, records, data["samples"])
 
 
+def check_processes(data):
+    manifest = data["manifest"]
+    limit, reserve = (v * 2**20 for v in manifest["guard_mib"])
+    intervals = []
+    for key in data["processes"].keys() | data["failures"].keys():
+        failures = data["failures"].get(key, [])
+        attempts = [*failures, data["processes"].get(key)]
+        prior = None
+        for i, p in enumerate(attempts):
+            if p is None:
+                continue  # unsealed attempt or job not completed yet
+            success = i == len(failures)
+            fields = {"started", "exit", "stop", "wall_s", "samples", "sampled_group_bytes",
+                      "minimum_free_bytes"}
+            if success:
+                fields.add("receipt")
+                check(valid_sha(p["receipt"]) and p["exit"] == 0 and p["stop"] is None
+                      and p["sampled_group_bytes"] < limit and p["minimum_free_bytes"] >= reserve, key)
+            if "allocator" in p:
+                fields.add("allocator")
+                settings = p["allocator"]
+                check(manifest["system"][0] == "Darwin" and settings
+                      and settings.keys() <= {"MallocLargeCache", "MallocAggressiveMadvise",
+                                              "MallocSpaceEfficient"}
+                      and all(v in ("0", "1") for v in settings.values()), "unexpected allocator settings")
+            check(p.keys() == fields and type(p["exit"]) is int and positive(p["wall_s"])
+                  and all(type(p[k]) is int and p[k] >= 0 for k in
+                          ("samples", "sampled_group_bytes", "minimum_free_bytes"))
+                  and (p["samples"] or p["sampled_group_bytes"] == 0), "process measurements")
+            if p["stop"] == "group RSS":
+                check(p["sampled_group_bytes"] >= limit, "unexplained RSS stop")
+            elif p["stop"] == "disk reserve":
+                check(p["minimum_free_bytes"] < reserve, "unexplained disk stop")
+            else:
+                check(p["stop"] in (None, "host pressure", "wall limit"), "unknown stop condition")
+            start = datetime.fromisoformat(p["started"])
+            check(start.utcoffset() == timedelta() and (prior is None or prior <= start), "attempt order")
+            prior = start + timedelta(seconds=p["wall_s"])
+            intervals.append((start, prior))
+    intervals.sort()
+    check(all(a[1] <= b[0] for a, b in zip(intervals, intervals[1:])), "overlapping jobs")
+
+
 def validate(data, reference, *, partial=False):
     manifest = data["manifest"]
     check(set(data) == {"manifest", "samples", "processes", "failures", "main", "followup", "companions"}
@@ -240,15 +293,7 @@ def validate(data, reference, *, partial=False):
           and list(data["followup"]) == (FOLLOW if "followup" in jobs else []), "incomplete coverage")
     check(data["failures"].keys() <= set(JOBS) and all(data["failures"].values()), "failure ledger")
     companions(data, reference)
-    end = None
-    for key, p in sorted(data["processes"].items(), key=lambda item: item[1]["started"]):
-        check(valid_sha(p["receipt"]) and p["exit"] == 0 and p["stop"] is None and positive(p["wall_s"])
-              and type(p["samples"]) is int and p["samples"] >= 0
-              and 0 <= p["sampled_group_bytes"] < manifest["guard_mib"][0] * 2**20
-              and p["minimum_free_bytes"] >= manifest["guard_mib"][1] * 2**20, key)
-        start = datetime.fromisoformat(p["started"])
-        check(start.utcoffset() == timedelta() and (end is None or start >= end), "overlapping jobs")
-        end = start + timedelta(seconds=p["wall_s"])
+    check_processes(data)
     for group in ("main", "followup"):
         for name, task in data[group].items():
             old = reference[group][name]

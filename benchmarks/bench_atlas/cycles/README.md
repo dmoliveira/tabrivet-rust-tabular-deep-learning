@@ -50,6 +50,26 @@ into paired latency claims. For an optimization, compare matched inputs in
 alternating fresh processes; require unchanged quality and disclose costs
 that got worse.
 
+### Cost screen
+
+For each supervised split and engine, compare to the same seeds in the
+original study. Flag an increase only if the median and a strict majority
+of individual seeds clear **both** limits:
+
+| Cost | Relative increase | Absolute increase |
+|---|---:|---:|
+| Fit wall | 25% | 1 s |
+| Training peak RSS | 10% | 16 MiB |
+| Serving peak RSS | 10% | 4 MiB |
+| Warm single p95 | 25% | 1 µs |
+| Warm batch-64 p95 | 25% | 10 µs |
+
+These are review thresholds, chosen during the first pass to surface
+material changes without ranking fractions of a microsecond. A 1/1 flag
+has no replication. Keep all observations in the tables, including those
+below the thresholds. Use a new alternating comparison to investigate a
+flag before attributing it to a version.
+
 ## Replay
 
 Use macOS or Linux, Python 3.12, and the [pinned environments and previous
@@ -103,6 +123,12 @@ On Linux the pressure check uses available host memory, not container limits.
 On failure inspect `tasks/JOB/attempt-*/stderr`, `stdout` and `process.json`.
 After resolving the cause, use `run --jobs JOB --retry`; this creates another
 attempt and preserves the earlier one. A complete receipt is never replaced.
+If a Darwin retry uses special allocator settings, record the environment
+before launching it in `tasks/JOB/allocator-NNN.json`, using the attempt
+number. The reporter accepts only `MallocLargeCache`, `MallocAggressiveMadvise`
+and `MallocSpaceEfficient` with string values `"0"` or `"1"`. It lists the
+settings alongside successful and failed attempts. This file documents the
+environment; set the variables separately when running the command.
 
 ## Generate and verify a report
 
