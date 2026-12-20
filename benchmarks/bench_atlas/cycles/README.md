@@ -1,5 +1,23 @@
 # Bench Atlas · full passes
 
+| Pass · UTC | Rust release | Jobs | Changed supervised scores | Changed companion primary values | Cost flags |
+|---|---|---:|---:|---:|---:|
+| [001 · 20 Dec 2026](001.md) · [JSON](001.json) | `81a7af8` | 58/58 | 0/227 | 0/33 | [12](001.md#cost-increases-to-investigate) |
+
+**Pass 001.** All 227 model and test-output digests matched. The reference
+ridge model on Forest Cover again had one probe margin outside tolerance
+without a class change. Both native training flags were on Bike Sharing;
+see the [paired replay protocol](bike.md). The [run log](001.md#run-log)
+includes the dense HIGGS disk stop and the pilot memory stop. The pilot
+retry used the listed macOS allocator settings. The highest successful
+group sample was 3,817.4 MiB.
+
+To reproduce that pass, use the workers and dataset drivers at `81a7af8`
+with `cycle.py` and `cycle_guard.py` from `8698905`. That version of the
+pass fingerprint covers the workload scripts and excludes the supervisor.
+Later passes pin the supervisor as well. Use the current reporting scripts
+to verify archived results.
+
 **Decision before cycle 001.** Can we reproduce the published quality at the
 current Rust revision, find changed predictions and reduce measured resource
 costs? Retain the first valid observation, including slow ones. Investigate
@@ -152,7 +170,8 @@ Keep the first report and its failed-attempt history when a later pass
 changes an answer.
 
 With no arguments, `cycle_report.py` checks all archived pairs offline using
-only standard-library Python 3.11+. It cross-checks the recorded schedules,
+only standard-library Python 3.11+. It rejects reused job receipts and
+cross-checks the recorded schedules,
 quality and resource limits, then regenerates the Markdown and its SHA-256
 link to the aggregate. Rechecking raw scores, request samples or row order
 requires the private run or a new replay.

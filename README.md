@@ -1266,7 +1266,8 @@ test accuracy rose from **85.99% to 90.32%** with numeric ramps, versus
 [replay guide](benchmarks/bench_atlas/) covers splits, fit time, request
 latency, peak RAM and checks against earlier runtimes. Compare both
 [XGBoost serving interfaces](benchmarks/bench_atlas/scores.md#in-place-requests)
-before drawing conclusions about latency. Data stays local.
+before drawing conclusions about latency. [Full pass reports](benchmarks/bench_atlas/cycles/)
+track changes in predictions, resource use and failed attempts. Data stays local.
 
 On the same three held-out building geometries, [native ridge regression](benchmarks/bench_atlas/ridge/)
 reduced heating RMSE from **5.27 to 3.87** and cooling RMSE from **5.99 to 4.20**
