@@ -9,6 +9,7 @@ from statistics import mean, pstdev
 from companions import SPECIAL, published_tracks, validate_tracks
 from cycle import (COMPANIONS, EVENTS, EXAMPLES, JOBS, MAIN, VECTORS,
                    check_fit_cpu, evidence, history, preflight)
+from cycles.companion_times import phases as companion_phases
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
 from ieee_report import minimum_elapsed_ns
 
@@ -337,6 +338,8 @@ def validate(data, reference, *, partial=False):
     check(data["failures"].keys() <= set(JOBS) and all(data["failures"].values()), "failure ledger")
     companions(data, reference)
     check_processes(data)
+    for job, record in data["companions"].items():
+        companion_phases(job, record, data["processes"][job]["wall_s"])
     check(len({p["receipt"] for p in data["processes"].values()}) == len(jobs), "reused job receipt")
     seen = set()
     for group in ("main", "followup"):
