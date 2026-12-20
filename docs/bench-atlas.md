@@ -26,6 +26,8 @@ one fit: logistic regression for text, ridge for the other tasks. Ridge
 returns scores rather than probabilities, so it has no log loss here.
 
 [Full results and timings](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/scores.md)
+· [Results for each complete run](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/bench_atlas/cycles)
+· [Compare quality and five costs per engine](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/cycles/engines.md)
 · [Paired ranges](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/sensitivity-scores.md)
 · [Data, code and replay](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/bench_atlas)
 · [Notebook](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/compare.ipynb)
@@ -538,6 +540,13 @@ step and eight reference-only. The other six entries below have no model score.
 | [SciFact](story-search.md) | BM25 NDCG@10 0.66168 | All 300 top-100 lists matched an independent scorer. |
 | [SIFT1M and GloVe](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/atlas_vectors) | Recall@10 0.99935 and 0.99999 | Exhaustive search, 10,000 queries each. Cutoff ties still count as misses. |
 | [RCV1-v2](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_stream/native.md) | Micro-F1 0.47279 | SciPy fit the centroids. Rust matched all 80,470,295 decisions, including two inactive topics. |
+
+**Recommendation follow-ups.** On OTTO, [likely next products](repeats.md#try-likely-next-products)
+raised weighted Recall@20 to 0.90018. With a global time cutoff on
+[RetailRocket](repeats.md#does-the-rule-work-across-visits), the same
+rule reached 0.24729 Recall@20. For cosine, [separate searches from
+popularity fallbacks](inverted-cosine.md#skip-products-that-cannot-score-above-zero)
+when estimating serving costs.
 
 **HIGGS follow-up.** Almost all 28 input values are present on each row.
 We tried a [dense network](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_higgs/dense.yaml)

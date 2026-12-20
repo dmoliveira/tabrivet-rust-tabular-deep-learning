@@ -172,6 +172,14 @@ to 21.8 µs**. Median worker peak RAM rose from **157.3 to 162.2 MiB**.
 All 246,746 lists matched the original search, including popularity
 fallbacks. [See the three pairs and Amazon replay](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/atlas_events).
 
+**How often did the index run?** In pass 004, only 1,250 of 14,212
+Amazon All Beauty requests had a known last product. Those searches
+used **91.82%** of measured request time. Their p95 was **6.875 µs**
+versus **0.583 µs** for all requests, including popularity fallback.
+Use [search latency](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/cycles/recommendations.md#latency-by-pass)
+to compare index implementations. To fill a list from browsing history,
+[try likely next products](repeats.md#try-likely-next-products).
+
 ## When does the switch pay off?
 
 For **2,877 products and Float32**, choose Postings if you can spare

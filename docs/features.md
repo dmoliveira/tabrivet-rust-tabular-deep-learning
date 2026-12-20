@@ -45,6 +45,8 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Some products sold out | [`search_within`](#recommend-only-available-products) limits both sources before their top votes. |
 | A single shopper | `index.session()` [reuses one caller’s buffers](indexing.md#one-shopper-at-a-time). |
 | Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
+| Large catalog, a few successors per product | `NextItems::after(id)` borrows a [ranked list of likely next products](repeats.md#try-likely-next-products). |
+| Observed user and movie ratings | [`ratings::Config::fit`](ranking.md#predict-a-star-rating) learns biases and optional factors without allocating a user × movie matrix. |
 | Recent history | `SuffixBuilder` [counts next events](#use-more-than-one-click) after paths of different lengths, storing only observed combinations. |
 | Unordered baskets | `Associations::fit(&history, budget)?` estimates [support, confidence and lift](#is-a-pair-more-common-than-chance). |
 

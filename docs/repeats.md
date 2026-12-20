@@ -156,6 +156,58 @@ added 43,443 hits, for **0.86705**. Just **80** of the extra hits were
 orders. Here “new” means *not previously seen in the session*, unlike
 the purchase history used in the Online Retail study above.
 
+## Try likely next products
+
+What should come after `[2, 0]`? The shopper has already seen product
+2, so offering it again in a third slot would waste space. Learn what
+usually follows 0, skip products already on the shelf and use popularity
+only for the remaining places.
+
+```rust
+use tabrivet::ranking::{NextItems, RecentItems};
+// Three independent sessions: 0→2→1, 0→1 and 0→2.
+let events = [0, 2, 1, 0, 1, 0, 2];
+let budget = NextItems::fit_bytes(5, events.len(), 3)?;
+let next = NextItems::fit(5, &[0, 3, 5, 7], &events, 3, budget)?;
+assert_eq!(next.after(0), [2, 1]);
+assert!(next.after(1).is_empty()); // no edge across sessions
+let mut shelf = RecentItems::new(4)?;
+shelf.set_history(&[2, 0]);
+assert_eq!(shelf.fill_from([next.after(0), &[3, 4]]), [0, 2, 1, 3]);
+# Ok::<(), anyhow::Error>(())
+```
+
+The offsets `[0, 3, 5, 7]` split the training events into three
+histories. Twice a shopper moved from 0 to 2 and once from 0 to 1.
+`NextItems` ignores self-transitions and breaks count ties by smaller
+product ID. Hold out the targets before fitting. For an unknown last
+product, `after` returns an empty slice.
+
+On [OTTO](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_temporal/successors-scores.md),
+trying successors before popularity raised weighted Recall@20 from
+**0.867053 to 0.900179**. Both lists kept all **5,145,937** recent-item
+hits. Orders for products new to the session rose from 80 hits to
+**1,703** out of 15,488. The index kept 98.99 MiB after fitting with a
+937.72 MiB buffer budget. Each session held out its last event, so a
+training event in one session could come after another session’s test.
+
+For separate click, cart and order lists, call `set_history` once,
+then `shelf.extend_prefix(next.after(last))` once. Now call `fill` with
+each action’s popularity list. Use each result before the next call.
+Sharing the prefix cut list generation time by a median **31.2%** in
+[four paired runs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_temporal/shared-scores.md).
+All 773,986,740 positions matched in each run.
+
+### Does the rule work across visits?
+
+With a common time cutoff on **RetailRocket**, item cosine scored
+0.192440 Recall@20, recent items with popularity scored 0.203741,
+and adding successors reached **0.247292**. The last change raised hits
+on products new to the shopper from 2,122 to 12,870. On **All Beauty**,
+the successor list found just one more new product than cosine: six
+gains and five losses. [Compare repeat and first-time hits](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_events/history-scores.md)
+before choosing a rule for your store.
+
 ## Let RankNet fill the shelf
 
 ```sh
