@@ -14,10 +14,11 @@
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
 [Native ridge vs LSQR](ridge/scores.md) · [Rust ridge example](ridge/) ·
 [Predict a rating in Rust](../../docs/ranking.md#predict-a-star-rating) ·
-[MovieLens factor protocol](ratings/protocol.md) ·
+[MovieLens biases vs factors](ratings/scores.md) · [Rust example and replay](ratings/) ·
 [ESC-50 training percentile protocol](percentiles/protocol.md) ·
 [Notebook](compare.ipynb) · [Full pass reports and replay instructions](cycles/) ·
 [TabRivet vs XGBoost and sklearn](cycles/engines.md) ·
+[Warm batches vs full test exports](cycles/exports.md) ·
 [Recommendation quality and time by route](cycles/recommendations.md) ·
 [OTTO repeat and new-product hits](cycles/sessions.md) ·
 [Recurring costs and prediction changes](cycles/trends.md)
@@ -80,6 +81,7 @@ python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
 python3 -B benchmarks/bench_atlas/ridge/summary.py
 python3 -B benchmarks/bench_atlas/ridge/wide.py
+python3 -B benchmarks/bench_atlas/ratings/summary.py
 python3 -B benchmarks/bench_atlas/cycles/trends.py
 python3 -B benchmarks/bench_atlas/cycles/bike.py
 python3 -B benchmarks/bench_atlas/cycles/margin_replay.py
