@@ -7,7 +7,7 @@ from companions import SPECIAL, published_tracks, validate_tracks
 from cycle import (COMPANIONS, EVENTS, EXAMPLES, JOBS, MAIN, TEMPORAL, VECTORS,
                    check_fit_cpu, evidence, history, preflight)
 from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint, positive
-from cycle_timeline import PROCESS_CLOCK, check_order, finish, observe_handoff, utc
+from cycle_timeline import PROCESS_CLOCK, check_order, check_result_receipt, file_hash, finish, observe_handoff, utc
 from cycles.companion_times import phases as companion_phases
 from cycles.event_replay import check_replay
 from cycles.higgs_replay import check_dense, check_pilot, check_pilot_runtime, check_stream
@@ -333,7 +333,9 @@ def validate(data, reference, *, partial=False):
     companions(data, reference)
     check_processes(data)
     for job, record in data["companions"].items():
-        companion_phases(job, record, data["processes"][job]["wall_s"])
+        process = data["processes"][job]
+        companion_phases(job, record, process["wall_s"])
+        check_result_receipt(data["manifest"], job, process, file_hash(record))
     check(len({p["receipt"] for p in data["processes"].values()}) == len(jobs), "reused job receipt")
     seen, requests = set(), set()
     fields = {"sha256", "score_serve_s"}

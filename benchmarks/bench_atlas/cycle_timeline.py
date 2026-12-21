@@ -32,6 +32,19 @@ def file_hash(value):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def check_result_receipt(manifest, job, record, result_hash):
+    """Check a companion or legacy handoff seal. Neither includes private fit clocks."""
+    process = {k: v for k, v in record.items() if k not in ("receipt", "allocator", "handoff")}
+    seal = {"job": job, "pass": file_hash(manifest)}
+    # The request-hash protocol changed the order of these two fields.
+    if "request_hashes" in manifest:
+        seal.update(process=file_hash(process), result=result_hash)
+    else:
+        seal.update(result=result_hash, process=file_hash(process))
+    check(isinstance(result_hash, str) and valid_sha(result_hash) and record.get("receipt") == file_hash(seal),
+          f"{job}: receipt mismatch")
+
+
 def observe_handoff(folder, following):
     """Only available on the original volume, before copying the private files."""
     def stamp(seconds):
@@ -56,10 +69,7 @@ def check_handoff(manifest, job, record, following):
     next_job, other = following
     for key, row, digest in ((job, record, note["result_sha256"]),
                              (next_job, other, note["next_result_sha256"])):
-        process = {k: v for k, v in row.items() if k not in ("receipt", "allocator", "handoff")}
-        seal = {"job": key, "pass": file_hash(manifest), "result": digest, "process": file_hash(process)}
-        check(isinstance(digest, str) and valid_sha(digest) and row.get("receipt") == file_hash(seal),
-              "handoff receipt mismatch")
+        check_result_receipt(manifest, key, row, digest)
     start = utc(record["started"])
     projected = start + timedelta(seconds=record["wall_s"])
     check(job != next_job and start < finish(record) < utc(note["result_written"])

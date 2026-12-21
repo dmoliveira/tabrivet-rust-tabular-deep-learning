@@ -214,6 +214,16 @@ into paired latency claims. For an optimization, compare matched inputs in
 alternating fresh processes; require unchanged quality and disclose costs
 that got worse.
 
+The offline checker rebuilds each of the **23 companion receipts** from
+the full job result, process record and pass manifest. This binds scores
+and timings to the recorded workers even in a partial report. Recreate each
+file as compact JSON in its original key order with a final newline.
+The receipt keys are `job`, `pass`, `process`, `result`; before
+`request_hashes`, `result` came before `process`. The last three values
+are file digests. Exclude `receipt` and the separate `allocator` and
+`handoff` notes from the process file. Supervised fits have reduced public
+records and still need private inputs to rebuild their receipts.
+
 **HIGGS.** The [pilot table](durations.md#higgs) shows the input layout of
 the one-epoch online classifier alongside each worker’s peak RSS. For
 earlier workers, match `workers.atlas_higgs` to the binary built from the
