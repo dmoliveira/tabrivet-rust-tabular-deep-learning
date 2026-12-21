@@ -134,8 +134,16 @@ GroupLens data local. Each catalogue link lists the provider and terms.
 The complete snapshot used **60 files, 17,493,516,889 bytes** before
 unpacking: 52 matched upstream pins and receipts, eight competition ZIPs
 matched local receipts. The inventory also checked 13 sample outputs,
-24 prepared CSVs, 24 ID files and two group files. It rejects drift or
-unaccounted files. Run it for the full snapshot, not a Bike-only replay:
+24 prepared CSVs, 24 ID files and two group files. It rejects drift,
+duplicate row IDs within a split, shared IDs or groups across splits,
+and unaccounted files.
+
+The [inventory](inventory.py) hashes each file through a 256 KiB buffer.
+It checks one dataset at a time, using one byte per row to track split
+membership. All 1,199,793 prepared IDs fit their dataset's row range.
+The largest membership array is 581,012 bytes for Forest Cover. Signed
+or out-of-range IDs use a separate dictionary. These sizes describe
+the buffers, not process RSS. Run the inventory for the full snapshot:
 
 ```sh
 mkdir -p runs/atlas

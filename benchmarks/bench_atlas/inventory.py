@@ -18,15 +18,36 @@ def load(path):
 def measure(path):
     h = hashlib.sha256()
     size = 0
+    block = memoryview(bytearray(256 << 10))
     with path.open("rb") as f:
-        for block in iter(lambda: f.read(4 << 20), b""):
-            size += len(block)
-            h.update(block)
+        while n := f.readinto(block):
+            size += n
+            h.update(block[:n])
     return dict(name=path.name, bytes=size, sha256=h.hexdigest())
 
 
 def matches(file, pin):
     return all(file[k] == pin.get(k) for k in ("bytes", "sha256"))
+
+
+def check_ids(path, expected, marks, overflow, split):
+    """Read train then test. Count a shared ID only on its first test occurrence."""
+    count = shared = 0
+    duplicate = False
+    with path.open("rb") as lines:
+        for count, key in enumerate(map(int, lines), 1):
+            if 0 <= key < len(marks):
+                previous = marks[key]
+                marks[key] = split
+            else:
+                # Preserve exact integer identity for sparse or signed IDs.
+                previous = overflow.get(key, 0)
+                overflow[key] = split
+            if previous == split:
+                duplicate = True
+            elif previous:
+                shared += 1
+    return count == expected and not duplicate, shared
 
 
 def check_prepared(folder, profile, files, issues):
@@ -37,8 +58,13 @@ def check_prepared(folder, profile, files, issues):
             Counter((f["bytes"], f["sha256"]) for f in files) !=
             Counter((f["bytes"], f["sha256"]) for f in profile["inputs"])):
         issues.append("profile revision or inputs differ")
-    ids, groups = {}, {}
-    for split in ("train", "test"):
+    # Use one byte of split membership per row in the pinned profiles.
+    # Never size a buffer from an ID in an unverified file.
+    rows = sum(profile[k]["target"]["rows"] for k in ("train", "test"))
+    marks = bytearray(rows)
+    overflow, groups = {}, {}
+    shared_ids = 0
+    for number, split in enumerate(("train", "test"), 1):
         spec = profile[split]
         for kind in ("csv", "ids", "groups"):
             path = folder / (split + "." + kind)
@@ -52,24 +78,29 @@ def check_prepared(folder, profile, files, issues):
             checked[kind] += 1
             if f["sha256"] != spec.get(key) or (kind == "csv" and f["bytes"] != spec["csv_bytes"]):
                 issues.append("profile mismatch: " + path.name)
-            if kind != "csv":
+            if kind == "ids":
+                valid, shared_ids = check_ids(path, spec["target"]["rows"], marks, overflow, number)
+                if not valid:
+                    issues.append("count or uniqueness mismatch: " + path.name)
+            elif kind == "groups":
                 seen = set()
                 count = 0
                 with path.open("rb") as lines:
-                    for line in lines:
-                        count += 1
-                        seen.add(int(line) if kind == "ids" else line.strip())
-                if count != spec["target"]["rows"] or (kind == "ids" and len(seen) != count):
+                    for count, line in enumerate(lines, 1):
+                        seen.add(line.strip())
+                if count != spec["target"]["rows"]:
                     issues.append("count or uniqueness mismatch: " + path.name)
-                (ids if kind == "ids" else groups)[split] = seen
+                groups[split] = seen
     result = dict(split=profile["split"],
                   reported_test_rows_matching_training=profile.get("test_rows_matching_training"))
-    for label, sets in (("ids", ids), ("groups", groups)):
-        if len(sets) == 2:
-            shared = len(sets["train"] & sets["test"])
-            result["shared_" + label] = shared
-            if shared:
-                issues.append("shared " + label)
+    if checked["ids"] == 2:
+        result["shared_ids"] = shared_ids
+        if shared_ids:
+            issues.append("shared ids")
+    if len(groups) == 2:
+        result["shared_groups"] = len(groups["train"] & groups["test"])
+        if result["shared_groups"]:
+            issues.append("shared groups")
     return result, checked
 
 
