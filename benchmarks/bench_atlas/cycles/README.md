@@ -3,6 +3,7 @@
 [History across passes](trends.md) tracks changes in models, checkpoints and
 predictions. Compare [TabRivet with each reference engine](engines.md),
 [model sizes, loading and first predictions](startup.md),
+[single versus batch cost per row](batch-cost-scores.md),
 [cosine search with popularity fallback](recommendations.md),
 [OTTO repeat and new-product hits](sessions.md),
 [time by job and processing step](durations.md),
@@ -203,6 +204,32 @@ The full-pass workers require positive request times. The offline wall
 check counts at least 1 ns for each request below the median rank: 255
 singles and 63 batches. It uses the recorded p50, p95 and p99 as lower
 bounds from each rank onward, then adds load and first-call time.
+
+### Time per row
+
+In [passes 001–004](batch-cost-scores.md), batching the same 64 inputs
+reduced mean time per row for every seed in every pass on 25 of 34 main
+TabRivet splits, 33 for XGBoost and 34 for sklearn. MovieLens took
+24.5–25.8% as much time per row in batches on the native path. In pass
+004, ECG5000, Home Credit and Santander cost more per row in batches.
+No split met the [repeat threshold](batch-cost.md) for higher batch cost.
+The workers always measured singles first.
+
+Run `python3 -B benchmarks/bench_atlas/cycles/batch_cost.py` offline to
+check the report against the four archives, including each serving wall
+and the bounds implied by p50, p95 and p99. In [the JSON](batch-cost.json)
+each model has two `[total_ns, tail_ns, sha256]` records: singles, then
+batches. The tail sums the slowest 26 singles or seven batches. Only the
+original private pass directories contain every interval. With those
+directories, check the job receipts and recompute the totals and hashes
+in a new directory:
+
+```sh
+python3 -B benchmarks/bench_atlas/cycles/batch_cost.py \
+  --runs runs/atlas-cycle-001 runs/atlas-cycle-002 runs/atlas-cycle-003 runs/atlas-cycle-004 \
+  --collect runs/batch-cost
+cmp runs/batch-cost/batch-cost.json benchmarks/bench_atlas/cycles/batch-cost.json
+```
 
 ### Elapsed time and UTC order
 
