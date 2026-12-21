@@ -10,9 +10,10 @@ from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint, po
 from cycle_timeline import PROCESS_CLOCK, check_order, finish, observe_handoff, utc
 from cycles.companion_times import phases as companion_phases
 from cycles.event_replay import check_replay
-from cycles.higgs_replay import check_dense, check_higgs_runtime, check_pilot, check_stream
+from cycles.higgs_replay import check_dense, check_pilot, check_pilot_runtime, check_stream
 from cycles.scifact_replay import check_scifact
 from cycles.session_replay import check_sessions
+from cycles.stream_replay import check_stream_runtime, check_topics
 from cycles.vector_replay import check_search
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
 from request_clocks import clocks as request_time
@@ -212,20 +213,24 @@ def companions(data, reference):
                                                   "numeric_nulls", "log_loss", "fit_s")), key)
         elif key == "beir":
             check_scifact(rec, old, data["manifest"], data["processes"][key]["wall_s"])
-        elif key in ("higgs", "pilot"):
-            check_higgs_runtime(key, rec, old, data["manifest"])
+        elif key == "pilot":
+            check_pilot_runtime(rec, data["manifest"])
+        elif key in ("higgs", "rcv1", "uplift"):
+            check_stream_runtime(key, rec, old, reference["catalogue"][key],
+                                 data["manifest"], data["processes"][key]["wall_s"])
+            if key == "higgs":
+                check_stream(rec["results"], rec["workload_s"])
+        elif key == "topics":
+            rcv1 = records.get("rcv1", prior["rcv1"])
+            check_topics(rec, rcv1["results"], data["processes"][key]["wall_s"])
         elif key == "dense":
             check(rec["partitions"] == old["partitions"], "dense split")
             validate_trial(trial(rec["run"]), old["run"])
-        elif key == "uplift":
-            check(rec["results"]["strata"] == old["results"]["strata"], "uplift strata")
     if set(records) == set(COMPANIONS):
         validate_tracks(reference, records, data["samples"], baseline=prior)
     else:
         check_sessions(records, reference["catalogue"]["otto"]["files"][0]["sha256"], prior)
         digest = reference["catalogue"]["higgs"]["files"][0]["sha256"]
-        if "higgs" in records:
-            check_stream(records["higgs"]["results"])
         if "pilot" in records:
             check_pilot(records["pilot"], digest)
         if "dense" in records:

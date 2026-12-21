@@ -188,6 +188,23 @@ query buffers. The query percentiles cover three timed rounds after one
 warm-up round. The checker bounds build time plus the minimum time for
 900 serial calls by the job wall. It does not infer a mean from p95.
 
+**Streaming references.** For [HIGGS, RCV1 and Criteo uplift](../../atlas_stream/),
+check each compressed size and digest in filename order and match the
+runtime to the pass. Fit and prediction must fit inside the workload
+clock. RCV1 threshold selection is part of fitting. For Criteo, recompute
+the 80% and 90% split boundaries within each treatment × conversion
+group. On each holdout, random AUUC is half the conversion-rate difference.
+Ranking treated conversions first and control conversions last gives the
+upper limit on area. Reversing that order gives the lower limit.
+
+**RCV1 topic replay.** The [Rust worker](../../atlas_stream/native.md)
+compares all 781,265 × 103 decisions to SciPy at 0.18. Check zero differences,
+the label counts and both F1 scores. The 101 active centroids have 49,885
+postings, a 778,188-byte index and 4,848 bytes of session buffers. With 98
+blocks the reported ranks are 49, 94 and 98. They bound the total time
+from both sides, since p99 is the maximum. The rate must recover an integer
+nanosecond total that fits alongside index construction in the job wall.
+
 When the manifest includes `request_hashes`, each supervised job seals its
 fit, export and serving records before the next job starts. Compare the
 whole fit record with the result, allowing for model hashes added at export.

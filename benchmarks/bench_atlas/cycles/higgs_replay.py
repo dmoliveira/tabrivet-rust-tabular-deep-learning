@@ -1,6 +1,8 @@
 """Check the three HIGGS protocols against the same ordered labels, even in partial passes."""
 from math import isclose, isfinite, log
 
+from cycle_clocks import positive
+from cycles.companion_times import balance
 from evidence import HERE, check, exact, scores, sha, valid_sha
 
 ROWS = (10_000_000, 500_000, 500_000)
@@ -25,14 +27,18 @@ def check_loss(accuracy, loss, rows):
           "HIGGS correct count or log loss")
 
 
-def check_stream(stream):
+def check_stream(stream, workload_s=None):
     # The streaming networks train on the pilot's validation rows too.
     check(counts([stream[k] for k in ("train", "test", "train_positive", "test_positive")],
                  (sum(ROWS[:2]), ROWS[2], sum(POSITIVES[:2]), POSITIVES[2]))
           and stream["variants"].keys() == {"combined", "low", "derived"}, "HIGGS streaming split")
+    spent = 0.0
     for row in stream["variants"].values():
         check_auc(row["roc_auc"])
-        check(min(row["fit_s"], row["test_rows_s"]) > 0, "HIGGS streaming clocks")
+        check(positive(row["fit_s"]) and positive(row["test_rows_s"]), "HIGGS streaming clocks")
+        spent += row["fit_s"] + ROWS[2] / row["test_rows_s"]
+    if workload_s is not None:
+        balance(workload_s, spent)
 
 
 def check_pilot(pilot, digest):
@@ -97,20 +103,9 @@ def check_dense(dense, digest):
         check(0 < p50 <= p95 <= p99, "HIGGS latency order")
 
 
-def check_higgs_runtime(job, record, original, manifest):
+def check_pilot_runtime(record, manifest):
     packages = manifest["packages"]
     versions = dict(python=manifest["python"], sklearn=packages["scikit-learn"],
                     **{k: packages[k] for k in ("numpy", "scipy", "pandas")})
-    if job == "pilot":
-        check([record["platform"], record["arch"]] == manifest["system"]
-              and all(record[k] == v for k, v in versions.items()), "HIGGS pilot runtime")
-    else:
-        cpus = record["system"][2]
-        check(job == record["task"] == "higgs" and record["direction"] == "higher"
-              and type(record["compressed"][0]["bytes"]) is int
-              and all(record[k] == original[k] for k in ("metadata_sha256", "compressed"))
-              and record["system"][:2] == manifest["system"] and type(cpus) is int and cpus > 0
-              and ("fit_cpu" not in manifest or cpus == manifest["fit_cpu"]["logical_cpus"])
-              and record["versions"] == versions and min(record["load_1m_start_end"]) >= 0
-              and type(record["process_peak_bytes"]) is int and record["process_peak_bytes"] > 0,
-              "HIGGS streaming source or runtime")
+    check([record["platform"], record["arch"]] == manifest["system"]
+          and all(record[k] == v for k, v in versions.items()), "HIGGS pilot runtime")

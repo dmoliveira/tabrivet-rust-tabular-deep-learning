@@ -4,6 +4,7 @@ from statistics import mean, median, pstdev
 
 from cycles.higgs_replay import check_dense, check_pilot, check_stream
 from cycles.session_replay import check_sessions
+from cycles.stream_replay import check_rcv1, check_stream_source, check_topics, check_uplift
 from evidence import BASE, HERE, SEEDS, VERSIONS, check, read, sha, source, valid_sha
 
 BENCH = HERE.parent
@@ -35,8 +36,8 @@ def check_direct(data):
     return api["runs"]
 
 
-def check_higgs(digest, stream, replay):
-    check_stream(stream)
+def check_higgs(digest, stream, replay, workload_s=None):
+    check_stream(stream, workload_s)
     check_pilot(replay["pilot"], digest)
     check_dense(replay["dense"], digest)
 
@@ -59,6 +60,7 @@ def published_tracks():
 
 def validate_tracks(data, records, samples, *, baseline=None):
     catalogue = data["catalogue"]
+    previous = baseline or records
     main = {source(k) for k in data["main"]}
     check(len(main) == 28 and main.isdisjoint(OTHER) and main | OTHER.keys() == catalogue.keys(),
           "catalogue assignment")
@@ -91,18 +93,15 @@ def validate_tracks(data, records, samples, *, baseline=None):
             check(rec["shards"] == 1 and rec["log_loss"] is None and rec["fit_s"] is None, key)
     for key in ("rcv1", "uplift", "higgs"):
         rec = records[key]
-        check(sorted(r["sha256"] for r in rec["compressed"]) ==
-              sorted(r["sha256"] for r in catalogue[key]["files"]), key)
+        check_stream_source(key, rec, previous[key], catalogue[key])
         ref = rec["results"]
         if key == "rcv1":
-            native = records["topics"]
-            check(native["different"] == 0 and native["rows"] == ref["test"] and all(
-                native[k] == ref[k] for k in ("predicted", "actual", "correct", "threshold", "micro_f1", "macro_f1"))
-                and native["micro_f1"] == 2 * native["correct"] / (native["actual"] + native["predicted"]), key)
+            check_rcv1(rec, previous[key])
+            check_topics(records["topics"], ref)
         elif key == "uplift":
-            check([sum(r) for r in ref["strata"]] == ref["rows"], key)
+            check_uplift(rec, previous[key])
         else:
-            check_higgs(digest(key), ref, records)
+            check_higgs(digest(key), ref, records, rec["workload_s"])
     for key in ("sift", "glove"):
         rec = records[key]
         check(rec["sha256"] == digest(key) and rec["scipy"]["ordered_matches_of_10"] == 10
