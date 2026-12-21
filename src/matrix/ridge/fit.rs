@@ -1,7 +1,7 @@
 //! Conjugate gradients on the centered, regularized normal equations.
 //! Each operator application visits the original rows once. No stored
 //! transpose, centered matrix, Gram matrix or row-sized scratch.
-use super::{CsrMatrix, DenseMatrix, Ridge, sparse_dot, sparse_rows};
+use super::{CsrMatrix, DenseMatrix, Ridge, RidgeClassifier, sparse_dot, sparse_rows};
 use anyhow::{Context, Result, bail, ensure};
 
 /// CPU solver settings. Prefer similarly scaled features: poorly conditioned
@@ -24,6 +24,21 @@ pub struct Fit {
     pub iterations: usize,
     /// Recomputed from the input rows before returning the model.
     pub relative_residual: f64,
+}
+
+/// Convergence diagnostics follow [`RidgeClassifier::models`] order.
+#[derive(Debug)]
+pub struct ClassFit {
+    pub model: RidgeClassifier,
+    pub iterations: Vec<usize>,
+    pub relative_residuals: Vec<f64>,
+}
+
+fn zeros(width: usize) -> Result<Vec<f64>> {
+    let mut values = Vec::new();
+    values.try_reserve_exact(width)?;
+    values.resize(width, 0.);
+    Ok(values)
 }
 
 impl Config {
@@ -55,42 +70,129 @@ impl Config {
 
     /// Fit one continuous target per dense row, in matrix order.
     pub fn fit(self, x: &DenseMatrix, y: &[f32], max_bytes: usize) -> Result<Fit> {
-        self.solve(Design::Dense(x), y, max_bytes)
+        self.regression(Design::Dense(x), y, max_bytes)
     }
 
     /// Fit one continuous target per CSR row. Omitted entries are zeros,
     /// including when computing the intercept.
     pub fn fit_sparse(self, x: &CsrMatrix, y: &[f32], max_bytes: usize) -> Result<Fit> {
-        self.solve(Design::Sparse(x), y, max_bytes)
+        self.regression(Design::Sparse(x), y, max_bytes)
     }
 
-    fn solve(self, x: Design<'_>, y: &[f32], max_bytes: usize) -> Result<Fit> {
-        let (rows, width) = match x {
-            Design::Dense(m) => m.shape(),
-            Design::Sparse(m) => m.shape(),
-        };
+    fn regression(self, x: Design<'_>, y: &[f32], max_bytes: usize) -> Result<Fit> {
+        let (rows, width) = x.shape();
         let bytes = self.fit_bytes(width)?;
         ensure!(bytes <= max_bytes, "ridge fit requires {bytes} bytes");
         ensure!(y.len() == rows && rows > 0, "ridge target count mismatch");
         ensure!(y.iter().all(|v| v.is_finite()), "non-finite ridge target");
 
-        let zeros = || -> Result<Vec<f64>> {
-            let mut values = Vec::new();
-            values.try_reserve_exact(width)?;
-            values.resize(width, 0.);
-            Ok(values)
-        };
-        let mut means = zeros()?;
+        let mut means = zeros(width)?;
         x.means(&mut means, rows);
-        let average = y.iter().map(|&v| f64::from(v)).sum::<f64>() / rows as f64;
-        let mut coefficients = zeros()?;
-        let mut residual = zeros()?;
-        let mut direction = zeros()?;
-        let mut product = zeros()?;
+        self.solve(&x, &means, |i| f64::from(y[i]))
+    }
+
+    /// Fit buffers for one binary or `classes` multiclass models. Includes
+    /// the returned models and diagnostics plus four shared-width vectors.
+    /// No storage proportional to the number of training rows.
+    pub fn classifier_bytes(self, features: usize, classes: usize) -> Result<usize> {
+        ensure!(classes >= 2, "expected at least two classes");
+        let models = if classes == 2 { 1 } else { classes };
+        let first = self.fit_bytes(features)?;
+        let per_model = size_of::<Ridge>() + size_of::<usize>() + size_of::<f64>();
+        (models - 1)
+            .checked_mul(features)
+            .and_then(|n| n.checked_mul(size_of::<f64>()))
+            .and_then(|n| n.checked_add(first))
+            .and_then(|n| n.checked_add(models.checked_mul(per_model)?))
+            .filter(|&n| n <= isize::MAX as usize)
+            .context("ridge classifier workspace size overflow")
+    }
+
+    /// Fit one-vs-rest margins from dense rows. Each class ID in
+    /// `0..classes` must occur in the training labels.
+    pub fn fit_classifier(
+        self,
+        x: &DenseMatrix,
+        labels: &[usize],
+        classes: usize,
+        max_bytes: usize,
+    ) -> Result<ClassFit> {
+        self.classify(Design::Dense(x), labels, classes, max_bytes)
+    }
+
+    /// Fit the same margins directly on CSR rows, including implicit zeros.
+    pub fn fit_classifier_sparse(
+        self,
+        x: &CsrMatrix,
+        labels: &[usize],
+        classes: usize,
+        max_bytes: usize,
+    ) -> Result<ClassFit> {
+        self.classify(Design::Sparse(x), labels, classes, max_bytes)
+    }
+
+    fn classify(
+        self,
+        x: Design<'_>,
+        labels: &[usize],
+        classes: usize,
+        max_bytes: usize,
+    ) -> Result<ClassFit> {
+        let (rows, width) = x.shape();
+        let bytes = self.classifier_bytes(width, classes)?;
+        ensure!(
+            bytes <= max_bytes,
+            "ridge classifier requires {bytes} bytes"
+        );
+        ensure!(
+            labels.len() == rows && rows >= classes,
+            "invalid label count"
+        );
+        ensure!(labels.iter().all(|&k| k < classes), "class ID out of range");
+        let first = usize::from(classes == 2);
+        let n = classes - first;
+        let mut iterations = Vec::new();
+        iterations.try_reserve_exact(n)?;
+        iterations.resize(n, 0);
+        // Reuse the diagnostics buffer for class coverage before solving.
+        for &label in labels {
+            if label >= first {
+                iterations[label - first] += 1;
+            }
+        }
+        ensure!(
+            !iterations.contains(&0) && (first == 0 || iterations[0] < rows),
+            "missing ridge training class"
+        );
+        let mut means = zeros(width)?;
+        x.means(&mut means, rows);
+        let mut models = Vec::new();
+        models.try_reserve_exact(n)?;
+        let mut relative_residuals = Vec::new();
+        relative_residuals.try_reserve_exact(n)?;
+        for (j, steps) in iterations.iter_mut().enumerate() {
+            let class = j + first;
+            let fit = self.solve(&x, &means, |i| if labels[i] == class { 1. } else { -1. })?;
+            models.push(fit.model);
+            *steps = fit.iterations;
+            relative_residuals.push(fit.relative_residual);
+        }
+        Ok(ClassFit {
+            model: RidgeClassifier::from_models(models)?,
+            iterations,
+            relative_residuals,
+        })
+    }
+
+    fn solve(self, x: &Design<'_>, means: &[f64], target: impl Fn(usize) -> f64) -> Result<Fit> {
+        let (rows, width) = x.shape();
+        let average = (0..rows).map(&target).sum::<f64>() / rows as f64;
+        let mut coefficients = zeros(width)?;
+        let mut residual = zeros(width)?;
+        let mut direction = zeros(width)?;
+        let mut product = zeros(width)?;
         let recompute = |w: &[f64], out: &mut [f64]| {
-            x.apply(&means, w, out, |i, fitted| {
-                f64::from(y[i]) - average - fitted
-            });
+            x.apply(means, w, out, |i, fitted| target(i) - average - fitted);
             add(out, w, -self.alpha);
             dot(out, out)
         };
@@ -100,7 +202,7 @@ impl Config {
         let mut iterations = 0;
         direction.copy_from_slice(&residual);
         while squared > 0. {
-            x.apply(&means, &direction, &mut product, |_, projection| projection);
+            x.apply(means, &direction, &mut product, |_, projection| projection);
             add(&mut product, &direction, self.alpha);
             let curvature = dot(&direction, &product);
             ensure!(
@@ -133,7 +235,7 @@ impl Config {
                 squared = next;
             }
         }
-        let intercept = average - dot(&means, &coefficients);
+        let intercept = average - dot(means, &coefficients);
         Ok(Fit {
             model: Ridge::from_parameters(coefficients, intercept)?,
             iterations,
@@ -194,6 +296,13 @@ enum Design<'a> {
 }
 
 impl Design<'_> {
+    fn shape(&self) -> (usize, usize) {
+        match self {
+            Self::Dense(x) => x.shape(),
+            Self::Sparse(x) => x.shape(),
+        }
+    }
+
     fn means(&self, sums: &mut [f64], rows: usize) {
         match self {
             Self::Dense(x) => {

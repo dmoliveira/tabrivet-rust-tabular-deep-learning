@@ -1,4 +1,4 @@
-//! Single-target ridge regression for dense and sparse feature matrices.
+//! Ridge regression and classification for dense and sparse feature matrices.
 //!
 //! Minimize the **sum** of squared errors plus `alpha * ||weights||²`,
 //! with an unpenalized intercept. Inputs are finite f32 values in feature
@@ -17,16 +17,21 @@
 //! # Ok::<(), anyhow::Error>(())
 //! ```
 //!
+//! For classification, [`RidgeClassifier`] returns one margin per class,
+//! not probabilities. Use the largest margin, with lower IDs winning ties.
+//!
 //! Fitting needs the default `train` feature. Restoring coefficients and
 //! predicting also work in inference-only builds. Budgets count new numeric
 //! buffers, excluding input data, spare capacity, allocator overhead and stack.
 use super::{CsrMatrix, DenseMatrix};
 use anyhow::{Result, ensure};
 
+mod classifier;
+pub use classifier::RidgeClassifier;
 #[cfg(feature = "train")]
 mod fit;
 #[cfg(feature = "train")]
-pub use fit::{Config, Fit};
+pub use fit::{ClassFit, Config, Fit};
 
 /// One coefficient per input column, plus a bias. A model trained on CSR
 /// can score dense inputs in the same feature order and vice versa.
@@ -61,12 +66,7 @@ impl Ridge {
 
     /// Score dense rows. The output requires eight bytes per row.
     pub fn predict(&self, x: &DenseMatrix, max_bytes: usize) -> Result<Vec<f64>> {
-        let products = x.rows().map(|row| {
-            row.iter()
-                .zip(&self.coefficients)
-                .map(|(&v, w)| f64::from(v) * w)
-                .sum()
-        });
+        let products = x.rows().map(|row| dense_dot(row, &self.coefficients));
         self.scores(x.shape(), max_bytes, products)
     }
 
@@ -96,6 +96,13 @@ impl Ridge {
         }
         Ok(values)
     }
+}
+
+fn dense_dot(row: &[f32], weights: &[f64]) -> f64 {
+    row.iter()
+        .zip(weights)
+        .map(|(&v, w)| f64::from(v) * w)
+        .sum()
 }
 
 fn sparse_rows(x: &CsrMatrix) -> impl Iterator<Item = &[(u32, f32)]> {

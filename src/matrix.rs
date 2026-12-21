@@ -23,7 +23,7 @@
 //! Evaluate a score matrix with [`CsrMatrix::report_recommendations`] or
 //! split hits into repeats and discoveries with [`CsrMatrix::report_discovery`].
 //! To learn from sparse rows directly, use [`classifier`].
-//! For a continuous target, [`ridge`] fits a linear model on dense or CSR rows.
+//! [`ridge`] fits a continuous target or one-vs-rest class margins on dense or CSR rows.
 //!
 //! ```
 //! use tabrivet::matrix::{CsrMatrix, DenseMatrix};
