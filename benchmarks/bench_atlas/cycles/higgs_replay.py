@@ -3,7 +3,7 @@ from math import isclose, isfinite, log
 
 from cycle_clocks import positive
 from cycles.companion_times import balance
-from evidence import HERE, check, exact, scores, sha, valid_sha
+from evidence import HERE, check, check_auc_pairs, exact, scores, sha, valid_sha
 
 ROWS = (10_000_000, 500_000, 500_000)
 POSITIVES = (5_299_505, 265_111, 264_507)
@@ -14,10 +14,7 @@ def counts(values, expected):
 
 
 def check_auc(auc):
-    # A positive/negative pair contributes 0, 1/2 (tie) or 1.
-    pairs = POSITIVES[2] * (ROWS[2] - POSITIVES[2])
-    check(0 <= auc <= 1 and abs(auc - round(auc * (2 * pairs)) / (2 * pairs)) <= 1e-12,
-          "HIGGS AUC inconsistent with test pair count")
+    check_auc_pairs(auc, ROWS[2] - POSITIVES[2], POSITIVES[2], "HIGGS")
 
 
 def check_loss(accuracy, loss, rows):

@@ -5,6 +5,7 @@ from statistics import mean, median, pstdev
 from cycles.higgs_replay import check_dense, check_pilot, check_stream
 from cycles.session_replay import check_sessions
 from cycles.stream_replay import check_rcv1, check_stream_source, check_topics, check_uplift
+from cycles.temporal_replay import check_temporal
 from evidence import BASE, HERE, SEEDS, VERSIONS, check, read, sha, source, valid_sha
 
 BENCH = HERE.parent
@@ -80,17 +81,9 @@ def validate_tracks(data, records, samples, *, baseline=None):
         rec = records["churn" if key == "rel" else key]
         check(rec["verified_bytes"] == catalogue[key]["source_bytes"] and rec["wall_s"] > 0
               and rec["peak_rss_mib"] > 0, key)
-        if key == "otto":
-            check({"otto", "session", "fill"} <= records.keys(), "missing OTTO policy")
-            check_sessions(records, digest(key), baseline or records)
-        elif key == "rel":
-            check([rec["splits"][p]["rows"] for p in ("train", "val", "test")] ==
-                  [p["rows"] for p in data["main"]["rel"]["partitions"].values()], key)
-        elif key == "m5":
-            check(len(rec["levels"]) == 12 and isclose(rec["wrmsse"],
-                  mean(v["weighted_rmsse"] for v in rec["levels"].values())), key)
-        else:
-            check(rec["shards"] == 1 and rec["log_loss"] is None and rec["fit_s"] is None, key)
+    check({"otto", "session", "fill"} <= records.keys(), "missing OTTO policy")
+    check_sessions(records, digest("otto"), previous)
+    check_temporal(records, previous, data)
     for key in ("rcv1", "uplift", "higgs"):
         rec = records[key]
         check_stream_source(key, rec, previous[key], catalogue[key])

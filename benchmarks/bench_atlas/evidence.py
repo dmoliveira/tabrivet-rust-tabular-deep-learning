@@ -77,6 +77,15 @@ def exact(comparison):
     return all(comparison[k] == 0 for k in ("max_abs", "decisions_changed", "outside_tolerance"))
 
 
+def check_auc_pairs(auc, negatives, positives, name):
+    # Every positive/negative pair contributes zero, half (tie) or one.
+    check(all(type(n) is int and n > 0 for n in (negatives, positives)), f"{name} test classes")
+    units = 2 * negatives * positives
+    check(type(auc) in (int, float) and 0 <= auc <= 1
+          and abs(auc - round(auc * units) / units) <= 1e-12,
+          f"{name} AUC inconsistent with test pair count")
+
+
 def scores(metrics, counts):
     cm = metrics["confusion"]
     n = sum(counts)

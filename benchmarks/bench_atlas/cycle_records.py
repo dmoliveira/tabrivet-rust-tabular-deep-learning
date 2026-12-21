@@ -14,6 +14,7 @@ from cycles.higgs_replay import check_dense, check_pilot, check_pilot_runtime, c
 from cycles.scifact_replay import check_scifact
 from cycles.session_replay import check_sessions
 from cycles.stream_replay import check_stream_runtime, check_topics
+from cycles.temporal_replay import check_temporal
 from cycles.vector_replay import check_search
 from evidence import FOLLOW, HERE, check, read, sha, valid_sha
 from request_clocks import clocks as request_time
@@ -205,12 +206,6 @@ def companions(data, reference):
             check_replay(rec, old, data["manifest"]["python"], data["processes"][key]["wall_s"])
         elif key in VECTORS:
             check_search(key, rec, old, data["manifest"], data["processes"][key]["wall_s"])
-        elif key == "m5":
-            check(sum(r["series"] for r in rec["levels"].values()) == rec["all_series"] == 42840
-                  and all(rec[k] == old[k] for k in ("bottom_series", "history_days", "horizon")), key)
-        elif key == "click":
-            check(all(rec[k] == old[k] for k in ("rows", "shards", "positives", "categorical_nulls",
-                                                  "numeric_nulls", "log_loss", "fit_s")), key)
         elif key == "beir":
             check_scifact(rec, old, data["manifest"], data["processes"][key]["wall_s"])
         elif key == "pilot":
@@ -229,6 +224,7 @@ def companions(data, reference):
     if set(records) == set(COMPANIONS):
         validate_tracks(reference, records, data["samples"], baseline=prior)
     else:
+        check_temporal(records, prior, reference)
         check_sessions(records, reference["catalogue"]["otto"]["files"][0]["sha256"], prior)
         digest = reference["catalogue"]["higgs"]["files"][0]["sha256"]
         if "pilot" in records:

@@ -810,6 +810,15 @@ ties. It also checks the pilot's 20-round patience, the dense model's
 earliest validation minimum and whether the reported errors are possible
 at the stated log loss. These checks apply to partial passes too.
 
+The [temporal checks](temporal_replay.py) verify the series count at
+each M5 level and recompute WRMSSE as the equal-weight mean of the 12
+level scores. For RelBench churn they match the split sizes to the
+supervised task, check that the 91-day outcomes do not overlap and test
+ROC-AUC against the 138,485 negatives and 213,400 positives. Criteo
+Click Logs contributes one parser check: 1,529,035 rows, 49,044 positive
+labels, 13 numeric and 26 categorical fields. Nulls and empty strings
+have separate counts. This shard contributes no fit or log loss.
+
 For HIGGS and the six temporal jobs, the measured phases must fit their
 enclosing timers. The checker recomputes
 OTTO recall from clicks, carts and orders and reconciles popularity,
