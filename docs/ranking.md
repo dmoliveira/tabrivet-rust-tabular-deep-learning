@@ -178,6 +178,39 @@ For serving, save the two ID maps alongside `fit.model.parameters()`.
 and `predict` work without the `train` feature.
 [See the MovieLens split and its cold movies](bench-atlas.md#what-the-split-can-hide).
 
+### Rate a movie with no history
+
+If the movie is new but you know its genres, `ColdItems` can adjust
+the viewer’s usual rating. Fit it on the same training ratings as the
+factor model. Keep using the factor model for movies it knows.
+
+Continue the example above. The first training movie has tags 0 and 1,
+the second has only tag 1. The new movie has only tag 0.
+
+```rust,ignore
+use tabrivet::ranking::ratings::ColdItems;
+
+let tags: &[&[u32]] = &[&[0, 1], &[1]];
+let bytes = ColdItems::fit_bytes(2, 2)?;
+let cold = ColdItems::fit(&fit.model, &train, tags, 2, 10., bytes)?;
+let prediction = cold.predict(0, &[0])?;
+assert_eq!(cold.predict(0, &[])?, fit.model.predict(0, u32::MAX)?);
+```
+
+List the training movies in ID order. Within a movie, sort the tag IDs
+and remove duplicates. For each genre, measure how far viewers’ ratings
+fall above or below their usual scores. The `10.` gives the overall
+offset the weight of ten ratings when estimating one viewer’s offset.
+A new viewer gets the training mean plus the overall genre offsets,
+averaged across the movie’s tags. For serving, keep the user and tag
+maps with `cold.parameters()`.
+
+On MovieLens, only 36 of 20,000 official test ratings needed this
+fallback. To test it on more ratings, we [held out whole movies](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/ratings/cold-items-scores.md)
+from both training and validation. Using personal genres lowered RMSE
+from 1.08158 with the viewer’s usual score alone to 1.04890. Depending
+on the seed, 120–124 of 459 viewers had higher mean squared error.
+
 ## Rank car options
 
 The car recipe treats each combination of price, door count and boot size

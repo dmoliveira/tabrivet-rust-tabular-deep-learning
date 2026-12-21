@@ -69,6 +69,9 @@ average precision rose only from 0.43658 to 0.43967, still below 0.46631
 for trees. On random Concrete, ramps beat trees on mean RMSE but won
 only **one** of the three seed pairs against them.
 
+To try both encodings on your own data, [compare scalar inputs and ramps](tuning.md#compare-scalar-inputs-and-ramps)
+on the same validation rows and seeds.
+
 ### What the clocks include
 
 One CPU thread per release worker, on a shared Apple M5 Pro with 64 GiB.
@@ -83,6 +86,11 @@ and 128 batches of 64. A p95 of 3.334 µs means at least 95% of calls finished
 within that time in the median run. The main XGBoost path builds a fresh
 DMatrix per call to avoid cached answers. The scikit-learn path includes
 Python. These are local calls without network latency.
+
+For throughput, compare the total time divided by the number of rows
+instead of dividing p95 by the batch size. In [passes 002–005](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/cycles/batch/005.md),
+batching 64 rows cost less per row on every seed in every pass for
+26 of 34 native splits. The workers measured single rows first.
 
 ### Does the serving interface matter?
 
@@ -429,6 +437,19 @@ Porto Seguro uses Gini = 2 × ROC-AUC − 1. [More metric definitions](metrics.m
 
 {{#include ../design/bench-atlas.md}}
 
+## When does ridge win?
+
+The [Rust ridge classifier](features.md#classify-with-ridge) chose the
+same class as scikit-learn’s Float64 solver on all 16,604 test rows
+across four tasks. It beat the scalar network and XGBoost on Cancer
+and HAR. XGBoost led on Bank and ECG5000. Both ridge models missed
+all 22 examples of the last ECG class, which had just one training row.
+
+On HAR, Rust reached **0.96850 macro-F1**. Its median training peak was
+**52.66 MiB** versus 370.86 MiB for scikit-learn, but fitting took
+**28.38 seconds** versus 15.35. These are separate [follow-up fits](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/ridge/classification-scores.md)
+on the original splits. The interactive chart shows the original controls.
+
 ## What the split can hide
 
 * **Identity and time.** The twelve prepared exports contain 1,199,793
@@ -441,11 +462,14 @@ Porto Seguro uses Gini = 2 × ROC-AUC − 1. [More metric definitions](metrics.m
 * **Unseen movies.** MovieLens 100K keeps 68,000 ratings for fitting,
   12,000 for validation and all 20,000 official `u1.test` ratings.
   Every test viewer appears in training, but **36 ratings** refer to
-  unseen movies. The scalar network averaged 0.95510 RMSE, ridge 0.96206
-  and XGBoost 1.06074. This measures error on movies people rated.
-  It says little about finding movies they have yet to see.
-  [Fit a rating model in Rust](ranking.md#predict-a-star-rating) or
-  [inspect the separate bias and factor comparison plan](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/ratings/protocol.md).
+  unseen movies. A [rating model](ranking.md#predict-a-star-rating)
+  with [24 factors](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/ratings/scores.md)
+  averaged 0.94383 RMSE versus 0.95510 for the scalar network, 0.96206
+  for ridge and 1.06074 for XGBoost. On those 36 ratings, the
+  [personal genre fallback](ranking.md#rate-a-movie-with-no-history)
+  lowered RMSE from 1.25213 to 1.17290. Across the whole test that
+  moved RMSE only to 0.94365. This measures rating error on movies
+  people chose to rate, not retrieval from a catalogue.
 * **Variation across people.** On HAR the network averaged 0.93649
   macro-F1 across nine held-out participants, ranging from 0.8239 to
   0.9903 across participants and seeds. On Adult, the seed-42 model's
@@ -533,7 +557,7 @@ step and eight reference-only. The other six entries below have no model score.
 
 | Native study | Result | What limits the comparison? |
 |---|---|---|
-| [HIGGS](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/atlas_higgs) | ROC-AUC 0.76467 for sparse TabRivet, 0.80633 for trees and 0.80877 for sklearn MLP | 11 million rows, one seed, unequal training budgets. The MLP was fastest in the original pilot. |
+| [HIGGS](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/atlas_higgs) | ROC-AUC 0.76467 for the online classifier, 0.80633 for trees and 0.80877 for sklearn MLP | 11 million rows, one seed, unequal training budgets. The MLP was fastest in the original pilot. |
 | [Amazon All Beauty](inverted-cosine.md) | NDCG@10 0.00713 → 0.00839 | 91.2% of requests used the popularity fallback. |
 | [RetailRocket](inverted-cosine.md) | Recall@20 0.01182 → 0.19244 | Most purchased targets had previous interactions. |
 | [OTTO](repeats.md#fill-empty-slots-without-dropping-recent-items) | Weighted Recall@20 0.86655 for recent items, 0.85963 with reserved popularity slots, 0.86705 filling only vacancies | Last event per session, 97.24% of order targets previously seen in that session. |
@@ -548,8 +572,14 @@ rule reached 0.24729 Recall@20. For cosine, [separate searches from
 popularity fallbacks](inverted-cosine.md#skip-products-that-cannot-score-above-zero)
 when estimating serving costs.
 
-**HIGGS follow-up.** Almost all 28 input values are present on each row.
-We tried a [dense network](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_higgs/dense.yaml)
+**HIGGS input layout.** Almost all 28 inputs are nonzero. In [four alternating pairs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_higgs/layout-scores.md),
+[dense rows](features.md#train-directly-on-dense-rows) reduced the online
+classifier’s median peak from **2,411.53 to 1,338.09 MiB**. All 994
+parameters and 500,000 test probabilities matched. Fit time barely
+changed: 14.91 versus 14.90 seconds. These peaks cover the Rust worker
+alone. The driver and reference engines use additional memory.
+
+**HIGGS training budget.** We also tried a [different network](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/atlas_higgs/dense.yaml)
 on the same split. It reached **0.84156 ROC-AUC and 75.76% accuracy**.
 The Rust trainer streamed 10 million rows four times in 160.68 seconds,
 peaking at 14.22 MiB. Preparing the CSVs in Python took another 255.03

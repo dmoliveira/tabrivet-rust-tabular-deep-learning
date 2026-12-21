@@ -35,6 +35,8 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Dense product vectors and a different list per shopper | [`CosineIndex::search_within`](dense-filter.md#try-the-search-in-rust) scores only eligible rows, with Float32 or Int8 coordinates. |
 | Sparse product vectors, including zero and negative matches | [`SparseCosineIndex::session`](embeddings.md#keep-sparse-product-vectors-sparse) keeps the product rows compressed. Supply a CSR query and sorted eligible product IDs. |
 | Labeled short texts | [Fit a word dictionary and a classifier](#train-directly-on-sparse-rows), optionally adding [character triples](#recognize-part-of-a-new-word). |
+| Mostly nonzero measurements | [Train on dense rows](#train-directly-on-dense-rows) without allocating a second matrix. |
+| Class labels and a fixed memory budget | [Fit a ridge classifier](#classify-with-ridge) on dense or CSR rows. |
 | Two sparse inputs | `history.mul_sparse(&text, max_bytes)?` keeps every nonzero product in CSR. |
 | One sparse row at a time | `let mut product = text.product_session(max_bytes)?;` then `product.row(weights)?` or [`product.normalized_row(weights)?`](live-profiles.md#build-the-query-in-rust). The result borrows the workspace. |
 | A few matches per row | `profiles.mul_sparse_top_k(&index, k, max_bytes)?` keeps up to k positive scores. Use `mul_dense_top_k` for a dense index. |
@@ -47,6 +49,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Ordered clicks | `Transitions::probabilities()` gives a dense [current × next matrix](#from-clicks-to-transitions). |
 | Large catalog, a few successors per product | `NextItems::after(id)` borrows a [ranked list of likely next products](repeats.md#try-likely-next-products). |
 | Observed user and movie ratings | [`ratings::Config::fit`](ranking.md#predict-a-star-rating) learns biases and optional factors without allocating a user × movie matrix. |
+| A new movie with known genres | [`ColdItems`](ranking.md#rate-a-movie-with-no-history) estimates a rating from the viewer’s history with those genres. |
 | Recent history | `SuffixBuilder` [counts next events](#use-more-than-one-click) after paths of different lengths, storing only observed combinations. |
 | Unordered baskets | `Associations::fit(&history, budget)?` estimates [support, confidence and lift](#is-a-pair-more-common-than-chance). |
 
@@ -54,6 +57,50 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 rows) stores row offsets and sorted pairs of column IDs and values.
 Indices start at zero. An absent sparse value means **zero**. If missing
 and zero differ, model that distinction explicitly.
+
+### Train directly on dense rows
+
+If almost every feature is present, storing a column ID next to each
+value can cost more than keeping the zeros. Give the online classifier
+the same column order in training, validation and prediction.
+
+```rust
+use tabrivet::matrix::{DenseMatrix, classifier::{Architecture, Config}};
+let x = DenseMatrix::from_flat(2, vec![1., 0., 2., 1., -1., 0., -2., 1.])?;
+let valid = DenseMatrix::from_flat(2, vec![1.5, 0., -1.5, 0.])?;
+let config = Config::new(Architecture::Logistic, 2);
+let fit = config.fit_dense((&x, &[1, 1, 0, 0]), (&valid, &[1, 0]), 1024)?;
+let p = fit.model.predict_proba_dense(&valid, 128)?;
+assert!(p.row(0)?[1] > p.row(1)?[1]);
+# Ok::<(), anyhow::Error>(())
+```
+
+`fit_bytes` budgets the same training buffers for both layouts. Count
+the input matrices separately. With a ReLU layer, set `active_inputs`
+to the typical number of nonzero features per row. On [HIGGS](bench-atlas.md#beyond-the-three-engine-table),
+dense rows cut the online worker’s peak memory by 44.5%.
+
+### Classify with ridge
+
+Use ridge when you need a linear score for each class. In this example,
+the first row belongs to class 0, the second to class 1. The call to
+`decision_function` needs 32 bytes for four Float64 margins.
+
+```rust
+use tabrivet::matrix::{DenseMatrix, ridge::Config};
+let x = DenseMatrix::from_flat(1, vec![-1., 1.])?;
+let config = Config::new(2.);
+let budget = config.classifier_bytes(1, 2)?;
+let fit = config.fit_classifier(&x, &[0, 1], 2, budget)?;
+let margins = fit.model.decision_function(&x, 32)?;
+assert_eq!(margins, [0.5, -0.5, -0.5, 0.5]);
+assert_eq!(fit.model.class(&margins[..2])?, 0);
+# Ok::<(), anyhow::Error>(())
+```
+
+The largest margin wins. Ties go to the smaller class ID. Margins are
+not probabilities. For CSR inputs use `fit_classifier_sparse` and
+`decision_function_sparse`. [Compare the four classification tasks](bench-atlas.md#when-does-ridge-win).
 
 ### Train directly on sparse rows
 
