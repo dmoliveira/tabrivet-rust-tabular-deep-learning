@@ -51,6 +51,7 @@ jobs:
           python3 -B benchmarks/bench_atlas/ratings/summary.py
           python3 -B benchmarks/bench_atlas/ratings/cold_summary.py
           python3 -B benchmarks/bench_atlas/cycles/trends.py
+          python3 -B benchmarks/bench_atlas/cycles/progress.py
           python3 -B benchmarks/bench_atlas/cycles/batch_cost.py
           python3 -B benchmarks/bench_atlas/cycles/rolling_batch.py
           python3 -B benchmarks/bench_atlas/cycles/bike.py

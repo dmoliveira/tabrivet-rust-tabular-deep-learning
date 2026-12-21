@@ -24,6 +24,8 @@ jobs:
           persist-credentials: false
       - id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Verify the benchmark charts against every recorded pass
+        run: python3 -B benchmarks/bench_atlas/cycles/progress.py
       - run: cargo xtask docs
         env:
           PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}

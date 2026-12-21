@@ -1,5 +1,9 @@
 # Bench Atlas · full passes
 
+[Explore the passes on GitHub Pages](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmarks/).
+Pick a pass, switch reference engines or follow one of the 34 main splits
+through training, serving and scoring. The pass totals include all 58 jobs.
+
 [History across passes](trends.md) tracks changes in models, checkpoints and
 predictions. Compare [TabRivet with each reference engine](engines.md),
 [model sizes, loading and first predictions](startup.md),
@@ -999,3 +1003,18 @@ the history, job durations, serving percentiles, [engine comparisons](engines.md
 [recommendation routes](recommendations.md), [session results](sessions.md) and charts.
 With no arguments this checks every pair and all summaries
 offline. Number reports in time order, starting at `001` without gaps.
+
+### Rebuild the interactive charts
+
+Run `python3 -B benchmarks/bench_atlas/cycles/progress.py --write` after adding
+a pass. Commit the [Pages data](../../../docs/benchmarks/progress.json) with
+the report. The default check (omit `--write`) runs in CI and before a Pages
+deployment. It verifies the numbered reports and regenerates the public
+summary without accessing datasets, individual predictions or private logs.
+
+The comparison uses the same unrounded test means and median costs as
+[engines.md](engines.md). CPU is the median of each fit’s user plus system
+seconds, available from 004. Missing CPU and unsampled process groups stay
+null. A ratio on the dashboard is **reference cost divided by TabRivet
+cost**, the reciprocal of the percentages in the report. A ratio above 1
+favors TabRivet. Quality uses the direction of each split’s primary metric.
