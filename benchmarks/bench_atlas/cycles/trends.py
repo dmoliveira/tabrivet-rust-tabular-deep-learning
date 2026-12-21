@@ -13,6 +13,7 @@ from cycle_tracks import rows
 from cycles.durations import durations
 from cycles.engines import chart as engine_chart, engines
 from cycles.exports import chart as export_chart, exports
+from cycles.fit_clocks import fit_clocks
 from cycles.recommendations import chart as recommendation_chart, recommendations
 from cycles.sessions import chart as session_chart, sessions
 from cycles.startup import chart as startup_chart, startup
@@ -213,6 +214,7 @@ def render(passes, reference):
            "full scores, worker peaks, serving latency and retry log. "
            "[Compare p50, p95 and p99 on flagged requests](serving.md). "
            "[Compare job times, retries and gaps](durations.md). "
+           "[Compare elapsed and CPU time for training](fit-clocks-scores.md). "
            "[Compare TabRivet to each reference engine](engines.md). "
            "[Compare loading, first predictions and warm latency](startup.md). "
            "[Compare warm batches with full test exports](exports.md). "
@@ -279,6 +281,7 @@ if __name__ == "__main__":
     verified = dict(archive(files, base))
     for name, lines in (("trends.md", render(verified, base)), ("serving.md", serving(verified, base)),
                          ("durations.md", durations(verified)), ("memory.svg", memory_chart(verified)),
+                         ("fit-clocks-scores.md", fit_clocks(verified)),
                          ("engines.md", engines(verified)), ("engines.svg", engine_chart(verified)),
                          ("exports.md", exports(verified, base)), ("exports.svg", export_chart(verified)),
                          ("startup.md", startup(verified)), ("startup.svg", startup_chart(verified)),

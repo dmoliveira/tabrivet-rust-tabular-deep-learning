@@ -9,7 +9,7 @@ Each linked report covers 50 catalogue entries: 44 full-data evaluations, five p
 | [003](003.md) | `c52ed6f2` | 0 | 0 | 0 | 0 | 0 | 4 | 45 | 0 |
 | [004](004.md) | `3128ce02` | 0 | 0 | 0 | 0 | 0 | 5 | 41 | 0 |
 
-Flags count [supervised cost increases](README.md#cost-screen) by split, engine and cost. Native includes numeric ramps. Other flags are XGBoost and sklearn. Failed attempts count workload attempts, excluding setup. Click a pass number for the full scores, worker peaks, serving latency and retry log. [Compare p50, p95 and p99 on flagged requests](serving.md). [Compare job times, retries and gaps](durations.md). [Compare TabRivet to each reference engine](engines.md). [Compare loading, first predictions and warm latency](startup.md). [Compare warm batches with full test exports](exports.md). [Separate cosine search from popularity fallback](recommendations.md). [Compare repeat and new-product hits on OTTO](sessions.md).
+Flags count [supervised cost increases](README.md#cost-screen) by split, engine and cost. Native includes numeric ramps. Other flags are XGBoost and sklearn. Failed attempts count workload attempts, excluding setup. Click a pass number for the full scores, worker peaks, serving latency and retry log. [Compare p50, p95 and p99 on flagged requests](serving.md). [Compare job times, retries and gaps](durations.md). [Compare elapsed and CPU time for training](fit-clocks-scores.md). [Compare TabRivet to each reference engine](engines.md). [Compare loading, first predictions and warm latency](startup.md). [Compare warm batches with full test exports](exports.md). [Separate cosine search from popularity fallback](recommendations.md). [Compare repeat and new-product hits on OTTO](sessions.md).
 
 ## Resource-intensive jobs
 

@@ -8,6 +8,7 @@ predictions. Compare [TabRivet with each reference engine](engines.md),
 [cosine search with popularity fallback](recommendations.md),
 [OTTO repeat and new-product hits](sessions.md),
 [time by job and processing step](durations.md),
+[training wall time and worker CPU](fit-clocks-scores.md),
 [HIGGS and temporal timings](durations.md#inside-the-companion-jobs),
 [p50, p95 and p99 on flagged requests](serving.md),
 [peak group samples](memory.svg) and
@@ -297,6 +298,12 @@ Each report sums the two counters by model and shows the median per-fit
 CPU seconds beside each flagged fit wall time. The [cost screen](#cost-screen)
 still uses wall time. A wall/CPU gap alone cannot distinguish I/O waits,
 scheduling or other causes. Passes without this clock have no CPU estimate.
+
+The [fit comparison](fit-clocks-scores.md) adds up elapsed and CPU seconds
+for all 227 supervised fits. For adjacent passes with both clocks, the
+[matched-work screen](fit-clocks.md) asks whether the same seeds took
+longer **and** used more CPU. Run `python3 -B benchmarks/bench_atlas/cycles/trends.py`
+to check these tables offline.
 
 ### Cost screen
 
