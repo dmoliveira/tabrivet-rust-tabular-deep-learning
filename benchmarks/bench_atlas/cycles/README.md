@@ -786,9 +786,19 @@ only standard-library Python 3.11+. It rejects reused job receipts, duplicate
 split-clock digests and overlapping pass intervals. Matching XGBoost or
 sklearn file hashes must have matching byte counts. TabRivet records a
 content hash, which does not cover the entire file. Each split digest covers
-the private fit, score and serving records for all its models. The checker
-also rejects unexpected fields in runtime and supervised records before
-publication. It cross-checks schedules, quality and resource
+the private fit, score and serving records for all its models.
+
+Even when predictions change, the [holdout checks](holdout_scores.py)
+require an integer number of correct classifications. On binary tasks
+some split of those hits between the two classes must give the reported
+macro-F1. AUC must be possible with half credit for ties. For probability
+outputs, each mistake puts a lower bound on log loss and, for binary
+tasks, on the Brier score. For regression on *n* rows, RMSE must lie
+between MAE and √*n* × MAE. Rossmann's percentage error always uses
+the same 40,282 positive sales.
+
+The checker also rejects unexpected fields in runtime and supervised
+records before publication. It cross-checks schedules, quality and resource
 limits. For Amazon and RetailRocket it checks that requests with a known
 last product and requests served by popularity add up to the full replay.
 Recall and NDCG use the number of timestamp groups as weights. The worker

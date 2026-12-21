@@ -11,6 +11,7 @@ from cycle_timeline import PROCESS_CLOCK, check_order, finish, observe_handoff, 
 from cycles.companion_times import phases as companion_phases
 from cycles.event_replay import check_replay
 from cycles.higgs_replay import check_dense, check_pilot, check_pilot_runtime, check_stream
+from cycles.holdout_scores import check_holdout
 from cycles.scifact_replay import check_scifact
 from cycles.session_replay import check_sessions
 from cycles.stream_replay import check_stream_runtime, check_topics
@@ -354,6 +355,7 @@ def validate(data, reference, *, partial=False):
             walls = task["clocks"]["score_serve_s"]
             for row, base, (score_s, serve_s) in zip(task["runs"], old["runs"], walls, strict=True):
                 minimum = validate_trial(row, base, fit_cpu=data["manifest"].get("fit_cpu"))
+                check_holdout(row["metrics"], old["partitions"]["test"], base["metrics"])
                 check(positive(score_s) and positive(serve_s) and minimum <= serve_s * 1e9,
                       "impossible serving time")
     for job in jobs.intersection([*MAIN, "followup"]):
