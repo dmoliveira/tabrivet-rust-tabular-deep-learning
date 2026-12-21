@@ -4,6 +4,7 @@ from statistics import median
 from companions import SPECIAL, published_tracks
 from cycle import EVENTS, VECTORS
 from cycle_records import positive
+from cycles.higgs_replay import pilot_layout
 from evidence import check
 
 MIB = 2**20
@@ -79,7 +80,7 @@ def rows(name, rec):
                 yield (f"Stream · {variant}", f'{ref["test"]:,}', "ROC-AUC", score["roc_auc"], None,
                        score["fit_s"], rate(score["test_rows_s"]), peak)
     elif name == "pilot":
-        for key, label in (("tabrivet", "Rust CSR"), ("xgboost", "XGBoost"), ("sklearn", "sklearn MLP")):
+        for key, label in (("tabrivet", "Rust online"), ("xgboost", "XGBoost"), ("sklearn", "sklearn MLP")):
             row = rec["engines"][key]
             yield (label, f'{rec["rows"][2]:,}', "ROC-AUC", row["roc_auc"], None,
                    row["fit_s"], rate(row["test_rows_s"]), row["peak_rss_bytes"] / MIB)
@@ -106,6 +107,7 @@ def tracks(data, catalogue):
     prior = published_tracks()
     sources = dict(session="otto", fill="otto", topics="rcv1", pilot="higgs", dense="higgs", churn="rel")
     records = data["companions"]
+    layout = pilot_layout(data["manifest"]) if "pilot" in records else None
     methods = changed = 0
     for name, rec in records.items():
         label = catalogue[sources.get(name, name)]["name"]
@@ -113,6 +115,10 @@ def tracks(data, catalogue):
             method, count, metric, score, sd, fit, response, rss = current
             check(current[:3] == old[:3] and (metric in ("AUUC", "ARI") or score >= 0)
                   and positive(fit) and positive(rss), name)
+            # The input representation can change without changing the online
+            # algorithm. Keep the original CSR label for the archived reports.
+            if name == "pilot" and method == "Rust online":
+                method = {"CSR": "Rust CSR", "dense": "Rust online · dense"}.get(layout, method)
             methods += 1
             changed += score != old[3]
             spread = "" if sd is None else f" ± {sd:.6f}"
@@ -144,6 +150,9 @@ def tracks(data, catalogue):
         yield (f'* OTTO: popularity filled spare slots for {sum(p["fill_new_hits"] for p in parts):,} '
                f'new-product hits, retaining {sum(p["fill_repeat_hits"] for p in parts):,} repeat hits.')
     if "pilot" in records:
+        if layout == "dense":
+            yield ("* HIGGS: **Rust online · dense** uses [dense inputs](../../atlas_higgs/layout-scores.md) "
+                   "for one epoch in place of the original CSR inputs. **Rust dense** trains for four epochs on CSV.")
         for key, row in records["pilot"]["engines"].items():
             yield (f'* HIGGS pilot · {key}: accuracy {row["accuracy"]:.6f}, '
                    f'log loss {row["logloss"]:.6f}, 500,000-row inference {row["infer_s"]:.3f} s.')

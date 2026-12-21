@@ -8,6 +8,19 @@ from evidence import HERE, check, check_auc_pairs, exact, scores, sha, valid_sha
 ROWS = (10_000_000, 500_000, 500_000)
 POSITIVES = (5_299_505, 265_111, 264_507)
 
+# Early workers did not report the input layout. Match their executable
+# digests, never a pass number, RSS threshold or checkout's current default.
+PILOT_LAYOUTS = {
+    "2a94ac28e3a577ea25014e968ed277f79db6bb9520c80f0caf8bdd7c202f9e10": "CSR",
+    "eb40829444f11dcabc9c8576eae184f5de7e3b166a4ed19d4ed6bb49d84dee98": "CSR",
+    "bfff3f9a41351060075b263cce82787ab7735ac129eae386cf647ea6729a3786": "CSR",
+    "d34697229e4b194c05965cdb2467b262c2c56933e37f4d707bd674e8dcdfb8c1": "dense",
+}
+
+
+def pilot_layout(manifest):
+    return PILOT_LAYOUTS.get(manifest["workers"]["atlas_higgs"])
+
 
 def counts(values, expected):
     return tuple(values) == expected and all(type(v) is int for v in values)
