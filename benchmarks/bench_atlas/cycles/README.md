@@ -111,8 +111,9 @@ respectively. These are separate runs on a shared host.
 * **Largest relative increase.** On the [expanded Bike split](003.md#exploratory-follow-up--known-tests),
   sklearn batch p95 rose from 31.875 to 852.208 µs versus the original.
   Its median rose from 31.041 to 49.958 µs. This flag was absent in
-  pass 002, which used the same script, model and probe. The clocks
-  show a much wider spread in pass 003 but do not explain the cause.
+  pass 002, which used the same script, model and probe. None of the
+  [18 Bike ridge replays](expanded-scores.md#bike-ridge--slow-batches)
+  reached 852.208 µs. The cause of the earlier delay remains open.
 
 **Pass 002.** Every model, checkpoint and prediction digest matched both
 the original study and pass 001. Seven of the 40 cost flags recurred:
@@ -567,6 +568,18 @@ The sampled group peak was 183.45 MiB under a 768 MiB ceiling.
 
 ### Expanded inputs
 
+None of the five flags met the paired rule in the [30 triples](expanded-scores.md).
+Bike ridge batch p95 went from 13.896 to 28.000 µs, but just one of
+three pairs in each order crossed both limits. The only increase to
+meet the rule in the ten diagnostic comparisons was Bike ridge single-row
+p95 between 002 and 003, which ran identical Python scripts.
+
+Verify the [measurements](expanded.json) without downloading the data:
+
+```sh
+python3 -B benchmarks/bench_atlas/cycles/expanded.py
+```
+
 The [five additional flags](expanded.md) use 111 channels for Bike and
 30 for Concrete. Keep the saved [follow-up](../followup.md) models, test
 scores, probes and served outputs. Use the same three serving directories
@@ -584,7 +597,10 @@ python3 -B benchmarks/bench_atlas/cycles/expanded.py --fresh \
 The first launch timed out during admission. Host pressure stopped the
 second before it recorded any outputs and the third after three complete
 Bike tree triples. Its next worker wrote predictions but no timings.
-Only the nine completed processes have a full set of outputs and clocks.
+The fourth launch retained the nine completed processes and ran 81 more
+in 35.45 s, with a sampled group peak of 183.00 MiB under a 768 MiB limit.
+Batch p95 exceeded 1 ms in all nine retained tree processes and none of
+the 45 later tree processes. All 54 count in the comparison.
 
 To resume that collection, replace `--fresh` with `--recover STOPPED
 --reviewed SHA256` and choose a new destination. `STOPPED` is the original
