@@ -18,7 +18,7 @@ const AUDITED: &str = "7e23ca934163e659e6cc92a156a9ce7c82d6f7212182ef323a1de7211
 const PROTOCOL: &str = "272070ef317a1e05730c59d36233bf0bfbec66b4951e4ccca7bf6ef8b2edc8b3";
 // The archived plan binds the version of the local TabRivet path dependency too.
 const ARCHIVED_LOCK: &str = "3a935239ac451b4c5635e0864d33ac1bbba3704fc9c878c10f4e246f19cd2a2b";
-const LOCK: &str = "fa17c7cfabd8d490a89024aae12b3e0d8e431ead82fc8837270d668befc14516";
+const LOCK: &str = "36900e4d8534133577e089bc3aeba8361e13e8988b71a2f67fea13dea215b59d";
 const ISOLATION: &str = "2b0fea4a093d012e741542c11f587d25f94279d9dd9cef3169f81ccaba9a847d";
 const ENGINES: [&str; 3] = ["tabrivet", "tantivy", "bm25"];
 // Warm-up, then the six orders frozen in story-engines-protocol.md.
