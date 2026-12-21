@@ -1007,8 +1007,9 @@ offline. Number reports in time order, starting at `001` without gaps.
 ### Rebuild the interactive charts
 
 Run `python3 -B benchmarks/bench_atlas/cycles/progress.py --write` after adding
-a pass. Commit the [Pages data](../../../docs/benchmarks/progress.json) with
-the report. The default check (omit `--write`) runs in CI and before a Pages
+a pass. Commit the [Pages data](../../../docs/benchmarks/progress.json) and
+any changes to the [paired memory chart](../../../docs/assets/atlas-memory.svg)
+with the report. The default check (omit `--write`) runs in CI and before a Pages
 deployment. It verifies the numbered reports and regenerates the public
 summary without accessing datasets, individual predictions or private logs.
 

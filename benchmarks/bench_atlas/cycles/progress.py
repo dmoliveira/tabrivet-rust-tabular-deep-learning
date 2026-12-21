@@ -17,6 +17,40 @@ from evidence import SEEDS, check, read
 from report import METRICS, NAMES, observations, wins
 
 OUTPUT = HERE.parents[2] / "docs/benchmarks/progress.json"
+MEMORY = HERE.parents[2] / "docs/assets/atlas-memory.svg"
+
+
+def memory_chart():
+    """Paired studies have different scopes from the dashboard's whole-job samples."""
+    cases = [
+        ("M5", "Python evaluation", HERE.parents[1] / "atlas_temporal/m5-memory.json",
+         "worker", ("original", "blocked"), "peak_rss_mib", 1, "scores", 3),
+        ("Fashion-MNIST", "Python input reader", HERE / "fashion.json",
+         "method", ("original", "byte"), "peak_bytes", MIB, "split", 4),
+        ("HIGGS", "Rust online classifier", HERE.parents[1] / "atlas_higgs/layout.json",
+         "method", ("csr", "dense"), "peak_rss_bytes", MIB, "predictions_sha256", 4),
+    ]
+    yield '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 332" role="img" aria-labelledby="title">'
+    yield '<title id="title">Median peak resident memory in separate paired studies, MiB</title>'
+    yield '<rect width="760" height="332" rx="16" fill="#102529"/>'
+    yield '<g font-family="system-ui,sans-serif" fill="#f2f5ee" font-size="18">'
+    yield '<text x="24" y="37" font-size="22" font-weight="650">Median peak RAM · MiB</text>'
+    yield '<text x="485" y="37" fill="#ffab72">■ Before</text><text x="620" y="37" fill="#86e2bc">■ After</text>'
+    for i, (name, phase, path, key, methods, field, scale, digest, count) in enumerate(cases):
+        rows = [r for r in read(path)["trials"] if r["pair"] != 0]
+        check(len(rows) == 2 * count and len({r[digest] for r in rows}) == 1, f"{name}: unmatched output")
+        y = 90 + 90 * i
+        yield f'<text x="24" y="{y}" font-weight="650">{name}</text>'
+        yield f'<text x="24" y="{y+24}" fill="#aec3c2" font-size="16">{phase}</text>'
+        for j, (method, color) in enumerate(zip(methods, ("#ffab72", "#86e2bc"), strict=True)):
+            trials = [r for r in rows if r[key] == method]
+            check(sorted(r["pair"] for r in trials) == list(range(1, count+1)), f"{name}: pair coverage")
+            peak = median(r[field] for r in trials) / scale
+            check(0 < peak <= 3500, f"{name}: outside memory chart scale")
+            top = y - 18 + 26 * j
+            yield f'<rect x="212" y="{top}" width="{430*peak/3500:.2f}" height="16" rx="3" fill="{color}"/>'
+            yield f'<text x="734" y="{top+15}" text-anchor="end" fill="{color}">{peak:,.2f}</text>'
+    yield "</g></svg>"
 
 
 def split_info(key, task):
@@ -91,9 +125,10 @@ if __name__ == "__main__":
     parser.add_argument("--write", action="store_true", help="refresh the published aggregate")
     args = parser.parse_args()
     text = render()
-    if args.write:
-        OUTPUT.parent.mkdir(exist_ok=True)
-        OUTPUT.write_bytes(text.encode())
-    check(OUTPUT.read_bytes() == text.encode(), "stale Pages data: run cycles/progress.py --write")
+    for path, content in ((OUTPUT, text), (MEMORY, "\n".join(memory_chart()) + "\n")):
+        if args.write:
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(content.encode())
+        check(path.read_bytes() == content.encode(), f"{path.name}: run cycles/progress.py --write")
     dashboard = json.loads(text)
     print(f'Verified {len(dashboard["passes"])} passes × {len(dashboard["splits"])} main splits × 3 engines')

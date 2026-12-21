@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 332" role="img" aria-labelledby="title">
+<title id="title">Median peak resident memory in separate paired studies, MiB</title>
+<rect width="760" height="332" rx="16" fill="#102529"/>
+<g font-family="system-ui,sans-serif" fill="#f2f5ee" font-size="18">
+<text x="24" y="37" font-size="22" font-weight="650">Median peak RAM · MiB</text>
+<text x="485" y="37" fill="#ffab72">■ Before</text><text x="620" y="37" fill="#86e2bc">■ After</text>
+<text x="24" y="90" font-weight="650">M5</text>
+<text x="24" y="114" fill="#aec3c2" font-size="16">Python evaluation</text>
+<rect x="212" y="72" width="409.38" height="16" rx="3" fill="#ffab72"/>
+<text x="734" y="87" text-anchor="end" fill="#ffab72">3,332.17</text>
+<rect x="212" y="98" width="83.21" height="16" rx="3" fill="#86e2bc"/>
+<text x="734" y="113" text-anchor="end" fill="#86e2bc">677.30</text>
+<text x="24" y="180" font-weight="650">Fashion-MNIST</text>
+<text x="24" y="204" fill="#aec3c2" font-size="16">Python input reader</text>
+<rect x="212" y="162" width="278.47" height="16" rx="3" fill="#ffab72"/>
+<text x="734" y="177" text-anchor="end" fill="#ffab72">2,266.60</text>
+<rect x="212" y="188" width="73.88" height="16" rx="3" fill="#86e2bc"/>
+<text x="734" y="203" text-anchor="end" fill="#86e2bc">601.38</text>
+<text x="24" y="270" font-weight="650">HIGGS</text>
+<text x="24" y="294" fill="#aec3c2" font-size="16">Rust online classifier</text>
+<rect x="212" y="252" width="296.27" height="16" rx="3" fill="#ffab72"/>
+<text x="734" y="267" text-anchor="end" fill="#ffab72">2,411.53</text>
+<rect x="212" y="278" width="164.39" height="16" rx="3" fill="#86e2bc"/>
+<text x="734" y="293" text-anchor="end" fill="#86e2bc">1,338.09</text>
+</g></svg>
