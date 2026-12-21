@@ -402,6 +402,10 @@ use `shared_members: [1, 3]`. Values 2–32 require native CPU classification
 or point regression. The count varies after `blocks` and before `batch_size`
 in grid order. Omit it to keep the base model’s count.
 
+For numeric inputs, [compare scalar values and ramps](#compare-scalar-inputs-and-ramps)
+with `piecewise_bins`. This axis varies after `patience` and before
+`drop_features`.
+
 For ranking, try `rank_weighting: [uniform, ndcg_at_10]`. Both fits at
 each seed start from the same parameters and draw the same comparisons
 at each update. The [restaurant grid](ranking.md#weight-the-first-ten-results)
@@ -978,6 +982,38 @@ Use **one** loss axis. Either `huber_cutoff` or `huber_delta` in a grid
 replaces the base recipe’s loss. A YAML `null` entry selects squared
 error and omits `huber` from that trial. With neither axis the search
 keeps the recipe’s loss.
+
+## Compare scalar inputs and ramps
+
+Should a change of 100 pounds mean the same thing for a light car and
+a heavy one? Compare a standardized input with [linear ramps](piecewise.md).
+Save this grid as `encodings.yaml`:
+
+```yaml
+piecewise_bins:
+  - {}             # all numeric inputs use scalar values
+  - {weight: 8}    # up to eight intervals for weight
+seeds: [42, 7, 123]
+```
+
+```sh
+cargo tabrivet tune examples/mpg/regression.yaml --grid encodings.yaml --dry-run
+cargo tabrivet tune examples/mpg/regression.yaml --grid encodings.yaml --run runs/mpg-encodings
+```
+
+The two settings cost six fits. Each map **replaces** the base recipe’s
+entire `schema.piecewise_bins` map. Omit the axis to inherit it. Each
+fit learns knots from the training rows only. Tied values can reduce
+the number of intervals. If you also vary `drop_features`, every named
+ramp column must remain in every feature set, even for a sampled search.
+
+Compare `mean_score` and the input `buffers` in `report.json`. The
+lowest mean validation RMSE wins. A tie keeps the scalar setting here
+because it comes first. `selected.yaml` records the winning recipe and
+`selected_model` points to its seed-42 model. Check serving cost as well:
+in the [six Bench Atlas comparisons](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/encoding-choice-scores.md),
+validation chose ramps every time, but the first seed’s batch p95 rose
+on every split.
 
 ## Compare feature sets
 

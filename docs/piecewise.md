@@ -72,6 +72,8 @@ at index `13`. [See the complete Rust example and limits](config.md#give-a-numbe
 TabRivet fits each feature on observed training values. Repeated knots
 merge. A constant emits one zero and a flag. Check the fitted width
 before allocating a matrix. Reloading the model reuses its exact knots.
+To decide whether ramps help, [compare encodings on the same validation
+rows and seeds](tuning.md#compare-scalar-inputs-and-ramps).
 
 ## Check for clipping
 
