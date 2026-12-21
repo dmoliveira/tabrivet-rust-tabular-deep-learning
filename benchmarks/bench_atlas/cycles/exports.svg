@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 302" role="img" aria-labelledby="title desc">
+<title id="title">Pass 004 · main splits where TabRivet led</title>
+<desc id="desc">Main splits out of 34 with lower warm batch p95, lower test export wall, lower fit plus export wall, or both lower fit plus export wall and better quality.</desc>
+<rect width="830" height="302" rx="12" fill="#f6f8fb"/>
+<g font-family="system-ui,sans-serif" fill="#172e49">
+<text x="24" y="38" font-size="22" font-weight="700">Pass 004 · where TabRivet led</text>
+<text x="24" y="66" font-size="16">Better score or lower cost · splits out of 34</text>
+<text x="24" y="141" font-size="16">Batch-64 p95</text>
+<text x="24" y="185" font-size="16">Test export</text>
+<text x="24" y="229" font-size="16">Fit + export</text>
+<text x="24" y="273" font-size="16">Joint with score</text>
+<text x="170" y="102" font-size="17" font-weight="600" fill="#08766d">Against XGBoost</text>
+<rect x="170" y="124" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="170" y="124" width="232.5" height="20" rx="3" fill="#08766d"/>
+<text x="438" y="141" font-size="16" font-weight="600">31</text>
+<rect x="170" y="168" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="170" y="168" width="255.0" height="20" rx="3" fill="#08766d"/>
+<text x="438" y="185" font-size="16" font-weight="600">34</text>
+<rect x="170" y="212" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="170" y="212" width="127.5" height="20" rx="3" fill="#08766d"/>
+<text x="438" y="229" font-size="16" font-weight="600">17</text>
+<rect x="170" y="256" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="170" y="256" width="52.5" height="20" rx="3" fill="#08766d"/>
+<text x="438" y="273" font-size="16" font-weight="600">7</text>
+<text x="498" y="102" font-size="17" font-weight="600" fill="#355ba7">Against sklearn</text>
+<rect x="498" y="124" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="498" y="124" width="60.0" height="20" rx="3" fill="#355ba7"/>
+<text x="766" y="141" font-size="16" font-weight="600">8</text>
+<rect x="498" y="168" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="498" y="168" width="255.0" height="20" rx="3" fill="#355ba7"/>
+<text x="766" y="185" font-size="16" font-weight="600">34</text>
+<rect x="498" y="212" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="498" y="212" width="165.0" height="20" rx="3" fill="#355ba7"/>
+<text x="766" y="229" font-size="16" font-weight="600">22</text>
+<rect x="498" y="256" width="255" height="20" rx="3" fill="#dce5ed"/>
+<rect x="498" y="256" width="112.5" height="20" rx="3" fill="#355ba7"/>
+<text x="766" y="273" font-size="16" font-weight="600">15</text>
+</g></svg>

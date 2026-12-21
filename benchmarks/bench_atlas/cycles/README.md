@@ -4,6 +4,7 @@
 predictions. Compare [TabRivet with each reference engine](engines.md),
 [model sizes, loading and first predictions](startup.md),
 [single versus batch cost per row](batch-cost-scores.md),
+[full test exports and fit + export](exports.md),
 [cosine search with popularity fallback](recommendations.md),
 [OTTO repeat and new-product hits](sessions.md),
 [time by job and processing step](durations.md),
@@ -769,7 +770,7 @@ requires the private run or a new replay.
 After reviewing and adding a new pair here, run
 `python3 -B benchmarks/bench_atlas/cycles/trends.py --write` to rebuild
 the history, job durations, serving percentiles, [engine comparisons](engines.md),
-[loading and first predictions](startup.md),
+[loading and first predictions](startup.md), [test exports](exports.md),
 [recommendation routes](recommendations.md), [session results](sessions.md) and charts.
 With no arguments this checks every pair and all summaries
 offline. Number reports in time order, starting at `001` without gaps.

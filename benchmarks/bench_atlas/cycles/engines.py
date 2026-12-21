@@ -181,23 +181,29 @@ def engines(passes):
 def chart(passes):
     label = next(reversed(passes))
     rows = comparisons(passes[label])
-    yield ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 390" '
+    description = ("Higher counts favor TabRivet. Compare the mean primary score "
+                   "and five median costs separately on 34 splits. The table gives exact counts.")
+    yield from lead_chart(label, LABELS, {k: counts(v) for k, v in rows.items()}, description)
+
+
+def lead_chart(label, labels, totals, description):
+    height = 126 + 44 * len(labels)
+    yield (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 {height}" '
            'role="img" aria-labelledby="title desc">')
     yield f'<title id="title">Pass {label} · main splits where TabRivet led</title>'
-    yield ('<desc id="desc">Higher counts favor TabRivet. Compare the mean primary score '
-           'and five median costs separately on 34 splits. The table gives exact counts.</desc>')
-    yield '<rect width="830" height="390" rx="12" fill="#f6f8fb"/>'
+    yield f'<desc id="desc">{description}</desc>'
+    yield f'<rect width="830" height="{height}" rx="12" fill="#f6f8fb"/>'
     yield '<g font-family="system-ui,sans-serif" fill="#172e49">'
     yield f'<text x="24" y="38" font-size="22" font-weight="700">Pass {label} · where TabRivet led</text>'
     yield '<text x="24" y="66" font-size="16">Better score or lower cost · splits out of 34</text>'
-    for i, name in enumerate(LABELS):
+    for i, name in enumerate(labels):
         yield f'<text x="24" y="{141+i*44}" font-size="16">{name}</text>'
     for j, control in enumerate(CONTROLS):
         x = 170 + 328*j
         color = ("#08766d", "#355ba7")[j]
         yield (f'<text x="{x}" y="102" font-size="17" font-weight="600" fill="{color}">'
                f'Against {ENGINES[control]}</text>')
-        for i, count in enumerate(counts(rows[control])):
+        for i, count in enumerate(totals[control]):
             y = 124 + i*44
             yield f'<rect x="{x}" y="{y}" width="255" height="20" rx="3" fill="#dce5ed"/>'
             yield f'<rect x="{x}" y="{y}" width="{7.5*count}" height="20" rx="3" fill="{color}"/>'
