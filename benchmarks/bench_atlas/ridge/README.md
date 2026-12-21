@@ -1,6 +1,45 @@
-# Ridge regression for dense and sparse rows
+# Ridge regression and classification for dense and sparse rows
 
-[Eight-split results](scores.md) · [Protocol](protocol.md) · [Aggregate measurements](results.json)
+[Four classification splits](classification-scores.md) · [Eight regression splits](scores.md) ·
+[Regression protocol](protocol.md) · [Regression measurements](results.json)
+
+## Classify a row
+
+On [Cancer and HAR](classification-scores.md), native ridge beat the
+scalar network and XGBoost. XGBoost led on Bank and ECG5000. Rust and
+scikit-learn’s float64 ridge classifier chose the same class on every
+test row. That includes all 22 examples of the last ECG class: neither
+model caught any of them. The fit split had just one such example.
+
+```rust
+use tabrivet::matrix::{DenseMatrix, ridge::Config};
+
+let x = DenseMatrix::from_flat(1, vec![-1., 1.])?;
+let config = Config::new(2.);
+let budget = config.classifier_bytes(1, 2)?;
+let fit = config.fit_classifier(&x, &[0, 1], 2, budget)?;
+let margins = fit.model.decision_function(&x, 32)?;
+assert_eq!(margins, [0.5, -0.5, -0.5, 0.5]);
+assert_eq!(fit.model.class(&margins[..2])?, 0);
+```
+
+* Use consecutive class IDs starting at zero. Each ID must occur in
+  training. The largest margin wins, with ties going to the lower ID.
+  Margins are uncalibrated. Binary output is `[-margin, margin]` from
+  one fit. Multiclass output has one margin per one-vs-rest fit.
+* `fit_classifier_sparse` and `decision_function_sparse` work on CSR
+  rows directly. Empty rows use the intercepts. Reserve eight bytes
+  per row per class for output, in row-major order.
+* `classifier_bytes` includes returned models, diagnostics and solver
+  buffers. Training generates signed targets as needed. On HAR, six
+  classes and 1,122 columns needed **90,048 bytes** beyond the inputs.
+  Process RSS also counts the inputs, runtime and other allocations.
+* Save the coefficients and intercept of each entry in `models()` in
+  order. Restore them with `Ridge::from_parameters` and
+  [`RidgeClassifier::from_models`](../../../src/matrix/ridge/classifier.rs).
+  Scoring works with `--no-default-features`.
+
+## Predict a continuous target
 
 On macOS AArch64, dense fits with at least 128 columns process four rows
 together. On Ames the median solve fell from **141.45 to 65.46 ms**, with
@@ -42,6 +81,66 @@ assert!(predictions[1] > predictions[0]);
   coefficients in their original feature order. `predict` and
   `predict_sparse` both return `Vec<f64>` and require eight bytes per
   output. Both work with `--no-default-features`.
+
+## Repeat the classification comparison
+
+Run `python3 -B benchmarks/bench_atlas/ridge/class_summary.py` to check
+the [measurements](classification.json) and [tables](classification-scores.md)
+offline. The [protocol](classification.md) fixes the four known holdouts,
+solver tolerances, memory limit and decision rules. On HAR, Rust had lower
+median fit RSS (52.66 vs 370.86 MiB) but a longer fit (28.38 vs 15.35 s)
+and slower 64-row p95 (308.79 vs 44.75 µs). On Bank and ECG5000, Rust
+finished training sooner overall even though LSQR spent less time in
+the solver. The process clocks include Python startup.
+
+For fresh measurements, use the [data](../README.md#get-one-edition),
+[environment](../README.md#rebuild-the-workers) and `study` function from
+[Run and inspect](../README.md#run-and-inspect). Keep all four study
+folders without `--compact`. If you already compacted them, use a new
+root in both `study` and `--study`. Set `TABRIVET_DATA_ROOT` to the
+absolute data directory. The measured source was `2389c8c` plus the ten
+files below from `d0698a2`. The HAR encoder came from pass 003.
+
+```sh
+set -e
+study cancer har bank ecg
+base="$PWD/runs/atlas"
+src="$base/ridge-classes"
+encoder="$base/ridge-encoder"
+mkdir "$src" "$encoder"
+git archive 2389c8c | tar -x -C "$src"
+git archive d0698a2 -- src/matrix.rs src/matrix/ridge.rs \
+  src/matrix/ridge/classifier.rs src/matrix/ridge/fit.rs src/matrix/ridge/tests.rs \
+  benchmarks/native/bench_atlas/ridge.rs benchmarks/bench_atlas/request_clocks.py \
+  benchmarks/bench_atlas/ridge/class_control.py benchmarks/bench_atlas/ridge/class_replay.py \
+  benchmarks/bench_atlas/ridge/class_summary.py | tar -x -C "$src"
+git archive c52ed6f | tar -x -C "$encoder"
+cargo build --locked --release -j1 --manifest-path "$encoder/Cargo.toml" \
+  --target-dir "$encoder/target" --example atlas_native
+cargo build --locked --release -j1 --manifest-path "$src/Cargo.toml" \
+  --target-dir "$src/target" --example atlas_ridge
+ATLAS_BIN="$encoder/target/release" \
+  "$PY" -B "$src/benchmarks/bench_atlas/ridge/class_replay.py" \
+  --study "$base/main" --atlas "$BENCH_ATLAS" --data '@data/' \
+  --worker "$src/target/release/examples/atlas_ridge" --collect "$base/ridge-pairs"
+python3 -B benchmarks/bench_atlas/ridge/class_summary.py \
+  --input "$base/ridge-pairs/classification.json"
+```
+
+The [collector](class_replay.py) rebuilds HAR from the raw archive and
+the original seed-42 model. It checks all 28 input hashes, participant
+order and the four old prediction files before comparison. Use fresh
+output directories. Keep rows, models, individual predictions and
+request traces private.
+
+The first launch stopped at the resource check before testing. The second
+passed eight training tests before host memory pressure stopped the
+inference build (12.58 s, 190.98 MiB sampled peak). The third passed
+eight training tests, two inference tests, two doctests and Clippy.
+Cleanup stopped at an unmarked build cache. The fourth launch verified
+those checks, built the release, checked both solvers against analytical
+examples and matched 14 archived regression cases. All 24 measured fits
+and all 15,360 timed requests came from that launch.
 
 ## Repeat the comparison
 

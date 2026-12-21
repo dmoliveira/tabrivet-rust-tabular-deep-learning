@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 from statistics import mean
 
-from summary import ENGINES, HERE, METRICS, NAMES, STUDY, costs, order
+from summary import ENGINES, HERE, METRICS, NAMES, STUDY, costs, order, paired
 from cycle_guard import MIB
 from cycle_records import positive, signature
 from evidence import check, read, sha, valid_sha
@@ -14,6 +14,11 @@ PROTOCOL = HERE / "classification.md"
 CONTROL = HERE / "class_control.py"
 TASKS = ("cancer", "har", "bank", "ecg")
 SUBJECTS = "533a077ec7167a3aa8f43f086897fc6a7bfd3c61d3fa8a6894f50c95562b3da3"
+PUBLISHED = "831a4ef2d83a3e108e951817e39e8041f6fc922f36b7ab21e72e6760241e7dfd"
+
+
+def nonnegative(value):
+    return type(value) in (float, int) and 0 <= value < math.inf
 
 
 def validate_metrics(metrics, task):
@@ -33,15 +38,19 @@ def validate_metrics(metrics, task):
           and list(map(sum, conf)) == expected, "class counts")
     diagonal = [row[i] for i, row in enumerate(conf)]
     f1 = [2 * v / (n + sum(col)) for v, n, col in zip(diagonal, expected, zip(*conf), strict=True)]
-    check(metrics["accuracy"] == sum(diagonal) / sum(expected)
+    check(all(nonnegative(metrics[k]) and metrics[k] <= 1 for k in ("accuracy", "macro_f1"))
+          and metrics["accuracy"] == sum(diagonal) / sum(expected)
           and abs(metrics["macro_f1"] - mean(f1)) < 1e-12, "classification scores")
     if classes == 2:
-        check(all(0 <= metrics[k] <= 1 for k in ("ap", "auc")), "ranking scores")
+        check(all(nonnegative(metrics[k]) and metrics[k] <= 1 for k in ("ap", "auc")), "ranking scores")
     if "class_recall" in metrics:
-        check(metrics["class_recall"] == [v/n for v, n in zip(diagonal, expected, strict=True)], "ECG recall")
+        check(all(map(nonnegative, metrics["class_recall"]))
+              and metrics["class_recall"] == [v/n for v, n in zip(diagonal, expected, strict=True)], "ECG recall")
     if "participants" in metrics:
         p = metrics["participants"]
-        check(p.keys() == {"mean", "low", "high"} and 0 <= p["low"] <= p["mean"] <= p["high"] <= 1,
+        check(p.keys() == {"mean", "low", "high"} and all(map(nonnegative, p.values()))
+              and p["low"] <= p["mean"] <= p["high"] <= 1
+              and 8*p["low"] + p["high"] - 1e-12 <= 9*p["mean"] <= p["low"] + 8*p["high"] + 1e-12,
               "HAR participant scores")
 
 
@@ -50,17 +59,19 @@ def validate_record(row, engine, task, bound):
               "iterations", "alpha"}
     if engine == "rust":
         fields.update(("workspace", "relative_residuals"))
-    check(row.keys() == fields and row["alpha"] == 1 and all(valid_sha(row[k]) for k in ("model", "answers", "probe"))
-          and 0 <= row["probe_max_abs"] <= 1e-10 * (1 + bound), "model, objective or probe")
+    check(row.keys() == fields and positive(row["alpha"]) and row["alpha"] == 1
+          and all(valid_sha(row[k]) for k in ("model", "answers", "probe"))
+          and nonnegative(row["probe_max_abs"]) and row["probe_max_abs"] <= 1e-10 * (1 + bound),
+          "model, objective or probe")
     n = 1 if task["classes"] == 2 else task["classes"]
     check(len(row["iterations"]) == n and all(type(v) is int and 0 < v < 4096 for v in row["iterations"])
-          and all(len(row[k]) == n and all(0 <= v < math.inf for v in row[k]) for k in ("bias_errors", "residuals")),
+          and all(len(row[k]) == n and all(map(nonnegative, row[k])) for k in ("bias_errors", "residuals")),
           "classifier count or convergence")
     if engine == "rust":
-        check(row["workspace"] == (4 + n)*8*task["input"]["width"] + 48*n <= MIB,
+        check(type(row["workspace"]) is int and row["workspace"] == (4 + n)*8*task["input"]["width"] + 48*n <= MIB,
               "numeric workspace on 64-bit host")
         check(len(row["relative_residuals"]) == n and all(
-            0 <= r <= 1e-10 and abs(r - v) < 5e-12
+            nonnegative(r) and r <= 1e-10 and abs(r - v) < 5e-12
             for r, v in zip(row["relative_residuals"], row["residuals"], strict=True)), "native convergence")
     validate_metrics(row["metrics"], task)
 
@@ -94,22 +105,29 @@ def validate(data):
         check(task.keys() == {"inputs", "records", "trials", "max_abs", "scale", "changed", "archived_changed"}
               and task["inputs"] == signature(source) and len(task["trials"]) == 3
               and task["records"].keys() == set(ENGINES)
-              and 1 <= task["scale"] < math.inf and 0 <= task["max_abs"] < math.inf, "input or comparison")
+              and positive(task["scale"]) and task["scale"] >= 1 and nonnegative(task["max_abs"]),
+              "input or comparison")
         for engine, row in task["records"].items():
             validate_record(row, engine, source, task["scale"] + task["max_abs"])
         a = task["records"]["rust"]["metrics"]["confusion"]
         old, = [r for r in source["runs"] if r["engine"] == "linear"]
         for field, other in (("changed", task["records"]["lsqr"]), ("archived_changed", old)):
             b = other["metrics"]["confusion"]
-            lower = sum(abs(v-w) for x, y in zip(a, b) for v, w in zip(x, y)) // 2
-            check(type(task[field]) is int and lower <= task[field] <= source["partitions"]["test"]["rows"],
-                  "decision changes")
+            # In each true class, the two predictions must coincide wherever
+            # their counts for a label cannot fit on disjoint sets of rows.
+            lower = upper = 0
+            for x, y in zip(a, b, strict=True):
+                n = sum(x)
+                lower += sum(max(0, v-w) for v, w in zip(x, y, strict=True))
+                upper += n - sum(max(0, v+w-n) for v, w in zip(x, y, strict=True))
+            check(type(task[field]) is int and lower <= task[field] <= upper, "decision changes")
         for j, pair in enumerate(task["trials"]):
             check(tuple(pair) == order(i, j), "process order")
             elapsed += sum(validate_cost(row, seen) for row in pair.values())
     proc = data["process"]
     check(proc.keys() == {"exit", "stop", "wall_s", "samples", "sampled_group_bytes", "minimum_free_bytes"}
-          and proc["exit"] == 0 and proc["stop"] is None and elapsed <= proc["wall_s"] <= 5402
+          and all(type(proc[k]) is int for k in ("exit", "samples", "sampled_group_bytes", "minimum_free_bytes"))
+          and proc["exit"] == 0 and proc["stop"] is None and positive(proc["wall_s"]) and elapsed <= proc["wall_s"] <= 5402
           and proc["samples"] > 0 and 0 < proc["sampled_group_bytes"] < 4608*MIB
           and proc["minimum_free_bytes"] >= 1024*MIB, "process guard")
     return main
@@ -137,7 +155,7 @@ def render(data):
     met = all(passed.values()) and all(scores[k][-1] > max(scores[k][:2]) for k in ("cancer", "har"))
     yield "# Native ridge · four classification splits"
     yield ""
-    yield ("**Rust ridge beat both archived models on Cancer and HAR.**" if met else
+    yield ("**Rust ridge beat the scalar network and XGBoost on Cancer and HAR.**" if met else
            "**The four-split parity and quality rule was not met.**")
     yield (f'The two float64 solvers met the [agreement rule](classification.md) on {sum(passed.values())}/4 '
            "tasks. The comparison covers 16,604 test rows and 58,496 class margins. "
@@ -153,6 +171,9 @@ def render(data):
     yield ("The first two scores are [three-seed means](../scores.md). Old ridge used float32 LSQR "
            "at tolerance 1e-5. All ridge models have a free intercept and α=1. Margins are not probabilities.")
     yield ""
+    if all(scores[k][1] > scores[k][-1] for k in ("bank", "ecg")):
+        yield "XGBoost scored higher on Bank and ECG5000."
+        yield ""
     p = tasks["har"]["records"]["rust"]["metrics"]["participants"]
     recall = tasks["ecg"]["records"]["rust"]["metrics"]["class_recall"]
     yield (f'Across nine held-out HAR participants, Rust macro-F1 averaged {p["mean"]:.6f} '
@@ -169,14 +190,12 @@ def render(data):
                f'{max(a["residuals"]):.3g} / {max(b["residuals"]):.3g} | {a["workspace"]/1024:.2f} | '
                f'{"Yes" if passed[k] else "No"} |')
     yield ""
-    yield ("Residuals are recomputed from saved parameters. The last column compares Rust to fresh LSQR. "
-           "The older model is context only. Buffers exclude inputs and allocator overhead.")
+    bias = max(max(r["bias_errors"]) for t in tasks.values() for r in t["records"].values())
+    yield ("Residuals are recomputed from saved parameters. The largest absolute mean training error "
+           f"was {bias:.3g}. The last column compares Rust to fresh LSQR. The older model is context only. "
+           "Buffers exclude inputs and allocator overhead.")
     yield ""
     yield "## Cost per process"
-    yield ""
-    yield ("Rust / scikit-learn 1.8.0: medians (ranges) and Rust wins out of three matched pairs. "
-           "A cost reduction requires a lower median and two wins. Fit includes startup and saving. "
-           "Solver clocks exclude both. Serving includes Python calls for LSQR. All inputs are pre-encoded.")
     yield ""
     measures = [
         ("Fit ms", lambda r: r["fit_s"], 1000),
@@ -185,19 +204,53 @@ def render(data):
         ("One p95 µs", lambda r: r["serving"]["single_ns"][1], .001),
         ("Batch-64 p95 µs", lambda r: r["serving"]["batch_ns"][1], .001),
         ("Serve MiB", lambda r: r["serving"]["peak_rss_bytes"], 1/MIB),
+        ("Load + first µs", lambda r: r["serving"]["load_ns"] + r["serving"]["first_ns"], .001),
+        ("Test export ms", lambda r: r["export_s"], 1000),
     ]
-    for section in (measures[:3], measures[3:]):
+
+    def reductions(i):
+        return sum(paired(t, measures[i][1])[2] for t in tasks.values())
+
+    yield (f"Rust took less time for the whole fit on {reductions(0)}/4 splits and for the solver alone "
+           f"on {reductions(1)}/4. It had lower single-row p95 on {reductions(3)}/4 and lower batch p95 "
+           f"on {reductions(4)}/4. A reduction requires a lower median and at least two paired wins.")
+    yield ""
+    yield ("Cells show Rust / scikit-learn 1.8.0 medians (ranges) and Rust wins out of three matched pairs. "
+           "Fit includes startup, reading the encoded rows and saving the model. Solver clocks exclude those "
+           "steps. Memory is each process’s high-water RSS.")
+    yield ""
+    for section in (measures[:3], measures[3:6]):
         yield "| Task | " + " | ".join(m[0] for m in section) + " |"
         yield "|---|---|---|---|"
         for k, task in tasks.items():
             cells = [costs(task, f, scale) for _, f, scale in section]
             yield f'| {NAMES[k]} | {" | ".join(cells)} |'
         yield ""
-    unresolved = [sum(r["serving"][size + "_zeros"] for t in tasks.values() for pair in t["trials"]
-                      for r in pair.values()) for size in ("single", "batch")]
+    yield ("Load + first adds model restoration and the first prediction within each serving process. "
+           "It excludes startup and preparing probes. Test export times the whole separate scoring process. "
+           "Serving includes Python calls for LSQR. Warm p95 uses nearest ranks after 64 warm-ups per size.")
+    yield ""
+    yield "| Task | Load + first µs | Test export ms | Unresolved singles / batches (Rust · LSQR) |"
+    yield "|---|---|---|---|"
+    unresolved = [0, 0]
+    for key, task in tasks.items():
+        cells = [costs(task, f, scale) for _, f, scale in measures[6:]]
+        counts = []
+        for engine in ENGINES:
+            zeros = [sum(p[engine]["serving"][size + "_zeros"] for p in task["trials"])
+                     for size in ("single", "batch")]
+            counts.append(f"{zeros[0]} / {zeros[1]}")
+            unresolved = [a + b for a, b in zip(unresolved, zeros, strict=True)]
+        yield f'| {NAMES[key]} | {" | ".join(cells)} | {" · ".join(counts)} |'
+    yield ""
     yield (f'One thread, {" ".join(data["system"])}, Python {data["python"]}. '
-           f'Of 12,288 timed singles and 3,072 batches, {unresolved[0]} and {unresolved[1]} respectively '
-           "recorded zero ticks. All are included; zero means unresolved.")
+           f'Of 12,288 timed singles and 3,072 batches, {unresolved[0]:,} and {unresolved[1]:,} respectively '
+           "recorded zero ticks. All are included. The timer cannot distinguish costs below a tick.")
+    yield ""
+    p = data["process"]
+    yield (f'Collection took {p["wall_s"]:.3f} s, including preparation, the workers and verification. '
+           f'Peak sampled group RSS was {p["sampled_group_bytes"]/MIB:.2f} MiB over {p["samples"]} samples. '
+           "Sampling can miss short peaks.")
     yield ""
     yield "[Protocol](classification.md) · [Aggregates](classification.json) · [Reproduction](README.md)"
 
@@ -206,6 +259,8 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--input", type=Path)
     args = cli.parse_args()
+    if not args.input:
+        check(sha(HERE / "classification.json") == PUBLISHED, "changed published measurements")
     data = read(args.input or HERE / "classification.json")
     text = "\n".join(render(data)) + "\n"
     if args.input:

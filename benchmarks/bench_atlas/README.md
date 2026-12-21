@@ -12,7 +12,8 @@
 [Olist numeric ramps](olist-ramps-scores.md) ·
 [Choosing the encoding on validation](encoding-choice-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
-[Native ridge vs LSQR](ridge/scores.md) · [Rust ridge example](ridge/) ·
+[Ridge regression](ridge/scores.md) · [Ridge classification](ridge/classification-scores.md) ·
+[Rust ridge examples](ridge/) ·
 [Predict a rating in Rust](../../docs/ranking.md#predict-a-star-rating) ·
 [MovieLens biases vs factors](ratings/scores.md) · [Rust example and replay](ratings/) ·
 [ESC-50 training percentile protocol](percentiles/protocol.md) ·
@@ -80,6 +81,7 @@ python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
 python3 -B benchmarks/bench_atlas/ridge/summary.py
+python3 -B benchmarks/bench_atlas/ridge/class_summary.py
 python3 -B benchmarks/bench_atlas/ridge/wide.py
 python3 -B benchmarks/bench_atlas/ratings/summary.py
 python3 -B benchmarks/bench_atlas/cycles/trends.py

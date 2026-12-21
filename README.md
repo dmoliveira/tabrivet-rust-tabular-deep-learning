@@ -1273,6 +1273,9 @@ On the same three held-out building geometries, [native ridge regression](benchm
 reduced heating RMSE from **5.27 to 3.87** and cooling RMSE from **5.99 to 4.20**
 versus the scalar network. The network had lower error on the other six
 [regression splits](benchmarks/bench_atlas/ridge/scores.md).
+For [classification](benchmarks/bench_atlas/ridge/classification-scores.md),
+ridge beat the network and XGBoost on Cancer and HAR. XGBoost led on
+Bank and ECG5000. [Fit and score class margins in Rust](benchmarks/bench_atlas/ridge/#classify-a-row).
 
 On [MovieLens 100K](benchmarks/bench_atlas/ratings/scores.md), adding
 24 user–movie factors reduced mean test RMSE from **0.95510** for the
