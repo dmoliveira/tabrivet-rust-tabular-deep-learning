@@ -68,7 +68,10 @@ respectively. These are separate runs on a shared host.
   fit 50.09 s. Batch p95 crossed the limits
   on Housing with ramps and ESC-50 fold 3. Their median batch times
   fell from 65.792 to 63.834 µs and 288.292 to 190.792 µs respectively.
-  The [paired protocol](native-003.md) checks both release orders.
+  None of the four increases met the [paired rule](native-003.md) in
+  [36 back-to-back comparisons](native-003-scores.md). Santander's median
+  fit time fell from 22.86 to 18.26 s. IEEE-CIS rose from 20.05 to
+  21.04 s, below both limits. The replay does not explain the original peaks.
 * **18 recurring flags.** The [Bike](bike-serving-scores.md) and
   [seven-split](recurring-scores.md) replays covered all 17 recurring
   serving flags. None reproduced on both pass builds across 396 processes
@@ -563,7 +566,44 @@ Host pressure blocked the first launch before measurement. The retry
 ran all 324 processes in 170.62 s. Sampled group RSS peaked at 183.33 MiB
 under a 768 MiB ceiling. The tables use each worker's high-water RSS.
 
+## Replay the four native pass 003 flags
+
+Check the [paired results](native-003-scores.md) and
+[measurements](native-003.json) without datasets:
+
+```sh
+python3 -B benchmarks/bench_atlas/cycles/native_003.py
+```
+
+The 72 fits matched the original selected models, test predictions and
+scores. Both builds also agreed on all six validation curves. None of the
+six seed medians crossed both cost limits. Three individual pairs did:
+one each on Santander, IEEE-CIS and Housing. All 46,080 timed requests
+are from complete pairs.
+
+Host memory pressure stopped the first four attempts. Group RSS is the
+highest one-second sample, distinct from the worker peaks in the tables.
+
+| Attempt | Wall s | Group MiB | Evidence used |
+|---|---:|---:|---|
+| 1 | 47.95 | 2,441.30 | 16 verified Santander and IEEE-CIS input files, no fits |
+| 2 | 6.43 | 425.19 | None. No input export finished. |
+| 3 | 49.40 | 1,597.52 | None. The Santander validation CSV was incomplete. |
+| 4 | 658.89 | 213.83 | 19 complete pairs with their original clocks |
+| 5 | 224.16 | 260.66 | 17 fresh pairs, starting with both sides of IEEE-CIS in block 4 |
+
+In attempt 4 the unmatched original IEEE-CIS fit and serving process
+took 41.37 s together. The other build finished two epochs. We excluded
+that entire pair, including the original's 640 timed calls. The
+comparison uses the restart from seed 42. The last attempt's wall
+excludes time spent on the retained work.
+
 ## Recover the pass 003 training inputs
+
+Use the [original environment and workers](../README.md#rebuild-the-workers)
+at `7ed8b30`. Build `tabrivet` and `atlas_native` at `c52ed6f` as in the
+[full pass](#replay). For a new run from raw archives, omit
+`--recover-tables` below. Give every collection its own directory.
 
 The [paired training replay](native-003.md) can use source exports from
 a pressure stop **before the first fit**. If the stopped directory
@@ -581,8 +621,13 @@ rev=$(git rev-parse c52ed6f)
   --recover-tables runs/atlas/native-003-stopped
 ```
 
-Omit the last option to start from the raw archives. The earlier
-preparation's peak and wall are reported separately from the new run.
+The earlier preparation's peak and wall are reported separately from
+the new run. To inspect the fresh report, run:
+
+```sh
+python3 -B benchmarks/bench_atlas/cycles/native_003.py \
+  --input runs/atlas/native-003-retry/native-003.json
+```
 
 **If pressure stops the second fit in a pair:** keep that attempt in
 place, including the partial checkpoint. Check the release hashes,

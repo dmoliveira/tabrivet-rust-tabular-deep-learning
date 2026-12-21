@@ -90,4 +90,4 @@ Of **46** flags in pass 004, **22** also crossed both limits in the preceding pa
 | main · Rossmann | XGBoost | 64 rows µs | 193.833 → 309.208 | 1/1 | 004 | 1 |
 | main · Santander | sklearn | Fit s | 2.497 → 6.467 | 1/1 | 004 | 1 |
 
-[Bike pairs](bike-scores.md) · [Bank and HAR](classifiers-scores.md) · [Cancer and Fashion](latency-scores.md) · [Housing and Ames](homes-scores.md)
+[Bike pairs](bike-scores.md) · [Bank and HAR](classifiers-scores.md) · [Cancer and Fashion](latency-scores.md) · [Housing and Ames](homes-scores.md) · [Four native pass 003 flags](native-003-scores.md)

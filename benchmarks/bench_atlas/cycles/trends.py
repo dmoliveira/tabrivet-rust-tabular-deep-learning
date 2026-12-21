@@ -265,7 +265,8 @@ def render(passes, reference):
     yield from flagged(history)
     yield ""
     yield ("[Bike pairs](bike-scores.md) · [Bank and HAR](classifiers-scores.md) · "
-           "[Cancer and Fashion](latency-scores.md) · [Housing and Ames](homes-scores.md)")
+           "[Cancer and Fashion](latency-scores.md) · [Housing and Ames](homes-scores.md) · "
+           "[Four native pass 003 flags](native-003-scores.md)")
 
 
 if __name__ == "__main__":
