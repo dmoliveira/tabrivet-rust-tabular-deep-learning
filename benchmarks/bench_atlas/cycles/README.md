@@ -236,6 +236,22 @@ bounds from each rank onward, then adds load and first-call time.
 
 ### Time per row
 
+Starting at pass 005, [four-pass windows](batch/README.md) track
+mean time per row and the share spent in the slowest requests. Each
+window advances one pass. A change of model, training length or
+predictions excludes that group from the repeated comparisons.
+
+After adding a complete numbered pair, collect the latest totals into
+a new private pair. Use the same number as the pass. Review the files,
+add them to `cycles/batch/` and run the last command to check the
+whole history offline.
+
+```sh
+bench=benchmarks/bench_atlas
+python3 -B "$bench/cycles/rolling_batch.py" --collect "$pass" --publish "$pass/005.json"
+python3 -B "$bench/cycles/rolling_batch.py"
+```
+
 In [passes 001–004](batch-cost-scores.md), batching the same 64 inputs
 reduced mean time per row for every seed in every pass on 25 of 34 main
 TabRivet splits, 33 for XGBoost and 34 for sklearn. MovieLens took

@@ -51,7 +51,9 @@ def collect(root, data):
         check(signature(result) == task["inputs"] and result["primary"] == task["primary"],
               "input or primary score drift")
         summary = clocks(work, result, requests=True)
-        requests = summary.pop("requests")
+        requests = summary["requests"]
+        if "request_hashes" not in data["manifest"]:
+            del summary["requests"]
         check(summary == task["clocks"], "fit, score or serving record drift")
         rows = {}
         for r, old, hashes in zip(task["runs"], result["runs"], requests, strict=True):
