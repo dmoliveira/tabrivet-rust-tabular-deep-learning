@@ -43,7 +43,9 @@ Against sklearn the counts were 25 and five.
   of three seeds each. Of those three, only Energy cooling cost more
   [per row](batch/005.md) in batches. Its slowest seven of 128 batches
   accounted for 49.8% of batch time (median across seeds). All 16
-  recurring flags were on the reference engines.
+  recurring flags were on the reference engines. The [paired replay
+  protocol](native-005.md) covers the three native flags on all nine
+  saved models.
 * **Memory.** Host pressure stopped the inventory twice before training,
   at 12.60 s (78.27 MiB sampled) and 20.24 s (100.39 MiB). After 240
   consecutive seconds of normal pressure, inventory completed in 23.00 s.
