@@ -144,7 +144,7 @@ def export(folder, dest, exe, model, task, ref):
     answers = sha(path)
     check(raw["rows"] == task["partitions"]["test"]["rows"] and answers == ref["answers_sha256"],
           "test export drift")
-    values = np.fromfile(path, "<f8").reshape(raw["rows"], task["classes"])
+    values = np.fromfile(path, "<f8").reshape(raw["rows"], max(1, task["classes"]))
     scores = quality(folder, task, ref["engine"], values)
     check(scores == ref["metrics"], "quality drift")
     # Cold row, 64 singles and one batch in the worker's exact serialized order.
