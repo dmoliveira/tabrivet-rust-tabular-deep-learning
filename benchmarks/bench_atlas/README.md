@@ -42,7 +42,8 @@ including the ones that lost to a reference.
   before deployment decisions. No pooled leaderboard across units or folds.
 * **Eight further sources with native work.** [HIGGS](../atlas_higgs/)
   has a separate three-engine pilot and an [exploratory dense run](scores.md#higgs-dense-follow-up)
-  on the same 11 million rows. See the [memory and disk replay](../atlas_higgs/memory-scores.md).
+  on the same 11 million rows. See the [memory and disk replay](../atlas_higgs/memory-scores.md)
+  and the [44.5% native worker memory saving](../atlas_higgs/layout-scores.md).
   [Amazon and RetailRocket](../atlas_events/) and their
   [cross-visit comparison](../atlas_events/history-scores.md),
   [OTTO](../atlas_temporal/session.md) and its [next-item replay](../atlas_temporal/successors-scores.md),
@@ -97,6 +98,7 @@ python3 -B benchmarks/bench_atlas/cycles/esc_memory.py
 python3 -B benchmarks/bench_atlas/cycles/fashion.py
 python3 -B benchmarks/atlas_events/history.py
 python3 -B benchmarks/atlas_higgs/memory.py
+python3 -B benchmarks/atlas_higgs/layout.py
 python3 -B benchmarks/atlas_higgs/format_study.py
 python3 -B benchmarks/atlas_temporal/m5_memory.py
 python3 -B benchmarks/atlas_temporal/successors.py

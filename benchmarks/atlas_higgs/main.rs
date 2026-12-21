@@ -106,7 +106,7 @@ fn main() -> Result<()> {
     let mut input = io::BufReader::with_capacity(1 << 20, io::stdin().lock());
     let args: Vec<_> = std::env::args().skip(1).collect();
     let (layout, study) = match args.as_slice() {
-        [] => ("csr", None),
+        [] => ("dense", None),
         [flag, name, path] if flag == "--layout" => (name.as_str(), Some(path.as_str())),
         [flag, rows, header] if flag == "--csv" => {
             let mut out = io::BufWriter::with_capacity(1 << 18, io::stdout().lock());

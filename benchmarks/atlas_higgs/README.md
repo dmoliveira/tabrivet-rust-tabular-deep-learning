@@ -13,7 +13,8 @@ the source split without deduplication; no event grouping information.
 
 * TabRivet `matrix::classifier::Config`: two classes, ReLU 32, fan-in 28,
   online AdaGrad 0.03, one globally shuffled epoch, validation at epoch end.
-  CSR omits exact zeros.
+  The [original worker](#observations) used CSR. The current pilot uses
+  [dense rows](#compare-pilot-layouts). Both skip exact zeros in column order.
 * XGBoost 3.4.1: CPU hist, binary logistic, depth 6, eta 0.1, up to 60
   rounds, patience 20 on validation logloss. QuantileDMatrix with training
   cuts for validation; test with best prefix via dense inplace prediction.
@@ -93,6 +94,56 @@ disk. It verifies the original split and the dense CSV, model and test
 prediction digests. The pilot verifies metrics and counts without saving
 individual predictions.
 
+## Compare pilot layouts
+
+The native pilot now reads dense rows directly. In [four alternating
+pairs](layout-scores.md), median worker peak RSS fell from **2,411.53
+to 1,338.09 MiB**. The models matched on all 994 parameters, both losses
+and every test probability. Fit medians were 14.91 and 14.90 s; the
+500,000-row calls took 123.48 and 123.91 ms. The [decision](layout.md)
+was about worker memory. XGBoost and sklearn can still set the peak for
+the three-engine job. The [four-epoch CSV model](#dense-follow-up) uses
+a different trainer.
+
+Run `python3 -B benchmarks/atlas_higgs/layout.py` to check the
+[measurements](layout.json) and regenerate the tables in memory. For a
+new comparison, use the [pinned environment](../bench_atlas/README.md#rebuild-the-workers),
+Rust 1.100.1, the standard allocator and fresh private directories on
+macOS arm64. The reference came from [pass 003](../bench_atlas/cycles/003.md).
+The measured worker and collector used `40742e3` with the six files
+below from `9254867`. The collector explicitly selects `--layout csr`
+and `--layout dense`, independent of the no-argument default.
+
+```sh
+set -e
+base="$PWD/runs/atlas"
+ref="$base/higgs-reference"
+src="$base/higgs-layout"
+mkdir -m 700 "$ref" "$src"
+git archive c52ed6f | tar -x -C "$ref"
+git archive 40742e3 | tar -x -C "$src"
+git archive 9254867 -- src/matrix/classifier.rs src/matrix/classifier/rows.rs \
+  src/matrix/classifier/scoring.rs src/matrix/classifier/tests.rs \
+  benchmarks/atlas_higgs/main.rs benchmarks/atlas_higgs/layout.py | tar -x -C "$src"
+cargo build --locked --release -j1 --manifest-path "$ref/Cargo.toml" \
+  --target-dir "$ref/target" --example atlas_higgs
+cargo build --locked --release -j1 --manifest-path "$src/Cargo.toml" \
+  --target-dir "$src/target" --example atlas_higgs
+"$PY" -B "$src/benchmarks/atlas_higgs/layout.py" --atlas "$BENCH_ATLAS" \
+  --reference "$ref/target/release/examples/atlas_higgs" \
+  --worker "$src/target/release/examples/atlas_higgs" --collect "$base/higgs-pairs"
+python3 -B benchmarks/atlas_higgs/layout.py --input "$base/higgs-pairs/layout.json"
+```
+
+Allow at least 3 GiB free beyond the builds. The collector checks the
+gzip and the decoded scratch file, replays nine processes sequentially
+and verifies the file again. Keep the output directory private. The
+first launch stopped at preflight. Host pressure interrupted the second
+during the test build (147.66 s, 1,005.69 MiB sampled peak). The third
+passed 19 training tests, but the launcher counted two opt-in tests as
+required. The fourth verified that result, passed 11 inference tests,
+three doctests, Clippy and the CSV fixture, then collected all nine runs.
+
 ## Compare CSV writers
 
 The [six preparations](format-scores.md) matched all 3,083,879,418 bytes
@@ -130,7 +181,7 @@ scoring and serving clocks are outside the preparation time.
 
 [One run on an Apple M5 Pro](results.json). The MLP led on all three
 quality measures and both clocks. TabRivet had the lowest worker RSS,
-but trailed by 0.0441 ROC-AUC. This pilot uses a sparse online classifier
+but trailed by 0.0441 ROC-AUC. This original pilot used CSR
 on nearly dense data. The [separate streaming reference](../atlas_stream/)
 fits another 500,000 rows and includes feature preparation in the clocks.
 

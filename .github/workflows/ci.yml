@@ -63,6 +63,7 @@ jobs:
           python3 -B benchmarks/bench_atlas/cycles/fashion.py
           python3 -B benchmarks/atlas_events/history.py
           python3 -B benchmarks/atlas_higgs/memory.py
+          python3 -B benchmarks/atlas_higgs/layout.py
           python3 -B benchmarks/atlas_higgs/format_study.py
           python3 -B benchmarks/atlas_temporal/m5_memory.py
           python3 -B benchmarks/atlas_temporal/successors.py

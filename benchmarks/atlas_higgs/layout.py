@@ -30,6 +30,7 @@ TIMES = {"fit_s": 1., "infer_s": .01, "wall_s": 1.}
 METRICS = ("roc_auc", "accuracy", "logloss")
 SPLIT = [10_000_000, 500_000, 500_000]
 LABELS = "e06774bf56e7d6c0f0a2707937fe12e8108567c724328163ba0dbdaafab95fcf"
+PUBLISHED = "97cd46339845a830a0aaadab51a5fd21edc249eec19fbbcb1348339ed9c3c57b"
 
 
 def stage_input(args):
@@ -164,11 +165,14 @@ def check_trial(row, trials):
 
 
 def validate(data, *, published=False):
-    check(data.keys() == {"process", "pins", "packages", "system", "python", "input", "trials"}, "study fields")
+    check(data.keys() == {"process", "pins", "packages", "system", "python", "input", "trials"}
+          and isinstance(data["trials"], list) and len(data["trials"]) == 9, "study fields")
     check_input(data)
     if published:
         manifest = read(HERE.parent / "bench_atlas/cycles/003.json")["manifest"]
-        check(data["pins"]["reference"] == manifest["workers"]["atlas_higgs"], "reference release")
+        check(data["pins"]["reference"] == manifest["workers"]["atlas_higgs"]
+              and data["pins"]["worker"] == "5e720b4dee105e312d2e6a54685fe32e3e35ab3ccc01f4903d9a9b6c988519f5",
+              "pilot releases")
     elapsed, seen = 0., set()
     for row, expected in zip(data["trials"], schedule(), strict=True):
         check((row["pair"], row["method"]) == expected, "layout order")
@@ -179,7 +183,9 @@ def validate(data, *, published=False):
         elapsed += row["wall_s"]
     p = data["process"]
     check(p.keys() == {"exit", "stop", "wall_s", "samples", "sampled_group_bytes", "minimum_free_bytes"}
-          and p["exit"] == 0 and p["stop"] is None and p["samples"] > 0 and elapsed <= p["wall_s"] <= 5402
+          and all(type(p[k]) is int for k in ("exit", "samples", "sampled_group_bytes", "minimum_free_bytes"))
+          and p["exit"] == 0 and p["stop"] is None and p["samples"] > 0
+          and positive(p["wall_s"]) and elapsed <= p["wall_s"] <= 5402
           and p["minimum_free_bytes"] >= 1024*MIB and 0 < p["sampled_group_bytes"] < 4608*MIB, "guard")
 
 
@@ -208,7 +214,9 @@ def report(data, *, published=False):
     yield "# HIGGS · dense and CSR inputs to the online classifier"
     yield ""
     yield ("**Dense met the pilot adoption rule.**" if ok else "**Dense missed the pilot adoption rule.**")
-    yield (f"Worker RSS was lower in {wins}/4 pairs. Median paired saving: {saved/MIB:,.2f} MiB. "
+    base = median(r["peak_rss_bytes"] for r in trials if r["method"] == "csr")
+    yield (f"Worker RSS was lower in {wins}/4 pairs. Median paired saving: {saved/MIB:,.2f} MiB "
+           f"({saved/base:.1%} of the CSR median). "
            f"Clocks exceeding both slowdown limits: {', '.join(slower) if slower else 'none'}.")
     yield ""
     yield "| Layout | Worker peak MiB | Fit s | Inference ms | Whole process s |"
@@ -237,16 +245,18 @@ def report(data, *, published=False):
         yield f'| {i} | {next(iter(pair))} | {" | ".join(values)} |'
     yield ""
     scores = trials[0]["metrics"]
+    reference = "retained pass 003 worker" if published else "reference worker"
     yield (f'The eight fits matched all 994 parameters and both losses. Every export matched the '
-           f'retained pass 003 worker byte for byte. ROC-AUC {scores["roc_auc"]:.9f}, '
+           f'{reference} byte for byte. ROC-AUC {scores["roc_auc"]:.9f}, '
            f'accuracy {scores["accuracy"]:.6f} (348,594 correct), log loss {scores["logloss"]:.9f}.')
     yield ""
     p = data["process"]
-    yield (f'The largest group sample was {p["sampled_group_bytes"]/MIB:,.2f} MiB including the '
+    yield (f'The replay took {p["wall_s"]:.2f} s including decoding, the reference and all eight fits. '
+           f'The largest group sample was {p["sampled_group_bytes"]/MIB:,.2f} MiB including the '
            'driver, separate from the worker high-water marks. This measures only the native '
            'pilot worker. XGBoost and sklearn still prepare their own matrices in a full pass.')
     yield ""
-    yield "[Protocol](layout.md) · [Measurements](layout.json) · [Reproduction](README.md)"
+    yield "[Protocol](layout.md) · [Measurements](layout.json) · [Reproduction](README.md#compare-pilot-layouts)"
 
 
 if __name__ == "__main__":
@@ -270,6 +280,7 @@ if __name__ == "__main__":
         archived = not (args.collect or args.input)
         text = "\n".join(report(payload, published=archived)) + "\n"
         if archived:
+            check(sha(HERE / "layout.json") == PUBLISHED, "published layout measurements changed")
             check(text == (HERE / "layout-scores.md").read_text(encoding="utf-8"), "layout report drift")
             print("Verified four HIGGS layout pairs and reference pilot")
         else:
