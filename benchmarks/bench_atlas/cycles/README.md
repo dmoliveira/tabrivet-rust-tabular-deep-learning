@@ -217,6 +217,13 @@ array of integer nanoseconds as compact JSON in call order. The offline
 checker rejects a repeated series within or across passes that include
 these hashes. Earlier reports have one combined clock digest per split.
 
+The [score process](export.md) writes a row count and wall time. Only the
+sklearn worker also records its export peak RSS. On private replay, check
+each record against the test split. The five inputs needed for follow-ups
+keep their prediction files in both tracks. Recheck the exact Float64
+byte count and SHA-256 of those files. Compact jobs keep the score record
+and the digest from the original export after scratch cleanup.
+
 The full-pass workers require positive request times. The offline wall
 check counts at least 1 ns for each request below the median rank: 255
 singles and 63 batches. It uses the recorded p50, p95 and p99 as lower
