@@ -21,7 +21,7 @@ from cycle_guard import MIB, pressure, run
 COLD = 2**32 - 1
 
 
-def inputs(source, root, task):
+def partitions(source, task):
     info = read(source / "split.json")
     check(info["partitions"] == task["partitions"] and info["source_sha256"] == task["source_sha256"]
           and info["outer"] == task["outer"], "MovieLens source or split")
@@ -48,6 +48,11 @@ def inputs(source, root, task):
           "cold-start population")
     check(len({u for u, _, _ in test}) == 459 and len({u for u, _, y in test if y >= 4}) == 456,
           "test user population")
+    return splits, users, items
+
+
+def inputs(source, root, task):
+    splits, users, items = partitions(source, task)
     mapped = [[(users[u], items.get(i, COLD), y) for u, i, y in part] for part in splits]
     for name, part in zip(("fit", "valid"), mapped[:2], strict=True):
         with (root / (name + ".bin")).open("xb") as out:
@@ -56,7 +61,7 @@ def inputs(source, root, task):
     with (root / "queries.bin").open("xb") as out:
         for u, i, _ in mapped[1] + mapped[2]:
             out.write(struct.pack("<II", u, i))
-    return test, mapped, set(items)
+    return splits[2], mapped, set(items)
 
 
 def scores(path, count):
