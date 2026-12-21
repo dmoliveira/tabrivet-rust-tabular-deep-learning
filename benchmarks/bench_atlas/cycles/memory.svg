@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1032 466" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1032 528" role="img" aria-labelledby="title desc">
 <title id="title">Peak sampled group memory by pass, in MiB</title>
 <desc id="desc">Every track runs from zero to 4,608 MiB. Numbers are the largest process-group sample in each successful job. Failed attempts and individual worker peaks are in the pass reports.</desc>
-<rect width="1032" height="466" fill="#f6f8fb" rx="12"/>
+<rect width="1032" height="528" fill="#f6f8fb" rx="12"/>
 <g font-family="system-ui,sans-serif" fill="#172e49">
 <text x="26" y="36" font-size="23" font-weight="700">Highest group sample · MiB</text>
 <text x="26" y="63" font-size="16" fill="#465c70">Successful jobs only · Each track spans 0–4,608 MiB</text>
@@ -130,5 +130,28 @@
 <text x="946" y="389" font-size="17" text-anchor="middle">3,026.6</text>
 <rect x="892" y="400" width="108" height="9" rx="3" fill="#d7e1eb"/>
 <rect x="892" y="400" width="70.94" height="9" rx="3" fill="#08766d"/>
-<text x="26" y="453" font-size="14" fill="#465c70">* Nonstandard allocator. A dash means no sample was taken.</text>
+<rect x="14" y="426" width="1004" height="60" rx="6" fill="#edf2f7"/>
+<text x="48" y="462" font-size="17" font-weight="700" text-anchor="middle">006</text>
+<text x="154" y="451" font-size="17" text-anchor="middle">674.0</text>
+<rect x="100" y="462" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="100" y="462" width="15.80" height="9" rx="3" fill="#08766d"/>
+<text x="286" y="451" font-size="17" text-anchor="middle">1,353.3</text>
+<rect x="232" y="462" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="232" y="462" width="31.72" height="9" rx="3" fill="#08766d"/>
+<text x="418" y="451" font-size="17" text-anchor="middle">3,544.4</text>
+<rect x="364" y="462" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="364" y="462" width="83.07" height="9" rx="3" fill="#08766d"/>
+<text x="550" y="451" font-size="17" text-anchor="middle">2,468.0</text>
+<rect x="496" y="462" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="496" y="462" width="57.84" height="9" rx="3" fill="#08766d"/>
+<text x="682" y="451" font-size="17" text-anchor="middle">3,566.6</text>
+<rect x="628" y="462" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="628" y="462" width="83.59" height="9" rx="3" fill="#08766d"/>
+<text x="814" y="451" font-size="17" text-anchor="middle">3,075.7</text>
+<rect x="760" y="462" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="760" y="462" width="72.09" height="9" rx="3" fill="#08766d"/>
+<text x="946" y="451" font-size="17" text-anchor="middle">3,028.7</text>
+<rect x="892" y="462" width="108" height="9" rx="3" fill="#d7e1eb"/>
+<rect x="892" y="462" width="70.99" height="9" rx="3" fill="#08766d"/>
+<text x="26" y="515" font-size="14" fill="#465c70">* Nonstandard allocator. A dash means no sample was taken.</text>
 </g></svg>

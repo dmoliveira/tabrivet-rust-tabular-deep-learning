@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 260" role="img" aria-labelledby="title desc">
-<title id="title">OTTO · pass 005 · Mix minus Recent</title>
+<title id="title">OTTO · pass 006 · Mix minus Recent</title>
 <desc id="desc">Changes by action in hits and weighted recall. Each column has its own zero line and scale. Values to the left of zero are decreases.</desc>
 <rect width="780" height="260" fill="#f6f8fb" rx="12"/>
 <g font-family="system-ui,sans-serif" font-size="16" fill="#172e49">
-<text x="22" y="32" font-size="20" font-weight="700">Pass 005 · Mix minus Recent</text>
+<text x="22" y="32" font-size="20" font-weight="700">Pass 006 · Mix minus Recent</text>
 <text x="218" y="66" text-anchor="middle" font-weight="600">Change in hits</text>
 <path d="M218 79v160" stroke="#71859b"/>
 <text x="22" y="104">Clicks</text>

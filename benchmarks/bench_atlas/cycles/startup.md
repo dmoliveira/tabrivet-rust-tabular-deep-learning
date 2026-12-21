@@ -1,6 +1,6 @@
 # Model loading and the first prediction
 
-In [pass 005](005.md), TabRivet took less time to load and score one row on **33 of 34** main splits against XGBoost and **30** against sklearn. For warm one-row p95 the counts were **34** and **34**.
+In [pass 006](006.md), TabRivet took less time to load and score one row on **33 of 34** main splits against XGBoost and **29** against sklearn. For warm one-row p95 the counts were **34** and **34**.
 
 **Load + first** adds the two measured intervals in each fresh serving process. It excludes process launch, input preparation and the gap between timers. The export worker has already read the model, so these runs do not measure cold storage or service startup.
 
@@ -20,10 +20,12 @@ Counts show how often TabRivet had the smaller file or lower median time, exclud
 | [004](004.md) | sklearn | 1 | 29 | 34 | 29 | — | 34 | Fashion-MNIST, HAR, 20 Newsgroups, IMDb, MovieLens 100K |
 | [005](005.md) | XGBoost | 32 | 33 | 34 | 33 | 33 | 34 | IMDb |
 | [005](005.md) | sklearn | 1 | 29 | 34 | 30 | — | 34 | Fashion-MNIST, HAR, 20 Newsgroups, IMDb |
+| [006](006.md) | XGBoost | 32 | 33 | 34 | 33 | 33 | 34 | IMDb |
+| [006](006.md) | sklearn | 1 | 29 | 34 | 29 | — | 34 | Fashion-MNIST, HAR, 20 Newsgroups, IMDb, MovieLens 100K |
 
 ## IMDb · sparse classification
 
-In **15 of 15** matching IMDb seed comparisons, TabRivet scored the first row faster than XGBoost but spent longer on load + first. The same three seeds recur in each pass. In pass 005, the median TabRivet file was 743,096 bytes and the XGBoost file was 199,610 bytes. Median load times were 7.315 and 4.398 ms respectively. These clocks do not separate disk reads from decoding and setup.
+In **18 of 18** matching IMDb seed comparisons, TabRivet scored the first row faster than XGBoost but spent longer on load + first. The same three seeds recur in each pass. In pass 006, the median TabRivet file was 743,096 bytes and the XGBoost file was 199,610 bytes. Median load times were 3.212 and 2.233 ms respectively. These clocks do not separate disk reads from decoding and setup.
 
 ![IMDb median load plus first call and warm one-row p95 in microseconds, on separate scales](startup.svg)
 
@@ -35,113 +37,113 @@ In **15 of 15** matching IMDb seed comparisons, TabRivet scored the first row fa
 
 File sizes cover these artifacts only. All workers read prepared features. The [first call](../../native/bench_atlas/common.rs) scores the first probe row once. Warm p95 uses 512 rotating calls after 64 warm-ups. These clocks describe the measured paths on a shared host. Compare [quality, fit time and memory](engines.md) alongside latency.
 
-## Pass 005 · file and latency by split
+## Pass 006 · file and latency by split
 
 Times in µs. Each column shows its own median across fits, so load + first can differ from the sum of the two medians. The range gives the lowest and highest per-fit totals. The [scale screen](../scale.md) uses one seed. Ramps and follow-ups are excluded.
 
 | Split | Engine · n | File KiB | Load | First | Load + first | Total range | Warm p95 |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Cancer | TabRivet · 3 | 34.85 | 200.834 | 3.542 | 205.293 | 201.666–220.876 | 0.959 |
-| Cancer | XGBoost · 3 | 108.30 | 4,861.084 | 136.459 | 4,997.543 | 4,019.834–5,083.375 | 21.125 |
-| Cancer | sklearn · 1 | 0.74 | 757.917 | 208.208 | 966.125 | — | 33.583 |
-| Bank | TabRivet · 3 | 37.38 | 148.042 | 2.500 | 150.542 | 147.875–158.042 | 0.666 |
-| Bank | XGBoost · 3 | 369.13 | 2,787.875 | 78.792 | 2,862.875 | 2,709.125–2,994.167 | 9.875 |
-| Bank | sklearn · 1 | 0.79 | 501.542 | 141.750 | 643.292 | — | 17.084 |
-| Card fraud | TabRivet · 3 | 34.50 | 165.083 | 3.292 | 168.375 | 166.251–190.667 | 0.750 |
-| Card fraud | XGBoost · 3 | 230.94 | 3,140.833 | 85.667 | 3,233.499 | 3,039.500–3,236.001 | 10.917 |
-| Card fraud | sklearn · 1 | 0.74 | 495.042 | 138.583 | 633.625 | — | 15.416 |
-| Forest Cover | TabRivet · 3 | 49.61 | 194.125 | 3.500 | 197.625 | 163.458–202.875 | 1.000 |
-| Forest Cover | XGBoost · 3 | 2,331.36 | 8,183.791 | 189.375 | 8,373.166 | 6,996.209–10,553.666 | 51.583 |
-| Forest Cover | sklearn · 1 | 3.48 | 613.041 | 163.417 | 776.458 | — | 19.500 |
-| Fashion-MNIST | TabRivet · 3 | 461.13 | 1,056.125 | 8.416 | 1,064.541 | 1,055.459–1,516.291 | 5.042 |
-| Fashion-MNIST | XGBoost · 3 | 3,607.91 | 11,590.875 | 249.459 | 11,840.334 | 8,252.208–12,737.626 | 88.084 |
-| Fashion-MNIST | sklearn · 1 | 61.79 | 481.500 | 120.459 | 601.959 | — | 14.291 |
-| HAR | TabRivet · 3 | 349.66 | 965.292 | 6.625 | 971.917 | 832.167–1,001.292 | 3.791 |
-| HAR | XGBoost · 3 | 1,162.37 | 10,329.208 | 210.792 | 10,534.500 | 8,655.084–10,703.000 | 90.875 |
-| HAR | sklearn · 1 | 26.82 | 653.791 | 177.333 | 831.124 | — | 23.875 |
-| 20 Newsgroups | TabRivet · 3 | 3,153.01 | 6,046.625 | 4.833 | 6,052.792 | 5,691.916–6,255.250 | 1.417 |
-| 20 Newsgroups | XGBoost · 3 | 2,524.32 | 8,821.125 | 262.250 | 9,073.625 | 8,994.291–9,897.083 | 82.542 |
-| 20 Newsgroups | sklearn · 1 | 5,624.41 | 1,630.292 | 955.792 | 2,586.084 | — | 462.667 |
-| IMDb | TabRivet · 3 | 725.68 | 7,315.292 | 4.250 | 7,347.209 | 6,414.750–7,379.292 | 1.667 |
-| IMDb | XGBoost · 3 | 194.93 | 4,397.917 | 207.334 | 4,556.167 | 4,324.168–5,201.458 | 37.583 |
-| IMDb | sklearn · 1 | 327.72 | 1,170.541 | 265.833 | 1,436.374 | — | 36.959 |
-| MovieLens 100K | TabRivet · 3 | 192.35 | 1,233.916 | 2.333 | 1,236.249 | 1,229.500–1,263.083 | 0.250 |
-| MovieLens 100K | XGBoost · 3 | 412.41 | 5,733.166 | 186.875 | 5,920.041 | 5,749.416–6,084.916 | 30.041 |
-| MovieLens 100K | sklearn · 1 | 10.54 | 1,038.292 | 330.167 | 1,368.459 | — | 50.167 |
-| Bike Sharing | TabRivet · 3 | 21.54 | 110.542 | 2.250 | 112.792 | 104.834–114.209 | 0.583 |
-| Bike Sharing | XGBoost · 3 | 610.25 | 3,073.083 | 92.208 | 3,165.291 | 3,076.833–3,612.958 | 11.375 |
-| Bike Sharing | sklearn · 1 | 0.56 | 572.584 | 149.000 | 721.584 | — | 14.250 |
-| Housing | TabRivet · 3 | 24.06 | 265.375 | 4.542 | 270.333 | 206.376–294.750 | 1.000 |
-| Housing | XGBoost · 3 | 856.96 | 6,986.375 | 310.875 | 7,385.167 | 6,609.791–7,389.583 | 27.541 |
-| Housing | sklearn · 1 | 0.59 | 910.542 | 339.333 | 1,249.875 | — | 63.292 |
-| Concrete · random | TabRivet · 3 | 22.10 | 185.208 | 3.500 | 189.542 | 179.834–202.917 | 0.875 |
-| Concrete · random | XGBoost · 3 | 104.64 | 4,089.375 | 112.417 | 4,203.250 | 3,565.958–4,515.542 | 12.667 |
-| Concrete · random | sklearn · 1 | 0.57 | 1,065.958 | 363.209 | 1,429.167 | — | 26.917 |
-| Concrete · grouped | TabRivet · 3 | 22.10 | 299.166 | 4.292 | 303.458 | 176.875–1,576.625 | 0.958 |
-| Concrete · grouped | XGBoost · 3 | 286.91 | 6,832.959 | 126.208 | 6,959.167 | 4,166.459–20,306.041 | 38.875 |
-| Concrete · grouped | sklearn · 1 | 0.57 | 1,085.125 | 279.292 | 1,364.417 | — | 28.917 |
-| Adult | TabRivet · 3 | 51.72 | 289.417 | 4.541 | 293.583 | 292.334–301.999 | 1.125 |
-| Adult | XGBoost · 3 | 521.50 | 5,036.542 | 128.958 | 5,165.500 | 5,045.208–5,207.000 | 24.375 |
-| Adult | sklearn · 1 | 1.00 | 789.375 | 229.750 | 1,019.125 | — | 33.125 |
-| ECG5000 | TabRivet · 3 | 97.64 | 329.125 | 4.708 | 333.833 | 331.166–362.583 | 2.041 |
-| ECG5000 | XGBoost · 3 | 245.16 | 4,882.125 | 150.917 | 5,033.042 | 4,885.625–5,543.543 | 25.958 |
-| ECG5000 | sklearn · 1 | 5.99 | 704.625 | 229.375 | 934.000 | — | 32.458 |
-| Energy · heating | TabRivet · 3 | 22.08 | 190.875 | 3.208 | 194.417 | 174.417–298.708 | 0.959 |
-| Energy · heating | XGBoost · 3 | 274.15 | 4,628.458 | 141.875 | 4,770.333 | 4,407.417–5,540.750 | 16.042 |
-| Energy · heating | sklearn · 1 | 0.57 | 778.583 | 211.958 | 990.541 | — | 28.292 |
-| Energy · cooling | TabRivet · 3 | 22.08 | 275.083 | 5.416 | 280.499 | 244.292–358.833 | 1.000 |
-| Energy · cooling | XGBoost · 3 | 298.50 | 27,414.500 | 273.208 | 27,687.708 | 13,344.875–33,339.625 | 100.166 |
-| Energy · cooling | sklearn · 1 | 0.57 | 1,062.292 | 281.209 | 1,343.501 | — | 29.458 |
-| Ames · log price | TabRivet · 3 | 128.73 | 503.167 | 5.708 | 509.542 | 422.541–576.458 | 1.833 |
-| Ames · log price | XGBoost · 3 | 350.28 | 6,128.584 | 173.958 | 6,302.542 | 5,473.499–7,493.584 | 26.167 |
-| Ames · log price | sklearn · 1 | 2.13 | 1,312.083 | 343.542 | 1,655.625 | — | 28.083 |
-| MolHIV | TabRivet · 3 | 58.00 | 220.750 | 3.750 | 224.708 | 217.374–227.917 | 0.917 |
-| MolHIV | XGBoost · 3 | 297.90 | 3,584.625 | 99.125 | 3,690.042 | 3,613.333–4,230.208 | 13.209 |
-| MolHIV | sklearn · 1 | 1.07 | 583.583 | 165.917 | 749.500 | — | 18.292 |
-| Home Credit | TabRivet · 1 | 124.15 | 575.750 | 6.042 | 581.792 | — | 1.375 |
-| Home Credit | XGBoost · 1 | 716.60 | 5,226.292 | 181.875 | 5,408.167 | — | 20.125 |
-| Home Credit | sklearn · 1 | 1.99 | 601.292 | 193.000 | 794.292 | — | 22.375 |
-| Santander | TabRivet · 1 | 130.75 | 281.167 | 4.083 | 285.250 | — | 1.209 |
-| Santander | XGBoost · 1 | 940.34 | 4,389.584 | 104.959 | 4,494.543 | — | 18.459 |
-| Santander | sklearn · 1 | 2.07 | 440.875 | 134.459 | 575.334 | — | 14.250 |
-| Porto Seguro | TabRivet · 1 | 95.13 | 378.708 | 4.417 | 383.125 | — | 1.334 |
-| Porto Seguro | XGBoost · 1 | 430.12 | 4,060.250 | 92.958 | 4,153.208 | — | 15.625 |
-| Porto Seguro | sklearn · 1 | 1.63 | 492.167 | 147.875 | 640.042 | — | 16.042 |
-| IEEE-CIS | TabRivet · 1 | 51.86 | 213.584 | 4.417 | 218.001 | — | 0.875 |
-| IEEE-CIS | XGBoost · 1 | 775.37 | 4,655.083 | 101.625 | 4,756.708 | — | 17.625 |
-| IEEE-CIS | sklearn · 1 | 0.98 | 625.125 | 204.250 | 829.375 | — | 32.250 |
-| Rossmann | TabRivet · 1 | 44.48 | 221.458 | 3.083 | 224.541 | — | 0.792 |
-| Rossmann | XGBoost · 1 | 264.12 | 3,637.542 | 113.500 | 3,751.042 | — | 13.042 |
-| Rossmann | sklearn · 1 | 0.90 | 862.500 | 212.625 | 1,075.125 | — | 19.208 |
-| Olist | TabRivet · 1 | 29.67 | 157.667 | 3.708 | 161.375 | — | 0.667 |
-| Olist | XGBoost · 1 | 562.88 | 3,733.125 | 106.625 | 3,839.750 | — | 13.708 |
-| Olist | sklearn · 1 | 0.68 | 638.375 | 193.667 | 832.042 | — | 18.625 |
-| Yellow Taxi | TabRivet · 1 | 31.81 | 285.542 | 4.458 | 290.000 | — | 1.000 |
-| Yellow Taxi | XGBoost · 1 | 285.52 | 6,077.000 | 150.833 | 6,227.833 | — | 44.083 |
-| Yellow Taxi | sklearn · 1 | 0.71 | 853.750 | 243.666 | 1,097.416 | — | 33.042 |
-| RelBench churn | TabRivet · 1 | 19.82 | 98.958 | 2.291 | 101.249 | — | 0.541 |
-| RelBench churn | XGBoost · 1 | 239.25 | 2,661.667 | 69.125 | 2,730.792 | — | 6.709 |
-| RelBench churn | sklearn · 1 | 0.54 | 459.625 | 124.458 | 584.083 | — | 12.208 |
-| CIFAR-10 | TabRivet · 1 | 128.21 | 396.667 | 6.041 | 402.708 | — | 2.042 |
-| CIFAR-10 | XGBoost · 1 | 2,781.82 | 8,779.333 | 192.958 | 8,972.291 | — | 48.250 |
-| CIFAR-10 | sklearn · 1 | 15.54 | 616.417 | 176.375 | 792.792 | — | 22.666 |
-| OGBN-Arxiv | TabRivet · 1 | 100.39 | 539.625 | 7.917 | 547.542 | — | 3.000 |
-| OGBN-Arxiv | XGBoost · 1 | 6,944.12 | 20,725.583 | 493.500 | 21,219.083 | — | 295.875 |
-| OGBN-Arxiv | sklearn · 1 | 40.66 | 985.666 | 206.625 | 1,192.291 | — | 55.917 |
-| ESC-50 · fold 1 | TabRivet · 1 | 138.94 | 208.500 | 3.334 | 211.834 | — | 1.458 |
-| ESC-50 · fold 1 | XGBoost · 1 | 5,756.37 | 19,294.750 | 426.833 | 19,721.583 | — | 181.666 |
-| ESC-50 · fold 1 | sklearn · 1 | 75.70 | 427.666 | 126.000 | 553.666 | — | 15.625 |
-| ESC-50 · fold 2 | TabRivet · 1 | 138.95 | 210.959 | 3.000 | 213.959 | — | 1.708 |
-| ESC-50 · fold 2 | XGBoost · 1 | 6,714.45 | 22,501.708 | 440.041 | 22,941.749 | — | 200.750 |
-| ESC-50 · fold 2 | sklearn · 1 | 75.70 | 721.458 | 193.666 | 915.124 | — | 21.917 |
-| ESC-50 · fold 3 | TabRivet · 1 | 138.97 | 217.000 | 3.625 | 220.625 | — | 1.375 |
-| ESC-50 · fold 3 | XGBoost · 1 | 9,027.75 | 30,966.500 | 670.208 | 31,636.708 | — | 297.833 |
-| ESC-50 · fold 3 | sklearn · 1 | 75.70 | 461.833 | 130.667 | 592.500 | — | 14.875 |
-| ESC-50 · fold 4 | TabRivet · 1 | 138.96 | 199.166 | 3.084 | 202.250 | — | 1.583 |
-| ESC-50 · fold 4 | XGBoost · 1 | 6,409.26 | 19,714.000 | 435.542 | 20,149.542 | — | 195.958 |
-| ESC-50 · fold 4 | sklearn · 1 | 75.70 | 438.416 | 117.083 | 555.499 | — | 15.583 |
-| ESC-50 · fold 5 | TabRivet · 1 | 138.95 | 404.334 | 6.916 | 411.250 | — | 3.042 |
-| ESC-50 · fold 5 | XGBoost · 1 | 8,291.68 | 64,055.375 | 1,396.167 | 65,451.542 | — | 760.334 |
-| ESC-50 · fold 5 | sklearn · 1 | 75.70 | 2,381.375 | 301.833 | 2,683.208 | — | 228.708 |
+| Cancer | TabRivet · 3 | 34.85 | 140.500 | 2.458 | 142.958 | 131.750–146.167 | 0.500 |
+| Cancer | XGBoost · 3 | 108.30 | 2,361.834 | 73.083 | 2,434.917 | 2,296.083–2,709.959 | 7.875 |
+| Cancer | sklearn · 1 | 0.74 | 436.875 | 126.792 | 563.667 | — | 13.875 |
+| Bank | TabRivet · 3 | 37.38 | 177.875 | 3.333 | 181.500 | 172.832–187.208 | 0.750 |
+| Bank | XGBoost · 3 | 369.13 | 3,465.792 | 97.833 | 3,563.625 | 3,358.459–3,948.667 | 11.000 |
+| Bank | sklearn · 1 | 0.79 | 551.916 | 158.666 | 710.582 | — | 17.250 |
+| Card fraud | TabRivet · 3 | 34.50 | 188.375 | 3.542 | 191.667 | 178.875–202.458 | 0.833 |
+| Card fraud | XGBoost · 3 | 230.94 | 4,234.708 | 100.709 | 4,335.417 | 3,552.250–4,401.041 | 16.750 |
+| Card fraud | sklearn · 1 | 0.74 | 769.708 | 369.000 | 1,138.708 | — | 63.500 |
+| Forest Cover | TabRivet · 3 | 49.61 | 210.333 | 3.208 | 214.583 | 158.792–249.625 | 1.000 |
+| Forest Cover | XGBoost · 3 | 2,331.36 | 7,746.542 | 178.166 | 7,924.708 | 6,649.625–8,626.750 | 42.583 |
+| Forest Cover | sklearn · 1 | 3.48 | 524.959 | 147.084 | 672.043 | — | 16.625 |
+| Fashion-MNIST | TabRivet · 3 | 461.13 | 1,056.000 | 7.750 | 1,063.709 | 949.000–1,365.208 | 4.459 |
+| Fashion-MNIST | XGBoost · 3 | 3,607.91 | 12,452.250 | 278.041 | 12,730.291 | 10,941.042–14,120.625 | 131.833 |
+| Fashion-MNIST | sklearn · 1 | 61.79 | 572.416 | 164.667 | 737.083 | — | 23.625 |
+| HAR | TabRivet · 3 | 349.66 | 686.041 | 5.333 | 691.333 | 690.666–709.875 | 2.875 |
+| HAR | XGBoost · 3 | 1,162.37 | 6,493.208 | 152.875 | 6,646.083 | 6,558.750–7,730.958 | 47.541 |
+| HAR | sklearn · 1 | 26.82 | 519.000 | 151.917 | 670.917 | — | 18.500 |
+| 20 Newsgroups | TabRivet · 3 | 3,153.01 | 6,289.209 | 6.875 | 6,296.084 | 6,174.166–6,319.708 | 1.583 |
+| 20 Newsgroups | XGBoost · 3 | 2,524.32 | 10,761.167 | 291.667 | 11,064.334 | 10,895.125–11,159.667 | 128.000 |
+| 20 Newsgroups | sklearn · 1 | 5,624.41 | 1,841.083 | 1,121.375 | 2,962.458 | — | 444.250 |
+| IMDb | TabRivet · 3 | 725.68 | 3,212.042 | 4.500 | 3,220.125 | 3,193.333–3,550.875 | 0.292 |
+| IMDb | XGBoost · 3 | 194.93 | 2,233.375 | 95.041 | 2,318.625 | 2,294.083–2,887.625 | 19.375 |
+| IMDb | sklearn · 1 | 327.72 | 649.333 | 153.375 | 802.708 | — | 20.834 |
+| MovieLens 100K | TabRivet · 3 | 192.35 | 632.625 | 1.833 | 634.250 | 573.167–661.500 | 0.125 |
+| MovieLens 100K | XGBoost · 3 | 412.41 | 2,981.250 | 121.375 | 3,111.708 | 3,043.541–3,512.083 | 15.750 |
+| MovieLens 100K | sklearn · 1 | 10.54 | 427.000 | 160.375 | 587.375 | — | 15.708 |
+| Bike Sharing | TabRivet · 3 | 21.54 | 157.584 | 2.792 | 160.376 | 134.750–273.042 | 0.625 |
+| Bike Sharing | XGBoost · 3 | 610.25 | 3,910.125 | 119.875 | 4,030.000 | 3,936.667–4,651.833 | 16.292 |
+| Bike Sharing | sklearn · 1 | 0.56 | 587.458 | 150.667 | 738.125 | — | 16.209 |
+| Housing | TabRivet · 3 | 24.06 | 140.542 | 2.584 | 143.126 | 133.958–187.500 | 0.583 |
+| Housing | XGBoost · 3 | 856.96 | 4,804.041 | 106.541 | 4,910.582 | 4,381.708–4,957.917 | 15.750 |
+| Housing | sklearn · 1 | 0.59 | 633.875 | 152.833 | 786.708 | — | 19.208 |
+| Concrete · random | TabRivet · 3 | 22.10 | 87.125 | 1.792 | 88.917 | 75.876–141.958 | 0.417 |
+| Concrete · random | XGBoost · 3 | 104.64 | 2,046.917 | 62.875 | 2,109.792 | 2,070.291–2,127.416 | 6.208 |
+| Concrete · random | sklearn · 1 | 0.57 | 476.333 | 129.042 | 605.375 | — | 11.125 |
+| Concrete · grouped | TabRivet · 3 | 22.10 | 95.375 | 1.958 | 97.333 | 95.333–113.001 | 0.417 |
+| Concrete · grouped | XGBoost · 3 | 286.91 | 2,332.292 | 70.167 | 2,402.459 | 2,380.417–2,765.749 | 7.708 |
+| Concrete · grouped | sklearn · 1 | 0.57 | 502.875 | 138.875 | 641.750 | — | 12.167 |
+| Adult | TabRivet · 3 | 51.72 | 142.625 | 2.542 | 145.167 | 135.250–148.124 | 0.500 |
+| Adult | XGBoost · 3 | 521.50 | 2,661.625 | 77.541 | 2,739.000 | 2,652.624–3,062.000 | 11.542 |
+| Adult | sklearn · 1 | 1.00 | 415.041 | 126.875 | 541.916 | — | 15.667 |
+| ECG5000 | TabRivet · 3 | 97.64 | 191.708 | 3.209 | 194.750 | 191.250–334.708 | 0.958 |
+| ECG5000 | XGBoost · 3 | 245.16 | 2,992.000 | 81.417 | 3,168.792 | 2,719.082–3,219.125 | 10.958 |
+| ECG5000 | sklearn · 1 | 5.99 | 723.625 | 147.458 | 871.083 | — | 18.834 |
+| Energy · heating | TabRivet · 3 | 22.08 | 142.041 | 2.875 | 145.041 | 136.124–162.292 | 0.625 |
+| Energy · heating | XGBoost · 3 | 274.15 | 3,705.583 | 111.792 | 3,840.791 | 3,758.333–4,119.416 | 14.292 |
+| Energy · heating | sklearn · 1 | 0.57 | 663.792 | 214.709 | 878.501 | — | 24.166 |
+| Energy · cooling | TabRivet · 3 | 22.08 | 91.209 | 1.833 | 93.000 | 91.791–93.707 | 0.417 |
+| Energy · cooling | XGBoost · 3 | 298.50 | 2,375.792 | 65.667 | 2,439.542 | 2,348.167–2,643.376 | 7.250 |
+| Energy · cooling | sklearn · 1 | 0.57 | 590.417 | 155.208 | 745.625 | — | 16.458 |
+| Ames · log price | TabRivet · 3 | 128.73 | 251.792 | 2.750 | 254.542 | 230.917–318.542 | 0.833 |
+| Ames · log price | XGBoost · 3 | 350.28 | 2,861.792 | 74.458 | 2,936.250 | 2,652.500–3,022.042 | 12.500 |
+| Ames · log price | sklearn · 1 | 2.13 | 631.708 | 167.333 | 799.041 | — | 16.833 |
+| MolHIV | TabRivet · 3 | 58.00 | 171.167 | 2.750 | 173.667 | 167.208–189.874 | 0.667 |
+| MolHIV | XGBoost · 3 | 297.90 | 2,865.916 | 83.458 | 2,937.500 | 2,791.250–3,259.875 | 11.000 |
+| MolHIV | sklearn · 1 | 1.07 | 640.666 | 200.000 | 840.666 | — | 24.667 |
+| Home Credit | TabRivet · 1 | 124.15 | 357.667 | 4.667 | 362.334 | — | 1.208 |
+| Home Credit | XGBoost · 1 | 716.60 | 4,264.791 | 156.458 | 4,421.249 | — | 19.292 |
+| Home Credit | sklearn · 1 | 1.99 | 500.750 | 138.834 | 639.584 | — | 16.292 |
+| Santander | TabRivet · 1 | 130.75 | 243.042 | 2.750 | 245.792 | — | 0.958 |
+| Santander | XGBoost · 1 | 940.34 | 3,340.542 | 82.833 | 3,423.375 | — | 13.833 |
+| Santander | sklearn · 1 | 2.07 | 468.458 | 130.041 | 598.499 | — | 19.334 |
+| Porto Seguro | TabRivet · 1 | 95.13 | 327.542 | 4.167 | 331.709 | — | 1.167 |
+| Porto Seguro | XGBoost · 1 | 430.12 | 3,749.958 | 104.625 | 3,854.583 | — | 18.458 |
+| Porto Seguro | sklearn · 1 | 1.63 | 434.291 | 142.791 | 577.082 | — | 13.125 |
+| IEEE-CIS | TabRivet · 1 | 51.86 | 245.166 | 4.333 | 249.499 | — | 1.084 |
+| IEEE-CIS | XGBoost · 1 | 775.37 | 5,636.708 | 158.791 | 5,795.499 | — | 37.625 |
+| IEEE-CIS | sklearn · 1 | 0.98 | 702.000 | 187.375 | 889.375 | — | 60.750 |
+| Rossmann | TabRivet · 1 | 44.48 | 267.625 | 3.625 | 271.250 | — | 0.875 |
+| Rossmann | XGBoost · 1 | 264.12 | 4,594.125 | 132.958 | 4,727.083 | — | 14.166 |
+| Rossmann | sklearn · 1 | 0.90 | 781.458 | 178.333 | 959.791 | — | 17.583 |
+| Olist | TabRivet · 1 | 29.67 | 169.500 | 3.292 | 172.792 | — | 0.709 |
+| Olist | XGBoost · 1 | 562.88 | 4,550.833 | 128.875 | 4,679.708 | — | 16.667 |
+| Olist | sklearn · 1 | 0.68 | 871.708 | 192.458 | 1,064.166 | — | 39.708 |
+| Yellow Taxi | TabRivet · 1 | 31.81 | 279.166 | 3.584 | 282.750 | — | 0.834 |
+| Yellow Taxi | XGBoost · 1 | 285.52 | 3,294.958 | 91.500 | 3,386.458 | — | 11.166 |
+| Yellow Taxi | sklearn · 1 | 0.71 | 415.500 | 120.791 | 536.291 | — | 11.250 |
+| RelBench churn | TabRivet · 1 | 19.82 | 115.916 | 2.583 | 118.499 | — | 0.542 |
+| RelBench churn | XGBoost · 1 | 239.25 | 2,701.625 | 72.417 | 2,774.042 | — | 8.709 |
+| RelBench churn | sklearn · 1 | 0.54 | 546.792 | 145.583 | 692.375 | — | 14.625 |
+| CIFAR-10 | TabRivet · 1 | 128.21 | 326.500 | 4.625 | 331.125 | — | 1.500 |
+| CIFAR-10 | XGBoost · 1 | 2,781.82 | 7,947.459 | 259.917 | 8,207.376 | — | 42.500 |
+| CIFAR-10 | sklearn · 1 | 15.54 | 565.750 | 151.417 | 717.167 | — | 18.375 |
+| OGBN-Arxiv | TabRivet · 1 | 100.39 | 254.583 | 4.708 | 259.291 | — | 1.708 |
+| OGBN-Arxiv | XGBoost · 1 | 6,944.12 | 11,951.458 | 247.292 | 12,198.750 | — | 70.250 |
+| OGBN-Arxiv | sklearn · 1 | 40.66 | 411.333 | 122.208 | 533.541 | — | 15.041 |
+| ESC-50 · fold 1 | TabRivet · 1 | 138.94 | 197.583 | 3.083 | 200.666 | — | 1.417 |
+| ESC-50 · fold 1 | XGBoost · 1 | 5,756.37 | 18,306.459 | 467.792 | 18,774.251 | — | 182.750 |
+| ESC-50 · fold 1 | sklearn · 1 | 75.70 | 411.875 | 118.166 | 530.041 | — | 15.333 |
+| ESC-50 · fold 2 | TabRivet · 1 | 138.95 | 186.875 | 5.750 | 192.625 | — | 1.541 |
+| ESC-50 · fold 2 | XGBoost · 1 | 6,714.45 | 21,969.250 | 436.875 | 22,406.125 | — | 203.750 |
+| ESC-50 · fold 2 | sklearn · 1 | 75.70 | 391.166 | 124.791 | 515.957 | — | 15.083 |
+| ESC-50 · fold 3 | TabRivet · 1 | 138.97 | 204.417 | 3.583 | 208.000 | — | 1.375 |
+| ESC-50 · fold 3 | XGBoost · 1 | 9,027.75 | 31,089.792 | 812.000 | 31,901.792 | — | 284.250 |
+| ESC-50 · fold 3 | sklearn · 1 | 75.70 | 434.125 | 124.459 | 558.584 | — | 15.125 |
+| ESC-50 · fold 4 | TabRivet · 1 | 138.96 | 197.000 | 3.250 | 200.250 | — | 1.334 |
+| ESC-50 · fold 4 | XGBoost · 1 | 6,409.26 | 22,780.625 | 564.709 | 23,345.334 | — | 194.916 |
+| ESC-50 · fold 4 | sklearn · 1 | 75.70 | 405.250 | 112.250 | 517.500 | — | 15.875 |
+| ESC-50 · fold 5 | TabRivet · 1 | 138.95 | 190.208 | 3.208 | 193.416 | — | 1.375 |
+| ESC-50 · fold 5 | XGBoost · 1 | 8,291.68 | 28,900.875 | 769.125 | 29,670.000 | — | 271.792 |
+| ESC-50 · fold 5 | sklearn · 1 | 75.70 | 441.459 | 129.084 | 570.543 | — | 14.250 |
 
 [Pass history](trends.md) · [Rebuild from numbered reports](README.md#generate-and-verify-a-report)

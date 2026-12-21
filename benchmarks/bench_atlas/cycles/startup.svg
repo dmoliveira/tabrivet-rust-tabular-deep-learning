@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 592" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 686" role="img" aria-labelledby="title desc">
 <title id="title">IMDb · one-row latency by pass</title>
 <desc id="desc">Median load plus first score and warm p95 in microseconds. Each column starts at zero and has its own scale. Shorter bars mean lower time.</desc>
-<rect width="850" height="592" rx="12" fill="#f6f8fb"/>
+<rect width="850" height="686" rx="12" fill="#f6f8fb"/>
 <g font-family="system-ui,sans-serif" fill="#172e49" font-size="16">
 <text x="22" y="32" font-size="21" font-weight="700">IMDb · one row, two timing windows</text>
 <text x="22" y="58">Median µs by pass · separate scales · lower is better</text>
@@ -89,4 +89,20 @@
 <text x="239.055" y="545">1,436.374</text>
 <rect x="538" y="532" width="184.063" height="15" fill="#9c4b21"/>
 <text x="730.063" y="545">36.959</text>
+<text x="22" y="587">006</text>
+<text x="85" y="587">TabRivet</text>
+<rect x="190" y="574" width="92.039" height="15" fill="#08766d"/>
+<text x="290.039" y="587">3,220.125</text>
+<rect x="538" y="574" width="1.454" height="15" fill="#08766d"/>
+<text x="547.454" y="587">0.292</text>
+<text x="85" y="613">XGBoost</text>
+<rect x="190" y="600" width="66.272" height="15" fill="#355ba7"/>
+<text x="264.272" y="613">2,318.625</text>
+<rect x="538" y="600" width="96.491" height="15" fill="#355ba7"/>
+<text x="642.491" y="613">19.375</text>
+<text x="85" y="639">sklearn</text>
+<rect x="190" y="626" width="22.943" height="15" fill="#9c4b21"/>
+<text x="220.943" y="639">802.708</text>
+<rect x="538" y="626" width="103.757" height="15" fill="#9c4b21"/>
+<text x="649.757" y="639">20.834</text>
 </g></svg>

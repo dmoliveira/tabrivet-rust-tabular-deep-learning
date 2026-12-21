@@ -23,6 +23,45 @@ thresholds in consecutive passes.
 | [003 · 20 Dec 2026](003.md) · [JSON](003.json) | `c52ed6f` | 58/58 | 0/227 | 0/33 | [49](003.md#cost-increases-to-investigate) |
 | [004 · 20 Dec 2026](004.md) · [JSON](004.json) | `3128ce0` | 58/58 | 0/227 | 0/33 | [46](004.md#cost-increases-to-investigate) |
 | [005 · 21 Dec 2026](005.md) · [JSON](005.json) | `d02c0e8` | 58/58 | 0/227 | 0/33 | [41](005.md#cost-increases-to-investigate) |
+| [006 · 21 Dec 2026](006.md) · [JSON](006.json) | `7763b03` | 58/58 | 0/227 | 0/33 | [7](006.md#cost-increases-to-investigate) |
+
+**Pass 006.** All 58 jobs finished on the first attempt. All 227 fits
+matched the original models, selected checkpoints, predictions and scalar
+scores. All 33 companion values matched. The Forest Cover ridge probe
+again differed on one margin without changing any decision. TabRivet
+led [on mean test score](engines.md) on 14 of 34 main splits against
+XGBoost and 25 against sklearn. Its warm single-row p95 was lower than
+both on all 34. For batches of 64 it beat XGBoost on all 34 and sklearn
+on four.
+
+* **Memory.** The [bounded inventory](../inventory.py) returned the same
+  50 entries as 005. Its highest group sample fell from 107.44 to
+  21.58 MiB. Porto Seguro had the [largest workload sample](trends.md#resource-intensive-jobs),
+  3,566.6 MiB against a 4,608 MiB limit. No pressure stops occurred.
+* **HIGGS.** The [online worker](durations.md#higgs) switched from CSR
+  to dense rows. Its peak fell from 2,411.05 to 1,338.12 MiB, but the
+  whole pilot’s group sample rose from 3,315.12 to 3,544.39 MiB. All
+  three engines matched their ROC-AUC, accuracy and log loss. The
+  [paired study](../../atlas_higgs/layout-scores.md) checked individual
+  probabilities. The original 006 reporter still labeled the worker
+  CSR. We verified the binary, corrected the label and added a note
+  in [the report](006.md), preserving the aggregate bytes.
+  For the separate four-epoch trainer, CSV preparation fell from
+  210.46 to 151.54 s, fit rose from 93.06 to 102.04 s and batch p95
+  rose from 24.750 to 40.292 µs.
+* **Training.** The [58 jobs](durations.md) took 3,670.85 s, down
+  523.36 s from 005. Across [227 supervised fits](fit-clocks-scores.md),
+  elapsed time fell 124.12 s and worker CPU fell 111.48 s. All 121 groups
+  matched on work. Both clocks fell past the thresholds in 30 groups
+  and rose past them in none. These separate runs on a shared host
+  cannot establish a release speedup.
+* **Cost flags.** All [seven flags](006.md#cost-increases-to-investigate)
+  were on reference engines. Three recurred: XGBoost fit RSS on ESC-50
+  folds 2 and 3, and sklearn single-row p95 on Housing. None of the
+  three native batch flags from 005 recurred. Energy cooling batch p95
+  fell from 136.583 to 20.792 µs. Its [batch cost per row](batch/006.md)
+  fell from 153.5% to 81.0% of the single-row cost. Only IMDb cost more
+  per row in batches in 006, at 106.5% on the median seed.
 
 **Pass 005.** All 227 models, selected checkpoints, prediction files
 and scalar scores matched the original study, as did all 33 companion
@@ -295,6 +334,7 @@ predictions excludes that group from the repeated comparisons.
 |---|---|---:|---:|
 | 001–004 | [First study](batch-cost-scores.md) | 25/34 | 0/121 |
 | 002–005 | [Pass 005](batch/005.md) | 26/34 | 0/121 |
+| 003–006 | [Pass 006](batch/006.md) | 24/34 | 0/121 |
 
 After adding a complete numbered pair, collect the latest totals into
 a new private pair. Use the same number as the pass. Review the files,
