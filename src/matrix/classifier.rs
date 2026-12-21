@@ -1,6 +1,6 @@
-//! Logistic regression and a one-hidden-layer classifier for sparse rows.
-//! Only columns present in a row contribute to the first layer. Empty rows
-//! use the learned biases. There is no implicit scaling.
+//! Logistic regression and a one-hidden-layer classifier for dense or CSR rows.
+//! Both paths visit nonzero columns in order. All-zero rows use the learned
+//! biases. There is no implicit scaling.
 //!
 //! ```
 //! # #[cfg(feature = "train")]
@@ -26,6 +26,7 @@
 //! Budgets cover new logical numeric buffers, excluding inputs, allocator
 //! overhead, stack, and any memory retained by a streaming callback.
 mod ablation;
+mod rows;
 mod scoring;
 mod storage;
 use super::{CsrMatrix, DenseMatrix};
@@ -35,6 +36,7 @@ use anyhow::{Context, Result, ensure};
 use rand::{RngExt, SeedableRng, seq::SliceRandom};
 #[cfg(feature = "train")]
 use rand_chacha::ChaCha8Rng;
+use rows::Rows;
 pub use scoring::PredictionWithEmbedding;
 pub(crate) use scoring::Scorer;
 pub use storage::{Inference, Inspection};
@@ -192,6 +194,38 @@ impl Config {
         validation: (&CsrMatrix, &[usize]),
         max_bytes: usize,
     ) -> Result<Fit> {
+        self.fit_rows(train, validation, max_bytes)
+    }
+
+    /// Fit on dense rows without constructing a sparse copy. The same
+    /// [`Self::fit_bytes`] budget and validation rules apply as for CSR.
+    /// For ReLU, set `active_inputs` to the typical number of nonzero inputs.
+    ///
+    /// ```
+    /// use tabrivet::matrix::{DenseMatrix, classifier::{Architecture, Config}};
+    /// let x = DenseMatrix::from_flat(2, vec![1., 0., 2., 1., -1., 0., -2., 1.])?;
+    /// let valid = DenseMatrix::from_flat(2, vec![1.5, 0., -1.5, 0.])?;
+    /// let config = Config::new(Architecture::Logistic, 2);
+    /// let fit = config.fit_dense((&x, &[1, 1, 0, 0]), (&valid, &[1, 0]), 1024)?;
+    /// let p = fit.model.predict_proba_dense(&valid, 128)?;
+    /// assert!(p.row(0)?[1] > p.row(1)?[1]);
+    /// # Ok::<(), anyhow::Error>(())
+    /// ```
+    pub fn fit_dense(
+        self,
+        train: (&DenseMatrix, &[usize]),
+        validation: (&DenseMatrix, &[usize]),
+        max_bytes: usize,
+    ) -> Result<Fit> {
+        self.fit_rows(train, validation, max_bytes)
+    }
+
+    fn fit_rows<M: Rows>(
+        self,
+        train: (&M, &[usize]),
+        validation: (&M, &[usize]),
+        max_bytes: usize,
+    ) -> Result<Fit> {
         let (x, y) = train;
         let (valid, labels) = validation;
         let (rows, features) = x.shape();
@@ -247,8 +281,8 @@ impl Config {
             order.shuffle(&mut rng);
             let mut online_loss = 0.;
             for &i in &order {
-                let row = x.row(i)?;
-                model.forward(row.iter().copied(), &mut work)?;
+                let row = x.active(i)?;
+                model.forward(row.clone(), &mut work)?;
                 online_loss += loss_gradient(&mut work.output, y[i]);
                 model.backward(row, &mut work, |j, w, g| {
                     let s = &mut squares[j];
@@ -261,7 +295,7 @@ impl Config {
             }
             let mut validation_loss = 0.;
             for (i, &label) in labels.iter().enumerate() {
-                model.forward(valid.row(i)?.iter().copied(), &mut work)?;
+                model.forward(valid.active(i)?, &mut work)?;
                 validation_loss += softmax(&mut work.output, label);
             }
             online_loss /= rows as f64;
@@ -350,7 +384,7 @@ pub enum Output {
     Embedding,
 }
 
-/// A fitted sparse model. Use [`Classifier::load`] to recover the ordered
+/// A fitted model. Use [`Classifier::load`] to recover the ordered
 /// feature and label names along with the inference parameters.
 #[derive(Debug)]
 pub struct Classifier {
@@ -430,7 +464,7 @@ impl Classifier {
     #[cfg(feature = "train")]
     fn backward(
         &mut self,
-        row: &[(u32, f32)],
+        row: impl Iterator<Item = (u32, f32)>,
         work: &mut Scratch,
         mut update: impl FnMut(usize, &mut f32, f64) -> Result<()>,
     ) -> Result<()> {
@@ -461,8 +495,7 @@ impl Classifier {
             &work.hidden
         };
         for (offset, scale) in row
-            .iter()
-            .map(|&(i, x)| (i as usize * d, f64::from(x)))
+            .map(|(i, x)| (i as usize * d, f64::from(x)))
             .chain(std::iter::once((bias, 1.)))
         {
             for (j, &g) in delta.iter().enumerate() {
@@ -479,8 +512,19 @@ impl Classifier {
         self.collect(x, Output::Probabilities, max_bytes)
     }
 
+    /// Class probabilities for dense rows in the same feature order as training.
+    /// The model can have been fitted on either dense or CSR rows.
+    pub fn predict_proba_dense(&self, x: &DenseMatrix, max_bytes: usize) -> Result<DenseMatrix> {
+        self.collect(x, Output::Probabilities, max_bytes)
+    }
+
     /// Raw logits (logistic) or post-ReLU activations. Budget includes scratch.
     pub fn embed(&self, x: &CsrMatrix, max_bytes: usize) -> Result<DenseMatrix> {
+        self.collect(x, Output::Embedding, max_bytes)
+    }
+
+    /// The same logits or post-ReLU activations as [`Self::embed`], from dense inputs.
+    pub fn embed_dense(&self, x: &DenseMatrix, max_bytes: usize) -> Result<DenseMatrix> {
         self.collect(x, Output::Embedding, max_bytes)
     }
 
@@ -491,7 +535,7 @@ impl Classifier {
         }
     }
 
-    fn collect(&self, x: &CsrMatrix, output: Output, max_bytes: usize) -> Result<DenseMatrix> {
+    fn collect(&self, x: &impl Rows, output: Output, max_bytes: usize) -> Result<DenseMatrix> {
         let width = self.width(output);
         let mut scorer = Scorer::new(self, x.shape(), output, max_bytes, true)?;
         let mut values = Vec::new();
@@ -507,6 +551,17 @@ impl Classifier {
     pub fn stream(
         &self,
         x: &CsrMatrix,
+        output: Output,
+        max_bytes: usize,
+        emit: impl FnMut(usize, &[f32]) -> Result<()>,
+    ) -> Result<()> {
+        Scorer::new(self, x.shape(), output, max_bytes, false)?.stream(x, emit)
+    }
+
+    /// Stream dense inputs in order, reusing a single row of output storage.
+    pub fn stream_dense(
+        &self,
+        x: &DenseMatrix,
         output: Output,
         max_bytes: usize,
         emit: impl FnMut(usize, &[f32]) -> Result<()>,

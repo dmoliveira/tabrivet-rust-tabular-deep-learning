@@ -1,6 +1,6 @@
 //! A row of presence indicators and a weighted CSR row share the exact
 //! forward pass. Neither the classifier nor its callers need to own both.
-use super::{Classifier, CsrMatrix, Output, Scratch, buffer, product, softmax, sum};
+use super::{Classifier, CsrMatrix, Output, Rows, Scratch, buffer, product, softmax, sum};
 use crate::matrix::sparse_product::output_limit;
 use anyhow::{Context, Result, ensure};
 
@@ -134,11 +134,11 @@ impl<'a> Scorer<'a> {
 
     pub(super) fn stream(
         &mut self,
-        x: &CsrMatrix,
+        x: &impl Rows,
         mut emit: impl FnMut(usize, &[f32]) -> Result<()>,
     ) -> Result<()> {
         for i in 0..x.shape().0 {
-            emit(i, self.score(x.row(i)?.iter().copied())?)?;
+            emit(i, self.score(x.active(i)?)?)?;
         }
         Ok(())
     }

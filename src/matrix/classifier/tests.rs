@@ -29,7 +29,7 @@ fn finite_differences_include_biases_absent_features_and_inactive_relu() -> Resu
         loss_gradient(&mut work.output, 1);
         let original = m.weights.clone();
         let mut gradient = vec![0.; original.len()];
-        m.backward(&row, &mut work, |i, w, g| {
+        m.backward(row.into_iter(), &mut work, |i, w, g| {
             gradient[i] += g;
             *w = 99.; // detect accidental use of already-updated head weights
             Ok(())
@@ -50,6 +50,53 @@ fn finite_differences_include_biases_absent_features_and_inactive_relu() -> Resu
                 gradient[i]
             );
         }
+    }
+    Ok(())
+}
+
+#[test]
+fn dense_and_sparse_shuffles_have_the_same_updates_and_checkpoint() -> Result<()> {
+    let x = CsrMatrix::from_sorted_rows(
+        3,
+        [
+            vec![(0, -1.), (2, 2.)],
+            vec![],
+            vec![(0, 3.)],
+            vec![(0, 1.), (1, -0.5), (2, -1.)],
+        ],
+    )?;
+    let valid = CsrMatrix::from_sorted_rows(3, [vec![(1, -1.)], vec![(0, 2.), (1, 1.)]])?;
+    let dense = x.to_dense(48)?;
+    let held = valid.to_dense(24)?;
+    let y = &[2, 0, 1, 2][..];
+    let labels = &[1, 0][..];
+    for architecture in [Logistic, Relu { hidden: 5 }] {
+        let config = config(architecture, 3);
+        let bytes = config.fit_bytes(4, 3)?;
+        let sparse = config.fit((&x, y), (&valid, labels), bytes)?;
+        let fit = config.fit_dense((&dense, y), (&held, labels), bytes)?;
+        assert_eq!(fit.history, sparse.history);
+        assert_eq!(fit.best_epoch, sparse.best_epoch);
+        assert_eq!(fit.model.parameters(), sparse.model.parameters());
+        assert_eq!(
+            sparse.model.predict_proba_dense(&held, 256)?,
+            fit.model.predict_proba(&valid, 256)?
+        );
+        assert_eq!(
+            fit.model.embed_dense(&dense, 256)?,
+            sparse.model.embed(&x, 256)?
+        );
+        assert!(
+            config
+                .fit_dense((&dense, y), (&held, labels), bytes - 1)
+                .is_err()
+        );
+        let wrong = DenseMatrix::from_flat(1, vec![0., 1.])?;
+        assert!(
+            config
+                .fit_dense((&dense, y), (&wrong, labels), bytes)
+                .is_err()
+        );
     }
     Ok(())
 }
