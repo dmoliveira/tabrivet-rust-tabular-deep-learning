@@ -986,19 +986,16 @@ keeps the recipe’s loss.
 ## Compare scalar inputs and ramps
 
 Should a change of 100 pounds mean the same thing for a light car and
-a heavy one? Compare a standardized input with [linear ramps](piecewise.md).
-Save this grid as `encodings.yaml`:
+a heavy one? Compare a standardized input with [linear ramps](piecewise.md)
+using `examples/mpg/encodings.yaml`:
 
 ```yaml
-piecewise_bins:
-  - {}             # all numeric inputs use scalar values
-  - {weight: 8}    # up to eight intervals for weight
-seeds: [42, 7, 123]
+{{#include ../examples/mpg/encodings.yaml}}
 ```
 
 ```sh
-cargo tabrivet tune examples/mpg/regression.yaml --grid encodings.yaml --dry-run
-cargo tabrivet tune examples/mpg/regression.yaml --grid encodings.yaml --run runs/mpg-encodings
+cargo tabrivet tune examples/mpg/regression.yaml --grid examples/mpg/encodings.yaml --dry-run
+cargo tabrivet tune examples/mpg/regression.yaml --grid examples/mpg/encodings.yaml --run runs/mpg-encodings
 ```
 
 The two settings cost six fits. Each map **replaces** the base recipe’s
@@ -1010,8 +1007,20 @@ ramp column must remain in every feature set, even for a sampled search.
 Compare `mean_score` and the input `buffers` in `report.json`. The
 lowest mean validation RMSE wins. A tie keeps the scalar setting here
 because it comes first. `selected.yaml` records the winning recipe and
-`selected_model` points to its seed-42 model. Check serving cost as well:
-in the [six Bench Atlas comparisons](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/encoding-choice-scores.md),
+`selected_model` points to its seed-42 model.
+
+On the bundled 280 training and 58 validation rows, the mean favored
+ramps. **Only seed 123 improved.** Its gain outweighed the losses on
+the other seeds. The table shows validation RMSE in miles per gallon
+(lower is better) and the input batch buffer for 32 rows.
+
+| Weight encoding | Seed 42 | Seed 7 | Seed 123 | Mean | Batch bytes |
+|---|---:|---:|---:|---:|---:|
+| Scalar | 4.1713 | 4.5206 | 5.3963 | 4.6961 | 2,304 |
+| Eight ramps | 4.5204 | 4.8996 | 4.5597 | 4.6599 | 3,200 |
+
+Check serving cost as well. In the
+[six Bench Atlas comparisons](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/encoding-choice-scores.md),
 validation chose ramps every time, but the first seed’s batch p95 rose
 on every split.
 

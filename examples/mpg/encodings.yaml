@@ -1,0 +1,4 @@
+piecewise_bins:
+  - {}             # all numeric inputs use scalar values
+  - {weight: 8}    # up to eight intervals for weight
+seeds: [42, 7, 123]
