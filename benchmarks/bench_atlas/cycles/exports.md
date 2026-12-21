@@ -1,6 +1,6 @@
 # Scoring an entire test file
 
-In [pass 004](004.md), TabRivet exported the test predictions faster than XGBoost on **34 of 34** main splits and faster than sklearn on **34**. Counting training too, TabRivet finished sooner and had a better mean test score on **7** splits against XGBoost and **15** against sklearn.
+In [pass 005](005.md), TabRivet exported the test predictions faster than XGBoost on **33 of 34** main splits and faster than sklearn on **34**. Counting training too, TabRivet finished sooner and had a better mean test score on **7** splits against XGBoost and **12** against sklearn.
 
 The [export clock](export.md) includes process startup, model loading, reading the prepared matrix, scoring and writing every output. Rust and XGBoost use slices of up to 512 rows, including a fresh DMatrix per XGBoost slice. The sklearn worker starts Python and scores the matrix in one call. These clocks cannot isolate kernel speed or disk cost.
 
@@ -20,9 +20,11 @@ Count strictly lower median times. **Batch** uses warm batch-64 p95 on prepared 
 | [003](003.md) | sklearn | 8 | 34 | 22 | 16 | — | 0 | 26 |
 | [004](004.md) | XGBoost | 31 | 34 | 17 | 7 | 6 | 0 | 3 |
 | [004](004.md) | sklearn | 8 | 34 | 22 | 15 | — | 0 | 26 |
+| [005](005.md) | XGBoost | 34 | 33 | 17 | 7 | 6 | 1 | 0 |
+| [005](005.md) | sklearn | 5 | 34 | 19 | 12 | — | 0 | 29 |
 
 * **Versus XGBoost, across all passes.** No reversal held in every pass.
-* **Versus sklearn, across all passes.** Export only (17): Fashion-MNIST, HAR, Concrete · grouped, ECG5000, Energy · heating, Home Credit, Porto Seguro, IEEE-CIS, Rossmann, Yellow Taxi, CIFAR-10, OGBN-Arxiv, ESC-50 · fold 1, ESC-50 · fold 2, ESC-50 · fold 3, ESC-50 · fold 4, ESC-50 · fold 5.
+* **Versus sklearn, across all passes.** Export only (16): Fashion-MNIST, HAR, Concrete · grouped, ECG5000, Energy · heating, Home Credit, Porto Seguro, IEEE-CIS, Rossmann, Yellow Taxi, CIFAR-10, OGBN-Arxiv, ESC-50 · fold 1, ESC-50 · fold 2, ESC-50 · fold 3, ESC-50 · fold 4.
 
 **Joint lead over XGBoost on every seed in every pass:** Forest Cover, HAR, 20 Newsgroups, IMDb, CIFAR-10, OGBN-Arxiv. These are repeated measurements of the same splits, including related targets and five ESC-50 folds.
 
@@ -37,47 +39,48 @@ Medians in **TabRivet / XGBoost** order. Smaller is faster on each clock.
 | 004 | ECG5000 | 780.583 / 494.875 | 30.720 / 55.907 | 0.215 / 1.307 |
 | 004 | Home Credit | 897.500 / 528.833 | 234.196 / 449.646 | 29.692 / 34.726 |
 | 004 | IEEE-CIS | 468.417 / 408.291 | 212.629 / 512.602 | 21.022 / 22.244 |
+| 005 | RelBench churn | 22.958 / 37.208 | 145.822 / 139.774 | 53.475 / 11.172 |
 
-## Pass 004 · all main splits
+## Pass 005 · all main splits
 
-Times in **TabRivet / XGBoost / sklearn** order. Add fit and export within each model before taking the median. This sum excludes shared preparation, encoding, scoring metrics, compatibility checks and the separate serving process. [Test scores, fit time and RAM](004.md#scores-latency-and-ram).
+Times in **TabRivet / XGBoost / sklearn** order. Add fit and export within each model before taking the median. This sum excludes shared preparation, encoding, scoring metrics, compatibility checks and the separate serving process. [Test scores, fit time and RAM](005.md#scores-latency-and-ram).
 
 | Split | Test rows | Values per row | Batch p95 µs | Test export ms | Fit + export s |
 |---|---:|---:|---:|---:|---:|
-| Cancer | 114 | 2 | 26.583 / 56.083 / 18.125 | 4.833 / 7.199 / 742.312 | 0.557 / 0.043 / 1.526 |
-| Bank | 9,043 | 2 | 59.375 / 279.333 / 60.583 | 18.825 / 42.520 / 1,435.704 | 2.124 / 0.569 / 3.103 |
-| Card fraud | 56,962 | 2 | 41.125 / 152.417 / 86.333 | 51.463 / 102.682 / 1,270.501 | 9.392 / 2.868 / 2.896 |
-| Forest Cover | 116,203 | 7 | 38.625 / 405.000 / 15.834 | 107.497 / 658.396 / 959.610 | 15.082 / 28.383 / 4.114 |
-| Fashion-MNIST | 10,000 | 10 | 158.250 / 911.333 / 33.916 | 54.258 / 156.743 / 763.942 | 24.908 / 292.297 / 10.430 |
-| HAR | 2,947 | 6 | 189.458 / 967.125 / 27.792 | 28.538 / 57.681 / 1,040.614 | 3.331 / 21.760 / 3.639 |
-| 20 Newsgroups | 7,532 | 20 | 142.750 / 7,125.000 / 962.417 | 49.138 / 686.252 / 2,255.723 | 1.041 / 212.658 / 8.573 |
-| IMDb | 25,000 | 2 | 45.417 / 697.208 / 39.292 | 45.919 / 256.596 / 1,255.549 | 0.706 / 43.449 / 3.355 |
-| MovieLens 100K | 20,000 | 1 | 3.958 / 581.125 / 20.750 | 13.064 / 160.972 / 1,598.457 | 5.507 / 1.529 / 4.175 |
-| Bike Sharing | 3,476 | 1 | 51.416 / 241.125 / 30.917 | 14.660 / 22.858 / 1,822.047 | 1.865 / 0.172 / 4.184 |
-| Housing | 4,128 | 1 | 34.542 / 226.583 / 16.000 | 10.778 / 22.141 / 1,425.874 | 1.704 / 0.331 / 2.700 |
-| Concrete · random | 206 | 1 | 30.625 / 37.167 / 103.458 | 7.033 / 9.858 / 1,094.644 | 0.712 / 0.045 / 2.213 |
-| Concrete · grouped | 195 | 1 | 48.125 / 123.583 / 22.917 | 8.201 / 12.364 / 1,333.252 | 1.262 / 0.073 / 2.753 |
-| Adult | 16,281 | 2 | 54.834 / 371.375 / 82.125 | 31.396 / 84.547 / 1,672.450 | 2.622 / 1.033 / 3.627 |
-| ECG5000 | 4,500 | 5 | 780.583 / 494.875 / 39.542 | 30.720 / 55.907 / 2,867.689 | 0.215 / 1.307 / 7.495 |
-| Energy · heating | 192 | 1 | 49.041 / 139.625 / 35.125 | 9.116 / 14.085 / 1,691.576 | 0.268 / 0.043 / 3.348 |
-| Energy · cooling | 192 | 1 | 45.042 / 153.667 / 22.792 | 10.085 / 14.565 / 3,445.818 | 0.291 / 0.044 / 5.287 |
-| Ames · log price | 292 | 1 | 60.250 / 287.834 / 24.292 | 8.081 / 13.299 / 1,222.714 | 0.314 / 0.200 / 2.336 |
-| MolHIV | 4,113 | 2 | 56.292 / 158.416 / 40.541 | 13.161 / 21.685 / 1,173.642 | 2.324 / 1.090 / 2.800 |
-| Home Credit | 61,503 | 2 | 897.500 / 528.833 / 41.667 | 234.196 / 449.646 / 2,052.481 | 29.692 / 34.726 / 8.718 |
-| Santander | 40,000 | 2 | 233.542 / 688.375 / 52.167 | 181.339 / 446.292 / 2,643.026 | 21.517 / 63.398 / 9.110 |
-| Porto Seguro | 119,043 | 2 | 90.709 / 351.167 / 66.750 | 269.633 / 636.122 / 2,173.936 | 28.265 / 34.217 / 12.669 |
-| IEEE-CIS | 118,108 | 2 | 468.417 / 408.291 / 60.334 | 212.629 / 512.602 / 1,873.657 | 21.022 / 22.244 / 6.997 |
-| Rossmann | 46,830 | 1 | 69.083 / 309.208 / 31.875 | 93.934 / 366.617 / 2,330.560 | 26.240 / 19.594 / 5.911 |
-| Olist | 9,695 | 2 | 52.417 / 328.042 / 71.083 | 20.596 / 48.691 / 2,056.576 | 3.217 / 1.397 / 3.864 |
-| Yellow Taxi | 707,156 | 1 | 41.667 / 170.791 / 19.292 | 553.272 / 1,220.360 / 1,757.358 | 36.342 / 15.586 / 4.914 |
-| RelBench churn | 351,885 | 2 | 43.958 / 86.500 / 46.375 | 278.682 / 281.628 / 1,722.049 | 51.641 / 17.646 / 4.552 |
-| CIFAR-10 | 10,000 | 10 | 137.125 / 1,277.875 / 30.958 | 57.800 / 167.460 / 2,054.664 | 7.611 / 48.391 / 8.318 |
-| OGBN-Arxiv | 48,603 | 40 | 127.042 / 1,618.709 / 47.542 | 144.307 / 930.991 / 1,150.515 | 10.649 / 110.583 / 5.084 |
-| ESC-50 · fold 1 | 400 | 50 | 117.209 / 2,441.459 / 27.542 | 9.492 / 50.921 / 1,118.254 | 0.754 / 17.191 / 2.380 |
-| ESC-50 · fold 2 | 400 | 50 | 106.500 / 2,983.084 / 30.833 | 8.468 / 56.172 / 1,224.903 | 0.646 / 17.866 / 2.498 |
-| ESC-50 · fold 3 | 400 | 50 | 123.542 / 2,816.916 / 30.417 | 8.073 / 62.144 / 944.535 | 0.637 / 18.766 / 2.267 |
-| ESC-50 · fold 4 | 400 | 50 | 81.958 / 1,826.375 / 28.000 | 6.690 / 38.409 / 765.734 | 0.694 / 13.989 / 1.750 |
-| ESC-50 · fold 5 | 400 | 50 | 101.291 / 2,360.958 / 21.292 | 7.250 / 53.381 / 786.294 | 0.638 / 15.173 / 1.961 |
+| Cancer | 114 | 2 | 52.917 / 153.542 / 89.500 | 8.594 / 14.056 / 1,493.795 | 0.577 / 0.080 / 2.970 |
+| Bank | 9,043 | 2 | 30.959 / 106.208 / 20.667 | 12.410 / 20.266 / 907.819 | 1.451 / 0.464 / 1.976 |
+| Card fraud | 56,962 | 2 | 38.375 / 104.625 / 16.375 | 48.994 / 96.007 / 949.182 | 6.132 / 2.736 / 2.244 |
+| Forest Cover | 116,203 | 7 | 54.292 / 634.292 / 26.041 | 133.993 / 946.512 / 1,186.351 | 21.846 / 34.196 / 3.452 |
+| Fashion-MNIST | 10,000 | 10 | 325.625 / 1,630.292 / 40.708 | 82.585 / 276.121 / 806.968 | 24.799 / 244.423 / 15.822 |
+| HAR | 2,947 | 6 | 229.500 / 1,162.792 / 109.334 | 30.154 / 75.404 / 1,799.705 | 3.655 / 22.277 / 4.632 |
+| 20 Newsgroups | 7,532 | 20 | 36.708 / 2,647.542 / 415.833 | 25.097 / 294.528 / 983.233 | 0.591 / 168.048 / 4.730 |
+| IMDb | 25,000 | 2 | 56.750 / 676.875 / 47.125 | 61.116 / 265.252 / 2,342.198 | 0.843 / 43.484 / 4.380 |
+| MovieLens 100K | 20,000 | 1 | 4.083 / 466.584 / 23.417 | 14.745 / 126.783 / 1,590.352 | 5.288 / 1.536 / 3.864 |
+| Bike Sharing | 3,476 | 1 | 26.917 / 101.209 / 14.541 | 6.959 / 12.725 / 941.060 | 1.133 / 0.087 / 1.913 |
+| Housing | 4,128 | 1 | 60.875 / 318.916 / 112.125 | 15.669 / 35.501 / 2,065.470 | 2.026 / 0.397 / 4.096 |
+| Concrete · random | 206 | 1 | 44.250 / 72.417 / 26.625 | 8.488 / 12.265 / 3,252.646 | 0.680 / 0.049 / 4.522 |
+| Concrete · grouped | 195 | 1 | 99.125 / 499.583 / 35.667 | 18.340 / 22.166 / 5,325.204 | 1.901 / 0.143 / 7.606 |
+| Adult | 16,281 | 2 | 91.000 / 359.709 / 46.416 | 45.787 / 79.049 / 1,850.923 | 4.793 / 1.871 / 4.229 |
+| ECG5000 | 4,500 | 5 | 120.334 / 424.583 / 42.625 | 20.851 / 42.994 / 2,130.461 | 0.221 / 1.178 / 5.322 |
+| Energy · heating | 192 | 1 | 45.959 / 143.958 / 26.500 | 10.579 / 18.578 / 1,706.988 | 0.274 / 0.071 / 4.041 |
+| Energy · cooling | 192 | 1 | 136.583 / 830.333 / 26.542 | 37.784 / 101.116 / 3,569.527 | 0.356 / 0.145 / 6.596 |
+| Ames · log price | 292 | 1 | 106.542 / 606.708 / 92.958 | 13.124 / 18.233 / 1,941.630 | 0.406 / 0.411 / 4.271 |
+| MolHIV | 4,113 | 2 | 47.208 / 149.250 / 21.875 | 12.817 / 19.970 / 1,254.860 | 3.563 / 1.428 / 2.874 |
+| Home Credit | 61,503 | 2 | 164.750 / 421.417 / 33.417 | 152.393 / 346.557 / 1,597.378 | 12.661 / 19.987 / 4.589 |
+| Santander | 40,000 | 2 | 67.708 / 300.625 / 22.458 | 86.592 / 199.056 / 1,043.156 | 12.502 / 30.942 / 2.431 |
+| Porto Seguro | 119,043 | 2 | 73.000 / 202.041 / 26.083 | 245.307 / 414.317 / 1,117.304 | 13.006 / 16.872 / 8.222 |
+| IEEE-CIS | 118,108 | 2 | 66.958 / 232.500 / 25.584 | 139.439 / 369.178 / 1,222.240 | 14.941 / 12.246 / 3.762 |
+| Rossmann | 46,830 | 1 | 43.708 / 171.250 / 23.000 | 50.408 / 99.738 / 1,584.766 | 12.039 / 8.743 / 3.933 |
+| Olist | 9,695 | 2 | 29.500 / 119.292 / 21.375 | 12.278 / 24.830 / 972.843 | 1.955 / 0.971 / 2.027 |
+| Yellow Taxi | 707,156 | 1 | 58.584 / 205.250 / 29.375 | 674.308 / 1,216.649 / 1,964.924 | 25.059 / 17.460 / 8.149 |
+| RelBench churn | 351,885 | 2 | 22.958 / 37.208 / 13.958 | 145.822 / 139.774 / 723.280 | 53.475 / 11.172 / 2.115 |
+| CIFAR-10 | 10,000 | 10 | 108.875 / 783.416 / 54.125 | 33.335 / 110.906 / 1,224.112 | 4.633 / 25.120 / 4.110 |
+| OGBN-Arxiv | 48,603 | 40 | 201.208 / 2,358.500 / 66.542 | 184.446 / 1,131.270 / 1,599.033 | 8.578 / 98.021 / 7.768 |
+| ESC-50 · fold 1 | 400 | 50 | 89.334 / 1,592.625 / 23.792 | 6.650 / 35.065 / 729.579 | 0.551 / 12.478 / 1.707 |
+| ESC-50 · fold 2 | 400 | 50 | 92.667 / 1,800.416 / 32.667 | 6.033 / 38.515 / 945.640 | 0.546 / 16.368 / 1.902 |
+| ESC-50 · fold 3 | 400 | 50 | 88.542 / 2,634.500 / 29.791 | 7.119 / 51.113 / 843.813 | 0.703 / 18.256 / 1.866 |
+| ESC-50 · fold 4 | 400 | 50 | 84.542 / 1,855.667 / 24.959 | 6.417 / 37.464 / 766.799 | 0.584 / 15.809 / 1.773 |
+| ESC-50 · fold 5 | 400 | 50 | 197.083 / 5,584.167 / 230.583 | 19.385 / 108.185 / 1,772.750 | 0.631 / 24.751 / 5.003 |
 
 ## All supervised exports
 
@@ -113,5 +116,12 @@ Sum the [process walls](durations.md) across fits, including repeats of the same
 | 004 | followup | TabRivet | 15 | 37,515 | 91,515 | 0.1338 |
 | 004 | followup | XGBoost | 12 | 24,015 | 24,015 | 0.1390 |
 | 004 | followup | sklearn | 4 | 8,005 | 8,005 | 3.0635 |
+| 005 | main | TabRivet | 72 | 2,358,951 | 8,366,424 | 3.6093 |
+| 005 | main | XGBoost | 72 | 2,358,951 | 8,366,424 | 11.5336 |
+| 005 | main | sklearn | 34 | 1,796,199 | 5,654,524 | 54.2060 |
+| 005 | main | TabRivet + ramps | 18 | 399,753 | 2,518,536 | 1.1053 |
+| 005 | followup | TabRivet | 15 | 37,515 | 91,515 | 0.2311 |
+| 005 | followup | XGBoost | 12 | 24,015 | 24,015 | 0.2946 |
+| 005 | followup | sklearn | 4 | 8,005 | 8,005 | 7.2574 |
 
 [Comparison rules](export.md) · [Rebuild and verify](README.md#generate-and-verify-a-report) · [Time per row on warm requests](batch-cost-scores.md)

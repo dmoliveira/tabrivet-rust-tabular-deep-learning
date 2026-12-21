@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 498" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 592" role="img" aria-labelledby="title desc">
 <title id="title">IMDb · one-row latency by pass</title>
 <desc id="desc">Median load plus first score and warm p95 in microseconds. Each column starts at zero and has its own scale. Shorter bars mean lower time.</desc>
-<rect width="850" height="498" rx="12" fill="#f6f8fb"/>
+<rect width="850" height="592" rx="12" fill="#f6f8fb"/>
 <g font-family="system-ui,sans-serif" fill="#172e49" font-size="16">
 <text x="22" y="32" font-size="21" font-weight="700">IMDb · one row, two timing windows</text>
 <text x="22" y="58">Median µs by pass · separate scales · lower is better</text>
@@ -11,66 +11,82 @@
 <text x="538" y="91" font-weight="600">Warm p95</text>
 <text x="22" y="117">001</text>
 <text x="85" y="117">TabRivet</text>
-<rect x="190" y="104" width="101.370" height="15" fill="#08766d"/>
-<text x="299.370" y="117">3,309.917</text>
+<rect x="190" y="104" width="94.605" height="15" fill="#08766d"/>
+<text x="292.605" y="117">3,309.917</text>
 <rect x="538" y="104" width="1.868" height="15" fill="#08766d"/>
 <text x="547.868" y="117">0.375</text>
 <text x="85" y="143">XGBoost</text>
-<rect x="190" y="130" width="74.648" height="15" fill="#355ba7"/>
-<text x="272.648" y="143">2,437.417</text>
+<rect x="190" y="130" width="69.667" height="15" fill="#355ba7"/>
+<text x="267.667" y="143">2,437.417</text>
 <rect x="538" y="130" width="83.418" height="15" fill="#355ba7"/>
 <text x="629.418" y="143">16.750</text>
 <text x="85" y="169">sklearn</text>
-<rect x="190" y="156" width="19.726" height="15" fill="#9c4b21"/>
-<text x="217.726" y="169">644.084</text>
+<rect x="190" y="156" width="18.409" height="15" fill="#9c4b21"/>
+<text x="216.409" y="169">644.084</text>
 <rect x="538" y="156" width="87.980" height="15" fill="#9c4b21"/>
 <text x="633.980" y="169">17.666</text>
 <text x="22" y="211">002</text>
 <text x="85" y="211">TabRivet</text>
-<rect x="190" y="198" width="127.954" height="15" fill="#08766d"/>
-<text x="325.954" y="211">4,177.959</text>
+<rect x="190" y="198" width="119.416" height="15" fill="#08766d"/>
+<text x="317.416" y="211">4,177.959</text>
 <rect x="538" y="198" width="2.281" height="15" fill="#08766d"/>
 <text x="548.281" y="211">0.458</text>
 <text x="85" y="237">XGBoost</text>
-<rect x="190" y="224" width="91.356" height="15" fill="#355ba7"/>
-<text x="289.356" y="237">2,982.959</text>
+<rect x="190" y="224" width="85.260" height="15" fill="#355ba7"/>
+<text x="283.260" y="237">2,982.959</text>
 <rect x="538" y="224" width="117.448" height="15" fill="#355ba7"/>
 <text x="663.448" y="237">23.583</text>
 <text x="85" y="263">sklearn</text>
-<rect x="190" y="250" width="24.663" height="15" fill="#9c4b21"/>
-<text x="222.663" y="263">805.293</text>
+<rect x="190" y="250" width="23.017" height="15" fill="#9c4b21"/>
+<text x="221.017" y="263">805.293</text>
 <rect x="538" y="250" width="127.413" height="15" fill="#9c4b21"/>
 <text x="673.413" y="263">25.584</text>
 <text x="22" y="305">003</text>
 <text x="85" y="305">TabRivet</text>
-<rect x="190" y="292" width="145.754" height="15" fill="#08766d"/>
-<text x="343.754" y="305">4,759.167</text>
+<rect x="190" y="292" width="136.028" height="15" fill="#08766d"/>
+<text x="334.028" y="305">4,759.167</text>
 <rect x="538" y="292" width="7.052" height="15" fill="#08766d"/>
 <text x="553.052" y="305">1.416</text>
 <text x="85" y="331">XGBoost</text>
-<rect x="190" y="318" width="105.519" height="15" fill="#355ba7"/>
-<text x="303.519" y="331">3,445.417</text>
+<rect x="190" y="318" width="98.478" height="15" fill="#355ba7"/>
+<text x="296.478" y="331">3,445.417</text>
 <rect x="538" y="318" width="147.952" height="15" fill="#355ba7"/>
 <text x="693.952" y="331">29.708</text>
 <text x="85" y="357">sklearn</text>
-<rect x="190" y="344" width="30.075" height="15" fill="#9c4b21"/>
-<text x="228.075" y="357">982.000</text>
+<rect x="190" y="344" width="28.068" height="15" fill="#9c4b21"/>
+<text x="226.068" y="357">982.000</text>
 <rect x="538" y="344" width="159.366" height="15" fill="#9c4b21"/>
 <text x="705.366" y="357">32.000</text>
 <text x="22" y="399">004</text>
 <text x="85" y="399">TabRivet</text>
-<rect x="190" y="386" width="210.000" height="15" fill="#08766d"/>
-<text x="408.000" y="399">6,856.916</text>
+<rect x="190" y="386" width="195.986" height="15" fill="#08766d"/>
+<text x="393.986" y="399">6,856.916</text>
 <rect x="538" y="386" width="4.771" height="15" fill="#08766d"/>
 <text x="550.771" y="399">0.958</text>
 <text x="85" y="425">XGBoost</text>
-<rect x="190" y="412" width="137.088" height="15" fill="#355ba7"/>
-<text x="335.088" y="425">4,476.208</text>
+<rect x="190" y="412" width="127.940" height="15" fill="#355ba7"/>
+<text x="325.940" y="425">4,476.208</text>
 <rect x="538" y="412" width="210.000" height="15" fill="#355ba7"/>
 <text x="756.000" y="425">42.167</text>
 <text x="85" y="451">sklearn</text>
-<rect x="190" y="438" width="28.542" height="15" fill="#9c4b21"/>
-<text x="226.542" y="451">931.959</text>
+<rect x="190" y="438" width="26.638" height="15" fill="#9c4b21"/>
+<text x="224.638" y="451">931.959</text>
 <rect x="538" y="438" width="139.655" height="15" fill="#9c4b21"/>
 <text x="685.655" y="451">28.042</text>
+<text x="22" y="493">005</text>
+<text x="85" y="493">TabRivet</text>
+<rect x="190" y="480" width="210.000" height="15" fill="#08766d"/>
+<text x="408.000" y="493">7,347.209</text>
+<rect x="538" y="480" width="8.302" height="15" fill="#08766d"/>
+<text x="554.302" y="493">1.667</text>
+<text x="85" y="519">XGBoost</text>
+<rect x="190" y="506" width="130.226" height="15" fill="#355ba7"/>
+<text x="328.226" y="519">4,556.167</text>
+<rect x="538" y="506" width="187.171" height="15" fill="#355ba7"/>
+<text x="733.171" y="519">37.583</text>
+<text x="85" y="545">sklearn</text>
+<rect x="190" y="532" width="41.055" height="15" fill="#9c4b21"/>
+<text x="239.055" y="545">1,436.374</text>
+<rect x="538" y="532" width="184.063" height="15" fill="#9c4b21"/>
+<text x="730.063" y="545">36.959</text>
 </g></svg>

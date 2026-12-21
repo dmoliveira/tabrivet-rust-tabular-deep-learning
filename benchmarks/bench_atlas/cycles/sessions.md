@@ -1,6 +1,6 @@
 # OTTO · which products get the last few slots?
 
-In [pass 004](004.md), reserving every fifth slot for a popular product added **17,032 hits** but lowered weighted Recall@20 by **0.6916 percentage points** compared with recency alone. Orders account for 4.35% of targets but carry 60% of the score.
+In [pass 005](005.md), reserving every fifth slot for a popular product added **17,032 hits** but lowered weighted Recall@20 by **0.6916 percentage points** compared with recency alone. Orders account for 4.35% of targets but carry 60% of the score.
 
 ![Mix versus Recent: change in hits and contribution to weighted recall by action](sessions.svg)
 
@@ -32,7 +32,7 @@ For each action, divide hits by all its targets and multiply by its weight. The 
 | Orders | -6,525 | 86 | -6,439 | -0.6882 |
 | All | -27,433 | 44,465 | +17,032 | -0.6916 |
 
-The same 12,899,779 sessions supply one target each. The last two events share a timestamp in 251,151 sessions. File order breaks ties. Popularity comes from all session prefixes, which can include events later than another session’s target. All action counts matched pass 004 in **4/4** passes.
+The same 12,899,779 sessions supply one target each. The last two events share a timestamp in 251,151 sessions. File order breaks ties. Popularity comes from all session prefixes, which can include events later than another session’s target. All action counts matched pass 005 in **5/5** passes.
 
 ## Generation cost by pass
 
@@ -48,5 +48,7 @@ Both Rust workers produce three lists before checking the final action. Each tim
 | [003](003.md) | Fill | 0.867053 | 26.27 | 2.291 | 5,630,284 | 0.690 / 0.914 / 1.050 | 1,121.72 |
 | [004](004.md) | Mix | 0.859630 | 95.95 | 20.768 | 621,137 | 5.784 / 10.090 / 22.188 | 1,122.30 |
 | [004](004.md) | Fill | 0.867053 | 48.13 | 3.188 | 4,046,303 | 0.988 / 1.287 / 1.538 | 1,121.72 |
+| [005](005.md) | Mix | 0.859630 | 42.00 | 14.764 | 873,756 | 4.801 / 5.827 / 6.146 | 1,122.75 |
+| [005](005.md) | Fill | 0.867053 | 47.38 | 4.154 | 3,105,679 | 1.173 / 1.983 / 3.847 | 1,117.94 |
 
 [Protocol and replay](../../atlas_temporal/session.md) · [Full job times](durations.md#inside-the-companion-jobs) · [Separate next-product study](../../atlas_temporal/successors-scores.md) · [Rebuild](README.md#generate-and-verify-a-report)

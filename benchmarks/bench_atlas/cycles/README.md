@@ -3,7 +3,7 @@
 [History across passes](trends.md) tracks changes in models, checkpoints and
 predictions. Compare [TabRivet with each reference engine](engines.md),
 [model sizes, loading and first predictions](startup.md),
-[single versus batch cost per row](batch-cost-scores.md),
+[single versus batch cost per row](#time-per-row),
 [full test exports and fit + export](exports.md),
 [cosine search with popularity fallback](recommendations.md),
 [OTTO repeat and new-product hits](sessions.md),
@@ -22,6 +22,34 @@ thresholds in consecutive passes.
 | [002 · 20 Dec 2026](002.md) · [JSON](002.json) | `82c5d54` | 58/58 | 0/227 | 0/33 | [40](002.md#cost-increases-to-investigate) |
 | [003 · 20 Dec 2026](003.md) · [JSON](003.json) | `c52ed6f` | 58/58 | 0/227 | 0/33 | [49](003.md#cost-increases-to-investigate) |
 | [004 · 20 Dec 2026](004.md) · [JSON](004.json) | `3128ce0` | 58/58 | 0/227 | 0/33 | [46](004.md#cost-increases-to-investigate) |
+| [005 · 21 Dec 2026](005.md) · [JSON](005.json) | `d02c0e8` | 58/58 | 0/227 | 0/33 | [41](005.md#cost-increases-to-investigate) |
+
+**Pass 005.** All 227 models, selected checkpoints, prediction files
+and scalar scores matched the original study, as did all 33 companion
+values. One Forest Cover ridge margin again exceeded the probe tolerance
+with no decision change. TabRivet beat XGBoost on mean test score on
+14 of 34 main splits and on [batch-64 p95](engines.md) on all 34.
+Against sklearn the counts were 25 and five.
+
+* **Training.** The [58 jobs](durations.md) took 4,194.21 s, down
+  749.98 s from 004. The first [adjacent comparison of worker CPU](fit-clocks-scores.md)
+  matched every fit. Fit wall fell 410.69 s: 246.58 s less CPU and
+  a 164.11 s smaller gap between the clocks. XGBoost accounted for 392.04 s
+  of the wall decrease. On Forest Cover, both wall and CPU increased
+  for TabRivet with and without ramps. Separate runs on a shared host
+  cannot attribute these changes to the release.
+* **Batch latency.** Housing, grouped Concrete and Energy cooling crossed
+  the [native p95 limits](005.md#cost-increases-to-investigate) on two
+  of three seeds each. Of those three, only Energy cooling cost more
+  [per row](batch/005.md) in batches. Its slowest seven of 128 batches
+  accounted for 49.8% of batch time (median across seeds). All 16
+  recurring flags were on the reference engines.
+* **Memory.** Host pressure stopped the inventory twice before training,
+  at 12.60 s (78.27 MiB sampled) and 20.24 s (100.39 MiB). After 240
+  consecutive seconds of normal pressure, inventory completed in 23.00 s.
+  All 58 workloads finished on their first attempt. Porto Seguro had the
+  [largest group sample](trends.md#resource-intensive-jobs), 3,568.2 MiB
+  against a 4,608 MiB limit.
 
 **Pass 004.** All 227 fits reproduced the original models, selected
 checkpoints, predictions and scalar scores. All 33 companion values
@@ -30,10 +58,10 @@ tolerance with no decision change. The largest group sample was
 **3,175.3 MiB** on the HIGGS pilot. All jobs finished on the first try.
 
 * **Batch latency.** TabRivet had lower batch-64 p95 than the XGBoost
-  DMatrix path on [31 of 34 splits](engines.md#pass-004--tabrivet-versus-xgboost),
+  DMatrix path on [31 of 34 splits](engines.md#how-often-did-tabrivet-lead),
   down from 34. On ECG5000, Home Credit and IEEE-CIS, native batch p95
   exceeded the tree result even though native p50 fell relative to the
-  original study. On [ECG5000](serving.md), p50 fell from 146.208 to
+  original study. On [ECG5000](004.md#cost-increases-to-investigate), p50 fell from 146.208 to
   89.208 µs while p95 rose from 170.375 to 780.583 µs. The fourth native
   batch flag was 20 Newsgroups. The [paired protocol](native-004.md)
   checks all four splits and the Home Credit fit. None of the five native
@@ -41,7 +69,7 @@ tolerance with no decision change. The largest group sample was
 * **Training.** Home Credit was the only native fit flag: 21.397 → 29.458 s
   wall, with [17.952 CPU seconds](004.md#where-did-the-fit-time-go) on
   the new run. Earlier passes lack worker CPU clocks. Compared with
-  pass 003, [XGBoost fits](durations.md#pass-004-minus-pass-003) added
+  pass 003, [XGBoost fits](004.md#scores-latency-and-ram) added
   205.02 s on Fashion-MNIST and 166.25 s on 20 Newsgroups. The 58 jobs
   took 535.22 s longer overall. These clocks do not identify the cause.
 * **Report recovery.** The original reporter stopped after all 58 jobs
@@ -240,6 +268,11 @@ Starting at pass 005, [four-pass windows](batch/README.md) track
 mean time per row and the share spent in the slowest requests. Each
 window advances one pass. A change of model, training length or
 predictions excludes that group from the repeated comparisons.
+
+| Passes | Report | Native splits with lower batch cost on every seed | Repeated increases, all engines |
+|---|---|---:|---:|
+| 001–004 | [First study](batch-cost-scores.md) | 25/34 | 0/121 |
+| 002–005 | [Pass 005](batch/005.md) | 26/34 | 0/121 |
 
 After adding a complete numbered pair, collect the latest totals into
 a new private pair. Use the same number as the pass. Review the files,

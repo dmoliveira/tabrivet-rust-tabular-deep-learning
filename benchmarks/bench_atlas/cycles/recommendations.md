@@ -1,15 +1,15 @@
 # When does the recommender search?
 
-In [pass 004](004.md), most requests on both datasets used popularity fallback. The overall median includes those cheap calls. For the cost of searching the index, read the Search column in [latency by pass](#latency-by-pass).
+In [pass 005](005.md), most requests on both datasets used popularity fallback. The overall median includes those cheap calls. For the cost of searching the index, read the Search column in [latency by pass](#latency-by-pass).
 
 ![Share of requests and measured time spent on cosine search](recommendations.svg)
 
-* **All Beauty:** 8.80% of requests accounted for 91.82% of native request time. The NDCG@10 difference against popularity was **+0.014280** on those requests and **+0.001256** overall.
+* **All Beauty:** 8.80% of requests accounted for 94.19% of native request time. The NDCG@10 difference against popularity was **+0.014280** on those requests and **+0.001256** overall.
 * **RetailRocket:** 45.95% of requests accounted for 99.91% of native request time. The Recall@20 difference against popularity was **+0.393110** on those requests and **+0.180619** overall.
 
 The recommender searches by item similarity when the shopper’s last product was in the pre-test catalogue. Otherwise it returns the same list as the popularity control. The overall gain is therefore the gain on searches times the fraction of requests that searched.
 
-## Who benefits in pass 004?
+## Who benefits in pass 005?
 
 Each shopper and timestamp forms one request. Score the whole group before updating its history. Average over requests, keeping unreachable products in the denominator. Higher is better. Repeat counts refer to targets previously seen by this shopper.
 
@@ -29,7 +29,7 @@ Each shopper and timestamp forms one request. Score the whole group before updat
 
 Search and Fallback add up to All. The other groups overlap. Cold users first appear during the test and can later supply a known product. Contains unseen means at least one target was outside the catalogue. Transactions rescore the lists on purchases alone. Only **57 of 1,897** purchased targets were new to the shopper. [Repeat and discovery hits](../../atlas_events/history-scores.md).
 
-All slice counts and scores matched the latest pass in **4/4** passes, including this one. These runs reuse the same holdouts. Matching scores cannot establish identical lists. See the [paired list check](../../atlas_events/#visiting-only-shared-products).
+All slice counts and scores matched the latest pass in **5/5** passes, including this one. These runs reuse the same holdouts. Matching scores cannot establish identical lists. See the [paired list check](../../atlas_events/#visiting-only-shared-products).
 
 ## Latency by pass
 
@@ -41,10 +41,12 @@ Each row covers one chronological replay. Times are **µs per request**, nearest
 | [002](002.md) | All Beauty | 0.041 / 0.958 / 5.500 | 1.208 / 10.917 / 29.709 | 3.699 | 0.298 |
 | [003](003.md) | All Beauty | 0.000 / 1.375 / 8.959 | 1.708 / 21.083 / 51.708 | 7.620 | 0.235 |
 | [004](004.md) | All Beauty | 0.000 / 0.583 / 3.333 | 0.708 / 6.875 / 18.791 | 2.178 | 0.194 |
+| [005](005.md) | All Beauty | 0.000 / 0.792 / 4.500 | 0.959 / 9.875 / 25.375 | 3.085 | 0.190 |
 | [001](001.md) | RetailRocket | 0.042 / 38.625 / 181.625 | 6.958 / 62.458 / 211.458 | 2,146.419 | 1.949 |
 | [002](002.md) | RetailRocket | 0.042 / 89.584 / 371.375 | 15.375 / 160.959 / 448.875 | 5,125.169 | 4.820 |
 | [003](003.md) | RetailRocket | 0.042 / 76.500 / 334.250 | 13.416 / 129.542 / 395.166 | 4,168.619 | 3.361 |
 | [004](004.md) | RetailRocket | 0.042 / 42.125 / 196.791 | 7.791 / 70.584 / 231.208 | 2,366.130 | 2.081 |
+| [005](005.md) | RetailRocket | 0.042 / 41.875 / 194.375 | 7.708 / 68.125 / 227.417 | 2,333.945 | 2.060 |
 
 Search includes filling any open slots with popular items. Fallback time is the difference between the two sums. The saved summaries cannot recover fallback percentiles. The separate popularity control runs on every request.
 
@@ -62,5 +64,7 @@ Build is the median of five runs, including popularity construction. Worker wall
 | [003](003.md) | RetailRocket | 132.236 | 5.061 | 17.366 | 158.55 | 1,039.84 |
 | [004](004.md) | All Beauty | 15.979 | 0.110 | 3.604 | 58.73 | 296.19 |
 | [004](004.md) | RetailRocket | 100.564 | 3.058 | 10.717 | 164.38 | 1,038.95 |
+| [005](005.md) | All Beauty | 16.114 | 0.112 | 3.909 | 58.70 | 294.75 |
+| [005](005.md) | RetailRocket | 66.374 | 2.794 | 10.107 | 158.30 | 1,039.02 |
 
 [Event protocol](../../atlas_events/PROTOCOL.md) · [Replay](../../atlas_events/#reproduction) · [Full-pass history](trends.md) · [Rebuild](README.md#generate-and-verify-a-report)
