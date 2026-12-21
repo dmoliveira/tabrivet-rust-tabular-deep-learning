@@ -214,6 +214,14 @@ into paired latency claims. For an optimization, compare matched inputs in
 alternating fresh processes; require unchanged quality and disclose costs
 that got worse.
 
+**HIGGS.** The [pilot table](durations.md#higgs) shows the input layout of
+the one-epoch online classifier alongside each worker’s peak RSS. For
+earlier workers, match `workers.atlas_higgs` to the binary built from the
+reviewed [pilot source](../../atlas_higgs/main.rs) at the pass revision.
+The driver invokes that binary without arguments. An unknown binary with
+no layout record gets no layout label. The [four-epoch CSV trainer](../../atlas_higgs/#dense-follow-up)
+is a separate job, with a different model and serving protocol.
+
 **SciFact.** The [direct BM25 worker](../../scifact/direct.md) checks
 all 300 top-100 lists against a separate scan. Each pass must reproduce
 the [direct ranking digest](../../scifact/direct.json) (IDs and score

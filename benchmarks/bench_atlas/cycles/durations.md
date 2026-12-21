@@ -100,7 +100,7 @@ Seconds per successful job. **Other** is the whole process time left after subtr
 
 ### HIGGS
 
-**Pilot.** Predict sums three workers on the same 500,000 test rows each. Other includes decoding and staging, CSR conversion, XGBoost matrix construction and score checks.
+**Pilot.** Predict sums three workers on the same 500,000 test rows each. Other includes decoding and staging, input matrix construction and score checks.
 
 | Pass · job | Total | Rust fit | XGBoost fit | MLP fit | Predict | Other |
 |---|---:|---:|---:|---:|---:|---:|
@@ -110,7 +110,17 @@ Seconds per successful job. **Other** is the whole process time left after subtr
 | 004 · `pilot` | 288.6977 | 26.3210 | 122.0282 | 30.0807 | 0.8590 | 109.4088 |
 | 005 · `pilot` | 185.4729 | 28.1864 | 57.3455 | 13.9122 | 0.7432 | 85.2855 |
 
-**Dense.** Prepare writes the three CSV partitions. Fit covers the full Rust training process. Encode converts the test split. Export, serving and compatibility checks fall under Other.
+The [one-epoch Rust classifier](../../atlas_higgs/layout-scores.md) and the two controls run in separate processes. Worker peaks include their input matrices. The group column is the highest sample across the whole pilot, including the driver. It can miss short peaks. Pass 001 used a different allocator. Compare layouts using the paired study above.
+
+| Pass | Rust input | Rust ROC-AUC ↑ | Rust prediction ms | Rust MiB | XGBoost MiB | MLP MiB | Group MiB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| [001](001.md) | CSR | 0.764671 | 192.332 | 2,406.06 | 2,489.44 | 2,462.64 | 3,817.41 |
+| [002](002.md) | CSR | 0.764671 | 115.637 | 2,411.52 | 2,545.72 | 1,566.83 | 3,033.12 |
+| [003](003.md) | CSR | 0.764671 | 131.268 | 2,411.52 | 2,540.94 | 1,565.75 | 3,878.94 |
+| [004](004.md) | CSR | 0.764671 | 222.857 | 2,411.53 | 2,231.56 | 1,456.22 | 3,175.30 |
+| [005](005.md) | CSR | 0.764671 | 209.244 | 2,411.05 | 2,545.88 | 1,577.95 | 3,315.12 |
+
+**Four-epoch dense trainer.** Prepare writes the three CSV partitions. Fit covers the full Rust training process. Encode converts the test split. Export, serving and compatibility checks fall under Other.
 
 | Pass · job | Total | Prepare | Rust fit | Encode | Other |
 |---|---:|---:|---:|---:|---:|

@@ -3,6 +3,7 @@ from math import fsum
 
 from cycle_timeline import finish, utc
 from cycles.companion_times import phases as companion_phases
+from cycles.higgs_replay import pilot_layout
 from evidence import check
 from report import NAMES
 
@@ -74,11 +75,28 @@ def detail(passes):
     yield "### HIGGS"
     yield ""
     yield ("**Pilot.** Predict sums three workers on the same 500,000 test rows each. Other includes "
-           "decoding and staging, CSR conversion, XGBoost matrix construction and score checks.")
+           "decoding and staging, input matrix construction and score checks.")
     yield ""
     yield from companion_table(passes, "pilot")
     yield ""
-    yield ("**Dense.** Prepare writes the three CSV partitions. Fit covers the full Rust training "
+    yield ("The [one-epoch Rust classifier](../../atlas_higgs/layout-scores.md) and the two controls "
+           "run in separate processes. Worker peaks include their input matrices. The group column "
+           "is the highest sample across the whole pilot, including the driver. It can miss short peaks. "
+           "Pass 001 used a different allocator. Compare layouts using the paired study above.")
+    yield ""
+    yield "| Pass | Rust input | Rust ROC-AUC ↑ | Rust prediction ms | Rust MiB | XGBoost MiB | MLP MiB | Group MiB |"
+    yield "|---|---|---:|---:|---:|---:|---:|---:|"
+    for label, data in passes.items():
+        engines = data["companions"]["pilot"]["engines"]
+        layout = pilot_layout(data["manifest"]) or "Unrecorded"
+        rust = engines["tabrivet"]
+        peaks = [engines[k]["peak_rss_bytes"] for k in ("tabrivet", "xgboost", "sklearn")]
+        group = data["processes"]["pilot"]
+        peaks.append(group["sampled_group_bytes"] if group["samples"] else None)
+        yield (f'| [{label}]({label}.md) | {layout} | {rust["roc_auc"]:.6f} | {rust["infer_s"]*1000:,.3f} | '
+               f'{cells([n / 2**20 if n is not None else None for n in peaks])} |')
+    yield ""
+    yield ("**Four-epoch dense trainer.** Prepare writes the three CSV partitions. Fit covers the full Rust training "
            "process. Encode converts the test split. Export, serving and compatibility checks fall under Other.")
     yield ""
     yield from companion_table(passes, "dense")
