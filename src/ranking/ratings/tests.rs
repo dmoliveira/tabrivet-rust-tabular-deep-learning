@@ -34,6 +34,81 @@ fn reject_invalid_tables_and_overflowing_scores() -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn cold_items_restore_global_and_personal_offsets() -> Result<()> {
+    let table = vec![3., -1., 1., 0., 4., 2., -1., 0.];
+    let m = ColdItems::from_parameters(3, table.clone())?;
+    assert_eq!(m.parameters(), (3, table.as_slice()));
+    assert_eq!(m.predict(0, &[0, 1])?, 4.5);
+    assert_eq!(m.predict_global(0, &[0, 1])?, 4.);
+    assert_eq!(m.predict(u32::MAX, &[0])?, 2.);
+    assert_eq!(m.predict(1, &[])?, 3.);
+    assert_eq!(m.predict(0, &[2])?, 4.);
+    for tags in [&[2, 1], &[1, 1], &[1, 3], &[0, u32::MAX]] {
+        assert!(m.predict(0, tags).is_err());
+        assert!(m.predict_global(0, tags).is_err());
+    }
+    assert!(ColdItems::from_parameters(0, table.clone()).is_err());
+    assert!(ColdItems::from_parameters(3, table[..4].to_vec()).is_err());
+    assert!(ColdItems::from_parameters(3, table[..7].to_vec()).is_err());
+    assert!(ColdItems::from_parameters(1, vec![0., 0., 1., f64::NAN]).is_err());
+    let huge = ColdItems::from_parameters(1, vec![0., 0., f64::MAX, f64::MAX])?;
+    assert!(huge.predict(0, &[0]).is_err());
+    Ok(())
+}
+
+#[cfg(feature = "train")]
+#[test]
+fn cold_items_shrink_residuals_and_count_each_observation_per_tag() -> Result<()> {
+    let base = Model::from_parameters(3., 1, vec![1., 4., -1., 3.], vec![9.; 6])?;
+    let train = [
+        rating(0, 0, 5.),
+        rating(0, 0, 5.),
+        rating(1, 1, 0.),
+        rating(1, 2, 5.),
+    ];
+    let tags: &[&[u32]] = &[&[0, 1], &[0], &[]];
+    let budget = ColdItems::fit_bytes(2, 3)?;
+    assert_eq!(budget, 3 * 4 * 12);
+    assert!(ColdItems::fit(&base, &train, tags, 3, 2., budget - 1).is_err());
+    let m = ColdItems::fit(&base, &train, tags, 3, 2., budget)?;
+    // Tag 0 sees residuals +1, +1, -2. Tag 1 sees +1 twice. Tag 2 is unseen.
+    assert_eq!(m.predict_global(0, &[0, 1])?, 4.5);
+    assert_eq!(m.predict(0, &[0, 1])?, 4.75);
+    assert_eq!(m.predict(1, &[0])?, 2. - 2. / 3.);
+    assert_eq!(m.predict(1, &[1])?, 3.);
+    assert_eq!(m.predict(1, &[2])?, 2.);
+    assert_eq!(m.predict(2, &[1])?, 4.);
+    for user in [0, 1, u32::MAX] {
+        assert_eq!(m.predict(user, &[])?, base.predict(user, u32::MAX)?);
+    }
+    Ok(())
+}
+
+#[cfg(feature = "train")]
+#[test]
+fn cold_items_reject_bad_maps_ratings_and_workspace_overflow() -> Result<()> {
+    let base = Model::from_parameters(0., 0, vec![0.], vec![0.])?;
+    let fit = |entries: &[Rating], tags: &[&[u32]], prior| {
+        ColdItems::fit(&base, entries, tags, 2, prior, 1024)
+    };
+    let train = [rating(0, 0, 1.)];
+    for prior in [0., -1., f64::NAN, f64::INFINITY] {
+        assert!(fit(&train, &[&[1]], prior).is_err());
+    }
+    for tags in [&[1, 1], &[1, 0], &[0, 2]] {
+        assert!(fit(&train, &[tags], 1.).is_err());
+    }
+    assert!(fit(&train, &[], 1.).is_err());
+    assert!(fit(&[], &[&[]], 1.).is_err());
+    for bad in [rating(1, 0, 1.), rating(0, 1, 1.), rating(0, 0, f64::NAN)] {
+        assert!(fit(&[bad], &[&[]], 1.).is_err());
+    }
+    assert!(fit(&[rating(0, 0, f64::MAX); 2], &[&[0]], 1.).is_err());
+    assert!(ColdItems::fit_bytes(u32::MAX as usize, u32::MAX as usize).is_err());
+    Ok(())
+}
+
 #[cfg(feature = "train")]
 fn rating(user: u32, item: u32, value: f64) -> Rating {
     Rating { user, item, value }

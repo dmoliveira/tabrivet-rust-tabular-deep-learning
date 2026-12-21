@@ -3,6 +3,8 @@
 //! Map users and items to separate zero-based ID spaces using the fit split.
 //! Keep these mappings with the model. Missing pairs are unobserved, not zero
 //! ratings. A new user can still get the item bias, and vice versa.
+//! For a new item with known tags, [`ColdItems`] can also use the user's
+//! rating history on items with those tags.
 //!
 //! ```
 //! # #[cfg(feature = "train")]
@@ -24,6 +26,9 @@
 //!
 //! Fitting needs the default `train` feature. Restoring and predicting do not.
 use anyhow::{Result, ensure};
+
+mod cold;
+pub use cold::ColdItems;
 
 #[cfg(feature = "train")]
 mod fit;
