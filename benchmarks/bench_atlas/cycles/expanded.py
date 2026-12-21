@@ -3,12 +3,14 @@ from dataclasses import replace
 from statistics import median
 
 from bike_serving import BIKE, RIDGE, TREE
+from cycle_clocks import fingerprint
 from latency import decision, main
 
 REPLAY = replace(
     BIKE, name="expanded", track="followup",
     models={**BIKE.models, "concrete-linear": ("concrete", "linear")},
-    served="0cd2064b954385600b19f0aa61bb8244aecbc76537b6eca0ece5f2df25126790")
+    served="0cd2064b954385600b19f0aa61bb8244aecbc76537b6eca0ece5f2df25126790",
+    recovery="197b09c280f05c6a68d95e3919fb99406714e0f61b9f1c4247843b3e878e5711")
 FLAGS = (("Bike · XGBoost", TREE, "single"), ("Bike · XGBoost", TREE, "batch"),
          ("Bike · ridge", RIDGE, "single"), ("Bike · ridge", RIDGE, "batch"),
          ("Concrete · ridge", ("concrete-linear",), "batch"))
@@ -35,6 +37,17 @@ def report(data):
     yield ("Both thresholds (25% and 1 µs per single or 10 µs per batch) must hold on the median "
            "of model medians, most models and most pairs in each order. Each model contributes "
            "six processes per worker.")
+    yield ""
+    yield "## Recovery after the pressure stop" if "recovered" in data else "## Collection"
+    yield ""
+    note = data.get("recovered")
+    if note:
+        yield (f'The interrupted run supplied {note["groups"]} complete triples (prefix digest '
+               f'`{note["retained"]}`). The next Bike ridge worker wrote its predictions but no '
+               'timings. The retry restarted that triple and ran the remaining 81 processes. '
+               f'The [recovery record](expanded.json) has SHA-256 `{fingerprint(note)}`.')
+    else:
+        yield "No stopped-prefix recovery was used."
     yield ""
     yield "## Bike ridge · slow batches"
     yield ""
@@ -87,7 +100,7 @@ def report(data):
            "the Python boundary or fresh DMatrix. A miss cannot establish equivalence or explain "
            "the earlier delay.")
     yield ""
-    yield "[Protocol](expanded.md) · [Measurements](expanded.json) · [Reproduction](README.md)"
+    yield "[Protocol](expanded.md) · [Measurements](expanded.json) · [Reproduction](README.md#expanded-inputs)"
 
 
 if __name__ == "__main__":

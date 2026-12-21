@@ -481,6 +481,36 @@ The first launch stopped at the host pressure check before starting
 any workers. All 72 fresh processes ran after pressure returned to normal.
 The sampled group peak was 183.45 MiB under a 768 MiB ceiling.
 
+### Expanded inputs
+
+The [five additional flags](expanded.md) use 111 channels for Bike and
+30 for Concrete. Keep the saved [follow-up](../followup.md) models, test
+scores, probes and served outputs. Use the same three serving directories
+and environment as above. To run all 30 triples from scratch:
+
+```sh
+"$PY" -B benchmarks/bench_atlas/cycles/expanded.py --fresh \
+  --study runs/atlas/followup --collect runs/atlas/expanded \
+  --original runs/atlas/serving-5b3449c --current runs/atlas/serving-82c5d54 \
+  --third runs/atlas/serving-c52ed6f
+python3 -B benchmarks/bench_atlas/cycles/expanded.py --fresh \
+  --input runs/atlas/expanded/expanded.json
+```
+
+The first launch timed out during admission. Host pressure stopped the
+second before it recorded any outputs and the third after three complete
+Bike tree triples. Its next worker wrote predictions but no timings.
+Only the nine completed processes have a full set of outputs and clocks.
+
+To resume that collection, replace `--fresh` with `--recover STOPPED
+--reviewed SHA256` and choose a new destination. `STOPPED` is the original
+measurement directory. Hash the sorted compact JSON map of relative file
+names to their SHA-256 digests, including incomplete output. The
+[collector](serving_recovery.py) checks this inventory, the original
+workers and all retained clocks against the reviewed prefix. It copies
+whole triples in schedule order and restarts the first incomplete triple.
+The offline published check requires that exact prefix.
+
 ### Seven more splits
 
 Of the [other 14 recurring flags](recurring-scores.md), only ridge on

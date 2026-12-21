@@ -1,6 +1,6 @@
 """Replay two recurring reference-worker flags with paired, order-balanced requests."""
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.metadata import version
 from itertools import permutations
 import json
@@ -20,7 +20,8 @@ from atlas_paths import resolve
 from cycle import THREADS, write
 from cycle_records import fingerprint, positive
 from evidence import SEEDS, check, read, sha, valid_sha
-from ieee_report import minimum_elapsed_ns
+from request_clocks import SCHEDULE, request_clocks, request_floor_ns
+from serving_recovery import check_recovery, recover
 
 STUDY = HERE.parent / "results.json"
 BUILDS = ("original", "002")
@@ -40,6 +41,7 @@ class Replay:
     scripts: tuple[str, ...] = SCRIPTS
     trees: tuple[str, ...] = TREES
     track: str = "main"
+    recovery: str | None = None
 
     @property
     def protocol(self):
@@ -115,15 +117,29 @@ def inputs(study, replay=SINGLES):
 
 
 def reduce_clocks(raw):
-    result = {k: raw[k] for k in ("load_ns", "first_ns", "peak_rss_bytes", "wall_s")}
-    total = raw["load_ns"] + raw["first_ns"]
-    for key, n in (("single", 512), ("batch", 128)):
-        values = sorted(raw[key])
-        check(len(values) == n and all(type(v) is int and v > 0 for v in values), "unresolved or missing clocks")
-        result[key] = [values[(p*n + 99)//100 - 1] for p in (50, 95, 99)]
-        total += sum(values)
-    check(total <= raw["wall_s"] * 1e9, "impossible summed clocks")
-    return dict(**result, clocks=fingerprint([raw["single"], raw["batch"]]))
+    check(isinstance(raw, dict)
+          and raw.keys() == {"load_ns", "first_ns", "peak_rss_bytes", "wall_s", "single", "batch"}
+          and positive(raw["wall_s"]), "worker clock fields")
+    result = request_clocks(raw)
+    check(result.pop("single_zeros") == result.pop("batch_zeros") == 0, "unresolved legacy request")
+    result["single"] = result.pop("single_ns")
+    result["batch"] = result.pop("batch_ns")
+    return dict(**result, wall_s=raw["wall_s"], clocks=fingerprint([raw["single"], raw["batch"]]))
+
+
+def saved_files(replay, records, tasks):
+    """Expected files in one serving process directory, apart from its clocks."""
+    expected = {}
+    for case, (split, model) in replay.models.items():
+        row = records[case]
+        if model == "linear":
+            files = {f"{split}/{k}": v for k, v in probe_files(tasks[case][0]).items()}
+            files[f"{split}/linear/model.npz"] = row["model"]
+            files[f"{split}/linear/serve.bin"] = row["served"]
+        else:
+            files = {"serve.bin": row["served"]}
+        expected[case] = files
+    return expected
 
 
 def run(folder, source, case, task, build, env):
@@ -151,6 +167,7 @@ def run(folder, source, case, task, build, env):
 
 
 def collect(args, replay=SINGLES):
+    check((replay.recovery is None) == (args.recover is None), "use the replay's pinned recovery prefix")
     env = dict(os.environ, **dict.fromkeys(THREADS, "1"), ATLAS_XGBOOST_VERSION="3.4.1")
     paths = [args.original, args.current]
     if len(replay.builds) == 3:
@@ -167,9 +184,19 @@ def collect(args, replay=SINGLES):
           read(HERE.parent / "direct.json")["libraries"]["3.4.1"], "wrong script or library")
     records = inputs(args.study, replay)
     tasks = dict(reference(replay))
-    args.collect.mkdir(mode=0o700)
+    plan = list(schedule(replay))
+    recovery = {}
     pairs = []
-    for block, case, order in schedule(replay):
+    if args.recover:
+        check(tuple(workers["trees"]) == replay.trees, "recovery requires the original releases")
+        check(not args.collect.is_relative_to(args.recover), "choose a destination outside the stopped run")
+    args.collect.mkdir(mode=0o700)
+    if args.recover:
+        pairs, recovery["recovered"] = recover(args.recover, args.reviewed, args.collect, plan,
+                                              saved_files(replay, records, tasks), reduce_clocks)
+        check(fingerprint(recovery["recovered"]) == replay.recovery, "wrong serving prefix")
+        print("Restored", len(pairs), "verified orders", flush=True)
+    for block, case, order in plan[len(pairs):]:
         task = tasks[case][0]
         pair = {key: run(args.collect / f"{block}-{case}-{key}", args.study / task["id"],
                          replay.models[case][1], task, builds[key], env) for key in order}
@@ -178,7 +205,7 @@ def collect(args, replay=SINGLES):
     check(workers == identity() and records == inputs(args.study, replay), "workers or inputs changed")
     result = dict(protocol=sha(replay.protocol), study=sha(STUDY), python=platform.python_version(),
                   packages={k: version(k) for k in ("scikit-learn", "numpy", "scipy")},
-                  workers=workers, inputs=records, pairs=pairs)
+                  workers=workers, inputs=records, pairs=pairs, **recovery)
     validate(result, replay)
     write(args.collect / (replay.name + ".json"), result)
     return result
@@ -187,7 +214,13 @@ def collect(args, replay=SINGLES):
 def validate(data, replay=SINGLES, *, published=False):
     manifest = read(HERE / "001.json")["manifest"]
     pins = data["workers"]
-    check(data.keys() == {"protocol", "study", "python", "packages", "workers", "inputs", "pairs"}
+    fields = {"protocol", "study", "python", "packages", "workers", "inputs", "pairs"}
+    if "recovered" in data:
+        fields.add("recovered")
+        check_recovery(data["recovered"], data["pairs"])
+    digest = fingerprint(data["recovered"]) if "recovered" in data else None
+    check(digest == replay.recovery, "serving recovery changed")
+    check(data.keys() == fields
           and pins.keys() == {"library", "scripts", "trees"}
           and data["protocol"] == sha(replay.protocol) and data["study"] == sha(STUDY)
           and data["python"] == manifest["python"] and data["packages"] ==
@@ -195,7 +228,8 @@ def validate(data, replay=SINGLES, *, published=False):
           and pins["library"] == manifest["workers"]["3.4.1"] and tuple(pins["scripts"]) == replay.scripts
           and len(pins["trees"]) == len(replay.builds) and len(set(pins["trees"])) >= 2
           and all(map(valid_sha, pins["trees"]))
-          and (not published or tuple(pins["trees"]) == replay.trees), "worker, environment or study identity")
+          and (not (published or "recovered" in data) or tuple(pins["trees"]) == replay.trees),
+          "worker, environment or study identity")
     check(tuple(data["inputs"]) == tuple(replay.models)
           and fingerprint({k: r["served"] for k, r in data["inputs"].items()}) == replay.served,
           "case coverage or saved output")
@@ -216,10 +250,8 @@ def validate(data, replay=SINGLES, *, published=False):
             check(positive(r["wall_s"]) and all(type(r[k]) is int and r[k] > 0 for k in
                   ("first_ns", "load_ns", "peak_rss_bytes")), "startup, RSS or wall")
             minimum = r["load_ns"] + r["first_ns"]
-            for key, count in (("single", 512), ("batch", 128)):
-                a, b, c = r[key]
-                check(all(type(v) is int for v in r[key]) and 0 < a <= b <= c, "percentile order")
-                minimum += minimum_elapsed_ns(count, r[key])
+            for key, count in SCHEDULE:
+                minimum += request_floor_ns(count, r[key], 0)
             check(minimum <= r["wall_s"] * 1e9, "impossible latency")
 
 
@@ -295,12 +327,22 @@ def main(replay, render, description):
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument("--collect", type=resolve)
     mode.add_argument("--input", type=resolve)
+    cli.add_argument("--recover", type=resolve, help="copy consecutive whole orders from a stopped replay")
+    cli.add_argument("--reviewed", help="SHA-256 of the reviewed collection inventory")
+    cli.add_argument("--fresh", action="store_true", help="repeat or check a full run without a saved prefix")
     options = ["study", "original", "current"]
     if len(replay.builds) == 3:
         options.append("third")
     for option in options:
         cli.add_argument("--" + option, type=resolve)
     args = cli.parse_args()
+    if args.fresh:
+        if args.recover or not (args.collect or args.input):
+            cli.error("use --fresh with a new --collect directory or a private --input file")
+        replay = replace(replay, recovery=None)
+    if bool(args.recover) != (args.reviewed is not None) or (
+            args.recover and (not args.collect or not valid_sha(args.reviewed))):
+        cli.error("use --recover with --reviewed SHA256 and a new --collect directory")
     if args.collect and not all(getattr(args, k) for k in options):
         cli.error("collection requires " + ", ".join("--" + k for k in options))
     payload = collect(args, replay) if args.collect else read(args.input or HERE / (replay.name + ".json"))
