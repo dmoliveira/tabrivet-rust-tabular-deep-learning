@@ -145,7 +145,7 @@ pub struct Schema {
 }
 
 // Duplicate names must not silently change the fitted encoding on reload.
-fn column_counts<'de, D: serde::Deserializer<'de>>(
+pub(crate) fn column_counts<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<BTreeMap<String, usize>, D::Error> {
     struct Counts;

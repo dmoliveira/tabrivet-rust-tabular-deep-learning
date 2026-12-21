@@ -1,6 +1,80 @@
 use super::{Result, fixture, fs, reject, run, same_tensors};
 use serde_json::json;
 
+#[test]
+fn encoding_search_reuses_the_draw_and_saves_the_first_seed_of_the_winner() -> Result<()> {
+    use tabrivet::{Backend, Config, Predictor};
+
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let recipe = p.join("tables/reg.toml");
+    let text = fs::read_to_string(&recipe)?;
+    fs::write(
+        &recipe,
+        text.replace("[training]", "[schema.piecewise_bins]\nx2 = 2\n[training]"),
+    )?;
+    let args = ["tune", "tables/reg.toml", "--grid", "grid.yaml"];
+    let tune = |flags: &[&str]| run(p, &[&args[..], flags].concat());
+    let grid = p.join("grid.yaml");
+    let spec = "piecewise_bins: [{}, {x: 4}]\nseeds: [7, 42]\nsample: {trials: 1, seed: 13}\n";
+    fs::write(&grid, spec)?;
+    let plan = tune(&["--dry-run", "--trials", "2"])?;
+    assert_eq!(plan["trials"][0]["piecewise_bins"], json!({}));
+    assert_eq!(plan["trials"][1]["piecewise_bins"], json!({"x":4}));
+    let first = tune(&["--run", "one"])?;
+    let pause = tune(&[
+        "--trials",
+        "2",
+        "--extend-from",
+        "one",
+        "--run",
+        "both",
+        "--max-fits",
+        "1",
+    ])?;
+    assert_eq!(pause["completed_fits"], 3);
+    assert!(!p.join("both/selected.yaml").exists());
+    let resume = ["--trials", "2", "--run", "both", "--resume"];
+    fs::write(&grid, spec.replace("x: 4", "x: 8"))?;
+    reject(p, &[&args[..], &resume].concat(), "tuning plan differs")?;
+    fs::write(&grid, spec)?;
+    let report = tune(&resume)?;
+    let trials = report["leaderboard"].as_array().unwrap();
+    assert_eq!(trials.len(), 2);
+    let mut scores = vec![];
+    for t in trials {
+        let number = t["number"].as_u64().unwrap() as usize;
+        assert_eq!(
+            t["piecewise_bins"],
+            plan["trials"][number - 1]["piecewise_bins"]
+        );
+        if t["number"] == first["leaderboard"][0]["number"] {
+            assert_eq!(t["runs"][0]["recovery"], "reused");
+            assert_eq!(t["mean_score"], first["leaderboard"][0]["mean_score"]);
+        }
+        for (i, seed) in [7, 42].iter().enumerate() {
+            let fit = &t["runs"][i];
+            assert_eq!(fit["seed"], *seed);
+            let model = Predictor::load(&p.join(fit["model"].as_str().unwrap()), Backend::Cpu)?;
+            assert_eq!(
+                json!(model.profile().schema.piecewise_bins),
+                t["piecewise_bins"]
+            );
+        }
+        scores.push(t["mean_score"].as_f64().unwrap());
+    }
+    assert!(scores[0] <= scores[1]);
+    let selected = Config::load(&p.join("both/selected.yaml"))?;
+    assert_eq!(
+        json!(selected.schema.piecewise_bins),
+        trials[0]["piecewise_bins"]
+    );
+    assert_eq!(selected.training.seed, 7);
+    assert_eq!(report["selected_model"], trials[0]["runs"][0]["model"]);
+    Ok(())
+}
+
 #[cfg(not(feature = "torch"))]
 #[test]
 fn resume_a_paired_member_search_with_a_relocated_grid() -> Result<()> {

@@ -25,6 +25,65 @@ fn base() -> Config {
     )
 }
 
+#[test]
+fn encoding_maps_replace_the_base_and_survive_feature_projection() -> Result<()> {
+    let mut base = base();
+    base.schema.piecewise_bins.insert("z".into(), 3);
+    let grid: Grid = toml::from_str("drop_features = [[], ['z']]\nseeds = [7, 42]")?;
+    let inherited = grid.plan(&base)?;
+    for item in [
+        serde_json::to_value(&grid)?,
+        serde_json::to_value(&inherited.trials[0])?,
+    ] {
+        assert!(item.get("piecewise_bins").is_none());
+    }
+    let encodings: Grid = toml::from_str("piecewise_bins = [{}, {x = 4}]")?;
+    let plan = Grid {
+        piecewise_bins: encodings.piecewise_bins,
+        ..grid
+    }
+    .plan(&base)?;
+    assert_eq!((plan.total_trials, plan.fits), (4, 8));
+    for (i, t) in plan.trials.iter().enumerate() {
+        let schema = trial_schema(
+            &base.schema,
+            &t.drop_features,
+            t.piecewise_bins.as_ref(),
+            None,
+        )?;
+        assert_eq!(schema.features.len(), 2 - i % 2);
+        assert!(!schema.piecewise_bins.contains_key("z"));
+        assert_eq!(
+            schema.piecewise_bins.get("x").copied(),
+            (i >= 2).then_some(4)
+        );
+    }
+    assert_eq!(base.schema.piecewise_bins["z"], 3);
+    Ok(())
+}
+
+#[test]
+fn sampled_search_rejects_invalid_or_ambiguous_encodings_before_fitting() -> Result<()> {
+    assert!(serde_json::from_str::<Grid>(r#"{"piecewise_bins":[{"x":2,"x":3}]}"#).is_err());
+    for axis in [
+        "[]",
+        "[{x: 3, z: 2}, {z: 2, x: 3}]",
+        "[{}, {x: 1}]",
+        "[{}, {y: 8}]",
+        "[{}, {x: 4}]\ndrop_features: [[], [x]]",
+    ] {
+        let grid: Grid = serde_saphyr::from_str(&format!(
+            "sample: {{trials: 1, seed: 13}}\nseeds: [7, 42]\npiecewise_bins: {axis}"
+        ))?;
+        let error = grid.plan(&base()).unwrap_err();
+        assert!(
+            error.to_string().contains("piecewise_bins"),
+            "{axis}: {error}"
+        );
+    }
+    Ok(())
+}
+
 #[cfg(not(feature = "torch"))]
 #[test]
 fn sampling_checks_the_largest_shared_head_even_when_it_is_not_drawn() -> Result<()> {

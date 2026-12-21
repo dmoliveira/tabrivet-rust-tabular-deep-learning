@@ -14,6 +14,7 @@ pub use plan::{PlannedTrial, SamplingSummary, TrialSample, TuningPlan};
 pub use recovery::{FitRecovery, TuningOptions, TuningOutcome, TuningPause};
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::BTreeMap,
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
 };
@@ -57,9 +58,30 @@ pub struct Grid {
     pub min_delta: Option<Vec<f64>>,
     /// Epochs to wait for improvement. Zero disables early stopping.
     pub patience: Option<Vec<u32>>,
+    /// Each entry replaces the full [`Schema::piecewise_bins`] map. Use
+    /// `{}` for scalar inputs. Every named column must survive every
+    /// `drop_features` setting. Knots are fitted only on training rows.
+    #[serde(
+        default,
+        deserialize_with = "encoding_axis",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub piecewise_bins: Option<Vec<BTreeMap<String, usize>>>,
     /// Each entry omits a group of named base inputs. Use `[]` as one
     /// entry to include the full feature set in the same comparison.
     pub drop_features: Option<Vec<Vec<String>>>,
+}
+
+// Apply the schema's duplicate-column check inside every map, before
+// deserialization into a BTreeMap could silently replace an earlier value.
+fn encoding_axis<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<Vec<BTreeMap<String, usize>>>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(transparent)]
+    struct Bins(#[serde(deserialize_with = "config::column_counts")] BTreeMap<String, usize>);
+    let maps = Option::<Vec<Bins>>::deserialize(deserializer)?;
+    Ok(maps.map(|v| v.into_iter().map(|Bins(bins)| bins).collect()))
 }
 
 #[derive(Debug, Serialize)]
@@ -89,6 +111,9 @@ pub struct Trial {
     pub model: Model,
     /// Omitted numeric and categorical columns, in lexical order.
     pub drop_features: Vec<String>,
+    /// Explicit numeric encoding, if varied. An empty map selects scalars.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub piecewise_bins: Option<BTreeMap<String, usize>>,
     /// How the training labels were centered and scaled for point regression.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_scaling: Option<TargetScaling>,
@@ -125,11 +150,23 @@ pub struct TuningReport {
 
 // Always project from the base schema, including when restoring the winner.
 // A trial cannot add a label, group ID or any other undeclared column.
-fn subset(base: &Schema, sorted: &[String]) -> Result<Schema> {
+fn trial_schema(
+    base: &Schema,
+    sorted: &[String],
+    bins: Option<&BTreeMap<String, usize>>,
+    scaling: Option<TargetScaling>,
+) -> Result<Schema> {
     let mut schema = base.clone();
     let keep = |name: &String| sorted.binary_search(name).is_err();
     schema.features.retain(keep);
-    schema.piecewise_bins.retain(|name, _| keep(name));
+    if let Some(bins) = bins {
+        schema.piecewise_bins.clone_from(bins);
+    } else {
+        schema.piecewise_bins.retain(|name, _| keep(name));
+    }
+    if let Some(scaling) = scaling {
+        schema.target_scaling = scaling;
+    }
     schema.categorical.retain(keep);
     schema.hash_buckets.retain(|name, _| keep(name));
     ensure!(
@@ -262,13 +299,16 @@ impl Grid {
                 model,
                 training,
                 target_scaling,
+                piecewise_bins,
                 drop_features,
             } = trial;
             config.model = model;
-            config.schema = subset(&base.schema, &drop_features)?;
-            if let Some(scale) = target_scaling {
-                config.schema.target_scaling = scale;
-            }
+            config.schema = trial_schema(
+                &base.schema,
+                &drop_features,
+                piecewise_bins.as_ref(),
+                target_scaling,
+            )?;
             config.training.clone_from(&training);
             let mut runs = Vec::with_capacity(seeds.len());
             let mut huber = None;
@@ -306,6 +346,7 @@ impl Grid {
                 number,
                 model,
                 drop_features,
+                piecewise_bins,
                 target_scaling,
                 huber,
                 training,
@@ -348,10 +389,12 @@ impl Grid {
 impl Trial {
     fn select(&self, config: &mut Config, schema: &Schema) -> Result<()> {
         config.model = self.model;
-        config.schema = subset(schema, &self.drop_features)?;
-        if let Some(scaling) = self.target_scaling {
-            config.schema.target_scaling = scaling;
-        }
+        config.schema = trial_schema(
+            schema,
+            &self.drop_features,
+            self.piecewise_bins.as_ref(),
+            self.target_scaling,
+        )?;
         config.training.clone_from(&self.training);
         Ok(())
     }

@@ -1,6 +1,6 @@
 //! Index the Cartesian product in declaration order. Only selected settings
 //! become owned trials, even when the full search has billions of entries.
-use super::{Grid, MAX_FITS, Model, Training, distinct, subset};
+use super::{Grid, MAX_FITS, Model, Training, distinct, trial_schema};
 use crate::{Config, Schema, TargetScaling, Task};
 use anyhow::{Context, Result, ensure};
 use rand::{
@@ -9,7 +9,7 @@ use rand::{
 };
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[cfg(test)]
 mod tests;
@@ -46,15 +46,20 @@ pub struct PlannedTrial {
     pub training: Training,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_scaling: Option<TargetScaling>,
+    /// `None` inherits the base encoding for the retained features.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub piecewise_bins: Option<BTreeMap<String, usize>>,
     pub drop_features: Vec<String>,
 }
 
 impl PlannedTrial {
     fn validate(&self, base: &Schema) -> Result<()> {
-        let mut schema = subset(base, &self.drop_features)?;
-        if let Some(scale) = self.target_scaling {
-            schema.target_scaling = scale;
-        }
+        let schema = trial_schema(
+            base,
+            &self.drop_features,
+            self.piecewise_bins.as_ref(),
+            self.target_scaling,
+        )?;
         self.training.validate(&schema, self.model)
     }
 }
@@ -169,6 +174,7 @@ impl<'a> Space<'a> {
             training: base.training.clone(),
             target_scaling: (base.schema.task == Task::Regression)
                 .then_some(base.schema.target_scaling),
+            piecewise_bins: None,
             drop_features: Vec::new(),
         };
         trial.training.seed = seed;
@@ -328,7 +334,19 @@ impl Grid {
             v.training.min_delta = x
         })?;
         space.add("patience", &self.patience, |v, x| v.training.patience = x)?;
+        space.add("piecewise_bins", &self.piecewise_bins, |v, x| {
+            v.piecewise_bins = Some(x)
+        })?;
         space.add("drop_features", &sets, |v, x| v.drop_features = x)?;
+        // An undrawn combination must not discard a requested encoding.
+        // Check the two axes without enumerating their Cartesian product.
+        if let (Some(maps), Some(sets)) = (&self.piecewise_bins, &sets) {
+            let encoded: BTreeSet<_> = maps.iter().flat_map(BTreeMap::keys).collect();
+            ensure!(
+                sets.iter().flatten().all(|name| !encoded.contains(name)),
+                "piecewise_bins cannot name a column in drop_features"
+            );
+        }
 
         let total_trials = space.total as usize;
         let count = self.sample.map_or(total_trials, |s| s.trials);
