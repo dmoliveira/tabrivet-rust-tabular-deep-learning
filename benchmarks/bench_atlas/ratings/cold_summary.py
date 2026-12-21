@@ -8,6 +8,7 @@ import summary as original
 from summary import HERE, MIB, PUBLISHED, SEEDS, STUDY, check, check_serving, positive, read, sha, span, valid_sha
 
 PROTOCOL = HERE / "cold-items.md"
+COLD_STUDY = "df33b8a2871177992f8cbc3e01e0d4fbb7a245e90d1a8f299634563d50d2e5e2"
 METADATA = {
     "u.genre": "9757e0d3e6b298159a80dd48eaf938114690e911e39af97a76949ef1663610bb",
     "u.item": "553841ebc7de3a0fd0d6b62a204ea30c1e651aacfb2814c7a6584ac52f2c5701",
@@ -158,6 +159,15 @@ def comparison(data, key):
     return seeds, blocks, seeds >= 2 and blocks >= 4 and average(pooled, "personal") < average(pooled, key)
 
 
+def ordinary(runs):
+    """Recombine squared errors within a seed, then average the three RMSEs."""
+    factors = original.records(read(HERE / "ratings.json"), "factors")
+    known = [19_964*r["metrics"]["known_rmse"]**2 for r in factors]
+    for key in LABELS:
+        yield mean(math.sqrt((base + 36*r["metrics"][key]["rmse"]**2) / 20_000)
+                   for base, r in zip(known, runs, strict=True))
+
+
 def render(data):
     validate(data)
     blocks, pools = data["blocks"], data["pooled"]
@@ -181,6 +191,11 @@ def render(data):
            "weights each movie equally. The last column uses the original split: just 36 ratings "
            "of 36 unseen movies from 15 users. The other 19,964 predictions were byte-identical "
            "to the [original factor scores](scores.md) on each seed.")
+    yield ""
+    user, global_tags, personal = ordinary(blocks[5]["runs"])
+    yield (f"Across all 20,000 ratings on the **ordinary split**, mean RMSE was {user:.6f} with the "
+           f"user fallback, {global_tags:.6f} with global genres and {personal:.6f} with personal genres. "
+           "Only 0.18% of the ratings used the fallback.")
     yield ""
     yield "## Personal genres versus each control"
     yield ""
@@ -241,6 +256,8 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--input", type=Path)
     args = cli.parse_args()
+    if not args.input:
+        check(sha(HERE / "cold-items.json") == COLD_STUDY, "changed published cold-item measurements")
     text = "\n".join(render(read(args.input or HERE / "cold-items.json"))) + "\n"
     if args.input:
         print(text, end="")

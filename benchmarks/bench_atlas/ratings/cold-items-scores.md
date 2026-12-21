@@ -11,6 +11,8 @@ Each movie was absent from both fit and validation in the block where it was sco
 
 Cells average three seed scores. Pooled errors count each rating once. Equal-movie MSE weights each movie equally. The last column uses the original split: just 36 ratings of 36 unseen movies from 15 users. The other 19,964 predictions were byte-identical to the [original factor scores](scores.md) on each seed.
 
+Across all 20,000 ratings on the **ordinary split**, mean RMSE was 0.943831 with the user fallback, 0.944089 with global genres and 0.943648 with personal genres. Only 0.18% of the ratings used the fallback.
+
 ## Personal genres versus each control
 
 | Control | Seeds won | Blocks won | Lower / tied / higher user MSE (42 · 7 · 123) |
