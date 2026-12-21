@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a191c">
+  <title>Bench Atlas · Benchmark progress in TabRivet</title>
+  <meta name="description" content="Follow TabRivet across Bench Atlas passes. Compare Rust, XGBoost and scikit-learn on 34 splits, from test scores to training time, memory and prediction latency.">
+  <link rel="canonical" href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmarks/">
+  <link rel="icon" href="../assets/mark.svg">
+  <link rel="stylesheet" href="progress.css">
+  <script type="module" src="progress.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#compare">Skip to engine comparisons</a>
+  <header>
+    <nav class="wrap" aria-label="Benchmark navigation">
+      <a class="brand" href="../"><img src="../assets/mark.svg" width="34" height="34" alt="">TabRivet</a>
+      <a href="#compare">Compare</a>
+      <a href="#cases">All splits</a>
+      <a href="../benchmark-progress.html">What we learned ↗</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Bench Atlas &nbsp;/&nbsp; Rust on CPU</p>
+        <h1>Benchmark progress</h1>
+        <p id="summary">What changed when we repeated the same tests?</p>
+      </div>
+      <a href="#method">How to read the charts ↓</a>
+    </div>
+    <p id="status" role="status">Loading measurements…</p>
+    <noscript><a href="../benchmark-progress.html">Read the findings and pass reports without JavaScript →</a></noscript>
+    <div id="dashboard" hidden>
+      <section class="panel overview" aria-label="Pass history">
+        <div class="timeline">
+          <div class="switch" id="topics" role="group" aria-label="What to track across passes">
+            <button data-topic="time">Job time</button>
+            <button data-topic="flags">Cost flags</button>
+            <button data-topic="higgs">HIGGS RAM</button>
+            <button data-topic="jobs">Large jobs</button>
+          </div>
+          <div id="legend"></div>
+          <div id="timeline" role="group" aria-label="Select a full pass"></div>
+          <p class="hint" id="scope"></p>
+        </div>
+        <div class="finding" aria-live="polite">
+          <div class="row">
+            <span class="tag" id="passLabel"></span>
+            <a class="mono" id="source"></a>
+          </div>
+          <h2 id="finding"></h2>
+          <p id="explanation"></p>
+          <div class="row links">
+            <a id="evidence"></a>
+            <a id="report">Pass report ↗</a>
+            <a id="aggregate">JSON ↗</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="compare" aria-labelledby="comparison">
+        <div class="row heading">
+          <h2 id="comparison">Where does TabRivet lead?</h2>
+          <div class="controls">
+            <label>Pass <select id="pass"></select></label>
+            <label>vs <select id="reference" aria-label="Comparison engine or pass">
+              <option value="tree">XGBoost</option>
+              <option value="linear">scikit-learn</option>
+              <optgroup id="earlier" label="TabRivet on a fixed pass"></optgroup>
+            </select></label>
+            <label>Fit clock <select id="clock">
+              <option value="fit">Elapsed</option>
+              <option value="cpu">CPU</option>
+            </select></label>
+          </div>
+        </div>
+        <p class="hint" id="comparisonNote"></p>
+        <div id="metrics" role="group" aria-label="Select a measure"></div>
+        <div class="strip">
+          <span id="leadLabel"></span>
+          <div id="leads" role="group" aria-labelledby="leadLabel"></div>
+        </div>
+        <div class="grid">
+          <section class="panel distribution" aria-labelledby="plotTitle">
+            <div class="row">
+              <h3 id="plotTitle"></h3>
+              <div class="switch" id="views" role="group" aria-label="Ranked chart style">
+                <button data-view="line">Line</button><button data-view="bars">Bars</button>
+              </div>
+            </div>
+            <p class="hint" id="plotNote"></p>
+            <div id="ranked" tabindex="0" role="slider" aria-valuemin="1" aria-label="Split by cost ratio, lowest first" aria-describedby="plotNote"></div>
+            <div id="quality" hidden></div>
+            <div id="quartiles"></div>
+            <a href="#detail" id="active"></a>
+            <div class="row historyHead">
+              <h3>Across passes</h3>
+              <span class="hint" id="unit"></span>
+            </div>
+            <div class="key"><span>TabRivet</span><span id="versus"></span></div>
+            <div id="history" role="group" aria-label="Values for this split by pass"></div>
+          </section>
+
+          <section class="panel" id="detail" aria-label="Selected split" tabindex="-1">
+            <div class="row">
+              <label for="split" class="eyebrow">Inspect a split</label>
+              <button id="share">Copy link</button>
+            </div>
+            <select id="split"></select>
+            <p class="hint" id="shape"></p>
+            <p class="readout" aria-live="polite" id="result"></p>
+            <table aria-label="Measured values on the selected split">
+              <thead><tr><th scope="col">Measure</th><th scope="col" id="native"></th><th scope="col" id="other"></th></tr></thead>
+              <tbody id="values"></tbody>
+            </table>
+            <p class="hint" id="seeds"></p>
+            <p class="hint" id="probe"></p>
+            <a id="scores">Full scores and methods ↗</a>
+          </section>
+        </div>
+      </section>
+
+      <section id="cases" aria-labelledby="listTitle">
+        <div class="row heading">
+          <h2 id="listTitle">All splits <span id="count" role="status"></span></h2>
+          <div class="controls">
+            <input type="search" id="search" aria-label="Search for a split or score" placeholder="Dataset or score">
+            <select id="filter" aria-label="Filter outcomes">
+              <option value="all">All outcomes</option>
+              <option value="lead">TabRivet leads on this measure</option>
+              <option value="behind">TabRivet trails on this measure</option>
+              <option value="sweep">TabRivet leads on all six</option>
+              <option value="trade">Better score, higher cost</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint" id="listNote"></p>
+        <div class="panel register">
+          <div class="scroll" tabindex="0" role="region" aria-label="Comparison table, scroll horizontally for all measures">
+            <table aria-label="Costs relative to TabRivet and test score outcomes">
+              <thead><tr id="columns"></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <p id="empty" hidden>No matching splits. <button>Clear filters</button></p>
+        </div>
+      </section>
+    </div>
+
+    <details id="method">
+      <summary>How to read these charts</summary>
+      <p><b>One pass</b> repeats 58 jobs: 34 main splits, one job with five follow-ups and 23 companion jobs. The 227 supervised fits include numeric ramps and follow-ups. The engine comparison uses only the original recipes on the 34 main splits. Five ESC-50 folds and related targets count separately. These are repeated tests on known data, not new test sets.</p>
+      <p><b>Quality.</b> Compare test means in the direction of each metric’s arrow. Higher accuracy is better; lower error is better. A strict lead excludes ties. We never average scores across datasets. The scale screen has one seed. Scikit-learn uses one logistic regression for text or one ridge fit elsewhere.</p>
+      <p><b>Costs.</b> Lower is better. Each value is a median over the scheduled fits. Training includes startup, input and saving. The dense neural CLI reads CSV and learns preprocessing. The controls and native text classifiers start with encoded inputs. CPU sums user and system time per fit, recorded from 004. Fit and serving RAM are separate process peaks in MiB. The large-job charts instead sample whole process groups and can miss short peaks.</p>
+      <p><b>Prediction.</b> After warm-up we timed 512 single calls and 128 batches of 64 encoded rows per process. The p95 is the time within which at least 95% of requests finished. Batch p95 measures a whole request, not throughput per row. XGBoost 3.4.1 builds a DMatrix per call. Its <a href="../bench-atlas.html#does-the-serving-interface-matter">in-place interface</a> can give different results. Scikit-learn 1.8.0 includes the Python call.</p>
+      <p><b>Ratios.</b> Divide the reference cost by TabRivet’s cost. On the logarithmic chart, 2× and 0.5× sit equally far from 1×. The line joins ranked splits, not points in time. The box covers the middle half of the ratios, with a mark at the median. Whiskers reach the minimum and maximum. The history bars use a common linear scale starting at zero. Comparisons use unrounded values.</p>
+      <p><b>Interpretation.</b> These snapshots used one compute thread per supervised worker on a shared Apple M5 Pro. For evidence about a code change, use the <a href="../benchmark-progress.html">paired studies</a>. See the <a href="https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/tree/main/benchmarks/bench_atlas/cycles">protocol, reporting thresholds and archive</a>.</p>
+    </details>
+    <footer class="row">
+      <a href="../bench-atlas.html">← Three engines on the same rows</a>
+      <a href="progress.json" download>Chart data ↓</a>
+      <a id="csv" download="tabrivet-main-splits.csv" hidden>All engine results · CSV ↓</a>
+      <a href="#top">Back to top ↑</a>
+    </footer>
+  </main>
+</body>
+</html>

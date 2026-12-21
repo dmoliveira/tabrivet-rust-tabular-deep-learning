@@ -110,6 +110,7 @@
 # Measure
 
 - [Benchmarks and results](evaluation.md)
+- [What six passes taught us](benchmark-progress.md)
 - [Bench Atlas: three engines](bench-atlas.md)
 - [Dataset atlas](atlas.md)
   - [Classification and alerts](atlas-classes.md)

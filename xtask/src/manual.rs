@@ -1053,15 +1053,33 @@ fn validate(pages: &BTreeMap<String, String>) -> Result<()> {
                     continue;
                 }
                 let (target, fragment) = reference.split_once('#').unwrap_or((reference, ""));
-                let path = if target.is_empty() { name } else { target };
+                // The standalone charts live below the book root. Resolve their
+                // links as URLs so fragment keys use '/' even on Windows.
+                let mut parts: Vec<_> = name.split('/').collect();
+                if !target.is_empty() {
+                    parts.pop();
+                    for part in target.split('/') {
+                        match part {
+                            ".." => {
+                                ensure!(parts.pop().is_some(), "link outside book: {reference}")
+                            }
+                            "." | "" => (),
+                            _ => parts.push(part),
+                        }
+                    }
+                    if target.ends_with('/') {
+                        parts.push("index.html");
+                    }
+                }
+                let path = parts.join("/");
                 ensure!(
-                    Path::new("book").join(path).is_file(),
+                    Path::new("book").join(&path).is_file(),
                     "broken link in {name}: {reference}"
                 );
                 if !fragment.is_empty() {
                     ensure!(
                         pages
-                            .get(path)
+                            .get(&path)
                             .is_some_and(|page| page.contains(&format!(" id=\"{fragment}\""))),
                         "missing fragment in {name}: {reference}"
                     );
@@ -1111,12 +1129,15 @@ fn published(base: &str, pages: &BTreeMap<String, String>) -> Result<()> {
         Ok(())
     };
     let mut paths: Vec<_> = pages.keys().cloned().collect();
-    for folder in ["design", "assets"] {
+    for folder in ["design", "assets", "benchmarks"] {
         for entry in fs::read_dir(Path::new("book").join(folder))? {
             let entry = entry?;
             if entry.file_type()?.is_file() {
                 let name = entry.file_name();
-                paths.push(format!("{folder}/{}", name.to_string_lossy()));
+                let path = format!("{folder}/{}", name.to_string_lossy());
+                if !pages.contains_key(&path) {
+                    paths.push(path);
+                }
             }
         }
     }
@@ -1131,7 +1152,11 @@ fn published(base: &str, pages: &BTreeMap<String, String>) -> Result<()> {
             queue.next()
         } {
             let result = if let Some(html) = pages.get(name) {
-                let path = if name == "index.html" { "" } else { name };
+                let path = match name.as_str() {
+                    "index.html" => "",
+                    "benchmarks/index.html" => "benchmarks/",
+                    _ => name,
+                };
                 verify(path, html.as_bytes())
             } else {
                 fs::read(Path::new("book").join(name))
@@ -1310,6 +1335,12 @@ pub fn build(verify_published: bool) -> Result<()> {
             );
         }
     }
+    let charts = "benchmarks/index.html";
+    pages.insert(
+        charts.into(),
+        fs::read_to_string(Path::new("book").join(charts))?,
+    );
+    writeln!(sitemap, "  <url><loc>{base}/benchmarks/</loc></url>")?;
     let error = Path::new("book/404.html");
     let html = fs::read_to_string(error)?.replace(
         "</title>",

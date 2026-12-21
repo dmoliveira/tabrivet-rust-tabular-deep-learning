@@ -100,6 +100,7 @@ story-engines	Compare three Rust BM25 engines · TabRivet	Follow one headline th
 story-filter	Search only available titles · TabRivet	See how a top-ten filter loses relevant results. Compare two exact Rust searches by query time, retained buffers and peak RAM on UCI News.
 scale	Large CSV training and memory benchmarks · TabRivet	Reproduce neural network training at one million to a billion generated rows. Compare memory, wall time and checkpoint recovery on a fixed numeric schema.
 evaluation	Benchmarks and results · TabRivet	Compare native Rust and XGBoost on held-out RMSE, log loss and accuracy, plus latency, throughput and peak RAM for training and inference.
+benchmark-progress	What six benchmark passes taught us · TabRivet	Explore six Bench Atlas passes. See which changes cut peak memory, why a slower batch can cost less per row and how to check a speedup.
 bench-atlas	Bench Atlas: TabRivet, XGBoost and scikit-learn	Compare quality, fit time, request latency and peak RAM by dataset and seed. Inspect split boundaries, version checks and coverage across 50 entries.
 atlas	Dataset benchmark atlas · TabRivet	Explore 27 neural fits on 21 tables. Inspect the split sizes, no-feature baselines, validation and test scores, runtime and peak RAM for each recipe.
 atlas-classes	Classification and alert benchmarks · TabRivet	Compare neural classifiers with training class frequencies on flowers, wine, digits, letters, phone motion, spam, bank calls, banknotes, failures and news clicks.
