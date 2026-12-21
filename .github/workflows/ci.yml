@@ -60,6 +60,7 @@ jobs:
           python3 -B benchmarks/bench_atlas/cycles/recurring.py
           python3 -B benchmarks/bench_atlas/cycles/expanded.py
           python3 -B benchmarks/bench_atlas/cycles/native_003.py
+          python3 -B benchmarks/bench_atlas/cycles/native_004.py
           python3 -B benchmarks/bench_atlas/cycles/classifiers.py
           python3 -B benchmarks/bench_atlas/cycles/esc_memory.py
           python3 -B benchmarks/bench_atlas/cycles/fashion.py

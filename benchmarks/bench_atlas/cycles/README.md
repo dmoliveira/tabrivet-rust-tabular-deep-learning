@@ -65,9 +65,10 @@ tolerance with no decision change. The largest group sample was
   exceeded the tree result even though native p50 fell relative to the
   original study. On [ECG5000](004.md#cost-increases-to-investigate), p50 fell from 146.208 to
   89.208 µs while p95 rose from 170.375 to 780.583 µs. The fourth native
-  batch flag was 20 Newsgroups. The [paired protocol](native-004.md)
-  checks all four splits and the Home Credit fit. None of the five native
-  flags recurred from pass 003. Of the 41 reference flags, 22 recurred.
+  batch flag was 20 Newsgroups. In the [paired replay](native-004-scores.md),
+  none of the five native flags or three reversals against XGBoost
+  reproduced. None of the five native flags recurred from pass 003.
+  Of the 41 reference flags, 22 recurred.
 * **Training.** Home Credit was the only native fit flag: 21.397 → 29.458 s
   wall, with [17.952 CPU seconds](004.md#where-did-the-fit-time-go) on
   the new run. Earlier passes lack worker CPU clocks. Compared with
@@ -725,6 +726,34 @@ the earlier process wall. Only complete back-to-back pairs enter the
 comparison.
 
 ## Replay the pass 004 batch reversals
+
+On ECG5000, Home Credit and IEEE-CIS, the pass 004 native worker had
+lower batch p95 than the tree worker in **30 of 30** matched comparisons.
+XGBoost had the better test score on all three splits. None of the 48
+native 004 serving processes reached its split's [pass 004 cutoff](native-004.md).
+On 20 Newsgroups, seven of 18 pairs crossed both slowdown limits against
+the original worker, but no seed median did.
+
+Home Credit fit wall went from 34.118 to 25.133 s at the median.
+The new worker finished first in only three of six pairs. Fit CPU
+medians were much closer: 18.316 and 17.903 s. The [results](native-004-scores.md)
+do not establish a training speedup or explain the earlier delays.
+
+Host pressure stopped the first two attempts. The third copied the
+first attempt's two prepared tables and five complete pairs. All three
+attempts used the same workers and 4,608 MiB group limit.
+
+| Attempt | Wall s | Group sample MiB | Work retained |
+|---|---:|---:|---|
+| 1 | 429.76 | 1,888.36 | Five training pairs. Excluded four epochs of the next fit. |
+| 2 | 27.16 | 184.52 | None. Stopped after two epochs of that fit. |
+| 3 | 104.76 | 1,756.88 | Sixth pair from scratch, missing models, all exports and 48 serving triples. |
+
+Check the [published measurements](native-004.json) offline:
+
+```sh
+python3 -B benchmarks/bench_atlas/cycles/native_004.py
+```
 
 The [protocol](native-004.md) checks four native batch flags, three
 comparisons with XGBoost and one training flag. Use the [original
