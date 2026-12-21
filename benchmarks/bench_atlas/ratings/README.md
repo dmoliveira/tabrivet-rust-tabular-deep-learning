@@ -2,6 +2,8 @@
 
 [MovieLens 100K results](scores.md) · [Protocol](protocol.md) · [Aggregate measurements](ratings.json)
 
+[Unseen movies](cold-items-scores.md) · [Whole-movie holdouts](cold-items.md) · [Genre measurements](cold-items.json)
+
 Use `ranking::ratings` when you observe scores for some user–item pairs.
 Start with zero factors to learn the fit mean and two biases. With factors,
 the model also learns which items each user tends to rate more highly.
@@ -49,6 +51,51 @@ assert_eq!(restored.predict(u32::MAX, u32::MAX)?, 3.);
   checkpoint. Its rows are stored as `[bias, factor_1, …, factor_k]`.
   Restoring and scoring work with `--no-default-features`.
 
+## Estimate a rating before a movie has ratings
+
+For an unseen movie, the factor model knows the viewer’s usual rating
+but has no movie vector. `ColdItems` adds the viewer’s average offset for
+the new movie’s tags. Use it only for missing items. Keep scoring known
+items with the factor model.
+
+Continue the two-viewer example above. The first movie has both tags,
+the second has just tag 1. The new movie has only tag 0.
+
+```rust
+use tabrivet::ranking::ratings::ColdItems;
+
+let tags: &[&[u32]] = &[&[0, 1], &[1]]; // training item order
+let bytes = ColdItems::fit_bytes(2, 2)?;
+let cold = ColdItems::fit(&fit.model, &train, tags, 2, 10., bytes)?;
+let prediction = cold.predict(0, &[0])?;
+assert_eq!(cold.predict(0, &[])?, fit.model.predict(0, u32::MAX)?);
+let (tag_count, table) = cold.parameters();
+let restored = ColdItems::from_parameters(tag_count, table.to_vec())?;
+assert_eq!(restored.predict(0, &[0])?, prediction);
+```
+
+Use the original training ratings and sorted, distinct tag IDs. For each
+tag, `10.` gives the overall offset the weight of ten ratings. If the
+viewer has never rated that tag, the overall offset applies. To use the
+overall offsets for every viewer, call `predict_global`. The user and tag
+maps and saved table suffice for serving new items. For 943 users and
+19 tags, fitting needs 226,560 bytes for the table and temporary counts.
+
+**How much does it help?** In the [blocked comparison](cold-items-scores.md),
+we removed whole movies from training and validation. Every one of the
+20,000 official test ratings was a new-movie prediction once per seed.
+Personal genres lowered mean pooled RMSE from **1.08158 to 1.04890**
+against the viewer’s base alone. The pooled result hides individual
+losses: 120–124 of 459 viewers had higher mean squared error per seed.
+Building the table took a median 0.742 ms. Warm batch-64 p95 rose from
+0.209 to 0.334 µs.
+
+On the ordinary split, only 36 of 20,000 ratings needed a fallback.
+Their mean RMSE fell from 1.25213 to 1.17290. Across the **whole test**,
+the change was much smaller: 0.943831 to 0.943648. For each seed, replace
+the 36 cold squared errors in the original total, divide by 20,000 and
+take the square root before averaging the three RMSEs.
+
 ## Repeat the MovieLens comparison
 
 The first command checks the published report offline. For fresh fits use
@@ -76,6 +123,32 @@ validation labels to the [Rust worker](../../native/bench_atlas/ratings.rs).
 The official `u1.test` contains ratings for 459 users. Its NDCG@10 compares
 movies they rated in that test, so it cannot establish catalogue recall.
 Keep the licensed data, identifiers, weights and individual scores local.
+
+## Repeat the unseen-movie comparison
+
+Reuse the noncompact `movies` directory above. Set `TABRIVET_DATA_ROOT`
+to the absolute directory containing `raw/`. The first command checks the
+published tables offline. The collector needs the original 4,924,029-byte
+ZIP and a new private destination.
+
+```sh
+python3 -B benchmarks/bench_atlas/ratings/cold_summary.py
+cargo build --locked --release -j1 --example atlas_ratings
+"$PY" -B benchmarks/bench_atlas/ratings/cold_replay.py \
+  --study runs/atlas/main --archive '@data/raw/movies/ml-100k/movies.zip' \
+  --worker target/release/examples/atlas_ratings --collect runs/atlas/cold-items
+python3 -B benchmarks/bench_atlas/ratings/cold_summary.py \
+  --input runs/atlas/cold-items/cold-items.json
+```
+
+The run used Rust 1.100.1 at `e11c230` with the eight SDK, test, worker
+and collector files from `ead417a` and `cf94b27`. To recreate those sources,
+apply those two commits in order to a checkout of `e11c230`. The worker
+ran with one thread, a 768 MiB collection limit and a 1,024 MiB disk
+reserve. The [collector](cold_replay.py) checks all 18 selected fits
+against separately reconstructed validation and test predictions. The
+largest absolute error was below 6 × 10⁻¹⁵. All six models in the earlier
+bias and factor comparison also reproduced byte for byte.
 
 ## Measurement record
 

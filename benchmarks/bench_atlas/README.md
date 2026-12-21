@@ -15,7 +15,8 @@
 [Ridge regression](ridge/scores.md) · [Ridge classification](ridge/classification-scores.md) ·
 [Rust ridge examples](ridge/) ·
 [Predict a rating in Rust](../../docs/ranking.md#predict-a-star-rating) ·
-[MovieLens biases vs factors](ratings/scores.md) · [Rust example and replay](ratings/) ·
+[MovieLens biases vs factors](ratings/scores.md) · [Unseen movies](ratings/cold-items-scores.md) ·
+[Rust rating examples and replay](ratings/) ·
 [ESC-50 training percentile protocol](percentiles/protocol.md) ·
 [Notebook](compare.ipynb) · [Full pass reports and replay instructions](cycles/) ·
 [TabRivet vs XGBoost and sklearn](cycles/engines.md) ·
@@ -85,6 +86,7 @@ python3 -B benchmarks/bench_atlas/ridge/summary.py
 python3 -B benchmarks/bench_atlas/ridge/class_summary.py
 python3 -B benchmarks/bench_atlas/ridge/wide.py
 python3 -B benchmarks/bench_atlas/ratings/summary.py
+python3 -B benchmarks/bench_atlas/ratings/cold_summary.py
 python3 -B benchmarks/bench_atlas/cycles/trends.py
 python3 -B benchmarks/bench_atlas/cycles/bike.py
 python3 -B benchmarks/bench_atlas/cycles/margin_replay.py
