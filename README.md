@@ -10,7 +10,7 @@
   <strong><a href="docs/recipes.md">Dataset recipes</a></strong> ·
   <strong><a href="docs/predict.md#use-the-rust-api">Rust API</a></strong> ·
   <strong><a href="docs/tuning.md">Tuning</a></strong> ·
-  <strong><a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/evaluation.html">Benchmarks</a></strong> ·
+  <strong><a href="https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmarks/">Benchmark charts</a></strong> ·
   <strong><a href="docs/metrics.md">Metric guide</a></strong>
 </p>
 
@@ -1257,6 +1257,14 @@ ranking benchmarks.
 ## What we measured
 
 ### Bench Atlas · three engines
+
+**[Explore six passes on GitHub Pages →](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmarks/)**
+All 1,362 supervised fits reproduced the original predictions. Choose one of
+34 main splits to compare training, prediction, memory and quality across
+passes. [What we learned](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmark-progress.html)
+explains which savings held up when we alternated the old and new implementations.
+
+[![Median peak RAM before and after changes to M5 evaluation, Fashion-MNIST preparation and the HIGGS online classifier](docs/assets/atlas-memory.svg)](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmark-progress.html)
 
 [Pick a dataset, score and seed](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html)
 or [read the tables](benchmarks/bench_atlas/scores.md). We checked all

@@ -6,6 +6,9 @@ RMSE by about $8,048, but XGBoost still led. On **HAR**, a linear
 classifier beat both. The choice depends on what you need to predict and
 how much training time and memory you have.
 
+[Follow a split across six benchmark passes](benchmarks/) ·
+[What changed and why](benchmark-progress.md)
+
 <img class="tr-cover" src="assets/bench-atlas.webp" width="1200" height="400" alt="Three paths connect a stopwatch, a bicycle below a mountain forest and a magnifier over punched cards.">
 
 ## Compare a dataset
@@ -88,9 +91,9 @@ DMatrix per call to avoid cached answers. The scikit-learn path includes
 Python. These are local calls without network latency.
 
 For throughput, compare the total time divided by the number of rows
-instead of dividing p95 by the batch size. In [passes 002–005](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/cycles/batch/005.md),
+instead of dividing p95 by the batch size. In [passes 003–006](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/cycles/batch/006.md),
 batching 64 rows cost less per row on every seed in every pass for
-26 of 34 native splits. The workers measured single rows first.
+24 of 34 native splits. The workers measured single rows first.
 
 ### Does the serving interface matter?
 

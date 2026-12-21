@@ -6,7 +6,7 @@
 <div class="tr-actions">
 <a class="tr-cta" href="quickstart.html">First classifier <span aria-hidden="true">→</span></a>
 <a class="tr-secondary" href="notebooks.html">Rust notebooks</a>
-<a class="tr-secondary" href="evaluation.html">Benchmarks</a>
+<a class="tr-secondary" href="benchmarks/">Benchmark charts</a>
 </div>
 </div>
 <img src="assets/pipeline.svg" width="330" height="250" alt="Three rows of data flow through a network to three ranked scores.">
@@ -43,6 +43,10 @@ and `cargo playbook --peer-votes` on Microsoft Web.
 Already trained a model? [Check the file and load it in Rust](bundles.md).
 
 <div class="tr-studies">
+<a class="tr-study" href="benchmark-progress.html">
+<img width="1200" height="400" src="assets/bench-atlas.webp" alt="">
+<span><span class="tr-eyebrow">Bench Atlas / Six passes</span><strong>What changed when the predictions stayed the same? →</strong>Follow one dataset through six runs. See which memory savings held up and why a slower batch can still save time per row.</span>
+</a>
 <a class="tr-study" href="atlas.html">
 <img width="1200" height="400" src="assets/atlas.webp" alt="">
 <span><span class="tr-eyebrow">Benchmark atlas / 27 fits</span><strong>What counts as one example? →</strong>Choose a dataset. Count messages, phone calls or whole shopping lists, then compare scores, runtime and peak RAM.</span>

@@ -1,5 +1,9 @@
 # Benchmarks and results
 
+[Explore six benchmark passes →](benchmarks/) Compare TabRivet
+with XGBoost, scikit-learn or another pass. [What we learned](benchmark-progress.md)
+walks through three memory savings and a slowdown that didn’t repeat.
+
 On the original Bike split below, TabRivet had lower error than XGBoost.
 On the [Bench Atlas calendar-only split](bench-atlas.md), XGBoost beat
 the original network. The test windows and features differ. On Iris,
