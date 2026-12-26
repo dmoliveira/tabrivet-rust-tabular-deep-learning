@@ -124,7 +124,7 @@ h3 { font-size: 20px; }
 #metrics small { color: var(--muted); font-size: 15px; font-weight: 400; letter-spacing: 0; }
 #metrics i { display: block; height: 5px; border-radius: 5px; margin-top: 5px; background: linear-gradient(to right, var(--mint) var(--lead), var(--line) var(--lead)); }
 .strip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 16px; color: var(--muted); font-size: 14px; }
-#leads { display: grid; flex: 1 1 540px; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+#leads { display: grid; flex: 1 1 540px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 #leads button { display: flex; align-items: center; justify-content: space-around; gap: 4px; font: 13px var(--mono); color: var(--muted); padding: 6px; }
 #leads b { font-size: 15px; color: var(--fg); }
 #leads [aria-pressed=true] { background: #153c36; border-color: var(--mint); color: var(--mint); }
@@ -199,6 +199,7 @@ footer { margin: 30px 0 40px; border-top: 1px solid var(--line); padding-top: 22
   .switch button { padding: 6px 8px; font-size: 13px; }
   #topics { display: grid; grid-template-columns: 1fr 1fr; }
   #topics button { border-color: var(--line); }
+  #topics button:last-child:nth-child(odd) { grid-column: 1 / -1; }
   #timeline { gap: 0; }
   #timeline button { font-size: 11px; padding-inline: 0; }
   .bars { width: 80%; }

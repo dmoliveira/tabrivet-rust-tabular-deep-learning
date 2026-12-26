@@ -47,6 +47,9 @@ const findings = {
   "006": ["Less RAM for Rust, more for the whole job",
     "HIGGS switched from sparse to dense rows. The Rust worker peaked at 1,338 MiB, down from 2,411 in 005. The group sample rose to 3,544 MiB. Four paired runs confirmed the worker saving with identical probabilities.",
     "Dense input study", `${bench}/atlas_higgs/layout-scores.md`],
+  "007": ["Read sparse text directly into the training buffer",
+    "In six pairs per dataset, the direct reader cut peak fit RAM by 61.7% on IMDb and 30.3% on 20 Newsgroups. All 16-epoch predictions matched. Raising the limit to 64 epochs lowered test scores on every seed.",
+    "Text study", `${bench}/bench_atlas/sparse/scores.md`],
 };
 const topics = {
   time: {labels: ["Main", "Follow-up", "Companions"], unit: "min", stack: true,
@@ -57,6 +60,8 @@ const topics = {
     values: p => [p.memory.worker, p.memory.pilot]},
   jobs: {labels: ["M5", "Dense HIGGS", "Fashion-MNIST"], unit: "MiB",
     values: p => [p.memory.m5, p.memory.dense, p.memory.fashion]},
+  text: {labels: ["IMDb", "20 Newsgroups"], unit: "MiB",
+    values: p => [p.results.imdb.native.train, p.results.news.native.train]},
 };
 const measures = {
   fit: ["Fit time", "s", 3], cpu: ["Fit CPU", "s", 3], train: ["Fit RAM", "MiB", 2],
@@ -119,7 +124,7 @@ function dashboard({passes, splits}) {
   function timeline() {
     const p = current();
     const {labels, values, stack, unit} = topics[topic];
-    const digits = topic === "time" ? 1 : 0;
+    const digits = topic === "time" ? 1 : topic === "text" ? 2 : 0;
     const total = row => row.every(v => v == null) ? null :
       stack ? row.reduce((a, b) => a + b) : Math.max(...row.filter(v => v != null));
     const ceiling = Math.max(1, ...passes.map(pass => total(values(pass))));
@@ -147,6 +152,7 @@ function dashboard({passes, splits}) {
       flags: "Costs that rose past both review limits relative to the original study. An alternating replay checks whether the increase holds up.",
       higgs: `Input: ${p.layout ?? "unrecorded"}. Number above bars: larger value. The group includes the driver and reference engines. Pass 001 used a special allocator.`,
       jobs: "Highest group samples per successful job. The number above each group is the largest of the three, not their sum.",
+      text: "Median peak RAM of three TabRivet training processes per dataset. The number above each pair is the larger peak. Each fit starts from encoded text.",
     };
     $("scope").textContent = notes[topic];
     $("passLabel").textContent = `Pass ${p.id} · ${new Date(p.date).toLocaleDateString("en-GB",
