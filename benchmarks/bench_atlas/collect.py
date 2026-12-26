@@ -130,7 +130,8 @@ def worker(folder, entry):
     dest = folder / name
     data = folder / "ramps" if engine == "ramps" else folder
     width = str(read(data / "encoded.json")["width"])
-    classes = str(read(folder / "split.json")["classes"])
+    split = read(folder / "split.json")
+    classes = str(split["classes"])
     if engine == "linear":
         script = Path(__file__).with_name("linear.py")
         return dest, dest / "model.npz", lambda action: run(
@@ -142,6 +143,8 @@ def worker(folder, entry):
         params = ["--seed", str(seed)]
         if action != "fit":
             params += ["--output", dest / f"{action}.bin"]
+        elif engine == "native" and split["id"] in TEXT:
+            params.append("--direct-csr")
         return run(exe, action, data, model, width, classes, *params)
 
     return dest, model, execute
