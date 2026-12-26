@@ -508,11 +508,21 @@ pub struct Training {
     /// Try other margins on recorded losses with [`Self::preview_stopping`].
     #[serde(skip_serializing_if = "zero")]
     pub min_delta: f64,
-    /// Updates between mid-epoch checkpoints. Zero keeps epoch and pause saves.
+    /// Updates between periodic saves. Zero leaves epoch and pause saves enabled.
     pub checkpoint_steps: u64,
+    /// Save every N completed epochs (1 by default). Validation and best
+    /// selection still run every epoch. A pause, stop or step checkpoint
+    /// commits pending improvements even between these boundaries.
+    #[serde(skip_serializing_if = "every_epoch")]
+    pub checkpoint_epochs: u32,
     pub device: Backend,
     /// CPU compute budget for this run (process-wide with the torch feature).
     pub threads: usize,
+}
+
+// Preserve v1 training headers and recipe identities at the original cadence.
+fn every_epoch(interval: &u32) -> bool {
+    *interval == 1
 }
 
 impl Default for Training {
@@ -538,6 +548,7 @@ impl Default for Training {
             patience: 5,
             min_delta: 0.,
             checkpoint_steps: 1000,
+            checkpoint_epochs: 1,
             device: Backend::Cpu,
             threads: 1,
         }
@@ -587,6 +598,10 @@ impl Training {
     pub fn validate(&self, schema: &Schema, model: Model) -> Result<()> {
         model.validate(schema)?;
         self.validate_stopping()?;
+        ensure!(
+            (1..=1_000_000).contains(&self.checkpoint_epochs),
+            "checkpoint_epochs must be 1..1000000"
+        );
         model.validate_activations(schema, self.batch_size)?;
         ensure!(
             self.batch_bytes(2 * schema.features.len()) <= MAX_BATCH_BYTES,

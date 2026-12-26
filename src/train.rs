@@ -62,6 +62,18 @@ pub enum Status {
     Paused,
 }
 
+/// Durable writes inside this invocation's training loop. Excludes the
+/// initial checkpoint and any repairs before a resumed loop starts.
+#[derive(Debug, Default, Serialize)]
+pub struct Saves {
+    /// Recovery checkpoints, including rotation of the previous generation.
+    pub checkpoints: u64,
+    /// New validation-selected inference bundles.
+    pub exports: u64,
+    /// Wall time spent on both kinds of writes, included in [`Report::elapsed_seconds`].
+    pub elapsed_seconds: f64,
+}
+
 /// Final state of one invocation. Counts cover the whole run unless labeled.
 #[derive(Debug, Serialize)]
 pub struct Report {
@@ -93,6 +105,8 @@ pub struct Report {
     pub rows_this_invocation: u64,
     /// Training, validation and checkpoint time, excluding input preflight.
     pub elapsed_seconds: f64,
+    /// Checkpoints and model exports during this invocation's training loop.
+    pub saves: Saves,
     /// Process-wide peak RAM through this invocation, including preflight.
     #[serde(flatten)]
     pub memory: crate::ProcessMemory,
@@ -106,6 +120,7 @@ struct Run<'a> {
     // Keep the digest already calculated by the exporter. A search can
     // commit this identity without rereading a potentially large model.
     exported: Option<String>,
+    pending_export: bool,
     tuning: Option<tuning::Binding>,
 }
 
@@ -150,6 +165,7 @@ impl<'a> Run<'a> {
             events,
             preserve_previous: create,
             exported: None,
+            pending_export: false,
             tuning: None,
         })
     }
@@ -230,6 +246,21 @@ impl<'a> Run<'a> {
         }
         Ok(())
     }
+
+    // A validation improvement can predate this save. Publish its model
+    // only once the checkpoint containing those weights has committed.
+    fn commit(&mut self, state: &Session, saves: &mut Saves) -> Result<()> {
+        let start = Instant::now();
+        self.checkpoint(state)?;
+        saves.checkpoints += 1;
+        if self.pending_export {
+            self.export(state)?;
+            self.pending_export = false;
+            saves.exports += 1;
+        }
+        saves.elapsed_seconds += start.elapsed().as_secs_f64();
+        Ok(())
+    }
 }
 
 struct Session {
@@ -268,6 +299,7 @@ impl Session {
         let start = Instant::now();
         let first_step = self.p.updates;
         let mut processed = 0u64;
+        let mut saves = Saves::default();
         let total = self.p.inputs.train.rows;
         let settings = &config.training;
         // Keep the user's original units in the checkpoint. Resolve once per
@@ -313,32 +345,41 @@ impl Session {
                     || opts
                         .interrupt
                         .is_some_and(|stop| stop.load(Ordering::Relaxed));
+                let save_step = loss.is_some()
+                    && settings.checkpoint_steps > 0
+                    && self.p.updates.is_multiple_of(settings.checkpoint_steps);
                 if position == total {
                     ensure!(
                         epoch.next()?.is_none(),
                         "training row count changed during training"
                     );
                     let improved = self.validate(&config.data.validation)?;
-                    run.checkpoint(&self)?;
-                    if improved {
-                        run.export(&self)?;
+                    run.pending_export |= improved;
+                    let status = self.p.status();
+                    let completed = self.p.completed_epochs;
+                    let checkpointed = pause
+                        || save_step
+                        || status.is_some()
+                        || completed.is_multiple_of(settings.checkpoint_epochs);
+                    if checkpointed {
+                        run.commit(&self, &mut saves)?;
                     }
                     let memory = crate::ProcessMemory::capture();
-                    run.log_progress(json!({"event":"epoch","epoch":self.p.completed_epochs,"updates":self.p.updates,
+                    run.log_progress(json!({"event":"epoch","epoch":completed,"updates":self.p.updates,
                         "learning_rate":settings.next_learning_rate(self.p.updates - 1),
-                        "peak_rss_bytes":memory.peak_rss_bytes,
+                        "peak_rss_bytes":memory.peak_rss_bytes,"checkpointed":checkpointed,
                         "validation":self.p.last,"improved":improved,"elapsed_seconds":start.elapsed().as_secs_f64()}), self.p.skipped_zero_batches)?;
                     if opts.verbose {
                         eprintln!(
                             "epoch {}/{}  update {}  {memory}  {}{}",
-                            self.p.completed_epochs,
+                            completed,
                             self.p.epoch_limit,
                             self.p.updates,
                             serde_json::to_string(&self.p.last)?,
                             if improved { "  best" } else { "" }
                         );
                     }
-                    if let Some(status) = self.p.status() {
+                    if let Some(status) = status {
                         break 'training status;
                     }
                     if pause {
@@ -346,14 +387,10 @@ impl Session {
                     }
                     continue 'training;
                 }
-                if pause
-                    || (loss.is_some()
-                        && settings.checkpoint_steps > 0
-                        && self.p.updates.is_multiple_of(settings.checkpoint_steps))
-                {
+                if pause || save_step {
                     #[cfg(not(feature = "torch"))]
                     let loss = loss.map(|v| v.value()).transpose()?;
-                    run.checkpoint(&self)?;
+                    run.commit(&self, &mut saves)?;
                     let seconds = start.elapsed().as_secs_f64();
                     let rate = processed as f64 / seconds.max(1e-9);
                     let memory = crate::ProcessMemory::capture();
@@ -400,6 +437,7 @@ impl Session {
             recovered_previous: recovered,
             rows_this_invocation: processed,
             elapsed_seconds: start.elapsed().as_secs_f64(),
+            saves,
             memory: crate::ProcessMemory::capture(),
         };
         run.log_progress(json!({"event":"stop","status":status,"updates":report.updates,"epoch":report.completed_epochs,
