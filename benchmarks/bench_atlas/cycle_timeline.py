@@ -85,9 +85,13 @@ def check_order(manifest, attempts):
             check_handoff(manifest, job, record, following)
         start, end = utc(record["started"]), finish(record)
         check(start < end, "nonpositive process interval")
-        # Consistency check only. Never use this allowance between jobs.
         wall = record["wall_s"]
-        check(abs((end - start).total_seconds() - wall) <= .05 + .001 * wall,
+        difference = (end - start).total_seconds() - wall
+        tolerance = .05 + .001 * wall
+        # Removing a stopped job's scratch can extend its UTC interval
+        # beyond the measured wall. The next job must still wait for it.
+        check(difference >= -tolerance
+              and (difference <= tolerance or record.get("stop") is not None),
               "UTC interval inconsistent with elapsed time")
         if following:
             check(end <= utc(following[1]["started"]), "overlapping jobs")

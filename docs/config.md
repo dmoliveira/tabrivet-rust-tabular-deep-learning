@@ -345,6 +345,7 @@ checkpoint_steps = 1000
 | Increase `shuffle_batches` | Similar records arrive together | Buffer memory and time to the first update |
 | Change `threads` | Large batches run slowly | Wall time and memory per job. Start with 1, then try 2 and 4. |
 | Lower `checkpoint_steps` | Preemption is likely | Write time, storage and maximum replay |
+| Raise `checkpoint_epochs` | Short epochs spend much of their time saving | Save time and epochs to replay after a hard stop |
 | Raise `min_delta` | Tiny validation gains keep extending training | [Epochs saved and quality on new groups](stopping.md#how-much-work-did-it-save) |
 
 Run `cargo tabrivet check examples/msnbc/next.yaml` to see the
@@ -354,12 +355,38 @@ change the order of training rows, so compare validation scores too.
 
 Use `patience = 0` to disable early stopping. The absolute `min_delta`
 still applies when choosing `best.safetensors`. It must be finite and
-nonnegative. Use `checkpoint_steps = 0`
-to turn off periodic saves within an epoch. Completed epochs and graceful
-pauses still create checkpoints. Change one setting at a time in a **new
+nonnegative. Change one setting at a time in a **new
 run**, keep the split fixed and select settings on validation scores.
 Report several seeds before drawing conclusions. Use the
 [tuning walkthrough](tuning.md) to compare settings on the same split.
+
+## Set the checkpoint interval
+
+The default saves every epoch and every 1,000 optimizer updates. To save
+every fifth epoch with no update-based saves, set these two fields in YAML:
+
+```yaml
+training:
+  checkpoint_epochs: 5
+  checkpoint_steps: 0
+```
+
+`checkpoint_epochs` accepts 1–1,000,000. The trainer still evaluates every
+epoch and keeps the best weights in memory. It saves at multiples of the
+interval, at any enabled step boundary, on a graceful pause and at the
+end of training, including early stopping. Coincident triggers save once.
+An abrupt exit can require replaying four more epochs in this example.
+See [checkpoint files and recovery](training.md#checkpoint-files-and-recovery).
+
+In the [paired benchmark](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/cycles/checkpoints-scores.md),
+saving every five epochs cut median paired fit wall time by 70.7% on Breast
+Cancer and 68.3% on grouped Concrete. Each pair selected the same model. Try
+it when saves take a large share of the run and the extra replay is acceptable.
+
+In Rust, set `config.training.checkpoint_epochs = 5` and
+`config.training.checkpoint_steps = 0`. Full `Training` struct literals
+need `checkpoint_epochs: 1` to keep the default. Existing recipes and
+saved runs that omit the field use 1.
 
 ## Limit the influence of large errors
 

@@ -12,6 +12,7 @@
 [Olist numeric ramps](olist-ramps-scores.md) ·
 [Choosing the encoding on validation](encoding-choice-scores.md) ·
 [Retraining across versions](refit-scores.md) · [Ramps on expanded inputs](combined-scores.md) ·
+[Sparse text fit budgets and memory](sparse/scores.md) ·
 [Ridge regression](ridge/scores.md) · [Ridge classification](ridge/classification-scores.md) ·
 [Rust ridge examples](ridge/) ·
 [Predict a rating in Rust](../../docs/ranking.md#predict-a-star-rating) ·
@@ -81,6 +82,7 @@ python3 -B benchmarks/bench_atlas/olist_controls_report.py
 python3 -B benchmarks/bench_atlas/olist_ramps_report.py
 python3 -B benchmarks/bench_atlas/refit_report.py
 python3 -B benchmarks/bench_atlas/combined_report.py
+python3 -B benchmarks/bench_atlas/sparse/summary.py
 python3 -B benchmarks/bench_atlas/group_scoring.py
 python3 -B benchmarks/bench_atlas/ridge/summary.py
 python3 -B benchmarks/bench_atlas/ridge/class_summary.py
@@ -96,6 +98,7 @@ python3 -B benchmarks/bench_atlas/cycles/bike_serving.py
 python3 -B benchmarks/bench_atlas/cycles/recurring.py
 python3 -B benchmarks/bench_atlas/cycles/native_003.py
 python3 -B benchmarks/bench_atlas/cycles/classifiers.py
+python3 -B benchmarks/bench_atlas/cycles/checkpoints.py
 python3 -B benchmarks/bench_atlas/cycles/esc_memory.py
 python3 -B benchmarks/bench_atlas/cycles/fashion.py
 python3 -B benchmarks/atlas_events/history.py
@@ -198,7 +201,8 @@ for rev in 7ed8b30 5e70b7e; do
   git archive "$rev" | tar -x -C "$dest"
   mkdir -p "$dest/examples/atlas_native"
   cp benchmarks/native/bench_atlas/native.rs "$dest/examples/atlas_native/main.rs"
-  cp benchmarks/native/bench_atlas/common.rs "$dest/examples/atlas_native/"
+  cp benchmarks/native/bench_atlas/common.rs benchmarks/native/bench_atlas/sparse.rs \
+    "$dest/examples/atlas_native/"
   cargo build --locked --release --manifest-path "$dest/Cargo.toml" --bin tabrivet --example atlas_native
 done
 cargo build --locked --release -p xtask --features external-xgb --example atlas_tree

@@ -107,7 +107,7 @@ trial and seed. Use `resume` for a standalone training run.
 | `metrics.jsonl` | Structured start, checkpoint, epoch, resume and stop events |
 | `latest.safetensors` | Current weights, optimizer moments, input hashes, cursor, best state and validation history |
 | `previous.safetensors` | Prior committed training state, available after rotation |
-| `best.safetensors` | Inference bundle selected by validation score, available after epoch one |
+| `best.safetensors` | Validation-selected inference bundle, available after the first checkpoint that includes a completed epoch |
 | `run.lock` | Local writer lock, released by the operating system when the process exits |
 | `tuning.json` | Search fits only: ties the current and fallback checkpoints to the planned trial and seed |
 | `result.json` | Completed search fits only: selected metrics, epochs, input identities, time and best model hash |
@@ -120,6 +120,15 @@ it tries the previous generation and reports `recovered_previous`.
 An incompatible config or changed input hash stops recovery. Copies on the same
 disk do not protect against disk loss. Back up the complete paused run, the input
 files and the toolchain version to a separate trusted location.
+
+By default, each validation pass commits a checkpoint. With a [longer
+interval](config.md#set-the-checkpoint-interval), `best.safetensors`
+updates only when a checkpoint commits an improved model. For example,
+if epoch 2 wins and epoch 5 is the next save, epoch 5 exports the weights
+from epoch 2. Progress lines and `metrics.jsonl` still record every epoch.
+`checkpointed` tells you which epoch boundaries wrote a checkpoint.
+After a hard stop, use the saved cursor rather than the last log line.
+`preview-stopping` rejects a log where recovery rolled back a logged epoch.
 
 Use `tabrivet inspect runs/a/latest.safetensors` to verify a file and view
 its progress. [Compare the best and latest weights](bundles.md#best-model-or-checkpoint)
@@ -160,6 +169,11 @@ in this process. Regression training loss uses normalized labels. Validation
 RMSE and MAE use the original units. [Lower is better for both](metrics.md#numbers-and-counts).
 The reported training interval excludes
 input preflight. Use a process timer for end-to-end runtime.
+
+`saves.checkpoints` and `saves.exports` count recovery checkpoints and
+best model exports in this invocation's training loop. `saves.elapsed_seconds`
+includes both writes and rotation of the previous checkpoint. It is part
+of `elapsed_seconds`. Both clocks exclude initial setup and resume repairs.
 
 To measure the scan separately, run `cargo tabrivet check` with the recipe
 path. It reports `elapsed_seconds` for inspection and the process peak RAM.
