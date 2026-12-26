@@ -52,6 +52,31 @@ job, including data preparation and two other engines. It went **up**
 from 3,315 to 3,544 MiB. Use the first number to size the classifier and
 the second to plan a benchmark run, leaving room for peaks between samples.
 
+### Can we avoid a second copy of the text features?
+
+The IMDb and 20 Newsgroups classifiers read only the nonzero values in
+each document. The original reader loaded the column numbers and values
+separately, then copied them into pairs for training. The new reader
+builds those pairs directly in the training buffer.
+
+In [six pairs of fits per dataset](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/sparse/scores.md),
+peak memory fell by **61.7% on IMDb** and **30.3% on 20 Newsgroups**.
+All 16-epoch models and predictions matched. The median paired fit time
+fell by 41 ms on IMDb and rose by 136 ms on 20 Newsgroups. Extending the
+budget to 64 epochs lowered test accuracy on IMDb and macro-F1 on
+20 Newsgroups on all three seeds. We kept the 16-epoch budget.
+[Compare text training memory across passes](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmarks/?topic=text&metric=train&split=imdb).
+
+## How often should training save a checkpoint?
+
+On Breast Cancer, writing checkpoints and exporting the best model took
+0.46 seconds of a typical 0.54-second fit. Over [12 matched pairs](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/blob/main/benchmarks/bench_atlas/cycles/checkpoints-scores.md),
+saving every fifth epoch cut fit time by 70.7%. All 48 pairs across four
+splits selected the same models and produced the same predictions.
+The [default](config.md#set-the-checkpoint-interval) still saves every epoch. With
+`checkpoint_epochs: 5`, an abrupt stop can cost up to four extra epochs
+of work. A graceful pause saves immediately.
+
 ## Is one engine the best choice?
 
 On the 34 main splits, TabRivet’s mean test score beat XGBoost on **14**,
