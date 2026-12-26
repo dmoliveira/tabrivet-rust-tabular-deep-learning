@@ -19,7 +19,7 @@ from companions import BENCH, SPECIAL
 from cycle_clocks import REQUEST_HASHES, check_requests, clocks, fingerprint
 from cycle_guard import MIB, pressure, run
 from cycle_timeline import PROCESS_CLOCK
-from evidence import BASE, EXTRA, FOLLOW, HERE, SCALE, check, extract, read, sha, validate_task
+from evidence import BASE, COMPACT_JOBS, EXTRA, FOLLOW, HERE, SCALE, check, extract, read, sha, validate_task
 
 MAIN = BASE + EXTRA + SCALE
 TEMPORAL = ["m5", "click", "churn", "otto"]
@@ -101,9 +101,10 @@ def command(args, name, folder, release):
     binary = release / "examples"
     controls = ["--previous", args.previous, "--old-xgb", args.old_xgb, "--xgb", args.xgb]
     atlas = args.atlas
+    compact = ["--compact"] if name in COMPACT_JOBS else []
     if name in MAIN:
         return [HERE / "study.py", folder / "work", name, "--atlas", atlas, "--data", atlas / "data",
-                *controls, *([] if name in FOLLOW else ["--compact"])]
+                *controls, *compact]
     if name == "followup":
         inputs = folder / "inputs"
         inputs.mkdir()
@@ -136,7 +137,7 @@ def command(args, name, folder, release):
                 "--scratch-parent", folder]
     check(name == "dense", "unknown workload")
     return [BENCH / "atlas_higgs/dense.py", atlas, folder / "work",
-            "--previous", args.previous, "--compact"]
+            "--previous", args.previous, *compact]
 
 
 def evidence(name, folder, reference):

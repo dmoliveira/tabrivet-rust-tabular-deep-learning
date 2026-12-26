@@ -13,6 +13,7 @@ predictions. Compare [TabRivet with each reference engine](engines.md),
 [OTTO repeat and new-product hits](sessions.md),
 [time by job and processing step](durations.md),
 [training wall time and worker CPU](fit-clocks-scores.md),
+[saving every five epochs](checkpoints-scores.md),
 [HIGGS and temporal timings](durations.md#inside-the-companion-jobs),
 [p50, p95 and p99 on flagged requests](serving.md),
 [peak group samples](memory.svg) and
@@ -381,9 +382,10 @@ cmp runs/batch-cost/batch-cost.json benchmarks/bench_atlas/cycles/batch-cost.jso
 advance at a different rate. With `process_clock: utc-bounds-v1`, the
 supervisor records UTC before launch and after the worker returns, including
 scratch cleanup. Stopped workers also retain both times in their process
-records. Every finish must precede or equal the next start. The
-interval must agree with elapsed time within 50 ms plus 0.1% of the job
-wall. That check never permits an overlap. The [duration table](durations.md)
+records. Every finish must precede or equal the next start. The interval
+must agree with elapsed time within 50 ms plus 0.1% of job wall, except
+that a resource stop during a `--compact` job may leave extra scratch
+cleanup outside the elapsed timer. The [duration table](durations.md)
 shows the difference separately from gaps and measured costs.
 
 Earlier passes estimated finish as UTC start plus elapsed time. If that
@@ -502,6 +504,28 @@ number. The reporter accepts only `MallocLargeCache`, `MallocAggressiveMadvise`
 and `MallocSpaceEfficient` with string values `"0"` or `"1"`. It lists the
 settings alongside successful and failed attempts. This file documents the
 environment; set the variables separately when running the command.
+
+### Measure checkpoint overhead
+
+Run `python3 -B benchmarks/bench_atlas/cycles/checkpoints.py` to check the
+[48 matched pairs](checkpoints-scores.md) against the
+[measurements](checkpoints.json), without loading the datasets.
+
+To rerun the [protocol](checkpoints.md), use the pinned Python environment
+and the retained, noncompact Cancer, grouped Concrete (`mixtures`), Bike
+and Bank folders from the [original study](../README.md#run-and-inspect).
+Build the checkpoint-capable CLI and scorer from the same checkout. Set
+`STUDY` to the root containing the four original folders.
+
+```sh
+cargo build --locked --release --bin tabrivet --example atlas_native
+"$PY" -B benchmarks/bench_atlas/cycles/checkpoints.py \
+  --study "$STUDY" --release target/release --collect runs/checkpoint-pairs
+```
+
+Each pair saves the same best model. A longer interval is useful when
+saving takes a substantial share of fit time and the extra work after
+a hard stop is acceptable. The default is still one epoch.
 
 ## Measure Fashion-MNIST preparation
 

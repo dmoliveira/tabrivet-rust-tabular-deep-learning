@@ -1,5 +1,6 @@
 //! Bench Atlas reference exporter, sparse classifier and native serving worker.
 mod common;
+mod sparse;
 use anyhow::{Context, Result, ensure};
 use clap::Parser;
 use common::{Args, Matrix, peak};
@@ -19,6 +20,18 @@ use tabrivet::{
 };
 
 const BUDGET: usize = 128 << 20;
+
+#[derive(Parser)]
+struct Native {
+    #[command(flatten)]
+    args: Args,
+    /// Read CSR pairs into their final buffer during sparse training.
+    #[arg(long)]
+    direct_csr: bool,
+    /// Sparse classifier epoch limit (default 16).
+    #[arg(long)]
+    epochs: Option<usize>,
+}
 
 fn encode(model: &Predictor, input: &Path, out: &Path) -> Result<()> {
     let mut csv = csv::Reader::from_path(input)?;
@@ -94,7 +107,7 @@ fn csr(m: Matrix) -> Result<CsrMatrix> {
     CsrMatrix::from_csr_parts(m.width, m.offsets, pairs)
 }
 
-fn fit(args: &Args) -> Result<()> {
+fn fit(args: &Args, direct: bool, epochs: usize) -> Result<()> {
     let labels = |part| -> Result<Vec<usize>> {
         args.labels(part)?
             .into_iter()
@@ -104,10 +117,17 @@ fn fit(args: &Args) -> Result<()> {
             })
             .collect()
     };
-    let train = csr(args.matrix("fit")?)?;
-    let valid = csr(args.matrix("valid")?)?;
+    let matrix = |part: &str| {
+        if direct {
+            sparse::read(&args.data.join(part), args.width, BUDGET)
+        } else {
+            csr(args.matrix(part)?)
+        }
+    };
+    let train = matrix("fit")?;
+    let valid = matrix("valid")?;
     let mut config = Config::new(Architecture::Logistic, args.classes);
-    config.epochs = 16;
+    config.epochs = epochs;
     config.seed = args.seed;
     let fit = config.fit(
         (&train, &labels("fit")?),
@@ -128,9 +148,18 @@ fn fit(args: &Args) -> Result<()> {
 }
 
 fn main() -> Result<()> {
-    let args = Args::parse();
+    let Native {
+        args,
+        direct_csr,
+        epochs,
+    } = Native::parse();
+    ensure!(
+        args.action == "fit" || (!direct_csr && epochs.is_none()),
+        "CSR reader and epoch options require fit"
+    );
     if args.action == "fit" {
-        return fit(&args);
+        ensure!((2..=256).contains(&args.classes), "invalid class count");
+        return fit(&args, direct_csr, epochs.unwrap_or(16));
     }
     let start = Instant::now();
     if args.action != "encode" && args.data.join("probe.ptr").exists() && args.classes > 0 {

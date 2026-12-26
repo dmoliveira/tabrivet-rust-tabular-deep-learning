@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 
-from evidence import check, sha, valid_sha
+from evidence import COMPACT_JOBS, check, sha, valid_sha
 
 PROCESS_CLOCK = "utc-bounds-v1"
 
@@ -85,9 +85,13 @@ def check_order(manifest, attempts):
             check_handoff(manifest, job, record, following)
         start, end = utc(record["started"]), finish(record)
         check(start < end, "nonpositive process interval")
-        # Consistency check only. Never use this allowance between jobs.
         wall = record["wall_s"]
-        check(abs((end - start).total_seconds() - wall) <= .05 + .001 * wall,
+        difference = (end - start).total_seconds() - wall
+        tolerance = .05 + .001 * wall
+        # Removing a stopped job's scratch can extend its UTC interval
+        # beyond the measured wall. The next job must still wait for it.
+        cleanup = job in COMPACT_JOBS and record.get("stop") is not None
+        check(difference >= -tolerance and (difference <= tolerance or cleanup),
               "UTC interval inconsistent with elapsed time")
         if following:
             check(end <= utc(following[1]["started"]), "overlapping jobs")

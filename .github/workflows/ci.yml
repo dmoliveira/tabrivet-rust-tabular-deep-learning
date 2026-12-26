@@ -44,12 +44,14 @@ jobs:
           python3 -B benchmarks/bench_atlas/olist_ramps_report.py
           python3 -B benchmarks/bench_atlas/refit_report.py
           python3 -B benchmarks/bench_atlas/combined_report.py
+          python3 -B benchmarks/bench_atlas/sparse/summary.py
           python3 -B benchmarks/bench_atlas/group_scoring.py
           python3 -B benchmarks/bench_atlas/ridge/summary.py
           python3 -B benchmarks/bench_atlas/ridge/class_summary.py
           python3 -B benchmarks/bench_atlas/ridge/wide.py
           python3 -B benchmarks/bench_atlas/ratings/summary.py
           python3 -B benchmarks/bench_atlas/ratings/cold_summary.py
+          python3 -B -m unittest discover -s benchmarks/bench_atlas -p test_cycle_timeline.py
           python3 -B benchmarks/bench_atlas/cycles/trends.py
           python3 -B benchmarks/bench_atlas/cycles/progress.py
           python3 -B benchmarks/bench_atlas/cycles/batch_cost.py
@@ -64,6 +66,7 @@ jobs:
           python3 -B benchmarks/bench_atlas/cycles/native_003.py
           python3 -B benchmarks/bench_atlas/cycles/native_004.py
           python3 -B benchmarks/bench_atlas/cycles/classifiers.py
+          python3 -B benchmarks/bench_atlas/cycles/checkpoints.py
           python3 -B benchmarks/bench_atlas/cycles/esc_memory.py
           python3 -B benchmarks/bench_atlas/cycles/fashion.py
           python3 -B benchmarks/atlas_events/history.py

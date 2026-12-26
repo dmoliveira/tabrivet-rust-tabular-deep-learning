@@ -1,6 +1,113 @@
 use super::{Result, check_peak_ram, fixture, fs, reject, run, same_tensors};
 
 #[test]
+fn checkpoint_interval_preserves_selection_and_resumable_state() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let recipe = "tables/reg.toml";
+    let text =
+        fs::read_to_string(p.join(recipe))?.replace("checkpoint_steps = 4", "checkpoint_steps = 0");
+    fs::write(p.join(recipe), &text)?;
+    let baseline = run(p, &["train", recipe, "--run", "baseline"])?;
+    assert_eq!(baseline["saves"]["checkpoints"], 4);
+    assert!(!fs::read_to_string(p.join("baseline/config.toml"))?.contains("checkpoint_epochs"));
+    for value in [0, 1_000_001] {
+        fs::write(
+            p.join(recipe),
+            format!("{text}\ncheckpoint_epochs = {value}\n"),
+        )?;
+        reject(p, &["check", recipe], "checkpoint_epochs")?;
+    }
+    fs::write(p.join(recipe), format!("{text}\ncheckpoint_epochs = 3\n"))?;
+    let full = run(p, &["train", recipe, "--run", "full"])?;
+    assert_eq!(full["best"], baseline["best"]);
+    assert_eq!(full["saves"]["checkpoints"], 2);
+    assert!(
+        full["saves"]["elapsed_seconds"].as_f64().unwrap()
+            <= full["elapsed_seconds"].as_f64().unwrap()
+    );
+    let prior = run(p, &["inspect", "full/previous.safetensors"])?;
+    assert_eq!(prior["progress"]["completed_epochs"], 3);
+    same_tensors(
+        &p.join("baseline/best.safetensors"),
+        &p.join("full/best.safetensors"),
+    )?;
+
+    // Five updates per epoch. Both an epoch boundary and a mid-epoch
+    // pause must publish the best model even before the first scheduled save.
+    for (name, steps) in [("boundary", "5"), ("middle", "7")] {
+        let part = run(p, &["train", recipe, "--run", name, "--max-steps", steps])?;
+        assert_eq!(part["status"], "paused");
+        assert_eq!(part["saves"]["checkpoints"], 1);
+        assert_eq!(part["saves"]["exports"], 1);
+        assert_eq!(part["best"]["epoch"], 1);
+        let saved = run(p, &["inspect", &format!("{name}/latest.safetensors")])?;
+        assert_eq!(saved["progress"]["updates"], part["updates"]);
+    }
+    same_tensors(
+        &p.join("boundary/best.safetensors"),
+        &p.join("middle/best.safetensors"),
+    )?;
+    run(p, &["resume", "middle"])?;
+    fs::write(p.join("full/latest.safetensors"), "truncated")?;
+    let recovered = run(p, &["resume", "full"])?;
+    assert_eq!(recovered["recovered_previous"], true);
+    assert_eq!(recovered["rows_this_invocation"], 40);
+    for file in ["best.safetensors", "latest.safetensors"] {
+        same_tensors(&p.join("full").join(file), &p.join("middle").join(file))?;
+    }
+    Ok(())
+}
+
+#[test]
+fn step_checkpoints_and_early_stops_commit_a_pending_best() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let recipe = "tables/reg.toml";
+    let text = fs::read_to_string(p.join(recipe))?;
+    // Select epoch 1 and stop at epoch 3. Interval 5 alone would save neither.
+    let text = format!(
+        "{}\ncheckpoint_epochs = 5\nmin_delta = 1000.0\n",
+        text.replace("patience = 0", "patience = 2")
+    );
+    for (name, step) in [
+        ("stop", 0),
+        ("boundary", 10),
+        ("inside", 8),
+        ("coincident", 15),
+    ] {
+        fs::write(
+            p.join(recipe),
+            text.replace(
+                "checkpoint_steps = 4",
+                &format!("checkpoint_steps = {step}"),
+            ),
+        )?;
+        let fit = run(p, &["train", recipe, "--run", name])?;
+        assert_eq!(fit["status"], "early_stopped");
+        assert_eq!(fit["updates"], 15);
+        assert_eq!(fit["best"]["epoch"], 1);
+        assert_eq!(fit["saves"]["exports"], 1);
+        let earlier = if step < 15 { step } else { 0 };
+        assert_eq!(
+            fit["saves"]["checkpoints"],
+            if earlier == 0 { 1 } else { 2 }
+        );
+        let prior = run(p, &["inspect", &format!("{name}/previous.safetensors")])?;
+        assert_eq!(prior["progress"]["updates"], earlier);
+        if step != 0 {
+            same_tensors(
+                &p.join("stop/best.safetensors"),
+                &p.join(name).join("best.safetensors"),
+            )?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn min_delta_keeps_an_earlier_checkpoint_across_pause_and_stop() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();
