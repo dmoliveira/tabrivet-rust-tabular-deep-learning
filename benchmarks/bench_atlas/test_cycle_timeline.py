@@ -20,7 +20,12 @@ class TimelineTest(unittest.TestCase):
             "stop": None,
         }
         check_order(manifest, [("fashion", stopped), ("next", following)])
+        check_order(manifest, [("dense", dict(stopped, stop="disk reserve"))])
 
+        # Follow-up inputs are retained. OTTO owns no compact scratch.
+        for job in ("ecg", "followup", "otto"):
+            with self.subTest(job=job), self.assertRaisesRegex(ValueError, "UTC interval inconsistent"):
+                check_order(manifest, [(job, stopped)])
         with self.assertRaisesRegex(ValueError, "UTC interval inconsistent"):
             check_order(manifest, [("fashion", dict(stopped, stop=None))])
         with self.assertRaisesRegex(ValueError, "UTC interval inconsistent"):

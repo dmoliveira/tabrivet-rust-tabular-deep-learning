@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 
-from evidence import check, sha, valid_sha
+from evidence import COMPACT_JOBS, check, sha, valid_sha
 
 PROCESS_CLOCK = "utc-bounds-v1"
 
@@ -90,8 +90,8 @@ def check_order(manifest, attempts):
         tolerance = .05 + .001 * wall
         # Removing a stopped job's scratch can extend its UTC interval
         # beyond the measured wall. The next job must still wait for it.
-        check(difference >= -tolerance
-              and (difference <= tolerance or record.get("stop") is not None),
+        cleanup = job in COMPACT_JOBS and record.get("stop") is not None
+        check(difference >= -tolerance and (difference <= tolerance or cleanup),
               "UTC interval inconsistent with elapsed time")
         if following:
             check(end <= utc(following[1]["started"]), "overlapping jobs")

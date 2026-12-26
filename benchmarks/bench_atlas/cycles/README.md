@@ -384,9 +384,9 @@ supervisor records UTC before launch and after the worker returns, including
 scratch cleanup. Stopped workers also retain both times in their process
 records. Every finish must precede or equal the next start. The interval
 must agree with elapsed time within 50 ms plus 0.1% of job wall, except
-that a resource stop may leave extra scratch cleanup outside the elapsed
-timer. The [duration table](durations.md) shows the difference separately
-from gaps and measured costs.
+that a resource stop during a `--compact` job may leave extra scratch
+cleanup outside the elapsed timer. The [duration table](durations.md)
+shows the difference separately from gaps and measured costs.
 
 Earlier passes estimated finish as UTC start plus elapsed time. If that
 estimate crosses the next start, verify the supervisor log and retain the

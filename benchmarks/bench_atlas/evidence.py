@@ -12,6 +12,8 @@ BASE = "cancer bank fraud cover fashion har news imdb movies bike housing concre
 EXTRA = "adult ecg energy_heat energy_cool ames mol".split()
 SCALE = "credit santander porto ieee rossmann olist taxi rel cifar arxiv esc1 esc2 esc3 esc4 esc5".split()
 FOLLOW = "ecg bike concrete mixtures housing".split()
+# Compact jobs give the supervisor temporary inputs to remove after a stop.
+COMPACT_JOBS = set(BASE + EXTRA + SCALE + ["dense"]) - set(FOLLOW)
 RAMPS = {"bank", "cover", "bike", "housing", "concrete", "mixtures"}
 SEEDS = [42, 7, 123]
 VERSIONS = ("3.2.0", "3.4.1")
