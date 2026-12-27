@@ -87,10 +87,13 @@ fn log_recipe_matches_external_transform_and_serves_amounts() -> Result<()> {
         }
         for batch in [1, 3] {
             let output = p.join(format!("out{m}-{batch}"));
+            let reference = p.join(format!("external{m}-{batch}"));
             model.predict_csv(&c.data.validation, &output, batch)?;
+            direct.predict_csv(&external.data.validation, &reference, batch)?;
             let csv = fs::read_to_string(output)?;
-            for (i, s) in csv.lines().skip(1).enumerate() {
-                assert_eq!(s.parse::<f64>()?, number(&amounts[i % 3]));
+            let log_csv = fs::read_to_string(reference)?;
+            for (s, log) in csv.lines().zip(log_csv.lines()).skip(1) {
+                assert_eq!(s.parse::<f64>()?, log.parse::<f64>()?.exp_m1());
             }
         }
         let mse = amounts
