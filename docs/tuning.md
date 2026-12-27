@@ -373,6 +373,20 @@ folds.write(0, "runs/diners-sdk-0".as_ref())?;
 ```
 
 `CsvFolds::from_config` accepts a `Config` already in memory.
+For a binary `0`/`1` target, inspect `folds.binary_coverage("label")?`
+before fitting. Each entry has `train` and `validation` counts and each
+side exposes `auc_defined()`. To require both labels in every fold, use
+`CsvFolds::from_binary_csv(path, "patient", "label", 5, 42)?`.
+Its `coverage` contains only counts; `plan.write(0, output)?` routes the
+original rows in order. `GroupFolds::from_binary_counts` accepts
+`(id, [negative, positive])` pairs in memory.
+
+Each label needs at least one distinct group per fold. Mixed groups cover
+both labels; the remaining folds each receive one group of each kind.
+Remaining groups go to the lightest fold, largest first. This guarantees
+support without imposing a hard size limit. Inspect actual sizes, especially
+when one group dominates. The default size-only planner stays unchanged.
+
 `CsvFolds::from_csv` accepts an ordinary table. Already have the counts?
 Use `data::GroupFolds::from_counts` and look up each ID with `fold`.
 The plan stores one entry per ID. It puts the largest group first, then

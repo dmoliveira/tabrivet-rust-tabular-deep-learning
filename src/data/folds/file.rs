@@ -1,4 +1,5 @@
 //! Two bounded scans: count exact IDs, then route rows to one of two files.
+mod binary;
 use super::{FoldSize, Group, GroupFolds};
 use crate::{
     Config,
@@ -9,6 +10,7 @@ use crate::{
     },
 };
 use anyhow::{Context, Result, ensure};
+pub use binary::{BinaryCoverage, BinaryPlan, ClassCounts};
 use csv::Writer;
 use serde::Serialize;
 use std::{
@@ -76,13 +78,29 @@ struct Rows {
 
 impl Rows {
     fn open(path: &Path, group: &str) -> Result<Self> {
+        Ok(Self::columns(path, group, &[])?.0)
+    }
+
+    fn columns(path: &Path, group: &str, extra: &[&str]) -> Result<(Self, Vec<usize>)> {
         let (decoder, columns) = Decoder::open_strict(path, true)?;
-        Ok(Self {
+        let rows = Self {
             decoder,
             width: columns.len(),
             column: *columns.get(group).context("missing CSV group column")?,
             count: 0,
-        })
+        };
+        let mut indices = Vec::new();
+        for name in extra {
+            let i = *columns
+                .get(*name)
+                .with_context(|| format!("missing CSV column {name}"))?;
+            ensure!(
+                i != rows.column && !indices.contains(&i),
+                "expected distinct columns"
+            );
+            indices.push(i);
+        }
+        Ok((rows, indices))
     }
 
     fn next(&mut self) -> Result<Option<(&str, Fields<'_>)>> {
