@@ -2,8 +2,8 @@
 use anyhow::Result;
 use std::{fs, path::Path};
 use tabrivet::{
-    Backend, Config, FoldOptions, FoldOutputs, Metrics, Prediction, Predictor, Row, Schema,
-    TargetTransform, Task, WeightedScores, data,
+    Backend, Config, Ensemble, FoldOptions, FoldOutputs, Metrics, PermutationOptions, Prediction,
+    Predictor, Row, Schema, TargetTransform, Task, WeightedScores, data,
     train::{self, Options},
 };
 
@@ -126,6 +126,12 @@ fn shuffled_training_and_streaming_reconstruct_the_original_target() -> Result<(
             && (r2.unwrap() - q.unwrap()).abs() < 1e-10
     );
     assert_eq!(actual, report.best.unwrap().metrics);
+    assert_eq!(actual, m.importance(&c.data.validation, 3)?.baseline);
+    assert_eq!(
+        actual,
+        m.permutation_importance(&c.data.validation, 3, PermutationOptions::default())?
+            .baseline
+    );
     assert_eq!(
         m.evaluate_weighted(&c.data.validation, "w", 3)?,
         weighted.finish()?
@@ -141,6 +147,62 @@ fn shuffled_training_and_streaming_reconstruct_the_original_target() -> Result<(
         fs::write(&path, invalid)?;
         let out = p.join("bad-output.csv");
         assert!(m.predict_csv(&path, &out, 1).is_err() && !out.exists());
+    }
+    Ok(())
+}
+
+#[test]
+fn independent_and_shared_members_add_each_start_once() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let p = tmp.path();
+    let mut c = recipe(p)?;
+    let x = [[Some(0.)], [Some(1.)], [Some(2.)], [Some(3.)]];
+    let input = std::array::from_fn::<_, 4, _>(|i| (Row::new(&x[i], &[]), (i + 1) as f64 * 10.));
+    let mut paths = vec![];
+    let mut means = [0.; 4];
+    for seed in [2, 7] {
+        c.training.seed = seed;
+        let fit = train::train(&c, &p.join(format!("seed{seed}")), None, Options::default())?;
+        let file = fit.best_model.unwrap();
+        let model = Predictor::load(&file, Backend::Cpu)?;
+        let zeros = input.map(|(r, _)| (r, 0.));
+        for (mean, correction) in means.iter_mut().zip(model.predict_with_offsets(&zeros)?) {
+            *mean += value(&correction) / 2.;
+        }
+        paths.push(file);
+    }
+    for (i, models) in [Ensemble::load(&paths)?, Ensemble::stream(&paths)?]
+        .into_iter()
+        .enumerate()
+    {
+        let values = models.predict_with_offsets(&input)?;
+        assert!(models.predict_batch(&x).is_err());
+        for j in 0..4 {
+            assert_eq!(value(&values[j]), input[j].1 + means[j]);
+        }
+        let csv = p.join(format!("ensemble{i}.csv"));
+        models.predict_csv(&c.data.validation, &csv, 4)?;
+        for (row, prediction) in fs::read_to_string(&csv)?.lines().skip(1).zip(&values) {
+            assert_eq!(row.parse::<f64>()?, value(prediction));
+        }
+    }
+    #[cfg(not(feature = "torch"))]
+    {
+        c.model.shared_members = 3;
+        let model = tabrivet::fit(&c, p.join("shared"))?;
+        let output = model.predict_with_offsets(&input)?;
+        let mut sum = [0.; 4];
+        for j in 0..3 {
+            for (s, member) in sum
+                .iter_mut()
+                .zip(model.predict_member_with_offsets(j, &input)?)
+            {
+                *s += value(&member);
+            }
+        }
+        for (given, expected) in output.iter().zip(sum) {
+            assert!((value(given) - expected / 3.).abs() < 1e-12);
+        }
     }
     Ok(())
 }
@@ -173,6 +235,7 @@ fn offset_validation_precision_and_constant_corrections() -> Result<()> {
 fn held_predictions_retain_the_offset_of_each_original_record() -> Result<()> {
     let tmp = tempfile::tempdir()?;
     let c = recipe(tmp.path())?;
+    assert!(data::CsvFolds::from_config(&c, Some("start"), 3, 42).is_err());
     let opts = FoldOptions {
         group: Some("id"),
         folds: 3,

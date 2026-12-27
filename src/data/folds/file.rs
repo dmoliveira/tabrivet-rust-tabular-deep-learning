@@ -313,12 +313,13 @@ impl CsvFolds {
             let id = group.context("supply a group column for this task")?;
             ensure!(
                 id != schema.target
+                    && Some(id) != schema.offset_column.as_deref()
                     && !schema
                         .features
                         .iter()
                         .chain(&schema.categorical)
                         .any(|name| name == id),
-                "group column must be separate from features and target"
+                "group column must be separate from features and target or offset"
             );
             id
         };
@@ -428,24 +429,8 @@ impl CsvFolds {
         offset: Option<&str>,
         mut emit: impl FnMut(u64, usize, Option<f64>) -> Result<()>,
     ) -> Result<()> {
-        let (decoder, columns) = Decoder::open_strict(&self.path, true)?;
-        let column = *columns
-            .get(&self.group)
-            .context("missing CSV group column")?;
-        let rows = Rows {
-            decoder,
-            width: columns.len(),
-            column,
-            count: 0,
-        };
-        let offset = offset
-            .map(|name| {
-                columns
-                    .get(name)
-                    .copied()
-                    .context("missing CSV offset column")
-            })
-            .transpose()?;
+        let (rows, columns) = Rows::columns(&self.path, &self.group, offset.as_slice())?;
+        let offset = columns.first().copied();
         self.visit(rows, check, |row, fold, fields| {
             let value = offset
                 .map(|i| crate::data::csv::offset_value(fields.field(i), row))

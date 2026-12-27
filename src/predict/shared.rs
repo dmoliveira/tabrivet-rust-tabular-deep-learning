@@ -144,6 +144,16 @@ impl Predictor {
             .outputs_in_target_units(self.member_values(member, rows)?)
     }
 
+    /// Inspect a shared member's final readings with one known offset per row.
+    pub fn predict_member_with_offsets(
+        &self,
+        member: usize,
+        rows: &[(Row<'_>, f64)],
+    ) -> Result<Vec<Prediction>> {
+        self.profile
+            .offset_batch(rows, |inputs| self.member_values(member, inputs))
+    }
+
     fn member_values(&self, member: usize, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
         self.check_member(member)?;
         if self.net.pool_for(rows.len()).is_none() {

@@ -136,7 +136,18 @@ impl Predictor {
         for _ in 0..passes {
             let read = data::batches(path, &self.profile, false, batch_size, |batch| {
                 let score = || -> Result<()> {
-                    black_box(self.predict_encoded(black_box(batch), scale)?);
+                    let mut predictions = self.predict_encoded(black_box(batch), scale)?;
+                    if self.profile.schema.task == crate::Task::Regression {
+                        for (i, value) in predictions.iter_mut().enumerate() {
+                            if let crate::Prediction::Regression { prediction } = value {
+                                *prediction = self
+                                    .profile
+                                    .schema
+                                    .restore_output(*prediction, batch.initial(i))?;
+                            }
+                        }
+                    }
+                    black_box(predictions);
                     Ok(())
                 };
                 if first.is_none() {
