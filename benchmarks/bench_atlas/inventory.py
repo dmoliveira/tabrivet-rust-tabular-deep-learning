@@ -1,13 +1,14 @@
 """Offline BenchAtlas inventory. JSON array on stdout, aggregate counts on stderr."""
 import argparse
-from collections import Counter
 import gzip
 import hashlib
 import json
-import os
-from pathlib import Path
 import re
 import sys
+from collections import Counter
+from pathlib import Path
+
+from atlas_paths import dataset_dir
 
 
 def load(path):
@@ -23,30 +24,36 @@ def measure(path):
         while n := f.readinto(block):
             size += n
             h.update(block[:n])
-    return dict(name=path.name, bytes=size, sha256=h.hexdigest())
+    return {"name": path.name, "bytes": size, "sha256": h.hexdigest()}
 
 
 def matches(file, pin):
     return all(file[k] == pin.get(k) for k in ("bytes", "sha256"))
 
 
-def check_ids(path, expected, marks, overflow, split):
+def hashed_lines(stream, digest):
+    """Hash exactly the bytes being checked, including CRLF and a final partial line."""
+    for line in stream:
+        digest.update(line)
+        yield line
+
+
+def check_ids(lines, expected, marks, overflow, split):
     """Read train then test. Count a shared ID only on its first test occurrence."""
     count = shared = 0
     duplicate = False
-    with path.open("rb") as lines:
-        for count, key in enumerate(map(int, lines), 1):
-            if 0 <= key < len(marks):
-                previous = marks[key]
-                marks[key] = split
-            else:
-                # Preserve exact integer identity for sparse or signed IDs.
-                previous = overflow.get(key, 0)
-                overflow[key] = split
-            if previous == split:
-                duplicate = True
-            elif previous:
-                shared += 1
+    for count, key in enumerate(map(int, lines), 1):
+        if 0 <= key < len(marks):
+            previous = marks[key]
+            marks[key] = split
+        else:
+            # Preserve exact integer identity for sparse or signed IDs.
+            previous = overflow.get(key, 0)
+            overflow[key] = split
+        if previous == split:
+            duplicate = True
+        elif previous:
+            shared += 1
     return count == expected and not duplicate, shared
 
 
@@ -74,25 +81,30 @@ def check_prepared(folder, profile, files, issues):
             if not path.is_file():
                 issues.append("missing " + path.name)
                 continue
-            f = measure(path)
             checked[kind] += 1
-            if f["sha256"] != spec.get(key) or (kind == "csv" and f["bytes"] != spec["csv_bytes"]):
-                issues.append("profile mismatch: " + path.name)
-            if kind == "ids":
-                valid, shared_ids = check_ids(path, spec["target"]["rows"], marks, overflow, number)
-                if not valid:
-                    issues.append("count or uniqueness mismatch: " + path.name)
-            elif kind == "groups":
-                seen = set()
-                count = 0
-                with path.open("rb") as lines:
+            if kind == "csv":
+                f = measure(path)
+                if f["sha256"] != spec.get(key) or f["bytes"] != spec["csv_bytes"]:
+                    issues.append("profile mismatch: " + path.name)
+                continue
+            digest = hashlib.sha256()
+            with path.open("rb") as stream:
+                lines = hashed_lines(stream, digest)
+                if kind == "ids":
+                    valid, shared_ids = check_ids(lines, spec["target"]["rows"], marks, overflow, number)
+                else:
+                    seen = set()
+                    count = 0
                     for count, line in enumerate(lines, 1):
                         seen.add(line.strip())
-                if count != spec["target"]["rows"]:
-                    issues.append("count or uniqueness mismatch: " + path.name)
-                groups[split] = seen
-    result = dict(split=profile["split"],
-                  reported_test_rows_matching_training=profile.get("test_rows_matching_training"))
+                    valid = count == spec["target"]["rows"]
+                    groups[split] = seen
+            if digest.hexdigest() != spec.get(key):
+                issues.append("profile mismatch: " + path.name)
+            if not valid:
+                issues.append("count or uniqueness mismatch: " + path.name)
+    result = {"split": profile["split"],
+              "reported_test_rows_matching_training": profile.get("test_rows_matching_training")}
     if checked["ids"] == 2:
         result["shared_ids"] = shared_ids
         if shared_ids:
@@ -118,9 +130,9 @@ def frozen_digits(docs, path, archive):
             pixels.update(row[:-1])
             labels.update(row[-1:])
             rows += 1
-    keys = dict(archive_sha256=archive, pixels_sha256=pixels.hexdigest(),
-                labels_sha256=labels.hexdigest(), rows=rows, features=64,
-                seeds=30, restarts=4, clusters=10)
+    keys = {"archive_sha256": archive, "pixels_sha256": pixels.hexdigest(),
+            "labels_sha256": labels.hexdigest(), "rows": rows, "features": 64,
+            "seeds": 30, "restarts": 4, "clusters": 10}
     ok = rows == 1797 and all(rust[k] == ref[k] == v for k, v in keys.items())
     scores = {}
     for model in rust["models"]:
@@ -142,12 +154,28 @@ def frozen_digits(docs, path, archive):
             winners.append(fits[best]["ari"])
         scores[name] = sum(winners) / len(winners)
         ok &= abs(scores[name] - model["score"]) <= 1e-12
-    return dict(verified=ok and set(scores) == {"k-means++", "random"},
-                rows=rows, seeds=30, restarts=4, frozen_mean_ari=scores)
+    return {"verified": ok and set(scores) == {"k-means++", "random"},
+            "rows": rows, "seeds": 30, "restarts": 4, "frozen_mean_ari": scores}
+
+
+def prepared_counts(folder):
+    counts = Counter()
+    for path in folder.rglob("*"):
+        _, dot, kind = path.name.rpartition(".")
+        if dot and kind in ("csv", "ids", "groups"):
+            # Some network volumes expose macOS resource forks beside the data.
+            # A filename alone isn't sufficient to exempt an unaccounted file.
+            if (path.name.startswith("._") and not path.is_symlink() and path.is_file()
+                    and path.with_name(path.name[2:]).is_file()):
+                with path.open("rb") as stream:
+                    if stream.read(8) == b"\x00\x05\x16\x07\x00\x02\x00\x00":  # AppleDouble v2
+                        continue
+            counts[kind] += 1
+    return counts
 
 
 def audit(root, data=None):
-    docs, data = root / "docs", data or root / "data"
+    docs, data = root / "docs", dataset_dir(root, data)
     if measure(docs / "profiles.json")["sha256"] != "260d2698139324537d4cf7d5b81667c1847413270818a87bd769d3d1d4609398":
         raise ValueError("expected Bench Atlas 0b742aa")
     profiles = {p["id"]: p for p in load(docs / "profiles.json")}
@@ -206,8 +234,8 @@ def audit(root, data=None):
         status = "sample_only" if samples else "absent"
         if files:
             status = "prepared" if profile else "cache_only"
-        row = dict(rank=dl["rank"], id=ident, name=m["name"], metric=m["metric"],
-                   source=m["source"], revision=rev, split=dl["split"], protocol=m["protocol"])
+        row = {"rank": dl["rank"], "id": ident, "name": m["name"], "metric": m["metric"],
+               "source": m["source"], "revision": rev, "split": dl["split"], "protocol": m["protocol"]}
         if ident == "digits" and files and not issues:
             status = "frozen_ari"
             row["benchmark"] = frozen_digits(docs, raw / files[0]["name"], files[0]["sha256"])
@@ -231,9 +259,8 @@ def audit(root, data=None):
     actual = {p for p in data.glob("raw/*/*/*") if p.is_file() and not p.name.startswith(".")}
     if actual != raw_files | receipts:
         raise ValueError("unaccounted raw files or revisions")
-    for kind in ("csv", "ids", "groups"):
-        if totals[kind] != len(list((data / "prepared").rglob("*." + kind))):
-            raise ValueError("unaccounted prepared files")
+    if prepared_counts(data / "prepared") != Counter({k: totals[k] for k in ("csv", "ids", "groups")}):
+        raise ValueError("unaccounted prepared files")
     print(json.dumps(dict(entries=len(rows), **totals), sort_keys=True), file=sys.stderr)
     return rows
 
@@ -241,7 +268,7 @@ def audit(root, data=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path)
-    parser.add_argument("--data", type=Path, default=os.environ.get("TABRIVET_DATA_ROOT"))
+    parser.add_argument("--data", help="existing cache; defaults to TABRIVET_DATA_ROOT or <repo>/data")
     args = parser.parse_args()
     rows = audit(args.repo, args.data)
     json.dump(rows, sys.stdout, indent=2, ensure_ascii=False)

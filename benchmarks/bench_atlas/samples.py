@@ -1,10 +1,8 @@
 """Parser checks only: no fitting, predictions or quality scores on partial sources."""
 import argparse
-from collections import Counter, defaultdict
 import csv
 import io
 import json
-from pathlib import Path
 import resource
 import struct
 import subprocess
@@ -13,7 +11,10 @@ import tarfile
 import time
 import wave
 import zlib
+from collections import Counter, defaultdict
+from pathlib import Path
 
+from atlas_paths import dataset_dir
 from evidence import check, read, sha
 
 
@@ -25,13 +26,13 @@ def cam(folder):
             centers[row["center"]].add(row["split"])
             check(row["tumor"] in ("0", "1"), "tumor flag")
     check(splits.total() == 455954 and len(centers) == 5, "patch metadata")
-    return dict(rows=splits.total(), split_counts=splits, centers=len(centers),
-                multiple_split_centers=sum(len(v) > 1 for v in centers.values()))
+    return {"rows": splits.total(), "split_counts": splits, "centers": len(centers),
+            "multiple_split_centers": sum(len(v) > 1 for v in centers.values())}
 
 
-def speech(folder):
+def speech(path):
     clips, frames = 0, 0
-    with tarfile.open(next(folder.glob("*.tar.gz")), "r|gz") as archive:
+    with tarfile.open(path, "r|gz") as archive:
         for entry in archive:
             if not entry.isfile() or not entry.name.endswith(".wav"):
                 continue
@@ -43,7 +44,7 @@ def speech(folder):
                 clips += 1
                 frames += n
     check(clips == 4890, "test archive")
-    return dict(clips=clips, frames=frames, sample_rate=16000)
+    return {"clips": clips, "frames": frames, "sample_rate": 16000}
 
 
 def coco(folder):
@@ -55,7 +56,7 @@ def coco(folder):
     check(len({a["id"] for a in annotations}) == len(annotations) and all(
         a["image_id"] in images and a["category_id"] in categories and len(a["bbox"]) == 4
         for a in annotations), "annotation join")
-    return dict(image_metadata=len(images), categories=len(categories), annotations=len(annotations))
+    return {"image_metadata": len(images), "categories": len(categories), "annotations": len(annotations)}
 
 
 def mvtec(folder):
@@ -71,10 +72,10 @@ def mvtec(folder):
                 data.extend(image[pos+8:pos+8+n])
             pos += n + 12
         check(len(zlib.decompress(data)) == (900 * channels + 1) * 900, "PNG payload")
-    return dict(image_mask_pairs=1, width=900, height=900)
+    return {"image_mask_pairs": 1, "width": 900, "height": 900}
 
 
-READERS = dict(cam=cam, speech=speech, coco=coco, mvtec=mvtec)
+READERS = {"cam": cam, "speech": speech, "coco": coco, "mvtec": mvtec}
 
 
 def measure(atlas, data, name):
@@ -86,8 +87,12 @@ def measure(atlas, data, name):
     for key, pin in pins.items():
         check((folder / key).stat().st_size == pin["bytes"] and sha(folder / key) == pin["sha256"],
               "sample drift")
+    source = folder
+    if name == "speech":
+        # Open only the verified archive, even if a ._*.tar.gz sidecar sorts first.
+        source, = (folder / key for key in pins if key.endswith(".tar.gz"))
     start = time.perf_counter()
-    report = READERS[name](folder)
+    report = READERS[name](source)
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return dict(**report, bytes=sum(v["bytes"] for v in pins.values()),
                 parse_s=time.perf_counter() - start, peak_bytes=rss if sys.platform == "darwin" else rss*1024)
@@ -96,10 +101,10 @@ def measure(atlas, data, name):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("atlas", type=Path)
-    parser.add_argument("--data", type=Path)
+    parser.add_argument("--data", help="existing cache; defaults to TABRIVET_DATA_ROOT or <atlas>/data")
     parser.add_argument("--only", choices=READERS)
     args = parser.parse_args()
-    data = args.data or args.atlas / "data"
+    data = dataset_dir(args.atlas, args.data)
     if args.only:
         print(json.dumps(measure(args.atlas, data, args.only)))
     else:
