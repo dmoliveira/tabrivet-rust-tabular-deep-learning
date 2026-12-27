@@ -131,7 +131,7 @@ struct Run<'a> {
 }
 
 impl<'a> Run<'a> {
-    fn open(path: &'a Path, create: bool) -> Result<Self> {
+    fn lock(path: &Path, create: bool) -> Result<File> {
         if create {
             if let Some(dir) = path.parent() {
                 fs::create_dir_all(dir)?;
@@ -152,12 +152,18 @@ impl<'a> Run<'a> {
             .context("missing run.lock, expected a TabRivet run")?;
         lock.try_lock()
             .context("run already in use or filesystem locking unavailable")?;
+        Ok(lock)
+    }
+
+    // A compatible resume can recreate a lost log, but rejecting a different
+    // recipe must leave the directory untouched. Hold the lock throughout.
+    fn open(path: &'a Path, lock: File, create: bool) -> Result<Self> {
         let log = path.join("metrics.jsonl");
         ensure!(!log.is_symlink(), "metrics log cannot be a symlink");
         let mut events = OpenOptions::new()
             .read(true)
             .write(true)
-            .create(create)
+            .create(true)
             .truncate(false)
             .open(log)?;
         ensure!(
@@ -599,7 +605,7 @@ pub(crate) fn start(
     let mut resolved = config.clone();
     resolved.data.train = resolved.data.train.canonicalize()?;
     resolved.data.validation = resolved.data.validation.canonicalize()?;
-    let mut run = Run::open(path, true)?;
+    let mut run = Run::open(path, Run::lock(path, true)?, true)?;
     run.tuning = search.map(|s| tuning::Binding::new(s.id));
     resolved.write_new(&path.join("config.toml"))?;
     run.checkpoint(&state)?;
@@ -624,7 +630,7 @@ pub(crate) fn restore(
     expected: Option<(&Config, SearchFit<'_>)>,
 ) -> Result<(Report, Option<String>)> {
     opts.check()?;
-    let mut run = Run::open(path, false)?;
+    let lock = Run::lock(path, false)?;
     let config = Config::load(&path.join("config.toml"))?;
     let checkpoint = |file: &str| -> Result<artifact::Loaded> {
         let saved = artifact::load(&path.join(file))?;
@@ -657,7 +663,7 @@ pub(crate) fn restore(
             && config.model == profile.model,
         "config differs from checkpoint. Use train --from for a new experiment"
     );
-    if let Some((planned, search)) = expected {
+    let tuning = if let Some((planned, search)) = expected {
         ensure!(
             *planned == config
                 && p.epoch_limit == planned.training.epochs
@@ -665,17 +671,18 @@ pub(crate) fn restore(
                 && search.inputs.is_none_or(|source| *source == p.inputs),
             "checkpoint differs from planned tuning fit"
         );
-        run.tuning = Some(tuning::Binding::restore(
+        Some(tuning::Binding::restore(
             path,
             search.id,
             &saved.content_sha256,
-        )?);
+        )?)
     } else {
         ensure!(
             !path.join(tuning::FILE).try_exists()?,
             "this checkpoint belongs to a tuning search; use tune --resume on the search directory"
         );
-    }
+        None
+    };
     if let Some(limit) = epochs {
         ensure!(
             (p.epoch_limit..=1_000_000).contains(&limit),
@@ -715,6 +722,8 @@ pub(crate) fn restore(
         best: saved.best,
         p,
     };
+    let mut run = Run::open(path, lock, false)?;
+    run.tuning = tuning;
     run.repair_log_tail()?;
     if recovered {
         run.preserve_previous = true;

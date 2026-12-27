@@ -2,8 +2,8 @@
 use anyhow::Result;
 use std::{fs, path::Path};
 use tabrivet::{
-    Backend, ClassificationScores, Config, Predictor, Schema, SelectionMetric, StoppingGrid,
-    StoppingOutcome, Task,
+    Backend, ClassificationScores, Config, FoldOptions, Grid, Predictor, Schema, SelectionMetric,
+    StoppingGrid, StoppingOutcome, Task,
     train::{self, Options},
 };
 
@@ -98,6 +98,10 @@ fn seeded_auc_replay_resume_and_export_agree() -> Result<()> {
     fs::write(&file, saved.replace("roc_auc", "task_default"))?;
     assert!(train::resume(&resumed, None, Options::default()).is_err());
     assert_eq!(log, fs::read(&log_path)?);
+    fs::remove_file(&log_path)?;
+    let error = train::resume(&resumed, None, Options::default()).unwrap_err();
+    assert!(error.to_string().contains("config differs") && !log_path.exists());
+    fs::write(&log_path, log)?;
     fs::write(&file, saved)?;
     let r = train::resume(&resumed, None, Options::default())?;
     assert_eq!(r.best, run.best);
@@ -139,5 +143,62 @@ fn seeded_auc_replay_resume_and_export_agree() -> Result<()> {
             .last_roc_auc
             .is_none()
     );
+    let default_log = dest.join("metrics.jsonl");
+    fs::remove_file(&default_log)?;
+    assert!(
+        train::resume(&dest, None, Options::default())?
+            .last_roc_auc
+            .is_none()
+    );
+    assert!(default_log.is_file());
+    Ok(())
+}
+
+#[test]
+fn only_inner_validation_supplies_the_selection_auc() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let p = tmp.path();
+    let mut c = Config::new(
+        Schema::new(Task::Binary, "y", vec!["x".into()]),
+        p.join("source.csv"),
+        p.join("inner.csv"),
+    );
+    c.training.selection_metric = SelectionMetric::RocAuc;
+    c.training.epochs = 3;
+    c.training.batch_size = 3;
+    c.model.width = 8;
+    // Four single-class outer folds. Every training complement still has
+    // both classes, and the distinct validation group has one positive.
+    fs::write(
+        &c.data.train,
+        "id,x,y\na,1,1\nb,2,0\nc,3,0\nd,4,1\na,5,1\nb,6,0\nc,7,0\nd,8,1\n",
+    )?;
+    fs::write(&c.data.validation, "id,x,y\nz,0,0\nz,3,0\nz,6,1\n")?;
+    let options = FoldOptions {
+        group: Some("id"),
+        folds: 4,
+        ..Default::default()
+    };
+    let report = options.run(&c, &p.join("folds"), None)?;
+    for fold in report.folds {
+        let model = Predictor::load(&fold.model, Backend::Cpu)?;
+        let validation = model.classification_report(&c.data.validation, 3)?;
+        assert!(validation.roc_auc.is_some());
+        assert_eq!(fold.selection_roc_auc, validation.roc_auc);
+        assert_eq!(fold.selection, validation.metrics);
+        let replay = StoppingGrid::default().preview(fold.model.parent().unwrap())?;
+        assert_eq!(replay.previews[0].roc_auc, validation.roc_auc);
+    }
+    let grid = Grid {
+        width: Some(vec![8, 12]),
+        ..Default::default()
+    };
+    let search = grid.run(&c, &p.join("tune"), None)?;
+    assert_eq!(search.metric, "1 - roc_auc");
+    for trial in &search.leaderboard {
+        for seed in &trial.runs {
+            assert_eq!(seed.score, 1. - seed.roc_auc.unwrap());
+        }
+    }
     Ok(())
 }
