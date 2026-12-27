@@ -28,6 +28,11 @@ name = "response"
 path = "benchmarks/native/tabrivet.rs"
 
 [[example]]
+name = "diagnostic_cost"
+path = "benchmarks/native/diagnostic_cost.rs"
+required-features = ["train"]
+
+[[example]]
 name = "atlas_native"
 path = "benchmarks/native/bench_atlas/native.rs"
 required-features = ["train"]
