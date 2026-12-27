@@ -82,6 +82,26 @@ To try another setting first, [replay a saved log](stopping.md#replay-a-saved-ru
 with `preview-stopping`. To train both policies, try the
 [six-fit restaurant comparison](tuning.md#compare-stopping-rules).
 
+### Measure validation costs
+
+Build the synthetic probes once and run each workload in a fresh process:
+
+```sh
+cargo build --locked --release --example diagnostic_cost
+target/release/examples/diagnostic_cost validation 131072
+target/release/examples/diagnostic_cost sort 1048576
+target/release/examples/diagnostic_cost sort 1048577
+target/release/examples/diagnostic_cost multiclass 32768
+```
+
+`validation` times log loss and the full binary report used for AUC
+selection on the same rows and checks that their ordinary metrics agree.
+`sort` separates ingestion (including any spill) from the final sort and
+merge. At 1,048,576 rows all keys fit in memory. One extra row writes a
+single 8 MiB temporary run. `multiclass` compares scoring 256 classes
+with and without curves for three selected columns. Paired timings
+alternate execution order after one warm-up pair.
+
 ## Nonnegative amounts
 
 Set `schema.target_transform: log1p` for point regression. Supply original
@@ -114,10 +134,12 @@ its features. After unscaling and averaging, TabRivet adds the starting
 reading once. Validation, `min_delta`, exported predictions and evaluation
 use final readings, including the original target variation for R².
 
-Use `predict_with_offset(row, start)` or
-`predict_with_offsets(&[(row, start), ...])` in Rust. CSV inference
-automatically reads the saved column. Prediction methods without an
-offset argument reject these models. Interval calibration is unavailable.
+Use `Predictor::predict_with_offset(row, start)` for one reading. Both
+`Predictor` and `Ensemble` accept `predict_with_offsets(&[(row, start), ...])`.
+For one shared member use `predict_member_with_offsets(member, rows)`.
+CSV inference automatically reads the saved column. In-memory prediction
+methods without an offset argument reject these models. Interval calibration
+is unavailable.
 
 ## Pausing work
 

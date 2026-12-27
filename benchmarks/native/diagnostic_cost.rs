@@ -74,15 +74,28 @@ fn main() -> Result<()> {
             })?;
         }
         "sort" => {
+            // With the 2M-row cap the compact binary sorter can spill just
+            // one full run. The tail stays in memory during the final merge.
+            let keys = (8 << 20) / size_of::<u64>();
+            println!(
+                "key_payload_bytes={} expected_spill_bytes={}",
+                n * size_of::<u64>(),
+                ((n - 1) / keys) * keys * size_of::<u64>()
+            );
             for round in 0..=6 {
                 let mut s = ClassificationScores::new(2)?;
+                let ingest = Instant::now();
                 for i in 0..n {
                     s.push_logits(usize::from(i % 11 == 0), &[((i * 73) % 65537) as f32])?;
                 }
+                let push_ms = ingest.elapsed().as_secs_f64() * 1e3;
                 let begin = Instant::now();
                 ensure!(black_box(s.finish()?).roc_auc.is_some());
                 if round > 0 {
-                    println!("finish_ms={:.3}", begin.elapsed().as_secs_f64() * 1e3);
+                    println!(
+                        "push_ms={push_ms:.3} finish_ms={:.3}",
+                        begin.elapsed().as_secs_f64() * 1e3
+                    );
                 }
             }
         }

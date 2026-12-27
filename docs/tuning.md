@@ -400,9 +400,17 @@ Each column has its own namespace. `MissingLink::Ignore` skips empty
 secondary cells; a primary ID is mandatory.
 
 Check `components` and `largest_component` before fitting. Fold summaries
-count primary groups. The index holds up to 262,144 distinct namespaced
-keys and 16 MiB of key text. Memory grows with the keys and their text;
-repeated rows increase component size without adding edges to storage.
+count primary groups. The linked index accepts 262,144 distinct keys and
+16 MiB of key text across all columns. `distinct_keys` and `key_bytes`
+report both totals. Repeated rows increase component size without adding
+edges to storage.
+
+To compare process peak memory, build the
+[synthetic probes](training.md#measure-validation-costs) and run
+`target/release/examples/diagnostic_cost single 65536` and
+`target/release/examples/diagnostic_cost linked 65536`. Each scans
+131,072 rows with two eight-byte identifiers. The linked plan indexes
+twice as many keys and joins pairs of labs into 32,768 components.
 
 `CsvFolds::from_csv` accepts an ordinary table. Already have the counts?
 Use `data::GroupFolds::from_counts` and look up each ID with `fold`.

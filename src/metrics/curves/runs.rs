@@ -168,6 +168,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn compact_auc_spills_one_full_buffer_and_merges_the_tail_in_memory() -> Result<()> {
+        let mut scores: super::super::Scores = Runs::default();
+        let capacity = 1 << 20;
+        for i in 0..capacity {
+            scores.push(0., i % 2)?;
+        }
+        assert!(scores.levels.is_empty());
+        scores.push(0., 1)?;
+        assert_eq!(scores.buffer.len(), 1);
+        let run = scores.levels[0].as_ref().unwrap();
+        assert_eq!(run.metadata()?.len(), 8 << 20);
+        assert_eq!(scores.finish(|_, _| {})?.0, Some(0.5));
+        Ok(())
+    }
+
+    #[test]
     fn a_half_written_wide_key_is_not_a_compact_record() -> Result<()> {
         for bytes in [0, 8, 24] {
             let file = tempfile::tempfile()?;
