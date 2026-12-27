@@ -370,9 +370,27 @@ impl<'a> TemperatureScaled<'a> {
         batch_size: usize,
         percentages: &[u8],
     ) -> Result<metrics::ClassificationReport> {
-        let mut report =
-            metrics::ClassificationScores::new(self.model.profile.schema.classes.unwrap_or(2))?
-                .with_review(percentages)?;
+        self.classification_report_with_options(
+            path,
+            batch_size,
+            metrics::ClassificationOptions {
+                review_percent: percentages,
+                ..Default::default()
+            },
+        )
+    }
+
+    /// Additional diagnostics use the probabilities after temperature scaling.
+    pub fn classification_report_with_options(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        options: metrics::ClassificationOptions<'_>,
+    ) -> Result<metrics::ClassificationReport> {
+        let mut report = metrics::ClassificationScores::configured(
+            self.model.profile.schema.classes.unwrap_or(2),
+            options,
+        )?;
         self.scan(path, batch_size, |batch| {
             report.batch(
                 &self.model.net,

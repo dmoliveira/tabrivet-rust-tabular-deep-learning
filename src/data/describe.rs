@@ -7,6 +7,8 @@ use std::path::Path;
 
 mod chart;
 mod heatmap;
+mod pairs;
+pub use pairs::{CategoryPair, PairShift};
 mod shift;
 use shift::CategoryColumn;
 pub use shift::{CategoryBucket, CategoryChange, CategoryShift};
@@ -24,6 +26,9 @@ pub struct Description {
     pub numeric: Vec<ColumnSummary>,
     pub categorical: Vec<CategorySummary>,
     pub correlations: Vec<Correlation>,
+    /// Joint support before rare-level pooling, when requested.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pair_shift: Option<PairShift>,
 }
 
 /// Counts of comparison rows, before normalization or category pooling.
@@ -389,7 +394,21 @@ pub fn describe_csv(
     comparison: &Path,
     correlate: &[&str],
 ) -> Result<Description> {
+    describe_csv_with_pairs(schema, train, comparison, correlate, &[])
+}
+
+/// As [`describe_csv`], with up to 64 distinct pairs of categorical inputs.
+/// Uses training-only codes before pooling and bucket IDs for hashed inputs.
+/// At most 262,144 distinct tuples across all requested pairs.
+pub fn describe_csv_with_pairs(
+    schema: &Schema,
+    train: &Path,
+    comparison: &Path,
+    correlate: &[&str],
+    categorical_pairs: &[(&str, &str)],
+) -> Result<Description> {
     schema.validate()?;
+    let mut joint = pairs::Index::new(schema, categorical_pairs)?;
     let mut pairs = Pair::columns(schema, correlate)?;
     let mut columns = vec![Column::default(); schema.features.len()];
     let mut counts = categories::Counts::new(schema);
@@ -400,6 +419,9 @@ pub fn describe_csv(
             c.train.add(x);
         }
         counts.observe(row.categories())?;
+        if let Some(index) = &mut joint {
+            index.observe(&row, true)?;
+        }
         target.add(row.label);
         for pair in &mut pairs {
             pair.add(&row);
@@ -417,6 +439,9 @@ pub fn describe_csv(
         Rows::create(comparison, schema, false, true, None).context("comparison header")?;
     let mut row_shift = RowShift::default();
     while let Some(row) = rows.next().context("comparison CSV")? {
+        if let Some(index) = &mut joint {
+            index.observe(&row, false)?;
+        }
         let numbers = columns
             .iter_mut()
             .zip(row.values)
@@ -442,6 +467,7 @@ pub fn describe_csv(
             .collect(),
         target: target.finish(schema, train.rows),
         correlations: pairs.into_iter().map(|p| p.finish(schema)).collect(),
+        pair_shift: joint.map(pairs::Index::finish),
         train,
         comparison,
         row_shift,

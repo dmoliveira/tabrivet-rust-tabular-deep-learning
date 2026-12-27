@@ -63,6 +63,9 @@ pub enum StoppingOutcome {
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct StoppingTrial {
+    /// Raw ROC AUC at the chosen epoch when a decision is available.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub roc_auc: Option<f64>,
     pub min_delta: f64,
     pub patience: u32,
     #[serde(flatten)]
@@ -90,6 +93,7 @@ pub struct StoppingReport {
 }
 
 struct Candidate {
+    roc_auc: Option<f64>,
     rule: StoppingRule,
     preview: StoppingPreview,
     metrics: Option<Metrics>,
@@ -111,6 +115,11 @@ impl Candidate {
             }
         };
         StoppingTrial {
+            roc_auc: if matches!(outcome, StoppingOutcome::Decided { .. }) {
+                self.roc_auc
+            } else {
+                None
+            },
             min_delta: self.rule.min_delta,
             patience: self.rule.patience,
             outcome,
@@ -153,28 +162,30 @@ impl StoppingGrid<'_> {
                 };
                 rule.validate(self.epochs.unwrap_or(saved.epochs))?;
                 candidates.push(Candidate {
+                    roc_auc: None,
                     rule,
                     preview: StoppingPreview::EMPTY,
                     metrics: None,
                 });
             }
         }
-        let log = log::read(run, &config, |epoch, metrics| {
+        let log = log::read(run, &config, |epoch, metrics, roc_auc| {
             // An implicit limit can still be extended by a later resume.
             if self.epochs.is_some_and(|cap| epoch > cap) {
                 return;
             }
-            let score = metrics.score();
+            let score = roc_auc.map_or_else(|| metrics.score(), |a| 1. - a);
             for c in &mut candidates {
                 if !c.preview.early_stopped && c.preview.observe(c.rule, score) {
                     c.metrics = Some(metrics.clone());
+                    c.roc_auc = roc_auc;
                 }
             }
         })?;
         let epoch_limit = self.epochs.unwrap_or(log.limit);
         Ok(StoppingReport {
             task: config.schema.task,
-            metric: config.schema.task.selection_metric(),
+            metric: saved.selection_metric.loss_name(&config.schema),
             seed: saved.seed,
             inputs: log.inputs,
             log_sha256: log.sha256,

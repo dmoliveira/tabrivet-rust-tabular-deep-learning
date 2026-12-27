@@ -156,6 +156,11 @@ struct Engines<'a> {
 
 impl<'a> Engines<'a> {
     fn new(model: &'a Predictor, upper: Option<&'a Predictor>) -> Result<Self> {
+        ensure!(
+            model.profile.schema.target_transform == crate::TargetTransform::Identity
+                && model.profile.schema.offset_column.is_none(),
+            "interval calibration requires identity target units without offsets"
+        );
         let upper = if let Some(other) = upper {
             let (a, b) = (&model.profile, &other.profile);
             ensure!(

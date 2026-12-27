@@ -254,7 +254,7 @@ impl<'a> Epoch<'a> {
                 self.profile,
                 row.values,
                 row.categories().map(Some),
-                row.label,
+                row.fit_label,
                 row.weight,
             );
         }

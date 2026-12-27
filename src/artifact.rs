@@ -33,6 +33,17 @@ const MAX_HEADER: u64 = 2 * 1024 * 1024;
 pub struct Validation {
     pub epoch: u32,
     pub metrics: Metrics,
+    /// Higher is better. Present only with binary ROC selection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roc_auc: Option<f64>,
+}
+
+impl Validation {
+    /// Validation loss used by the minimizer, in the configured units.
+    pub fn selection_loss(&self) -> f64 {
+        self.roc_auc
+            .map_or_else(|| self.metrics.score(), |a| 1. - a)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -51,6 +62,8 @@ pub struct Progress {
     /// be slightly lower without replacing this checkpoint.
     pub best: Option<Validation>,
     pub last: Option<Metrics>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_roc_auc: Option<f64>,
     pub(crate) cursor: Cursor,
 }
 
@@ -61,11 +74,12 @@ impl Progress {
 
     // Use the same strict boundary during fitting and checkpoint recovery.
     // Small gains accumulate relative to the selected epoch, not `last`.
-    pub(crate) fn improves(&self, candidate: &Metrics) -> bool {
+    pub(crate) fn improves(&self, candidate: &Metrics, auc: Option<f64>) -> bool {
         self.best.as_ref().is_none_or(|best| {
-            self.settings
-                .stopping_rule()
-                .improves(candidate.score(), best.metrics.score())
+            self.settings.stopping_rule().improves(
+                auc.map_or_else(|| candidate.score(), |a| 1. - a),
+                best.selection_loss(),
+            )
         })
     }
 
@@ -136,18 +150,21 @@ impl Progress {
         }
         ensure!(
             self.best.is_some() == (self.completed_epochs > 0)
-                && self.last.is_some() == self.best.is_some(),
+                && self.last.is_some() == self.best.is_some()
+                && (self.last.is_some() || self.last_roc_auc.is_none()),
             "missing validation history"
         );
         if let (Some(best), Some(last)) = (&self.best, &self.last) {
+            self.settings.selection_metric.check(best.roc_auc)?;
+            self.settings.selection_metric.check(self.last_roc_auc)?;
             ensure!(
                 best.epoch > 0 && best.epoch <= self.completed_epochs,
                 "invalid best epoch"
             );
             let stale = self.completed_epochs - best.epoch;
             ensure!(
-                !self.improves(last)
-                    && (stale != 0 || best.metrics == *last)
+                !self.improves(last, self.last_roc_auc)
+                    && (stale != 0 || (best.metrics == *last && best.roc_auc == self.last_roc_auc))
                     && (self.settings.patience == 0
                         || stale < self.settings.patience
                         || (position == 0 && stale == self.settings.patience)),
@@ -555,9 +572,11 @@ mod recovery_tests {
             skipped_zero_batches: 0,
             best: Some(Validation {
                 epoch: 1,
+                roc_auc: None,
                 metrics: metrics.clone(),
             }),
             last: Some(metrics),
+            last_roc_auc: None,
             cursor: Cursor::default(),
         };
         // A tie preserves the earlier winner. Patience expires exactly here.

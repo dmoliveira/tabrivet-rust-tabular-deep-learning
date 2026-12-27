@@ -1,5 +1,9 @@
 //! Global row weights for evaluation, independent of optimizer batches.
 mod csv;
+mod diagnostics;
+pub use diagnostics::{
+    GroupedRegressionReport, GroupedRegressionScores, RegressionReport, RegressionScores,
+};
 mod numeric;
 #[cfg(test)]
 mod tests;
@@ -308,12 +312,22 @@ impl WeightedScores {
             weights.len() == batch.y.len() && outputs.len() == weights.len() * width,
             "misaligned weighted evaluation batch"
         );
-        for ((&y, &w), logits) in batch.y.iter().zip(weights).zip(outputs.chunks_exact(width)) {
+        for (i, ((&y, &w), logits)) in batch
+            .y
+            .iter()
+            .zip(weights)
+            .zip(outputs.chunks_exact(width))
+            .enumerate()
+        {
             if schema.task.is_classification() {
                 self.push_logits(y as usize, logits, w)?;
             } else {
                 let value = super::scalar(schema.task, profile.target, logits[0]);
-                self.push(f64::from(y), value, w)?;
+                self.push(
+                    batch.actual(i),
+                    schema.restore_output(value, batch.initial(i))?,
+                    w,
+                )?;
             }
         }
         Ok(())
@@ -342,11 +356,16 @@ pub(crate) fn evaluate_weighted(
                 use super::Prediction;
                 let inputs = crate::model::row::Inputs::Dense(&batch.x);
                 let means = crate::predict::shared::predictions(net, profile, inputs, None)?;
-                for ((&actual, &w), mean) in batch.y.iter().zip(weights).zip(means) {
+                for (i, ((&actual, &w), mean)) in batch.y.iter().zip(weights).zip(means).enumerate()
+                {
                     match mean {
-                        Prediction::Regression { prediction } => {
-                            scores.push(actual.into(), prediction, w)?
-                        }
+                        Prediction::Regression { prediction } => scores.push(
+                            batch.actual(i),
+                            profile
+                                .schema
+                                .restore_output(prediction, batch.initial(i))?,
+                            w,
+                        )?,
                         Prediction::Classification { probabilities, .. } => {
                             scores.push_probabilities(actual as usize, &probabilities, w)?;
                         }

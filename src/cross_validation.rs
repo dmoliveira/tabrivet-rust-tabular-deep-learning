@@ -76,6 +76,9 @@ pub struct FoldResult {
     pub best_epoch: u32,
     /// Metrics on this fit's checkpoint-selection CSV at `best_epoch`.
     pub selection: Metrics,
+    /// Inner validation AUC, if used to select the checkpoint.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selection_roc_auc: Option<f64>,
     /// Metrics on this fold's held-out groups or test window only.
     pub metrics: Metrics,
     /// Same outer predictions, with explicit or inverse-size evaluation weights.
@@ -298,7 +301,7 @@ impl FoldOptions<'_> {
                 },
                 outer_file: "outer.csv",
             };
-            let (result, target) = evaluation.fit(&recipe, &dir, split, |_, logits| {
+            let (result, target) = evaluation.fit(&recipe, &dir, split, |_, logits, _| {
                 if let Some(export) = &mut export {
                     export.append(logits)?;
                 }

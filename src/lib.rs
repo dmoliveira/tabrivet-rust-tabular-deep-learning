@@ -198,7 +198,9 @@ pub mod text;
 pub mod train;
 #[cfg(feature = "train")]
 pub mod tuning;
-pub use config::{Config, RankWeighting, Schema, TargetScaling, Task};
+pub use config::{
+    Config, RankWeighting, Schema, SelectionMetric, TargetScaling, TargetTransform, Task,
+};
 #[cfg(feature = "train")]
 pub use cross_validation::{
     BacktestFold, BacktestOptions, BacktestReport, FoldOptions, FoldOutputs, FoldReport,
@@ -209,12 +211,13 @@ pub use device::Backend;
 pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;
 pub use metrics::{
-    ClassMetrics, ClassificationGroup, ClassificationReport, ClassificationScores, ConfidenceBin,
-    EqualGroupReport, GroupedClassificationReport, GroupedClassificationScores,
-    GroupedPermutationImportance, Metrics, PermutationEffect, PermutationGroupEffect,
-    PermutationImportance, PermutationOptions, Prediction, PredictionColumns, PredictionCsv,
-    PredictionCsvReport, ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy, WeightedReport,
-    WeightedScores,
+    ClassCurve, ClassMetrics, ClassificationGroup, ClassificationOptions, ClassificationReport,
+    ClassificationScores, ConfidenceBin, CurveMean, EqualGroupReport, GroupedClassificationReport,
+    GroupedClassificationScores, GroupedPermutationImportance, GroupedRegressionReport,
+    GroupedRegressionScores, Metrics, OneVsRest, PermutationEffect, PermutationGroupEffect,
+    PermutationImportance, PermutationOptions, PositiveBin, PositiveReliability, Prediction,
+    PredictionColumns, PredictionCsv, PredictionCsvReport, RegressionReport, RegressionScores,
+    ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy, WeightedReport, WeightedScores,
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, ClassSession,

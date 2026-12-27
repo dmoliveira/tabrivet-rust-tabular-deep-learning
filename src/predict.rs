@@ -13,6 +13,7 @@ mod shortlist;
 mod temperature;
 mod threshold;
 mod transform;
+mod units;
 pub use benchmark::Benchmark;
 pub use blend::{NeighborClassifier, NeighborComparison, NeighborMetrics, NeighborOptions};
 pub use calibration::{Calibrated, Calibration, Coverage, Region};
@@ -265,7 +266,8 @@ impl Predictor {
         values: &[Option<f32>],
         categories: &[Option<&str>],
     ) -> Result<Prediction> {
-        self.predict_at(Row::new(values, categories), 1.)
+        self.profile
+            .output(self.predict_at(Row::new(values, categories), 1.)?, None)
     }
 
     fn compact(&self) -> Option<&row::RowNetwork> {
@@ -323,12 +325,17 @@ impl Predictor {
     /// returns mean probabilities or restored values across its members.
     /// Split larger inputs into bounded batches.
     pub fn predict_batch(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<Prediction>> {
+        self.profile
+            .outputs_in_target_units(self.predict_rows_unscaled(rows)?)
+    }
+
+    fn predict_rows_unscaled(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<Prediction>> {
         #[cfg(not(feature = "torch"))]
         if self.profile.model.shared_members > 1 {
             return self.shared_rows(rows.iter().map(|row| Row::new(row.as_ref(), &[])), 1.);
         }
         if let [row] = rows {
-            return Ok(vec![self.predict(row.as_ref())?]);
+            return Ok(vec![self.predict_at(Row::new(row.as_ref(), &[]), 1.)?]);
         }
         let logits = self.score(rows)?;
         Ok(self.decode_batch(&logits, 1.))
@@ -348,7 +355,8 @@ impl Predictor {
     /// # Ok(()) }
     /// ```
     pub fn predict_mixed_batch(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
-        self.predict_batch_at(rows, 1.)
+        self.profile
+            .outputs_in_target_units(self.predict_batch_at(rows, 1.)?)
     }
 
     fn predict_batch_at(&self, rows: &[Row<'_>], scale: f64) -> Result<Vec<Prediction>> {
@@ -496,7 +504,24 @@ impl Predictor {
         batch_size: usize,
         percentages: &[u8],
     ) -> Result<metrics::ClassificationReport> {
-        metrics::classification_report(&self.net, &self.profile, path, batch_size, percentages)
+        self.classification_report_with_options(
+            path,
+            batch_size,
+            metrics::ClassificationOptions {
+                review_percent: percentages,
+                ..Default::default()
+            },
+        )
+    }
+
+    /// Enable additional diagnostics on the same labeled scan.
+    pub fn classification_report_with_options(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        options: metrics::ClassificationOptions<'_>,
+    ) -> Result<metrics::ClassificationReport> {
+        metrics::classification_report(&self.net, &self.profile, path, batch_size, options)
     }
 
     /// Evaluate a classifier once, both overall and by an unsorted CSV column.
@@ -684,7 +709,8 @@ impl Predictor {
     /// # Ok(()) }
     /// ```
     pub fn predict_embeddings(&self, vectors: &Embeddings) -> Result<Vec<Prediction>> {
-        self.predict_embeddings_at(vectors, 1.)
+        self.profile
+            .outputs_in_target_units(self.predict_embeddings_at(vectors, 1.)?)
     }
 
     fn predict_embeddings_at(&self, vectors: &Embeddings, scale: f64) -> Result<Vec<Prediction>> {
@@ -837,11 +863,21 @@ impl Predictor {
                 k,
                 |batch| {
                     let means = self.shared_means(row::Inputs::Dense(&batch.x), 1.)?;
-                    Ok(means.into_iter().map(|mean| match mean {
-                        Prediction::Regression { prediction } => prediction,
-                        Prediction::Classification { probabilities, .. } => probabilities[1],
-                        Prediction::Ranking { .. } => unreachable!("shared ranking is unsupported"),
-                    }))
+                    means
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, mean)| {
+                            Ok(match self.profile.output(mean, batch.initial(i))? {
+                                Prediction::Regression { prediction } => prediction,
+                                Prediction::Classification { probabilities, .. } => {
+                                    probabilities[1]
+                                }
+                                Prediction::Ranking { .. } => {
+                                    unreachable!("shared ranking is unsupported")
+                                }
+                            })
+                        })
+                        .collect::<Result<Vec<_>>>()
                 },
             );
         }
@@ -854,14 +890,18 @@ impl Predictor {
             k,
             |batch| {
                 let task = self.profile.schema.task;
-                Ok(self
-                    .net
+                self.net
                     .logits(batch)?
                     .into_iter()
-                    .map(move |z| match task {
-                        Task::Binary => 1. / (1. + (-f64::from(z)).exp()),
-                        _ => metrics::scalar(task, self.profile.target, z),
-                    }))
+                    .enumerate()
+                    .map(move |(i, z)| match task {
+                        Task::Binary => Ok(1. / (1. + (-f64::from(z)).exp())),
+                        _ => self.profile.schema.restore_output(
+                            metrics::scalar(task, self.profile.target, z),
+                            batch.initial(i),
+                        ),
+                    })
+                    .collect::<Result<Vec<_>>>()
             },
         )
     }
@@ -886,8 +926,11 @@ impl Predictor {
             let mut writer = numeric::NumericWriter::new(file, &self.profile.schema)?;
             let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
                 let raw = self.net.logits(batch)?;
-                for logits in raw.chunks_exact(self.profile.schema.outputs()) {
-                    writer.prediction(&metrics::decode_at(&self.profile, logits, scale))?;
+                for (i, logits) in raw.chunks_exact(self.profile.schema.outputs()).enumerate() {
+                    writer.prediction(&self.profile.output(
+                        metrics::decode_at(&self.profile, logits, scale),
+                        batch.initial(i),
+                    )?)?;
                 }
                 Ok(())
             })?;

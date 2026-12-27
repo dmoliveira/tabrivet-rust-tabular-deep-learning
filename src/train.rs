@@ -77,6 +77,9 @@ pub struct Saves {
 /// Final state of one invocation. Counts cover the whole run unless labeled.
 #[derive(Debug, Serialize)]
 pub struct Report {
+    /// When set, validation metrics use unscaled transformed targets.
+    #[serde(skip_serializing_if = "crate::config::zero")]
+    pub validation_target_transform: crate::TargetTransform,
     pub status: Status,
     pub device: Backend,
     /// Training and validation identities recorded by the initial scan.
@@ -96,6 +99,9 @@ pub struct Report {
     pub best: Option<Validation>,
     /// Most recent validation result, which may beat `best` by a small amount.
     pub last: Option<Metrics>,
+    /// Higher is better; present only with ROC selection after validation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_roc_auc: Option<f64>,
     /// Available after the first complete epoch and validation pass.
     pub best_model: Option<PathBuf>,
     pub checkpoint: PathBuf,
@@ -125,7 +131,7 @@ struct Run<'a> {
 }
 
 impl<'a> Run<'a> {
-    fn open(path: &'a Path, create: bool) -> Result<Self> {
+    fn lock(path: &Path, create: bool) -> Result<File> {
         if create {
             if let Some(dir) = path.parent() {
                 fs::create_dir_all(dir)?;
@@ -146,6 +152,12 @@ impl<'a> Run<'a> {
             .context("missing run.lock, expected a TabRivet run")?;
         lock.try_lock()
             .context("run already in use or filesystem locking unavailable")?;
+        Ok(lock)
+    }
+
+    // A compatible resume can recreate a lost log, but rejecting a different
+    // recipe must leave the directory untouched. Hold the lock throughout.
+    fn open(path: &'a Path, lock: File, create: bool) -> Result<Self> {
         let log = path.join("metrics.jsonl");
         ensure!(!log.is_symlink(), "metrics log cannot be a symlink");
         let mut events = OpenOptions::new()
@@ -277,12 +289,33 @@ impl Session {
         let net = &self.net;
         #[cfg(not(feature = "torch"))]
         let net = &self.net.scorer();
-        let metrics = metrics::evaluate(net, &self.profile, path, self.p.settings.batch_size)?;
+        let size = self.p.settings.batch_size;
+        let (metrics, auc) = match self.p.settings.selection_metric {
+            crate::SelectionMetric::TaskDefault => {
+                (metrics::validation(net, &self.profile, path, size)?, None)
+            }
+            crate::SelectionMetric::RocAuc => {
+                let r = metrics::classification_report(
+                    net,
+                    &self.profile,
+                    path,
+                    size,
+                    Default::default(),
+                )?;
+                (
+                    r.metrics,
+                    Some(
+                        r.roc_auc
+                            .context("ROC AUC is undefined with one validation class")?,
+                    ),
+                )
+            }
+        };
         ensure!(
             metrics.rows() == self.p.inputs.validation.rows,
             "validation row count changed during training"
         );
-        let improved = self.p.finish_epoch(metrics);
+        let improved = self.p.finish_epoch(metrics, auc);
         if improved {
             self.best = Some(self.net.snapshot()?);
         }
@@ -365,10 +398,14 @@ impl Session {
                         run.commit(&self, &mut saves)?;
                     }
                     let memory = crate::ProcessMemory::capture();
-                    run.log_progress(json!({"event":"epoch","epoch":completed,"updates":self.p.updates,
+                    let mut event = json!({"event":"epoch","epoch":completed,"updates":self.p.updates,
                         "learning_rate":settings.next_learning_rate(self.p.updates - 1),
                         "peak_rss_bytes":memory.peak_rss_bytes,"checkpointed":checkpointed,
-                        "validation":self.p.last,"improved":improved,"elapsed_seconds":start.elapsed().as_secs_f64()}), self.p.skipped_zero_batches)?;
+                        "validation":self.p.last,"improved":improved,"elapsed_seconds":start.elapsed().as_secs_f64()});
+                    if let Some(auc) = self.p.last_roc_auc {
+                        event["roc_auc"] = auc.into();
+                    }
+                    run.log_progress(event, self.p.skipped_zero_batches)?;
                     if opts.verbose {
                         eprintln!(
                             "epoch {}/{}  update {}  {memory}  {}{}",
@@ -418,6 +455,7 @@ impl Session {
             anyhow::bail!("training CSV ended before its recorded row count");
         };
         let report = Report {
+            validation_target_transform: self.profile.schema.target_transform,
             status,
             device: self.p.device,
             updates: self.p.updates,
@@ -429,6 +467,7 @@ impl Session {
             huber,
             best: self.p.best,
             last: self.p.last,
+            last_roc_auc: self.p.last_roc_auc,
             best_model: self
                 .best
                 .is_some()
@@ -553,6 +592,7 @@ pub(crate) fn start(
         skipped_zero_batches: 0,
         best: None,
         last: None,
+        last_roc_auc: None,
         cursor: Cursor::default(),
     };
     let state = Session {
@@ -565,7 +605,7 @@ pub(crate) fn start(
     let mut resolved = config.clone();
     resolved.data.train = resolved.data.train.canonicalize()?;
     resolved.data.validation = resolved.data.validation.canonicalize()?;
-    let mut run = Run::open(path, true)?;
+    let mut run = Run::open(path, Run::lock(path, true)?, true)?;
     run.tuning = search.map(|s| tuning::Binding::new(s.id));
     resolved.write_new(&path.join("config.toml"))?;
     run.checkpoint(&state)?;
@@ -590,7 +630,7 @@ pub(crate) fn restore(
     expected: Option<(&Config, SearchFit<'_>)>,
 ) -> Result<(Report, Option<String>)> {
     opts.check()?;
-    let mut run = Run::open(path, false)?;
+    let lock = Run::lock(path, false)?;
     let config = Config::load(&path.join("config.toml"))?;
     let checkpoint = |file: &str| -> Result<artifact::Loaded> {
         let saved = artifact::load(&path.join(file))?;
@@ -623,7 +663,7 @@ pub(crate) fn restore(
             && config.model == profile.model,
         "config differs from checkpoint. Use train --from for a new experiment"
     );
-    if let Some((planned, search)) = expected {
+    let tuning = if let Some((planned, search)) = expected {
         ensure!(
             *planned == config
                 && p.epoch_limit == planned.training.epochs
@@ -631,17 +671,18 @@ pub(crate) fn restore(
                 && search.inputs.is_none_or(|source| *source == p.inputs),
             "checkpoint differs from planned tuning fit"
         );
-        run.tuning = Some(tuning::Binding::restore(
+        Some(tuning::Binding::restore(
             path,
             search.id,
             &saved.content_sha256,
-        )?);
+        )?)
     } else {
         ensure!(
             !path.join(tuning::FILE).try_exists()?,
             "this checkpoint belongs to a tuning search; use tune --resume on the search directory"
         );
-    }
+        None
+    };
     if let Some(limit) = epochs {
         ensure!(
             (p.epoch_limit..=1_000_000).contains(&limit),
@@ -681,6 +722,8 @@ pub(crate) fn restore(
         best: saved.best,
         p,
     };
+    let mut run = Run::open(path, lock, false)?;
+    run.tuning = tuning;
     run.repair_log_tail()?;
     if recovered {
         run.preserve_previous = true;

@@ -58,7 +58,7 @@ impl Scores {
         size: usize,
         weights: Option<Weights<'_>>,
         check: impl Fn() -> Result<()>,
-        mut export: impl FnMut(&[f32]) -> Result<()>,
+        mut export: impl FnMut(&[f32], &[data::Offset]) -> Result<()>,
     ) -> Result<(data::Dataset, Metrics, Option<WeightedReport>)> {
         let profile = model.profile();
         let mut fold = Self::new(&profile.schema, weights.is_some())?;
@@ -66,14 +66,18 @@ impl Scores {
             check()?;
             let logits = model.batch_logits(batch)?;
             for scores in [&mut fold, &mut *self] {
-                scores
-                    .plain
-                    .add_rows(profile, &batch.y, &batch.new_group, &logits)?;
+                scores.plain.add_rows(
+                    profile,
+                    &batch.y,
+                    &batch.new_group,
+                    &batch.offsets,
+                    &logits,
+                )?;
                 if let Some(w) = &mut scores.weighted {
                     w.add_batch(profile, batch, weights, &logits)?;
                 }
             }
-            export(&logits)
+            export(&logits, &batch.offsets)
         };
         let data = if let Some(source) = weights {
             let role = match source {

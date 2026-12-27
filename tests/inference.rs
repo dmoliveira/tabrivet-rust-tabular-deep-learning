@@ -125,6 +125,19 @@ fn review_queues_keep_cutoff_ties_across_batches_and_temperature_scaling() -> Re
     );
     let raw = model.classification_report_with_review(&input, 1, budgets)?;
     let calibrated = scaled.classification_report_with_review(&input, 3, budgets)?;
+    let options = tabrivet::ClassificationOptions {
+        positive_reliability: true,
+        ..Default::default()
+    };
+    let check = p.join("check.csv");
+    fs::write(&check, "x,y\n4,1\n4,0\n")?;
+    for report in [
+        model.classification_report_with_options(&check, 1, options)?,
+        scaled.classification_report_with_options(&check, 2, options)?,
+    ] {
+        let p = report.positive_reliability.unwrap().bins[0].mean_probability;
+        assert!((report.brier_score - ((1. - p).powi(2) + p * p) / 2.).abs() < 1e-14);
+    }
     assert_eq!(raw.review, calibrated.review);
     let queue = raw.review.unwrap();
     let b = &queue.budgets[2];

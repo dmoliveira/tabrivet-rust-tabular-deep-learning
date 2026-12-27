@@ -8,7 +8,8 @@ mod time;
 use anyhow::{Context, Result, ensure};
 pub(crate) use file::GroupCounts;
 pub(super) use file::write_row;
-pub use file::{CsvFolds, FoldSummary};
+pub use file::{BinaryCoverage, BinaryPlan, ClassCounts, CsvFolds, FoldSummary};
+pub use file::{LinkAudit, LinkedPlan, MissingLink};
 use serde::Serialize;
 use std::{
     borrow::Borrow,
@@ -145,7 +146,7 @@ impl<K: Ord> GroupFolds<K> {
         &self.sizes
     }
 
-    /// A bound on the gap between any two fold sizes, in rows.
+    /// Largest group in rows. Bounds the size gap for [`Self::from_counts`].
     pub fn largest_group(&self) -> u64 {
         self.largest
     }

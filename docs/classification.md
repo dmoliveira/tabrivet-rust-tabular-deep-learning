@@ -180,6 +180,21 @@ Have a site or customer ID for each prediction?
 [`GroupedClassificationScores`](groups.md#bring-your-own-predictions)
 adds a group ID to each call and reports both overall and by ID.
 
+### Rank selected classes against the rest
+
+`ClassificationScores::new(4)?.with_one_vs_rest(&[0, 1, 2, 3], false)?`
+adds `one_vs_rest` to the report. You can also set `one_vs_rest` and
+`strict_curves` in `ClassificationOptions`. Probabilities keep their supplied
+precision. For logits the sort uses log probabilities after normalization.
+All columns share an 8 MiB buffer; above 524,288 row-column pairs, allow
+temporary disk for sorted runs (16 bytes per entry, plus merge space).
+
+Each class gets a half win for tied positive-negative pairs. Average
+precision uses each complete tie at once. AUC requires both labels; AP
+requires positives. Each mean reports the number of contributing columns
+and their total positive support. Strict mode rejects incomplete coverage.
+The binary fields retain their existing meaning.
+
 ## Evaluate labeled text
 
 Try this from a checkout with new output paths:
@@ -417,6 +432,20 @@ Small bins are noisy; use more data before drawing conclusions.
 - `brier_score` is the mean squared error of the class 1 probability.
   For multiclass it sums the squared errors of all probabilities per row
   before averaging. Lower is better for both metrics.
+
+### Calibration of class 1
+
+Call `ClassificationScores::new(2)?.with_positive_reliability()?` or use
+`classification_report_with_options` with `positive_reliability: true`.
+`report.positive_reliability` compares the mean evaluated probability of
+class 1 with the event rate, including rows where class 0 won. Its `svg()`
+plots occupied bins. Intervals include their left edge and exclude their
+right edge, except that the last includes 1. A library using right-closed
+bins can put boundary scores in a different bin.
+
+With probabilities `[.25, .25, .75, .75]` and labels `[1, 0, 1, 1]`,
+the winning confidence matches accuracy at 75%. Class 1 occurs in 50%
+and 100% of the two probability bins, giving class-1 ECE of 25%.
 
 ## Plot reliability
 

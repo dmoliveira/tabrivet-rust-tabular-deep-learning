@@ -4,14 +4,14 @@ use anyhow::{Result, ensure};
 
 // Keep second moments relative to the largest magnitude seen. Squaring
 // a perfectly representable external error (e.g. 1e-200) can lose it.
-#[derive(Default)]
-struct Squares {
-    scale: f64,
-    sum: Sum,
+#[derive(Clone, Copy, Default)]
+pub(super) struct Squares {
+    pub(super) scale: f64,
+    pub(super) sum: Sum,
 }
 
 impl Squares {
-    fn add(&mut self, x: f64, w: f64) {
+    pub(super) fn add(&mut self, x: f64, w: f64) {
         let x = x.abs();
         if x == 0. {
             return;
@@ -25,7 +25,7 @@ impl Squares {
         self.sum.add(w * (x / self.scale).powi(2));
     }
 
-    fn rms(&self, mass: f64) -> f64 {
+    pub(super) fn rms(&self, mass: f64) -> f64 {
         self.scale * (self.sum.value / mass).sqrt()
     }
 }

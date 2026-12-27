@@ -86,13 +86,16 @@ fn encoding_axis<'de, D: serde::Deserializer<'de>>(
 
 #[derive(Debug, Serialize)]
 pub struct SeedResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub roc_auc: Option<f64>,
     pub seed: u64,
     /// One-based selected epoch, including the absolute margin rule.
     pub best_epoch: u32,
     /// Total passes, including any spent waiting for another improvement.
     pub completed_epochs: u32,
     pub score: f64,
-    /// All validation metrics at this seed's selected epoch, in target units.
+    /// Validation metrics at the selected epoch. Log fits use unscaled log
+    /// units; known-offset fits use final readings.
     pub metrics: crate::metrics::Metrics,
     /// Time in the invocation that finished this fit, excluding input preflight.
     /// Reusing a fit preserves its original measurement.

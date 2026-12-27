@@ -42,7 +42,7 @@ impl<'a> Evaluation<'a> {
         recipe: &Config,
         dir: &Path,
         split: Partition<'_>,
-        mut export: impl FnMut(Scale, &[f32]) -> Result<()>,
+        mut export: impl FnMut(Scale, &[f32], &[crate::data::Offset]) -> Result<()>,
     ) -> Result<(FoldResult, Scale)> {
         let fold = split.fold;
         let check = || check_interrupt(self.interrupt);
@@ -87,7 +87,7 @@ impl<'a> Evaluation<'a> {
                 recipe.training.batch_size,
                 self.weights,
                 check,
-                |logits| export(target, logits),
+                |logits, offsets| export(target, logits, offsets),
             )
             .with_context(|| format!("scoring fold {fold}"))?;
         ensure!(
@@ -101,6 +101,7 @@ impl<'a> Evaluation<'a> {
             completed_epochs: fit.completed_epochs,
             best_epoch: best.epoch,
             selection: best.metrics,
+            selection_roc_auc: best.roc_auc,
             metrics,
             weighted,
             model,

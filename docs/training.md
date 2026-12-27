@@ -62,6 +62,16 @@ Use a finite, nonnegative margin in the score’s units:
 | Binary or multiclass | Log loss |
 | Ranking | 1 − NDCG@10, so `0.01` asks for more than one percentage point of gain |
 
+For binary classification, `training.selection_metric: roc_auc` maximizes
+validation ROC AUC. Both labels must occur in validation. Selection and
+replay minimize `1 - roc_auc`; `min_delta: 0.01` requires a gain of more
+than one percentage point. The report includes `best.roc_auc` and
+`last_roc_auc`, and epoch events include raw `roc_auc`. Log loss remains
+available and the training objective stays the same. Each epoch sorts
+exact validation scores with half credit for ties. Above 1,048,576 rows
+the 8 MiB buffer spills to temporary disk. Default training skips the sort.
+The recipe and checkpoint must agree on this setting when resuming.
+
 In Rust set `config.training.min_delta` before calling `train::train`,
 `fit` or `cross_validate`. The margin changes which weights you keep
 and when you stop. It does not change the gradient. Resume uses the
@@ -71,6 +81,65 @@ start a new run.
 To try another setting first, [replay a saved log](stopping.md#replay-a-saved-run)
 with `preview-stopping`. To train both policies, try the
 [six-fit restaurant comparison](tuning.md#compare-stopping-rules).
+
+### Measure validation costs
+
+Build the synthetic probes once and run each workload in a fresh process:
+
+```sh
+cargo build --locked --release --example diagnostic_cost
+target/release/examples/diagnostic_cost validation 131072
+target/release/examples/diagnostic_cost sort 1048576
+target/release/examples/diagnostic_cost sort 1048577
+target/release/examples/diagnostic_cost multiclass 32768
+```
+
+`validation` times log loss and the full binary report used for AUC
+selection on the same rows and checks that their ordinary metrics agree.
+`sort` separates ingestion (including any spill) from the final sort and
+merge. At 1,048,576 rows all keys fit in memory. One extra row writes a
+single 8 MiB temporary run. `multiclass` compares scoring 256 classes
+with and without curves for three selected columns. Paired timings
+alternate execution order after one warm-up pair.
+
+## Nonnegative amounts
+
+Set `schema.target_transform: log1p` for point regression. Supply original
+amounts, including zero, in every CSV. TabRivet applies `ln_1p` before
+fitting either standard or robust scaling on training rows. Training,
+validation RMSE, stopping and `min_delta` use unscaled log units for
+comparisons. The network learns on the affine-scaled labels. Both Huber
+settings are rejected because an amount cutoff changes with the level.
+
+Serving, `evaluate`, weighted scores and outer fold metrics use amount
+units. Shared and independent ensemble members are averaged in unscaled
+log units before one `exp_m1`. For your own ensemble, request
+`predict_log1p_batch` and apply `TargetTransform::Log1p.inverse(mean)?`.
+Zero represents zero amount. A negative inverse or overflow returns an
+error; predictions are never clipped. Interval calibration currently
+requires identity units. The transform is saved in the model schema and
+checked on warm starts and resume.
+
+## Known starting values
+
+For a meter reading, set `schema.target: end` and
+`schema.offset_column: start`. The starting reading must be known when
+making the prediction. Supply it on every row of training, validation and
+prediction CSVs. Keep it separate from features, target and weight columns.
+Only point regression with the identity transform supports offsets.
+
+TabRivet subtracts `start` from `end` in `f64` before packing the correction
+as `f32` and fitting its training scale. Shuffling moves the correction with
+its features. After unscaling and averaging, TabRivet adds the starting
+reading once. Validation, `min_delta`, exported predictions and evaluation
+use final readings, including the original target variation for R².
+
+Use `Predictor::predict_with_offset(row, start)` for one reading. Both
+`Predictor` and `Ensemble` accept `predict_with_offsets(&[(row, start), ...])`.
+For one shared member use `predict_member_with_offsets(member, rows)`.
+CSV inference automatically reads the saved column. In-memory prediction
+methods without an offset argument reject these models. Interval calibration
+is unavailable.
 
 ## Pausing work
 

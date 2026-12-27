@@ -32,6 +32,7 @@ enum Event {
         epoch: u32,
         updates: u64,
         validation: Metrics,
+        roc_auc: Option<f64>,
         improved: bool,
     },
     Checkpoint {
@@ -104,7 +105,7 @@ impl Events {
 pub(super) fn read(
     run: &Path,
     config: &Config,
-    mut visit: impl FnMut(u32, &Metrics),
+    mut visit: impl FnMut(u32, &Metrics, Option<f64>),
 ) -> Result<History> {
     let mut events = Events::open(&run.join("metrics.jsonl")).context("opening metrics.jsonl")?;
     let Some(Event::Start { seed, inputs }) = events.next()? else {
@@ -135,6 +136,7 @@ pub(super) fn read(
                 epoch,
                 updates,
                 validation,
+                roc_auc,
                 improved,
             } => {
                 ensure!(
@@ -144,12 +146,14 @@ pub(super) fn read(
                 validation
                     .validate_record(&config.schema, &inputs.validation)
                     .with_context(|| format!("metrics.jsonl:{number}: epoch {epoch}"))?;
+                config.training.selection_metric.check(roc_auc)?;
+                let loss = roc_auc.map_or_else(|| validation.score(), |a| 1. - a);
                 ensure!(
-                    recorded.observe(rule, validation.score()) == improved,
+                    recorded.observe(rule, loss) == improved,
                     "metrics.jsonl:{number}: recorded improvement disagrees at epoch {epoch}"
                 );
                 last_epoch_update = updates;
-                visit(epoch, &validation);
+                visit(epoch, &validation, roc_auc);
             }
             Event::Stop { epoch, status } => {
                 let expected = if recorded.early_stopped {

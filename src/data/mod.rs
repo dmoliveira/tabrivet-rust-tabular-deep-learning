@@ -43,13 +43,15 @@ pub use csv::infer_features;
 pub(crate) use csv::{Decoder, relevance};
 use csv::{Record, Rows};
 pub use describe::{
-    CategoryBucket, CategoryChange, CategoryCounts, CategoryShift, CategorySummary, ColumnSummary,
-    Correlation, Description, NumericSummary, RowShift, TargetSummary, describe, describe_csv,
+    CategoryBucket, CategoryChange, CategoryCounts, CategoryPair, CategoryShift, CategorySummary,
+    ColumnSummary, Correlation, Description, NumericSummary, PairShift, RowShift, TargetSummary,
+    describe, describe_csv, describe_csv_with_pairs,
 };
 pub(crate) use folds::GroupCounts;
 pub use folds::{
-    CsvFolds, CsvTimeFolds, FoldSize, FoldSummary, GroupFolds, LabelAudit, LabelCounts,
-    LabelReport, LabelWindow, TimeAxis, TimeOrder, TimeSplit, TimeSummary, TimeWindow,
+    BinaryCoverage, BinaryPlan, ClassCounts, CsvFolds, CsvTimeFolds, FoldSize, FoldSummary,
+    GroupFolds, LabelAudit, LabelCounts, LabelReport, LabelWindow, LinkAudit, LinkedPlan,
+    MissingLink, TimeAxis, TimeOrder, TimeSplit, TimeSummary, TimeWindow,
 };
 pub(crate) use groups::{GroupBatch, GroupIndex, grouped_batches};
 pub use order::BatchPreview;
@@ -154,10 +156,14 @@ impl Profile {
     pub(crate) fn validate_batch(&self, size: usize) -> Result<()> {
         self.model.validate_batch(&self.schema, size)?;
         ensure!(
-            size * (self.inputs() + 1) <= MAX_BATCH_BYTES / 4,
+            size * (self.inputs() + 1 + self.offset_words()) <= MAX_BATCH_BYTES / 4,
             "encoded batch exceeds 64 MiB, reduce batch_size"
         );
         Ok(())
+    }
+
+    pub(crate) fn offset_words(&self) -> usize {
+        usize::from(self.schema.offset_column.is_some()) * size_of::<Offset>() / size_of::<f32>()
     }
 
     /// Convert a Huber cutoff using this profile's training divisor. A
@@ -178,6 +184,11 @@ impl Profile {
     /// ```
     pub fn huber_threshold(&self, settings: &Training) -> Result<Option<HuberThreshold>> {
         settings.validate_huber(self.schema.task)?;
+        ensure!(
+            self.schema.target_transform == crate::TargetTransform::Identity
+                || (settings.huber_cutoff.is_none() && settings.huber_delta.is_none()),
+            "log1p regression requires squared loss"
+        );
         let divisor = self.target.std;
         let (delta, cutoff) = if let Some(cutoff) = settings.huber_cutoff {
             (cutoff / divisor, cutoff)
@@ -199,6 +210,9 @@ impl Profile {
             settings.batch_bytes(self.inputs()) <= MAX_BATCH_BYTES,
             "encoded batch exceeds 64 MiB, reduce batch_size"
         );
+        if self.schema.offset_column.is_some() {
+            self.validate_batch(settings.batch_size)?;
+        }
         self.huber_threshold(settings)
     }
 
@@ -508,7 +522,7 @@ pub(crate) fn inspect_with(
                 "feature overflow with warm-start normalization"
             );
             ensure!(
-                profile.target.normalize(row.label).is_finite(),
+                profile.target.normalize(row.fit_label).is_finite(),
                 "target overflow with warm-start normalization"
             );
         } else {
@@ -523,9 +537,9 @@ pub(crate) fn inspect_with(
                 seen[row.label as usize] = true;
             }
             if let Some(labels) = &mut labels {
-                labels.push(row.label)?;
+                labels.push(row.fit_label)?;
             } else {
-                target.add(row.label);
+                target.add(row.fit_label);
             }
         }
         if rows.count.is_multiple_of(65536) {
@@ -582,14 +596,23 @@ pub(crate) fn inspect_with(
         (profile, huber)
     };
     progress("validation", 0)?;
+    let auc = config.training.selection_metric == crate::SelectionMetric::RocAuc;
+    let mut support = [false; 2];
     while (schema.group.is_none() || validation_available)
-        && validation_rows.next().context("validation CSV")?.is_some()
+        && let Some(row) = validation_rows.next().context("validation CSV")?
     {
+        if auc {
+            support[row.label as usize] = true;
+        }
         if validation_rows.count.is_multiple_of(65536) {
             progress("validation", validation_rows.count)?;
         }
     }
     ensure!(validation_rows.count > 0, "empty validation data");
+    ensure!(
+        !auc || support == [true, true],
+        "ROC AUC is undefined with one validation class; supply both labels or use log loss"
+    );
     let validation = validation_rows.dataset()?;
     ensure!(
         train.sha256 != validation.sha256,
@@ -623,10 +646,18 @@ impl Cursor {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct Offset {
+    pub initial: f64,
+    pub actual: f64,
+}
+
 #[derive(Default)]
 pub(crate) struct Batch {
     pub x: Vec<f32>,
     pub y: Vec<f32>,
+    /// Scoring only; training packs the already aligned difference.
+    pub offsets: Vec<Offset>,
     /// Empty when the recipe has no weight column or when scoring.
     pub weights: Vec<f32>,
     pub new_group: Vec<bool>,
@@ -634,9 +665,20 @@ pub(crate) struct Batch {
 }
 
 impl Batch {
+    pub fn initial(&self, i: usize) -> Option<f64> {
+        self.offsets.get(i).map(|o| o.initial)
+    }
+
+    pub fn actual(&self, i: usize) -> f64 {
+        self.offsets
+            .get(i)
+            .map_or_else(|| f64::from(self.y[i]), |o| o.actual)
+    }
+
     fn clear(&mut self) {
         self.x.clear();
         self.y.clear();
+        self.offsets.clear();
         self.weights.clear();
         self.new_group.clear();
         self.keys.clear();
@@ -662,6 +704,9 @@ impl Batch {
 
     fn append_record(&mut self, profile: &Profile, row: &Record<'_>) -> Result<()> {
         self.append(profile, row.values, row.label)?;
+        if let Some(offset) = row.offset {
+            self.offsets.push(offset);
+        }
         if !profile.vocabularies.is_empty() {
             let start = self.x.len();
             let categories = profile.vocabularies.iter().map(|v| v.width).sum::<usize>();

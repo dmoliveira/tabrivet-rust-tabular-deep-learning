@@ -30,7 +30,8 @@ enum Members {
 /// share the encoded inputs, but compute their own hidden values.
 /// Keep the ensemble between calls; it does not retain your input rows.
 ///
-/// Regression uses original target units. Binary and multiclass models
+/// Regression averages unscaled model outputs. A `log1p` inverse or a
+/// known starting value is applied once to the mean. Binary and multiclass models
 /// contribute the probability of **every** class, not a vote or a logit.
 /// Sums and division use `f64`. Ties prefer the lowest class ID; a single
 /// member keeps its original prediction, including its logit-based label.
@@ -184,10 +185,12 @@ impl Ensemble {
     /// Predict a nonempty batch in `schema.features` order, using `None`
     /// for missing numbers. For categorical inputs use [`Self::predict_mixed_batch`].
     pub fn predict_batch(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<Prediction>> {
-        if self.hashes.len() == 1 {
-            return self.reduce(|model| model.predict_batch(rows));
-        }
-        self.predict_rows(rows.iter().map(|x| Row::new(x.as_ref(), &[])))
+        let values = if self.hashes.len() == 1 {
+            self.reduce(|model| model.predict_rows_unscaled(rows))?
+        } else {
+            self.predict_rows(rows.iter().map(|x| Row::new(x.as_ref(), &[])))?
+        };
+        self.profile().outputs_in_target_units(values)
     }
 
     /// Predict a nonempty batch of borrowed rows in input order. Each
@@ -207,8 +210,19 @@ impl Ensemble {
     /// # Ok(()) }
     /// ```
     pub fn predict_mixed_batch(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
+        self.profile()
+            .outputs_in_target_units(self.mixed_means(rows)?)
+    }
+
+    /// Average corrections from all members, then add each row's starting value.
+    pub fn predict_with_offsets(&self, rows: &[(Row<'_>, f64)]) -> Result<Vec<Prediction>> {
+        self.profile()
+            .offset_batch(rows, |inputs| self.mixed_means(inputs))
+    }
+
+    fn mixed_means(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
         if self.hashes.len() == 1 {
-            return self.reduce(|model| model.predict_mixed_batch(rows));
+            return self.reduce(|model| model.predict_batch_at(rows, 1.));
         }
         self.predict_rows(rows.iter().copied())
     }
@@ -250,12 +264,14 @@ impl Ensemble {
     /// Score dense rows encoded with the shared [`Self::profile`].
     /// A matching matrix width alone cannot establish feature identity.
     pub fn predict_transformed(&self, inputs: &DenseMatrix) -> Result<Vec<Prediction>> {
-        self.reduce(|model| model.predict_transformed(inputs))
+        let values = self.reduce(|model| model.predict_transformed_at(inputs, 1.))?;
+        self.profile().outputs_in_target_units(values)
     }
 
     /// Score CSR rows encoded with the shared [`Self::profile`] without densifying.
     pub fn predict_sparse(&self, inputs: &CsrMatrix) -> Result<Vec<Prediction>> {
-        self.reduce(|model| model.predict_sparse(inputs))
+        let values = self.reduce(|model| model.predict_sparse_at(inputs, 1.))?;
+        self.profile().outputs_in_target_units(values)
     }
 
     /// Write a new prediction CSV in input order, encoding each batch only
@@ -303,8 +319,8 @@ impl Ensemble {
                     Ok(())
                 })
             } else {
-                for (&actual, prediction) in batch.y.iter().zip(self.scores(batch)?) {
-                    stats.add_regression(actual.into(), prediction);
+                for (i, prediction) in self.scores(batch)?.into_iter().enumerate() {
+                    stats.add_regression(batch.actual(i), prediction);
                 }
                 Ok(())
             }
@@ -386,8 +402,9 @@ impl Ensemble {
             }
             Ok(())
         })?;
-        for score in &mut sums {
+        for (i, score) in sums.iter_mut().enumerate() {
             *score /= self.hashes.len() as f64;
+            *score = profile.schema.restore_output(*score, batch.initial(i))?;
             ensure!(score.is_finite(), "non-finite ensemble prediction");
         }
         Ok(sums)
@@ -415,7 +432,8 @@ impl Ensemble {
         Ok(())
     }
 
-    // Use the first member's output as the accumulator.
+    // Use the first member's output as the accumulator. Keep model units
+    // until the caller applies the inverse or the row's offset.
     fn reduce(
         &self,
         mut predict: impl FnMut(&Predictor) -> Result<Vec<Prediction>>,

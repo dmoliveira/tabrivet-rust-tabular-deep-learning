@@ -373,6 +373,45 @@ folds.write(0, "runs/diners-sdk-0".as_ref())?;
 ```
 
 `CsvFolds::from_config` accepts a `Config` already in memory.
+For a binary `0`/`1` target, inspect `folds.binary_coverage("label")?`
+before fitting. Each entry has `train` and `validation` counts and each
+side exposes `auc_defined()`. To require both labels in every fold, use
+`CsvFolds::from_binary_csv(path, "patient", "label", 5, 42)?`.
+Its `coverage` contains only counts; `plan.write(0, output)?` routes the
+original rows in order. `GroupFolds::from_binary_counts` accepts
+`(id, [negative, positive])` pairs in memory.
+
+Each label needs at least one distinct group per fold. Mixed groups cover
+both labels; the remaining folds each receive one group of each kind.
+Remaining groups go to the lightest fold, largest first. This guarantees
+support without imposing a hard size limit. Inspect actual sizes, especially
+when one group dominates. The default size-only planner stays unchanged.
+
+### When records share several IDs
+
+If a new lab must also use unseen instruments, splitting by the exact
+`(lab, instrument)` pair can still leak both IDs. Call
+`plan.audit_links(&["instrument"], MissingLink::Reject)?` to count split
+instruments and every affected row. The audit returns no ID values.
+`CsvFolds::from_linked_csv(path, "lab", &["instrument"], MissingLink::Reject, 4, 42)?`
+joins labs that share an instrument, including indirect links. Its `plan`
+routes whole components and checks the source fingerprint again at write time.
+Each column has its own namespace. `MissingLink::Ignore` skips empty
+secondary cells; a primary ID is mandatory.
+
+Check `components` and `largest_component` before fitting. Fold summaries
+count primary groups. The linked index accepts 262,144 distinct keys and
+16 MiB of key text across all columns. `distinct_keys` and `key_bytes`
+report both totals. Repeated rows increase component size without adding
+edges to storage.
+
+To compare process peak memory, build the
+[synthetic probes](training.md#measure-validation-costs) and run
+`target/release/examples/diagnostic_cost single 65536` and
+`target/release/examples/diagnostic_cost linked 65536`. Each scans
+131,072 rows with two eight-byte identifiers. The linked plan indexes
+twice as many keys and joins pairs of labs into 32,768 components.
+
 `CsvFolds::from_csv` accepts an ordinary table. Already have the counts?
 Use `data::GroupFolds::from_counts` and look up each ID with `fold`.
 The plan stores one entry per ID. It puts the largest group first, then

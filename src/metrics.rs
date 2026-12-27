@@ -22,15 +22,17 @@ pub use permutation::{
 pub(crate) use permutation::{grouped_permutation_importance, permutation_importance};
 pub(crate) use report::classification_report;
 pub use report::{
-    ClassMetrics, ClassificationGroup, ClassificationReport, ClassificationScores, ConfidenceBin,
-    GroupedClassificationReport, GroupedClassificationScores, TopKAccuracy,
+    ClassCurve, ClassMetrics, ClassificationGroup, ClassificationOptions, ClassificationReport,
+    ClassificationScores, ConfidenceBin, CurveMean, GroupedClassificationReport,
+    GroupedClassificationScores, OneVsRest, PositiveBin, PositiveReliability, TopKAccuracy,
 };
 pub use review::{ReviewAtPercent, ReviewReport, ReviewTie};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 pub(crate) use weighted::evaluate_weighted;
 pub use weighted::{
-    EqualGroupReport, PredictionColumns, PredictionCsv, PredictionCsvReport, WeightedReport,
+    EqualGroupReport, GroupedRegressionReport, GroupedRegressionScores, PredictionColumns,
+    PredictionCsv, PredictionCsvReport, RegressionReport, RegressionScores, WeightedReport,
     WeightedScores,
 };
 
@@ -132,8 +134,9 @@ impl Metrics {
         }
     }
 
-    /// Lower is better for checkpoint selection: RMSE in original units,
-    /// mean Poisson deviance, pinball loss, `1 - NDCG@10` or log loss.
+    /// Default task loss: RMSE in the reported units, mean Poisson deviance,
+    /// pinball loss, `1 - NDCG@10` or log loss. Binary ROC selection instead
+    /// minimizes `1 - roc_auc`, leaving the reported log loss intact.
     pub fn score(&self) -> f64 {
         match *self {
             Self::Regression { rmse, .. } => rmse,
@@ -511,6 +514,7 @@ impl Accumulator {
         x: &[f32],
         labels: &[f32],
         groups: &[bool],
+        offsets: &[data::Offset],
     ) -> Result<()> {
         #[cfg(not(feature = "torch"))]
         if profile.model.shared_members > 1 {
@@ -519,12 +523,24 @@ impl Accumulator {
             };
             let inputs = crate::model::row::Inputs::Dense(x);
             let means = crate::predict::shared::predictions(net, profile, inputs, None)?;
-            for (&actual, mean) in labels.iter().zip(&means) {
-                stats.add_mean(actual, mean);
+            for (i, (&actual, mean)) in labels.iter().zip(means).enumerate() {
+                let offset = offsets.get(i);
+                let value = profile.output(mean, offset.map(|o| o.initial))?;
+                if let (Some(o), Prediction::Regression { prediction }) = (offset, &value) {
+                    stats.add_regression(o.actual, *prediction);
+                } else {
+                    stats.add_mean(actual, &value);
+                }
             }
             return Ok(());
         }
-        self.add_rows(profile, labels, groups, &net.score(x, labels.len())?)
+        self.add_rows(
+            profile,
+            labels,
+            groups,
+            offsets,
+            &net.score(x, labels.len())?,
+        )
     }
 
     fn add_rows(
@@ -532,6 +548,7 @@ impl Accumulator {
         profile: &Profile,
         labels: &[f32],
         groups: &[bool],
+        offsets: &[data::Offset],
         outputs: &[f32],
     ) -> Result<()> {
         match self {
@@ -569,12 +586,20 @@ impl Accumulator {
                 }
             }
             Self::Standard(stats) => {
-                for (&y, logits) in labels
+                for (i, (&y, logits)) in labels
                     .iter()
                     .zip(outputs.chunks_exact(profile.schema.outputs()))
+                    .enumerate()
                 {
                     if profile.schema.task == Task::Regression {
-                        stats.add_regression(f64::from(y), profile.target.restore(logits[0]));
+                        let offset = offsets.get(i);
+                        stats.add_regression(
+                            offset.map_or(f64::from(y), |o| o.actual),
+                            profile.schema.restore_output(
+                                profile.target.restore(logits[0]),
+                                offset.map(|o| o.initial),
+                            )?,
+                        );
                     } else {
                         stats.add_class(y as usize, logits, 1., |_| {});
                     }
@@ -627,6 +652,31 @@ impl Accumulator {
     }
 }
 
+/// Use exactly the labels and unscaled units of an externally transformed
+/// recipe for checkpoint selection. Public evaluation scores served amounts.
+#[cfg(feature = "train")]
+pub(crate) fn validation(
+    net: &Network,
+    profile: &Profile,
+    path: &Path,
+    size: usize,
+) -> Result<Metrics> {
+    let transform = profile.schema.target_transform;
+    if transform == crate::TargetTransform::Identity {
+        return evaluate(net, profile, path, size);
+    }
+    let mut units = profile.clone();
+    units.schema.target_transform = crate::TargetTransform::Identity;
+    let mut stats = Accumulator::new(profile)?;
+    let mut labels = Vec::new();
+    data::batches(path, profile, true, size, |batch| {
+        labels.clear();
+        labels.extend(batch.y.iter().map(|&y| transform.forward(y)));
+        stats.score_rows(net, &units, &batch.x, &labels, &batch.new_group, &[])
+    })?;
+    stats.finish()
+}
+
 pub(crate) fn evaluate(
     net: &Network,
     profile: &Profile,
@@ -635,7 +685,14 @@ pub(crate) fn evaluate(
 ) -> Result<Metrics> {
     let mut stats = Accumulator::new(profile)?;
     data::batches(path, profile, true, size, |batch| {
-        stats.score_rows(net, profile, &batch.x, &batch.y, &batch.new_group)
+        stats.score_rows(
+            net,
+            profile,
+            &batch.x,
+            &batch.y,
+            &batch.new_group,
+            &batch.offsets,
+        )
     })?;
     stats.finish()
 }
@@ -644,7 +701,7 @@ pub(crate) fn evaluate(
 #[derive(Debug, Serialize)]
 pub struct Importance {
     pub baseline: Metrics,
-    /// Sorted by decreasing change in the loss used to select a checkpoint.
+    /// Sorted by decreasing change in the public evaluation loss.
     pub features: Vec<Effect>,
 }
 
@@ -740,13 +797,27 @@ pub(crate) fn importance(
     // One disk pass, one reusable extra input batch. Mask all channels of a
     // feature together, preserving the order and boundaries of ranking groups.
     data::batches(path, profile, true, size, |batch| {
-        baseline.score_rows(net, profile, &batch.x, &batch.y, &batch.new_group)?;
+        baseline.score_rows(
+            net,
+            profile,
+            &batch.x,
+            &batch.y,
+            &batch.new_group,
+            &batch.offsets,
+        )?;
         masked.clone_from(&batch.x);
         for (_, cols, stats) in &mut effects {
             for row in masked.chunks_exact_mut(width) {
                 cols.replace(row, &zeros);
             }
-            stats.score_rows(net, profile, &masked, &batch.y, &batch.new_group)?;
+            stats.score_rows(
+                net,
+                profile,
+                &masked,
+                &batch.y,
+                &batch.new_group,
+                &batch.offsets,
+            )?;
             for (row, original) in masked
                 .chunks_exact_mut(width)
                 .zip(batch.x.chunks_exact(width))

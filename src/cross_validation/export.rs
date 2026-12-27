@@ -105,11 +105,15 @@ impl Spool {
         );
         let ((), predictions) = publish(run, schema, summary.input.rows, &check, |csv| {
             let mut logits = vec![0.; schema.outputs()];
-            plan.source_order(&check, |row, fold| {
-                let part = &mut parts[fold];
-                part.read(&mut file, &mut logits)?;
-                csv.push(row, fold, part.target, &logits)
-            })?;
+            plan.source_order(
+                &check,
+                schema.offset_column.as_deref(),
+                |row, fold, offset| {
+                    let part = &mut parts[fold];
+                    part.read(&mut file, &mut logits)?;
+                    csv.push(row, fold, part.target, &logits, offset)
+                },
+            )?;
             ensure!(parts.iter().all(Part::done), "unconsumed fold predictions");
             Ok(())
         })?;

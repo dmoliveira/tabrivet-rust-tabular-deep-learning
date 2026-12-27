@@ -1,4 +1,6 @@
 //! Two bounded scans: count exact IDs, then route rows to one of two files.
+mod binary;
+mod linked;
 use super::{FoldSize, Group, GroupFolds};
 use crate::{
     Config,
@@ -9,7 +11,9 @@ use crate::{
     },
 };
 use anyhow::{Context, Result, ensure};
+pub use binary::{BinaryCoverage, BinaryPlan, ClassCounts};
 use csv::Writer;
+pub use linked::{LinkAudit, LinkedPlan, MissingLink};
 use serde::Serialize;
 use std::{
     collections::BTreeMap,
@@ -76,13 +80,29 @@ struct Rows {
 
 impl Rows {
     fn open(path: &Path, group: &str) -> Result<Self> {
+        Ok(Self::columns(path, group, &[])?.0)
+    }
+
+    fn columns(path: &Path, group: &str, extra: &[&str]) -> Result<(Self, Vec<usize>)> {
         let (decoder, columns) = Decoder::open_strict(path, true)?;
-        Ok(Self {
+        let rows = Self {
             decoder,
             width: columns.len(),
             column: *columns.get(group).context("missing CSV group column")?,
             count: 0,
-        })
+        };
+        let mut indices = Vec::new();
+        for name in extra {
+            let i = *columns
+                .get(*name)
+                .with_context(|| format!("missing CSV column {name}"))?;
+            ensure!(
+                i != rows.column && !indices.contains(&i),
+                "expected distinct columns"
+            );
+            indices.push(i);
+        }
+        Ok((rows, indices))
     }
 
     fn next(&mut self) -> Result<Option<(&str, Fields<'_>)>> {
@@ -293,12 +313,13 @@ impl CsvFolds {
             let id = group.context("supply a group column for this task")?;
             ensure!(
                 id != schema.target
+                    && Some(id) != schema.offset_column.as_deref()
                     && !schema
                         .features
                         .iter()
                         .chain(&schema.categorical)
                         .any(|name| name == id),
-                "group column must be separate from features and target"
+                "group column must be separate from features and target or offset"
             );
             id
         };
@@ -405,13 +426,17 @@ impl CsvFolds {
     pub(crate) fn source_order(
         &self,
         check: impl Fn() -> Result<()>,
-        mut emit: impl FnMut(u64, usize) -> Result<()>,
+        offset: Option<&str>,
+        mut emit: impl FnMut(u64, usize, Option<f64>) -> Result<()>,
     ) -> Result<()> {
-        self.visit(
-            Rows::open(&self.path, &self.group)?,
-            check,
-            |row, fold, _| emit(row, fold),
-        )
+        let (rows, columns) = Rows::columns(&self.path, &self.group, offset.as_slice())?;
+        let offset = columns.first().copied();
+        self.visit(rows, check, |row, fold, fields| {
+            let value = offset
+                .map(|i| crate::data::csv::offset_value(fields.field(i), row))
+                .transpose()?;
+            emit(row, fold, value)
+        })
     }
 
     /// Check the selection IDs against the entire plan, not just the

@@ -2,17 +2,19 @@
 use super::{Cursor, Metrics, Progress, Status, Validation};
 
 impl Progress {
-    pub(super) fn finish_epoch(&mut self, metrics: Metrics) -> bool {
+    pub(super) fn finish_epoch(&mut self, metrics: Metrics, roc_auc: Option<f64>) -> bool {
         self.completed_epochs += 1;
         self.cursor = Cursor::default();
-        let improved = self.improves(&metrics);
+        let improved = self.improves(&metrics, roc_auc);
         if improved {
             self.best = Some(Validation {
                 epoch: self.completed_epochs,
                 metrics: metrics.clone(),
+                roc_auc,
             });
         }
         self.last = Some(metrics);
+        self.last_roc_auc = roc_auc;
         improved
     }
 
@@ -69,6 +71,7 @@ fn lean_min_delta_matches_selection_and_stopping() -> anyhow::Result<()> {
             skipped_zero_batches: 0,
             best: None,
             last: None,
+            last_roc_auc: None,
             cursor: Cursor::default(),
         };
         let curve = [a, b, c, d, e].map(|x| f64::from(x) / 8.);
@@ -80,12 +83,15 @@ fn lean_min_delta_matches_selection_and_stopping() -> anyhow::Result<()> {
         );
         assert_eq!(preview.best_score, f64::from(loss) / 8., "{line}");
         for log_loss in curve {
-            p.finish_epoch(Metrics::Classification {
-                rows: p.inputs.validation.rows,
-                log_loss,
-                accuracy: 1.,
-                macro_f1: 1.,
-            });
+            p.finish_epoch(
+                Metrics::Classification {
+                    rows: p.inputs.validation.rows,
+                    log_loss,
+                    accuracy: 1.,
+                    macro_f1: 1.,
+                },
+                None,
+            );
             if p.status().is_some() {
                 break;
             }

@@ -155,6 +155,16 @@ incoming CSV with `data::describe_csv`. The scan uses one set of flags
 per row and keeps no row IDs. It checks one feature at a time. A new
 **combination** of familiar values can pass every check.
 
+To check routes, for example, call
+`data::describe_csv_with_pairs(&schema, train, later, &[], &[("line", "dock")])?`.
+`pair_shift` counts new pairings of known levels separately from unknown
+constituents. Missing cells take precedence and do not count as novelty.
+`novel_rows` counts a comparison row once across all requested pairs.
+The reference uses complete training pairs before rare-level pooling.
+Hashed inputs compare buckets, so collisions can hide new spellings.
+The report contains counts and column names only. You can request 64
+distinct pairs with up to 262,144 distinct training tuples in total.
+
 ## Check classes and categories
 
 ```sh

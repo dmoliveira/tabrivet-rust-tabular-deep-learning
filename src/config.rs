@@ -71,6 +71,37 @@ impl Task {
     }
 }
 
+/// Criterion for replacing a validation checkpoint.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SelectionMetric {
+    #[default]
+    TaskDefault,
+    /// Maximize exact binary ROC AUC on validation rows.
+    RocAuc,
+}
+
+impl SelectionMetric {
+    pub fn loss_name(self, schema: &Schema) -> &'static str {
+        match self {
+            Self::TaskDefault if schema.target_transform == TargetTransform::Log1p => "log1p_rmse",
+            Self::TaskDefault => schema.task.selection_metric(),
+            Self::RocAuc => "1 - roc_auc",
+        }
+    }
+
+    pub(crate) fn check(self, auc: Option<f64>) -> Result<()> {
+        ensure!(
+            match self {
+                Self::TaskDefault => auc.is_none(),
+                Self::RocAuc => auc.is_some_and(|a| (0.0..=1.).contains(&a)),
+            },
+            "missing or inconsistent validation ROC AUC"
+        );
+        Ok(())
+    }
+}
+
 /// How RankNet weights the selected unequal-grade pairs in one training query.
 /// Neither mode changes pair sampling or prediction. Validation uses NDCG@10.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
@@ -84,6 +115,41 @@ pub enum RankWeighting {
     #[serde(rename = "ndcg_at_10")]
     #[value(name = "ndcg-at-10", alias = "ndcg_at_10")]
     NdcgAt10,
+}
+
+/// Fixed transform before fitting the affine target scale. `Log1p` uses
+/// a strict nonnegative amount domain in both directions.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TargetTransform {
+    #[default]
+    Identity,
+    Log1p,
+}
+
+impl TargetTransform {
+    pub(crate) fn forward(self, y: f32) -> f32 {
+        match self {
+            Self::Identity => y,
+            Self::Log1p => f64::from(y).ln_1p() as f32,
+        }
+    }
+
+    /// Convert an unscaled model prediction to the input target's units.
+    pub fn inverse(self, prediction: f64) -> Result<f64> {
+        let amount = match self {
+            Self::Identity => prediction,
+            Self::Log1p => {
+                ensure!(
+                    prediction >= 0.,
+                    "log1p prediction is outside the nonnegative amount domain"
+                );
+                prediction.exp_m1()
+            }
+        };
+        ensure!(amount.is_finite(), "non-finite inverse target prediction");
+        Ok(amount)
+    }
 }
 
 /// Affine transform fitted to training labels for point regression.
@@ -142,6 +208,11 @@ pub struct Schema {
     /// Regression only. The fitted transform is frozen in the saved model.
     #[serde(default, skip_serializing_if = "zero")]
     pub target_scaling: TargetScaling,
+    #[serde(default, skip_serializing_if = "zero")]
+    pub target_transform: TargetTransform,
+    /// Known baseline supplied separately on every row, including inference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset_column: Option<String>,
 }
 
 // Duplicate names must not silently change the fitted encoding on reload.
@@ -188,6 +259,8 @@ impl Schema {
             group: None,
             quantile: None,
             target_scaling: TargetScaling::Standard,
+            target_transform: TargetTransform::Identity,
+            offset_column: None,
         }
     }
 
@@ -199,6 +272,7 @@ impl Schema {
     fn columns(&self) -> impl Iterator<Item = &String> {
         std::iter::once(&self.target)
             .chain(&self.group)
+            .chain(&self.offset_column)
             .chain(&self.features)
             .chain(&self.categorical)
     }
@@ -228,6 +302,16 @@ impl Schema {
     }
 
     pub fn validate(&self) -> Result<()> {
+        ensure!(
+            self.offset_column.is_none()
+                || (self.task == Task::Regression
+                    && self.target_transform == TargetTransform::Identity),
+            "offset_column requires point regression with identity target_transform"
+        );
+        ensure!(
+            self.target_transform == TargetTransform::Identity || self.task == Task::Regression,
+            "log1p target_transform requires point regression"
+        );
         ensure!(
             self.target_scaling == TargetScaling::Standard || self.task == Task::Regression,
             "robust target_scaling requires regression"
@@ -501,6 +585,9 @@ pub struct Training {
     pub seed: u64,
     /// Epochs without improvement before stopping. Zero disables patience.
     pub patience: u32,
+    /// Defaults to the task loss. Binary recipes may select by `roc_auc`.
+    #[serde(skip_serializing_if = "zero")]
+    pub selection_metric: SelectionMetric,
     /// Absolute margin for replacing the validation checkpoint. After the
     /// first epoch, [`crate::Metrics::score`] must be strictly below the
     /// selected score minus this margin, even with `patience = 0`. Defaults
@@ -546,6 +633,7 @@ impl Default for Training {
             min_learning_rate: None,
             seed: 42,
             patience: 5,
+            selection_metric: SelectionMetric::default(),
             min_delta: 0.,
             checkpoint_steps: 1000,
             checkpoint_epochs: 1,
@@ -599,6 +687,10 @@ impl Training {
         model.validate(schema)?;
         self.validate_stopping()?;
         ensure!(
+            self.selection_metric != SelectionMetric::RocAuc || schema.task == Task::Binary,
+            "roc_auc selection requires binary classification"
+        );
+        ensure!(
             (1..=1_000_000).contains(&self.checkpoint_epochs),
             "checkpoint_epochs must be 1..1000000"
         );
@@ -645,6 +737,11 @@ impl Training {
             schema.validate_weight_column(name)?;
         }
         self.validate_huber(schema.task)?;
+        ensure!(
+            schema.target_transform == TargetTransform::Identity
+                || (self.huber_cutoff.is_none() && self.huber_delta.is_none()),
+            "log1p regression requires squared loss; Huber thresholds have different units"
+        );
         ensure!(
             self.clip_norm.is_none_or(|v| v.is_finite() && v > 0.),
             "clip_norm must be finite and positive"
