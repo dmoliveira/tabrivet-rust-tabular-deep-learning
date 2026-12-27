@@ -4,6 +4,7 @@ mod history;
 mod inbox;
 mod live;
 mod postings;
+mod results;
 
 use anyhow::{Context, Result, ensure};
 use std::{collections::BTreeMap, env, fmt::Write, fs, path::Path, process::Command};
@@ -1202,6 +1203,7 @@ pub fn build(verify_published: bool) -> Result<()> {
     );
     super::run(Command::new(super::install::mdbook()?).arg("build"))?;
     fs::copy("theme/favicon.svg", "book/assets/mark.svg")?;
+    results::publish(Path::new("book/benchmarks"))?;
     let mut sitemap = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
     );
