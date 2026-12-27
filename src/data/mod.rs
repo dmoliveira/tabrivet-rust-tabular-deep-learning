@@ -180,6 +180,11 @@ impl Profile {
     /// ```
     pub fn huber_threshold(&self, settings: &Training) -> Result<Option<HuberThreshold>> {
         settings.validate_huber(self.schema.task)?;
+        ensure!(
+            self.schema.target_transform == crate::TargetTransform::Identity
+                || (settings.huber_cutoff.is_none() && settings.huber_delta.is_none()),
+            "log1p regression requires squared loss"
+        );
         let divisor = self.target.std;
         let (delta, cutoff) = if let Some(cutoff) = settings.huber_cutoff {
             (cutoff / divisor, cutoff)
@@ -510,7 +515,7 @@ pub(crate) fn inspect_with(
                 "feature overflow with warm-start normalization"
             );
             ensure!(
-                profile.target.normalize(row.label).is_finite(),
+                profile.target.normalize(row.fit_label).is_finite(),
                 "target overflow with warm-start normalization"
             );
         } else {
@@ -525,9 +530,9 @@ pub(crate) fn inspect_with(
                 seen[row.label as usize] = true;
             }
             if let Some(labels) = &mut labels {
-                labels.push(row.label)?;
+                labels.push(row.fit_label)?;
             } else {
-                target.add(row.label);
+                target.add(row.fit_label);
             }
         }
         if rows.count.is_multiple_of(65536) {

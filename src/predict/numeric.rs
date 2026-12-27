@@ -109,6 +109,7 @@ impl<W: Write> NumericWriter<W> {
 #[cfg(feature = "train")]
 pub(crate) struct FoldWriter<W> {
     csv: NumericWriter<W>,
+    transform: crate::TargetTransform,
     task: Task,
     probabilities: Vec<f64>,
 }
@@ -121,6 +122,7 @@ impl<W: Write> FoldWriter<W> {
             probabilities: Vec::with_capacity(csv.classes),
             csv,
             task: schema.task,
+            transform: schema.target_transform,
         })
     }
 
@@ -146,8 +148,10 @@ impl<W: Write> FoldWriter<W> {
             let label = crate::metrics::softmax_into(logits, 1., &mut self.probabilities);
             self.csv.class(label, &self.probabilities)
         } else {
-            self.csv
-                .scalar(crate::metrics::scalar(self.task, target, logits[0]))
+            self.csv.scalar(
+                self.transform
+                    .inverse(crate::metrics::scalar(self.task, target, logits[0]))?,
+            )
         }
     }
 

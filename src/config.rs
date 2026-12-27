@@ -82,9 +82,10 @@ pub enum SelectionMetric {
 }
 
 impl SelectionMetric {
-    pub fn loss_name(self, task: Task) -> &'static str {
+    pub fn loss_name(self, schema: &Schema) -> &'static str {
         match self {
-            Self::TaskDefault => task.selection_metric(),
+            Self::TaskDefault if schema.target_transform == TargetTransform::Log1p => "log1p_rmse",
+            Self::TaskDefault => schema.task.selection_metric(),
             Self::RocAuc => "1 - roc_auc",
         }
     }
@@ -114,6 +115,41 @@ pub enum RankWeighting {
     #[serde(rename = "ndcg_at_10")]
     #[value(name = "ndcg-at-10", alias = "ndcg_at_10")]
     NdcgAt10,
+}
+
+/// Fixed transform before fitting the affine target scale. `Log1p` uses
+/// a strict nonnegative amount domain in both directions.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TargetTransform {
+    #[default]
+    Identity,
+    Log1p,
+}
+
+impl TargetTransform {
+    pub(crate) fn forward(self, y: f32) -> f32 {
+        match self {
+            Self::Identity => y,
+            Self::Log1p => f64::from(y).ln_1p() as f32,
+        }
+    }
+
+    /// Convert an unscaled model prediction to the input target's units.
+    pub fn inverse(self, prediction: f64) -> Result<f64> {
+        let amount = match self {
+            Self::Identity => prediction,
+            Self::Log1p => {
+                ensure!(
+                    prediction >= 0.,
+                    "log1p prediction is outside the nonnegative amount domain"
+                );
+                prediction.exp_m1()
+            }
+        };
+        ensure!(amount.is_finite(), "non-finite inverse target prediction");
+        Ok(amount)
+    }
 }
 
 /// Affine transform fitted to training labels for point regression.
@@ -172,6 +208,8 @@ pub struct Schema {
     /// Regression only. The fitted transform is frozen in the saved model.
     #[serde(default, skip_serializing_if = "zero")]
     pub target_scaling: TargetScaling,
+    #[serde(default, skip_serializing_if = "zero")]
+    pub target_transform: TargetTransform,
 }
 
 // Duplicate names must not silently change the fitted encoding on reload.
@@ -218,6 +256,7 @@ impl Schema {
             group: None,
             quantile: None,
             target_scaling: TargetScaling::Standard,
+            target_transform: TargetTransform::Identity,
         }
     }
 
@@ -258,6 +297,10 @@ impl Schema {
     }
 
     pub fn validate(&self) -> Result<()> {
+        ensure!(
+            self.target_transform == TargetTransform::Identity || self.task == Task::Regression,
+            "log1p target_transform requires point regression"
+        );
         ensure!(
             self.target_scaling == TargetScaling::Standard || self.task == Task::Regression,
             "robust target_scaling requires regression"
@@ -683,6 +726,11 @@ impl Training {
             schema.validate_weight_column(name)?;
         }
         self.validate_huber(schema.task)?;
+        ensure!(
+            schema.target_transform == TargetTransform::Identity
+                || (self.huber_cutoff.is_none() && self.huber_delta.is_none()),
+            "log1p regression requires squared loss; Huber thresholds have different units"
+        );
         ensure!(
             self.clip_norm.is_none_or(|v| v.is_finite() && v > 0.),
             "clip_norm must be finite and positive"

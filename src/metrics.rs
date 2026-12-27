@@ -521,8 +521,8 @@ impl Accumulator {
             };
             let inputs = crate::model::row::Inputs::Dense(x);
             let means = crate::predict::shared::predictions(net, profile, inputs, None)?;
-            for (&actual, mean) in labels.iter().zip(&means) {
-                stats.add_mean(actual, mean);
+            for (&actual, mean) in labels.iter().zip(means) {
+                stats.add_mean(actual, &profile.output(mean)?);
             }
             return Ok(());
         }
@@ -576,7 +576,13 @@ impl Accumulator {
                     .zip(outputs.chunks_exact(profile.schema.outputs()))
                 {
                     if profile.schema.task == Task::Regression {
-                        stats.add_regression(f64::from(y), profile.target.restore(logits[0]));
+                        stats.add_regression(
+                            f64::from(y),
+                            profile
+                                .schema
+                                .target_transform
+                                .inverse(profile.target.restore(logits[0]))?,
+                        );
                     } else {
                         stats.add_class(y as usize, logits, 1., |_| {});
                     }
@@ -627,6 +633,31 @@ impl Accumulator {
             }
         }
     }
+}
+
+/// Use exactly the labels and unscaled units of an externally transformed
+/// recipe for checkpoint selection. Public evaluation scores served amounts.
+#[cfg(feature = "train")]
+pub(crate) fn validation(
+    net: &Network,
+    profile: &Profile,
+    path: &Path,
+    size: usize,
+) -> Result<Metrics> {
+    let transform = profile.schema.target_transform;
+    if transform == crate::TargetTransform::Identity {
+        return evaluate(net, profile, path, size);
+    }
+    let mut units = profile.clone();
+    units.schema.target_transform = crate::TargetTransform::Identity;
+    let mut stats = Accumulator::new(profile)?;
+    let mut labels = Vec::new();
+    data::batches(path, profile, true, size, |batch| {
+        labels.clear();
+        labels.extend(batch.y.iter().map(|&y| transform.forward(y)));
+        stats.score_rows(net, &units, &batch.x, &labels, &batch.new_group)
+    })?;
+    stats.finish()
 }
 
 pub(crate) fn evaluate(

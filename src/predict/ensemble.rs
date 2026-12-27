@@ -185,7 +185,7 @@ impl Ensemble {
     /// for missing numbers. For categorical inputs use [`Self::predict_mixed_batch`].
     pub fn predict_batch(&self, rows: &[impl AsRef<[Option<f32>]>]) -> Result<Vec<Prediction>> {
         if self.hashes.len() == 1 {
-            return self.reduce(|model| model.predict_batch(rows));
+            return self.reduce(|model| model.predict_rows_unscaled(rows));
         }
         self.predict_rows(rows.iter().map(|x| Row::new(x.as_ref(), &[])))
     }
@@ -208,7 +208,7 @@ impl Ensemble {
     /// ```
     pub fn predict_mixed_batch(&self, rows: &[Row<'_>]) -> Result<Vec<Prediction>> {
         if self.hashes.len() == 1 {
-            return self.reduce(|model| model.predict_mixed_batch(rows));
+            return self.reduce(|model| model.predict_batch_at(rows, 1.));
         }
         self.predict_rows(rows.iter().copied())
     }
@@ -250,12 +250,12 @@ impl Ensemble {
     /// Score dense rows encoded with the shared [`Self::profile`].
     /// A matching matrix width alone cannot establish feature identity.
     pub fn predict_transformed(&self, inputs: &DenseMatrix) -> Result<Vec<Prediction>> {
-        self.reduce(|model| model.predict_transformed(inputs))
+        self.reduce(|model| model.predict_transformed_at(inputs, 1.))
     }
 
     /// Score CSR rows encoded with the shared [`Self::profile`] without densifying.
     pub fn predict_sparse(&self, inputs: &CsrMatrix) -> Result<Vec<Prediction>> {
-        self.reduce(|model| model.predict_sparse(inputs))
+        self.reduce(|model| model.predict_sparse_at(inputs, 1.))
     }
 
     /// Write a new prediction CSV in input order, encoding each batch only
@@ -388,6 +388,7 @@ impl Ensemble {
         })?;
         for score in &mut sums {
             *score /= self.hashes.len() as f64;
+            *score = profile.schema.target_transform.inverse(*score)?;
             ensure!(score.is_finite(), "non-finite ensemble prediction");
         }
         Ok(sums)
@@ -437,7 +438,7 @@ impl Ensemble {
         for sum in &mut sums {
             finish(sum, n as f64)?;
         }
-        Ok(sums)
+        self.profile().outputs_in_target_units(sums)
     }
 }
 

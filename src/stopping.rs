@@ -185,7 +185,7 @@ impl StoppingGrid<'_> {
         let epoch_limit = self.epochs.unwrap_or(log.limit);
         Ok(StoppingReport {
             task: config.schema.task,
-            metric: saved.selection_metric.loss_name(config.schema.task),
+            metric: saved.selection_metric.loss_name(&config.schema),
             seed: saved.seed,
             inputs: log.inputs,
             log_sha256: log.sha256,

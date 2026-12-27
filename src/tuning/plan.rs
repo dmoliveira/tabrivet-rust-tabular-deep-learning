@@ -375,7 +375,7 @@ impl Grid {
             trials.push(trial);
         }
         Ok(TuningPlan {
-            metric: base.training.selection_metric.loss_name(task),
+            metric: base.training.selection_metric.loss_name(&base.schema),
             seeds: seeds.to_vec(),
             total_trials,
             fits,

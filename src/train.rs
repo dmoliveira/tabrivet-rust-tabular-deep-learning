@@ -77,6 +77,9 @@ pub struct Saves {
 /// Final state of one invocation. Counts cover the whole run unless labeled.
 #[derive(Debug, Serialize)]
 pub struct Report {
+    /// When set, validation metrics use unscaled transformed targets.
+    #[serde(skip_serializing_if = "crate::config::zero")]
+    pub validation_target_transform: crate::TargetTransform,
     pub status: Status,
     pub device: Backend,
     /// Training and validation identities recorded by the initial scan.
@@ -283,7 +286,7 @@ impl Session {
         let size = self.p.settings.batch_size;
         let (metrics, auc) = match self.p.settings.selection_metric {
             crate::SelectionMetric::TaskDefault => {
-                (metrics::evaluate(net, &self.profile, path, size)?, None)
+                (metrics::validation(net, &self.profile, path, size)?, None)
             }
             crate::SelectionMetric::RocAuc => {
                 let r = metrics::classification_report(
@@ -446,6 +449,7 @@ impl Session {
             anyhow::bail!("training CSV ended before its recorded row count");
         };
         let report = Report {
+            validation_target_transform: self.profile.schema.target_transform,
             status,
             device: self.p.device,
             updates: self.p.updates,

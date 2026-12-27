@@ -159,6 +159,7 @@ pub(super) struct Rows<'a> {
 pub(super) struct Record<'a> {
     pub values: &'a [f32],
     pub label: f32,
+    pub fit_label: f32,
     pub weight: Option<f32>,
     pub group: &'a str,
     pub item: &'a str,
@@ -488,7 +489,15 @@ impl<'a> Rows<'a> {
         let label = if let Some(col) = self.target {
             let text = fields.field(col);
             match self.schema.task {
-                Task::Regression | Task::Quantile => finite(text, row, &self.schema.target)?,
+                Task::Regression | Task::Quantile => {
+                    if self.schema.target_transform == crate::TargetTransform::Log1p {
+                        ensure!(
+                            text.parse::<f64>().is_ok_and(|v| v >= 0.),
+                            "data row {row}: log1p requires a nonnegative target"
+                        );
+                    }
+                    finite(text, row, &self.schema.target)?
+                }
                 Task::Poisson => {
                     // Check before rounding to float32. Every integer up to
                     // and including 2^24 is exactly representable.
@@ -528,6 +537,7 @@ impl<'a> Rows<'a> {
         Ok(Some(Record {
             values: &self.values,
             label,
+            fit_label: self.schema.target_transform.forward(label),
             weight,
             group: &self.last_group,
             item,

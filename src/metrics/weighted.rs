@@ -317,7 +317,7 @@ impl WeightedScores {
                 self.push_logits(y as usize, logits, w)?;
             } else {
                 let value = super::scalar(schema.task, profile.target, logits[0]);
-                self.push(f64::from(y), value, w)?;
+                self.push(f64::from(y), schema.target_transform.inverse(value)?, w)?;
             }
         }
         Ok(())
@@ -348,9 +348,11 @@ pub(crate) fn evaluate_weighted(
                 let means = crate::predict::shared::predictions(net, profile, inputs, None)?;
                 for ((&actual, &w), mean) in batch.y.iter().zip(weights).zip(means) {
                     match mean {
-                        Prediction::Regression { prediction } => {
-                            scores.push(actual.into(), prediction, w)?
-                        }
+                        Prediction::Regression { prediction } => scores.push(
+                            actual.into(),
+                            profile.schema.target_transform.inverse(prediction)?,
+                            w,
+                        )?,
                         Prediction::Classification { probabilities, .. } => {
                             scores.push_probabilities(actual as usize, &probabilities, w)?;
                         }

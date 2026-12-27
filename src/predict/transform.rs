@@ -85,7 +85,8 @@ impl Predictor {
     /// The caller must ensure identical feature order, scales, knots and category IDs.
     /// Matching width alone is insufficient; prefer [`Self::transform_batch`].
     pub fn predict_transformed(&self, inputs: &DenseMatrix) -> Result<Vec<Prediction>> {
-        self.predict_transformed_at(inputs, 1.)
+        self.profile
+            .outputs_in_target_units(self.predict_transformed_at(inputs, 1.)?)
     }
 
     pub(super) fn predict_transformed_at(
@@ -129,7 +130,8 @@ impl Predictor {
     /// With `torch`, load on CPU; larger models pack weights per call
     /// unless another caller already holds the packed model.
     pub fn predict_sparse(&self, inputs: &CsrMatrix) -> Result<Vec<Prediction>> {
-        self.predict_sparse_at(inputs, 1.)
+        self.profile
+            .outputs_in_target_units(self.predict_sparse_at(inputs, 1.)?)
     }
 
     pub(super) fn predict_sparse_at(

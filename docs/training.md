@@ -82,6 +82,24 @@ To try another setting first, [replay a saved log](stopping.md#replay-a-saved-ru
 with `preview-stopping`. To train both policies, try the
 [six-fit restaurant comparison](tuning.md#compare-stopping-rules).
 
+## Nonnegative amounts
+
+Set `schema.target_transform: log1p` for point regression. Supply original
+amounts, including zero, in every CSV. TabRivet applies `ln_1p` before
+fitting either standard or robust scaling on training rows. Training,
+validation RMSE, stopping and `min_delta` use unscaled log units for
+comparisons. The network learns on the affine-scaled labels. Both Huber
+settings are rejected because an amount cutoff changes with the level.
+
+Serving, `evaluate`, weighted scores and outer fold metrics use amount
+units. Shared and independent ensemble members are averaged in unscaled
+log units before one `exp_m1`. For your own ensemble, request
+`predict_log1p_batch` and apply `TargetTransform::Log1p.inverse(mean)?`.
+Zero represents zero amount. A negative inverse or overflow returns an
+error; predictions are never clipped. Interval calibration currently
+requires identity units. The transform is saved in the model schema and
+checked on warm starts and resume.
+
 ## Pausing work
 
 Press **Ctrl+C** during training to request a checkpoint at the next batch
