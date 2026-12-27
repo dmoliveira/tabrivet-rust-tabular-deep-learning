@@ -43,8 +43,9 @@ pub use csv::infer_features;
 pub(crate) use csv::{Decoder, relevance};
 use csv::{Record, Rows};
 pub use describe::{
-    CategoryBucket, CategoryChange, CategoryCounts, CategoryShift, CategorySummary, ColumnSummary,
-    Correlation, Description, NumericSummary, RowShift, TargetSummary, describe, describe_csv,
+    CategoryBucket, CategoryChange, CategoryCounts, CategoryPair, CategoryShift, CategorySummary,
+    ColumnSummary, Correlation, Description, NumericSummary, PairShift, RowShift, TargetSummary,
+    describe, describe_csv, describe_csv_with_pairs,
 };
 pub(crate) use folds::GroupCounts;
 pub use folds::{
