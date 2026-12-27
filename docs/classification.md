@@ -418,6 +418,20 @@ Small bins are noisy; use more data before drawing conclusions.
   For multiclass it sums the squared errors of all probabilities per row
   before averaging. Lower is better for both metrics.
 
+### Calibration of class 1
+
+Call `ClassificationScores::new(2)?.with_positive_reliability()?` or use
+`classification_report_with_options` with `positive_reliability: true`.
+`report.positive_reliability` compares the mean evaluated probability of
+class 1 with the event rate, including rows where class 0 won. Its `svg()`
+plots occupied bins. Intervals include their left edge and exclude their
+right edge, except that the last includes 1. A library using right-closed
+bins can put boundary scores in a different bin.
+
+With probabilities `[.25, .25, .75, .75]` and labels `[1, 0, 1, 1]`,
+the winning confidence matches accuracy at 75%. Class 1 occurs in 50%
+and 100% of the two probability bins, giving class-1 ECE of 25%.
+
 ## Plot reliability
 
 If a classifier says “85% sure” a hundred times, how many answers

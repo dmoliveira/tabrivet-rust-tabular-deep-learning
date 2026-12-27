@@ -72,6 +72,12 @@ impl GroupedClassificationScores {
         })
     }
 
+    /// Track class-1 probability calibration for each group and overall.
+    pub fn with_positive_reliability(mut self) -> Result<Self> {
+        self.scores = self.scores.with_positive_reliability()?;
+        Ok(self)
+    }
+
     /// Apply the same increasing binary review percentages independently
     /// to each group and to the pooled stream. Each budget rounds down.
     pub fn with_review(mut self, percentages: &[u8]) -> Result<Self> {

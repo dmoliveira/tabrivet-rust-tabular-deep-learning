@@ -1,6 +1,8 @@
 //! Optional classifier diagnostics. The training loop only uses the summary
 //! reducer, so it never sorts validation scores or opens temporary files.
 mod grouped;
+mod positive;
+pub use positive::{PositiveBin, PositiveReliability};
 mod values;
 pub use grouped::{ClassificationGroup, GroupedClassificationReport, GroupedClassificationScores};
 
@@ -9,6 +11,14 @@ use anyhow::{Result, ensure};
 use serde::Serialize;
 use std::path::Path;
 use values::Values;
+
+/// Additional work for a detailed classifier report. Defaults retain the
+/// original summary, confidence bands and binary curves.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ClassificationOptions<'a> {
+    pub review_percent: &'a [u8],
+    pub positive_reliability: bool,
+}
 
 /// Per-class scores, ordered by the saved label ID.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -69,6 +79,9 @@ pub struct ClassificationReport {
     /// Optional binary queue diagnostics requested with [`ClassificationScores::with_review`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub review: Option<ReviewReport>,
+    /// Calibration of class 1, independently of which class won.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub positive_reliability: Option<PositiveReliability>,
 }
 
 #[derive(Default)]
@@ -141,6 +154,7 @@ struct Totals {
     confusion: Vec<Vec<u64>>,
     ranks: Vec<u64>,
     bands: [Band; 10],
+    positive: Option<Box<positive::Bands>>,
     brier: f64,
 }
 
@@ -150,7 +164,7 @@ impl ClassificationScores {
         ensure!((2..=256).contains(&classes), "expected 2..256 classes");
         Ok(Self {
             input: None,
-            overall: Totals::new(classes),
+            overall: Totals::new(classes, false),
             groups: Vec::new(),
             weights: if classes == 2 {
                 Vec::new()
@@ -160,6 +174,25 @@ impl ClassificationScores {
             scores: None,
             review_percent: vec![],
         })
+    }
+
+    pub(crate) fn configured(classes: usize, options: ClassificationOptions<'_>) -> Result<Self> {
+        let mut scores = Self::new(classes)?.with_review(options.review_percent)?;
+        if options.positive_reliability {
+            scores = scores.with_positive_reliability()?;
+        }
+        Ok(scores)
+    }
+
+    /// Track the class-1 probability used by the Brier score. Enable before
+    /// adding rows, on binary classifiers only.
+    pub fn with_positive_reliability(mut self) -> Result<Self> {
+        ensure!(
+            self.input.is_none() && self.overall.ranks.len() == 2,
+            "enable class-1 reliability before scoring a binary classifier"
+        );
+        self.overall.positive = Some(Box::default());
+        Ok(self)
     }
 
     /// Add binary review budgets in increasing whole percentages (1–100).
@@ -341,7 +374,10 @@ impl ClassificationScores {
         let mut group = id.checked_sub(1).map(|i| {
             let i = usize::from(i);
             if i == self.groups.len() {
-                self.groups.push(Totals::new(self.overall.ranks.len()));
+                self.groups.push(Totals::new(
+                    self.overall.ranks.len(),
+                    self.overall.positive.is_some(),
+                ));
             }
             &mut self.groups[i]
         });
@@ -356,6 +392,9 @@ impl ClassificationScores {
                     row.confidence,
                 );
                 totals.brier += squared;
+                if let Some(bands) = &mut totals.positive {
+                    bands.record(row.positive, actual);
+                }
             };
             add(&mut self.overall);
             if let Some(g) = group {
@@ -407,12 +446,13 @@ impl ClassificationScores {
 }
 
 impl Totals {
-    fn new(classes: usize) -> Self {
+    fn new(classes: usize, positive: bool) -> Self {
         Self {
             summary: Reducer::classifier(classes),
             confusion: vec![vec![0; classes]; classes],
             ranks: vec![0; classes],
             bands: Default::default(),
+            positive: positive.then(Box::default),
             brier: 0.,
         }
     }
@@ -501,6 +541,7 @@ impl Totals {
             confusion_matrix: self.confusion,
             roc_auc: None,
             average_precision: None,
+            positive_reliability: self.positive.map(|bands| bands.finish(n)),
             review,
         })
     }
@@ -511,14 +552,14 @@ pub(crate) fn classification_report(
     profile: &Profile,
     path: &Path,
     size: usize,
-    percentages: &[u8],
+    options: ClassificationOptions<'_>,
 ) -> Result<ClassificationReport> {
     ensure!(
         profile.schema.task.is_classification(),
         "detailed evaluation requires a binary or multiclass classifier"
     );
     let mut report =
-        ClassificationScores::new(profile.schema.classes.unwrap_or(2))?.with_review(percentages)?;
+        ClassificationScores::configured(profile.schema.classes.unwrap_or(2), options)?;
     data::batches(path, profile, true, size, |batch| {
         report.batch(net, profile, batch, None, 1.)
     })?;

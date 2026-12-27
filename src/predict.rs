@@ -496,7 +496,24 @@ impl Predictor {
         batch_size: usize,
         percentages: &[u8],
     ) -> Result<metrics::ClassificationReport> {
-        metrics::classification_report(&self.net, &self.profile, path, batch_size, percentages)
+        self.classification_report_with_options(
+            path,
+            batch_size,
+            metrics::ClassificationOptions {
+                review_percent: percentages,
+                ..Default::default()
+            },
+        )
+    }
+
+    /// Enable additional diagnostics on the same labeled scan.
+    pub fn classification_report_with_options(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        options: metrics::ClassificationOptions<'_>,
+    ) -> Result<metrics::ClassificationReport> {
+        metrics::classification_report(&self.net, &self.profile, path, batch_size, options)
     }
 
     /// Evaluate a classifier once, both overall and by an unsorted CSV column.

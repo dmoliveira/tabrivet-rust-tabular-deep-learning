@@ -140,8 +140,24 @@ impl Ensemble {
         batch_size: usize,
         percentages: &[u8],
     ) -> Result<metrics::ClassificationReport> {
-        let mut scores =
-            metrics::ClassificationScores::new(self.classes()?)?.with_review(percentages)?;
+        self.classification_report_with_options(
+            path,
+            batch_size,
+            metrics::ClassificationOptions {
+                review_percent: percentages,
+                ..Default::default()
+            },
+        )
+    }
+
+    /// Score the mean probabilities with optional diagnostics.
+    pub fn classification_report_with_options(
+        &self,
+        path: &Path,
+        batch_size: usize,
+        options: metrics::ClassificationOptions<'_>,
+    ) -> Result<metrics::ClassificationReport> {
+        let mut scores = metrics::ClassificationScores::configured(self.classes()?, options)?;
         let mut classes = ClassBatch::default();
         data::batches(path, self.profile(), true, batch_size, |batch| {
             classes.report(self, batch, None, &mut scores)
