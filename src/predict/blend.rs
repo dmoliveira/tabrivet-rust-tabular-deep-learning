@@ -210,7 +210,7 @@ struct Scores {
     blended: Vec<f64>,
     network_class: usize,
     prediction: usize,
-    sum: f64,
+    tail: f64,
     neighbors: usize,
 }
 
@@ -226,17 +226,18 @@ impl Scores {
             blended: vec![0.; classes],
             network_class: 0,
             prediction: 0,
-            sum: 0.,
+            tail: 0.,
             neighbors: 0,
         }
     }
 
     fn update(&mut self, logits: &[f32], labels: &[u8], hits: &[(usize, f64)], weight: f64) {
         self.network.clear();
-        (self.network_class, _, self.sum) =
-            metrics::class_stats(logits, 1., |w| self.network.push(w));
+        let sum;
+        (self.network_class, _, sum, self.tail) =
+            metrics::class_weights(logits, 1., |w| self.network.push(w));
         for p in &mut self.network {
-            *p /= self.sum;
+            *p /= sum;
         }
         self.neighbors = hits.len();
         if hits.is_empty() {

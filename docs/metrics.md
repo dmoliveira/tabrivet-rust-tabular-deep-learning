@@ -45,6 +45,12 @@ swap places when you change the metric](robust.md#compare-the-same-validation-ro
 19 were caught. That’s **59.4% precision** and **79.2% recall**.
 [Compare the two rules](decisions.md) or [read a confusion matrix](classification.md).
 
+**Why can a probability of 1 still have a cost?** For a positive example
+with a logit of 40, the displayed probability rounds to 1. Scoring the
+logit directly preserves a log loss of about 4.25 × 10⁻¹⁸. At 50, the
+loss falls to about 1.93 × 10⁻²². A rounded probability alone cannot
+recover that difference.
+
 **Try it:** [Follow the health desk](news.md#follow-one-desk) in June.
 Switch from actual topics to predictions. The number correct stays
 at 4,578. Why does the denominator change?

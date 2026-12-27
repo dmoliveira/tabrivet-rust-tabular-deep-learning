@@ -82,6 +82,15 @@ pub(super) fn loss(network: f64, weight: f64, votes: u32, k: usize) -> Option<f6
     if votes == 0 {
         return Some(a);
     }
+    // Near probability one, sum the two error probabilities instead. This
+    // preserves a confident network's contribution even for unanimous votes.
+    if network < std::f64::consts::LN_2 {
+        let miss =
+            weight * ((k - votes as usize) as f64 / k as f64) - (1. - weight) * (-network).exp_m1();
+        if miss < 0.5 {
+            return Some(-(-miss).ln_1p());
+        }
+    }
     let b = -weight.ln() - (f64::from(votes) / k as f64).ln();
     Some((a.min(b) - (-(a - b).abs()).exp().ln_1p()).max(0.))
 }
@@ -109,7 +118,7 @@ impl NeighborClassifier<'_> {
                     let raw = metrics::class_logits(logits, &mut binary);
                     let best = scores.network_class;
                     let gap = f64::from(raw[best]) - f64::from(raw[actual]);
-                    let direct = gap + scores.sum.ln();
+                    let direct = gap + scores.tail.ln_1p();
                     let mixed = if scores.neighbors == 0 {
                         Some(direct)
                     } else {

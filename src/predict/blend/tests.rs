@@ -19,6 +19,19 @@ fn extreme_logits_keep_finite_loss_unless_votes_exclude_the_truth() {
 }
 
 #[test]
+fn confident_network_keeps_small_losses_when_neighbors_agree() {
+    let mut row = Scores::new(2);
+    row.update(&[40.], &[1], &[(0, 1.)], 0.5);
+    let direct = row.tail.ln_1p();
+    assert!((direct / 4.248354255291589e-18 - 1.).abs() < 1e-14);
+    for w in [0.25, 0.5, 0.75] {
+        let expected = (1. - w) * direct;
+        let actual = loss(direct, w, 3, 3).unwrap();
+        assert!((actual / expected - 1.).abs() < 1e-14, "{actual}");
+    }
+}
+
+#[test]
 fn all_256_classes_and_65536_votes_fit_without_wrapping() {
     let mut row = Scores::new(256);
     row.update(&[0.; 256], &[255], &vec![(0, 1.); 65_536], 0.5);
