@@ -1,5 +1,6 @@
 //! Two bounded scans: count exact IDs, then route rows to one of two files.
 mod binary;
+mod linked;
 use super::{FoldSize, Group, GroupFolds};
 use crate::{
     Config,
@@ -12,6 +13,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 pub use binary::{BinaryCoverage, BinaryPlan, ClassCounts};
 use csv::Writer;
+pub use linked::{LinkAudit, LinkedPlan, MissingLink};
 use serde::Serialize;
 use std::{
     collections::BTreeMap,

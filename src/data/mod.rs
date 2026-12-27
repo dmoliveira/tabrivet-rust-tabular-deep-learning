@@ -49,8 +49,8 @@ pub use describe::{
 pub(crate) use folds::GroupCounts;
 pub use folds::{
     BinaryCoverage, BinaryPlan, ClassCounts, CsvFolds, CsvTimeFolds, FoldSize, FoldSummary,
-    GroupFolds, LabelAudit, LabelCounts, LabelReport, LabelWindow, TimeAxis, TimeOrder, TimeSplit,
-    TimeSummary, TimeWindow,
+    GroupFolds, LabelAudit, LabelCounts, LabelReport, LabelWindow, LinkAudit, LinkedPlan,
+    MissingLink, TimeAxis, TimeOrder, TimeSplit, TimeSummary, TimeWindow,
 };
 pub(crate) use groups::{GroupBatch, GroupIndex, grouped_batches};
 pub use order::BatchPreview;

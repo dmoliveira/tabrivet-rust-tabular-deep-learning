@@ -387,6 +387,23 @@ Remaining groups go to the lightest fold, largest first. This guarantees
 support without imposing a hard size limit. Inspect actual sizes, especially
 when one group dominates. The default size-only planner stays unchanged.
 
+### When records share several IDs
+
+If a new lab must also use unseen instruments, splitting by the exact
+`(lab, instrument)` pair can still leak both IDs. Call
+`plan.audit_links(&["instrument"], MissingLink::Reject)?` to count split
+instruments and every affected row. The audit returns no ID values.
+`CsvFolds::from_linked_csv(path, "lab", &["instrument"], MissingLink::Reject, 4, 42)?`
+joins labs that share an instrument, including indirect links. Its `plan`
+routes whole components and checks the source fingerprint again at write time.
+Each column has its own namespace. `MissingLink::Ignore` skips empty
+secondary cells; a primary ID is mandatory.
+
+Check `components` and `largest_component` before fitting. Fold summaries
+count primary groups. The index holds up to 262,144 distinct namespaced
+keys and 16 MiB of key text. Memory grows with the keys and their text;
+repeated rows increase component size without adding edges to storage.
+
 `CsvFolds::from_csv` accepts an ordinary table. Already have the counts?
 Use `data::GroupFolds::from_counts` and look up each ID with `fold`.
 The plan stores one entry per ID. It puts the largest group first, then
