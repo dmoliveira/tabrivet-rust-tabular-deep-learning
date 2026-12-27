@@ -109,8 +109,7 @@ impl<W: Write> NumericWriter<W> {
 #[cfg(feature = "train")]
 pub(crate) struct FoldWriter<W> {
     csv: NumericWriter<W>,
-    transform: crate::TargetTransform,
-    task: Task,
+    schema: Schema,
     probabilities: Vec<f64>,
 }
 
@@ -121,8 +120,7 @@ impl<W: Write> FoldWriter<W> {
         Ok(Self {
             probabilities: Vec::with_capacity(csv.classes),
             csv,
-            task: schema.task,
-            transform: schema.target_transform,
+            schema: schema.clone(),
         })
     }
 
@@ -132,6 +130,7 @@ impl<W: Write> FoldWriter<W> {
         fold: usize,
         target: crate::data::Scale,
         logits: &[f32],
+        offset: Option<f64>,
     ) -> Result<()> {
         // At most 20 digits for the record, four for the fold and two commas.
         self.csv.make_room(26)?;
@@ -144,14 +143,14 @@ impl<W: Write> FoldWriter<W> {
             .bytes
             .extend_from_slice(number.format(fold).as_bytes());
         self.csv.bytes.push(b',');
-        if self.task.is_classification() {
+        if self.schema.task.is_classification() {
             let label = crate::metrics::softmax_into(logits, 1., &mut self.probabilities);
             self.csv.class(label, &self.probabilities)
         } else {
-            self.csv.scalar(
-                self.transform
-                    .inverse(crate::metrics::scalar(self.task, target, logits[0]))?,
-            )
+            self.csv.scalar(self.schema.restore_output(
+                crate::metrics::scalar(self.schema.task, target, logits[0]),
+                offset,
+            )?)
         }
     }
 

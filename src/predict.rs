@@ -267,7 +267,7 @@ impl Predictor {
         categories: &[Option<&str>],
     ) -> Result<Prediction> {
         self.profile
-            .output(self.predict_at(Row::new(values, categories), 1.)?)
+            .output(self.predict_at(Row::new(values, categories), 1.)?, None)
     }
 
     fn compact(&self) -> Option<&row::RowNetwork> {
@@ -862,14 +862,22 @@ impl Predictor {
                 (group, item),
                 k,
                 |batch| {
-                    let means = self.profile.outputs_in_target_units(
-                        self.shared_means(row::Inputs::Dense(&batch.x), 1.)?,
-                    )?;
-                    Ok(means.into_iter().map(|mean| match mean {
-                        Prediction::Regression { prediction } => prediction,
-                        Prediction::Classification { probabilities, .. } => probabilities[1],
-                        Prediction::Ranking { .. } => unreachable!("shared ranking is unsupported"),
-                    }))
+                    let means = self.shared_means(row::Inputs::Dense(&batch.x), 1.)?;
+                    means
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, mean)| {
+                            Ok(match self.profile.output(mean, batch.initial(i))? {
+                                Prediction::Regression { prediction } => prediction,
+                                Prediction::Classification { probabilities, .. } => {
+                                    probabilities[1]
+                                }
+                                Prediction::Ranking { .. } => {
+                                    unreachable!("shared ranking is unsupported")
+                                }
+                            })
+                        })
+                        .collect::<Result<Vec<_>>>()
                 },
             );
         }
@@ -885,13 +893,13 @@ impl Predictor {
                 self.net
                     .logits(batch)?
                     .into_iter()
-                    .map(move |z| match task {
+                    .enumerate()
+                    .map(move |(i, z)| match task {
                         Task::Binary => Ok(1. / (1. + (-f64::from(z)).exp())),
-                        _ => self
-                            .profile
-                            .schema
-                            .target_transform
-                            .inverse(metrics::scalar(task, self.profile.target, z)),
+                        _ => self.profile.schema.restore_output(
+                            metrics::scalar(task, self.profile.target, z),
+                            batch.initial(i),
+                        ),
                     })
                     .collect::<Result<Vec<_>>>()
             },
@@ -918,12 +926,11 @@ impl Predictor {
             let mut writer = numeric::NumericWriter::new(file, &self.profile.schema)?;
             let rows = data::batches(input, &self.profile, false, batch_size, |batch| {
                 let raw = self.net.logits(batch)?;
-                for logits in raw.chunks_exact(self.profile.schema.outputs()) {
-                    writer.prediction(&self.profile.output(metrics::decode_at(
-                        &self.profile,
-                        logits,
-                        scale,
-                    ))?)?;
+                for (i, logits) in raw.chunks_exact(self.profile.schema.outputs()).enumerate() {
+                    writer.prediction(&self.profile.output(
+                        metrics::decode_at(&self.profile, logits, scale),
+                        batch.initial(i),
+                    )?)?;
                 }
                 Ok(())
             })?;

@@ -70,11 +70,14 @@ fn sample(
     let mut sample = data::Batch::default();
     let mut seen = 0u64;
     data::batches(path, profile, true, size, |batch| {
-        for (x, &y) in batch.x.chunks_exact(width).zip(&batch.y) {
+        for (i, (x, &y)) in batch.x.chunks_exact(width).zip(&batch.y).enumerate() {
             seen += 1;
             if sample.y.len() < limit {
                 sample.x.extend_from_slice(x);
                 sample.y.push(y);
+                if let Some(&offset) = batch.offsets.get(i) {
+                    sample.offsets.push(offset);
+                }
             } else {
                 let index = rng.random_range(0..seen);
                 if index < limit as u64 {
@@ -82,6 +85,9 @@ fn sample(
                     let start = index * width;
                     sample.x[start..start + width].copy_from_slice(x);
                     sample.y[index] = y;
+                    if let Some(&offset) = batch.offsets.get(i) {
+                        sample.offsets[index] = offset;
+                    }
                 }
             }
         }
@@ -241,7 +247,7 @@ impl Scorer<'_> {
                     rank.original.extend_from_slice(&fresh);
                     &fresh
                 };
-                stats.add_rows(self.profile, labels, groups, scores)?;
+                stats.add_rows(self.profile, labels, groups, &[], scores)?;
                 continue;
             }
             let x = if let Some((cols, order)) = change {
@@ -257,7 +263,8 @@ impl Scorer<'_> {
             } else {
                 input
             };
-            stats.score_rows(self.net, self.profile, x, labels, groups)?;
+            let offsets = block.offsets.get(start..end).unwrap_or_default();
+            stats.score_rows(self.net, self.profile, x, labels, groups, offsets)?;
         }
         Ok(())
     }
@@ -362,7 +369,7 @@ fn measure(
         "sample_rows cannot split ranking queries"
     );
     let width = profile.inputs();
-    let max = (MAX_BATCH_BYTES / 4 / (width + 1)).min(65_536);
+    let max = (MAX_BATCH_BYTES / 4 / (width + 1 + profile.offset_words())).min(65_536);
     let limit = sample_rows.unwrap_or(max);
     ensure!(
         (2..=max).contains(&limit),

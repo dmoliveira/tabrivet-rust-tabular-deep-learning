@@ -425,13 +425,33 @@ impl CsvFolds {
     pub(crate) fn source_order(
         &self,
         check: impl Fn() -> Result<()>,
-        mut emit: impl FnMut(u64, usize) -> Result<()>,
+        offset: Option<&str>,
+        mut emit: impl FnMut(u64, usize, Option<f64>) -> Result<()>,
     ) -> Result<()> {
-        self.visit(
-            Rows::open(&self.path, &self.group)?,
-            check,
-            |row, fold, _| emit(row, fold),
-        )
+        let (decoder, columns) = Decoder::open_strict(&self.path, true)?;
+        let column = *columns
+            .get(&self.group)
+            .context("missing CSV group column")?;
+        let rows = Rows {
+            decoder,
+            width: columns.len(),
+            column,
+            count: 0,
+        };
+        let offset = offset
+            .map(|name| {
+                columns
+                    .get(name)
+                    .copied()
+                    .context("missing CSV offset column")
+            })
+            .transpose()?;
+        self.visit(rows, check, |row, fold, fields| {
+            let value = offset
+                .map(|i| crate::data::csv::offset_value(fields.field(i), row))
+                .transpose()?;
+            emit(row, fold, value)
+        })
     }
 
     /// Check the selection IDs against the entire plan, not just the

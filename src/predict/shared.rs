@@ -184,8 +184,8 @@ impl Predictor {
                     Some(_) => predictions(&self.net, &self.profile, inputs, member)?,
                     None => self.shared_means(inputs, scale)?,
                 };
-                for value in values {
-                    writer.prediction(&self.profile.output(value)?)?;
+                for (i, value) in values.into_iter().enumerate() {
+                    writer.prediction(&self.profile.output(value, batch.initial(i))?)?;
                 }
                 Ok(())
             })?;

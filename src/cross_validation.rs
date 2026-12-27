@@ -301,7 +301,7 @@ impl FoldOptions<'_> {
                 },
                 outer_file: "outer.csv",
             };
-            let (result, target) = evaluation.fit(&recipe, &dir, split, |_, logits| {
+            let (result, target) = evaluation.fit(&recipe, &dir, split, |_, logits, _| {
                 if let Some(export) = &mut export {
                     export.append(logits)?;
                 }

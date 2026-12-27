@@ -136,15 +136,24 @@ impl CsvTimeFolds {
                     outer_file: "test.csv",
                 };
                 let mut row = window.test.start;
-                let (result, _) = evaluation.fit(&recipe, &dir, split, |target, logits| {
-                    if let Some(out) = csv.as_mut() {
-                        for values in logits.chunks_exact(config.schema.outputs()) {
-                            row += 1;
-                            out.push(row, fold, target, values)?;
+                let (result, _) =
+                    evaluation.fit(&recipe, &dir, split, |target, logits, offsets| {
+                        if let Some(out) = csv.as_mut() {
+                            for (i, values) in
+                                logits.chunks_exact(config.schema.outputs()).enumerate()
+                            {
+                                row += 1;
+                                out.push(
+                                    row,
+                                    fold,
+                                    target,
+                                    values,
+                                    offsets.get(i).map(|o| o.initial),
+                                )?;
+                            }
                         }
-                    }
-                    Ok(())
-                })?;
+                        Ok(())
+                    })?;
                 ensure!(
                     csv.is_none() || row == window.test.end,
                     "incorrect test prediction count"

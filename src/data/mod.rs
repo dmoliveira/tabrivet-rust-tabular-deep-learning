@@ -156,10 +156,14 @@ impl Profile {
     pub(crate) fn validate_batch(&self, size: usize) -> Result<()> {
         self.model.validate_batch(&self.schema, size)?;
         ensure!(
-            size * (self.inputs() + 1) <= MAX_BATCH_BYTES / 4,
+            size * (self.inputs() + 1 + self.offset_words()) <= MAX_BATCH_BYTES / 4,
             "encoded batch exceeds 64 MiB, reduce batch_size"
         );
         Ok(())
+    }
+
+    pub(crate) fn offset_words(&self) -> usize {
+        usize::from(self.schema.offset_column.is_some()) * size_of::<Offset>() / size_of::<f32>()
     }
 
     /// Convert a Huber cutoff using this profile's training divisor. A
@@ -206,6 +210,9 @@ impl Profile {
             settings.batch_bytes(self.inputs()) <= MAX_BATCH_BYTES,
             "encoded batch exceeds 64 MiB, reduce batch_size"
         );
+        if self.schema.offset_column.is_some() {
+            self.validate_batch(settings.batch_size)?;
+        }
         self.huber_threshold(settings)
     }
 
@@ -639,10 +646,18 @@ impl Cursor {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct Offset {
+    pub initial: f64,
+    pub actual: f64,
+}
+
 #[derive(Default)]
 pub(crate) struct Batch {
     pub x: Vec<f32>,
     pub y: Vec<f32>,
+    /// Scoring only; training packs the already aligned difference.
+    pub offsets: Vec<Offset>,
     /// Empty when the recipe has no weight column or when scoring.
     pub weights: Vec<f32>,
     pub new_group: Vec<bool>,
@@ -650,9 +665,20 @@ pub(crate) struct Batch {
 }
 
 impl Batch {
+    pub fn initial(&self, i: usize) -> Option<f64> {
+        self.offsets.get(i).map(|o| o.initial)
+    }
+
+    pub fn actual(&self, i: usize) -> f64 {
+        self.offsets
+            .get(i)
+            .map_or_else(|| f64::from(self.y[i]), |o| o.actual)
+    }
+
     fn clear(&mut self) {
         self.x.clear();
         self.y.clear();
+        self.offsets.clear();
         self.weights.clear();
         self.new_group.clear();
         self.keys.clear();
@@ -678,6 +704,9 @@ impl Batch {
 
     fn append_record(&mut self, profile: &Profile, row: &Record<'_>) -> Result<()> {
         self.append(profile, row.values, row.label)?;
+        if let Some(offset) = row.offset {
+            self.offsets.push(offset);
+        }
         if !profile.vocabularies.is_empty() {
             let start = self.x.len();
             let categories = profile.vocabularies.iter().map(|v| v.width).sum::<usize>();

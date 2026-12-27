@@ -303,8 +303,8 @@ impl Ensemble {
                     Ok(())
                 })
             } else {
-                for (&actual, prediction) in batch.y.iter().zip(self.scores(batch)?) {
-                    stats.add_regression(actual.into(), prediction);
+                for (i, prediction) in self.scores(batch)?.into_iter().enumerate() {
+                    stats.add_regression(batch.actual(i), prediction);
                 }
                 Ok(())
             }
@@ -386,9 +386,9 @@ impl Ensemble {
             }
             Ok(())
         })?;
-        for score in &mut sums {
+        for (i, score) in sums.iter_mut().enumerate() {
             *score /= self.hashes.len() as f64;
-            *score = profile.schema.target_transform.inverse(*score)?;
+            *score = profile.schema.restore_output(*score, batch.initial(i))?;
             ensure!(score.is_finite(), "non-finite ensemble prediction");
         }
         Ok(sums)

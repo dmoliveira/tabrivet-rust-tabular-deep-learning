@@ -100,6 +100,25 @@ error; predictions are never clipped. Interval calibration currently
 requires identity units. The transform is saved in the model schema and
 checked on warm starts and resume.
 
+## Known starting values
+
+For a meter reading, set `schema.target: end` and
+`schema.offset_column: start`. The starting reading must be known when
+making the prediction. Supply it on every row of training, validation and
+prediction CSVs. Keep it separate from features, target and weight columns.
+Only point regression with the identity transform supports offsets.
+
+TabRivet subtracts `start` from `end` in `f64` before packing the correction
+as `f32` and fitting its training scale. Shuffling moves the correction with
+its features. After unscaling and averaging, TabRivet adds the starting
+reading once. Validation, `min_delta`, exported predictions and evaluation
+use final readings, including the original target variation for R².
+
+Use `predict_with_offset(row, start)` or
+`predict_with_offsets(&[(row, start), ...])` in Rust. CSV inference
+automatically reads the saved column. Prediction methods without an
+offset argument reject these models. Interval calibration is unavailable.
+
 ## Pausing work
 
 Press **Ctrl+C** during training to request a checkpoint at the next batch

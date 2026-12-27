@@ -210,6 +210,9 @@ pub struct Schema {
     pub target_scaling: TargetScaling,
     #[serde(default, skip_serializing_if = "zero")]
     pub target_transform: TargetTransform,
+    /// Known baseline supplied separately on every row, including inference.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset_column: Option<String>,
 }
 
 // Duplicate names must not silently change the fitted encoding on reload.
@@ -257,6 +260,7 @@ impl Schema {
             quantile: None,
             target_scaling: TargetScaling::Standard,
             target_transform: TargetTransform::Identity,
+            offset_column: None,
         }
     }
 
@@ -268,6 +272,7 @@ impl Schema {
     fn columns(&self) -> impl Iterator<Item = &String> {
         std::iter::once(&self.target)
             .chain(&self.group)
+            .chain(&self.offset_column)
             .chain(&self.features)
             .chain(&self.categorical)
     }
@@ -297,6 +302,12 @@ impl Schema {
     }
 
     pub fn validate(&self) -> Result<()> {
+        ensure!(
+            self.offset_column.is_none()
+                || (self.task == Task::Regression
+                    && self.target_transform == TargetTransform::Identity),
+            "offset_column requires point regression with identity target_transform"
+        );
         ensure!(
             self.target_transform == TargetTransform::Identity || self.task == Task::Regression,
             "log1p target_transform requires point regression"
