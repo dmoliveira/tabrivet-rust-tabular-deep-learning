@@ -606,6 +606,41 @@ checkpoint_steps = 4
 }
 
 #[test]
+fn benchmark_identifies_the_loaded_fit_across_renames() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let p = dir.path();
+    fixture(p)?;
+    let bench = |model: &str| {
+        run(
+            p,
+            &["benchmark", model, "tables/val.csv", "--batch-size", "8"],
+        )
+    };
+    run(p, &["train", "tables/reg.toml", "--run", "first"])?;
+    let original = "first/best.safetensors";
+    let first = bench(original)?;
+    let predictor = Predictor::load(&p.join(original), Backend::Cpu)?;
+    assert_eq!(first["content_sha256"], predictor.content_sha256());
+    drop(predictor);
+    fs::rename(p.join(original), p.join("renamed.safetensors"))?;
+    assert_eq!(
+        bench("renamed.safetensors")?["content_sha256"],
+        first["content_sha256"]
+    );
+
+    let config = p.join("tables/reg.toml");
+    fs::write(
+        &config,
+        format!("{}\nseed = 93\n", fs::read_to_string(&config)?),
+    )?;
+    run(p, &["train", "tables/reg.toml", "--run", "second"])?;
+    let second = bench("second/best.safetensors")?;
+    assert_ne!(second["content_sha256"], first["content_sha256"]);
+    assert_eq!(second["timings"]["rows"], 14);
+    Ok(())
+}
+
+#[test]
 fn ensemble_reuses_one_tuning_trial_and_checks_member_order() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();
@@ -3021,6 +3056,7 @@ fn check_temperature(recipe: &str, version: u32) -> Result<()> {
         ],
     )?;
     assert_eq!(timed["temperature"], t.value());
+    assert_eq!(timed["content_sha256"], classifier.content_sha256());
     assert_eq!(
         timed["temperature_bytes"],
         p.join("scale.json").metadata()?.len()
