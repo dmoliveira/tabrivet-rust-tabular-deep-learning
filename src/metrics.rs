@@ -220,8 +220,19 @@ pub(crate) fn best_class<T: PartialOrd>(scores: &[T]) -> usize {
 pub(crate) fn class_stats(
     logits: &[f32],
     inverse_temperature: f64,
-    mut weight: impl FnMut(f64),
+    weight: impl FnMut(f64),
 ) -> (usize, f64, f64) {
+    let (best, max, sum, _) = class_weights(logits, inverse_temperature, weight);
+    (best, max, sum)
+}
+
+// Keep the original summation order for probabilities. The separate tail
+// retains tiny contributions even when adding them to the winner rounds to 1.
+pub(crate) fn class_weights(
+    logits: &[f32],
+    inverse_temperature: f64,
+    mut weight: impl FnMut(f64),
+) -> (usize, f64, f64, f64) {
     if let &[z] = logits {
         // The winning exponential is exactly one. Compute only the other
         // term and emit both in the same [0, z] order as a full softmax.
@@ -230,21 +241,28 @@ pub(crate) fn class_stats(
         if z > 0. {
             weight(other);
             weight(1.);
-            return (1, z, other + 1.);
+            return (1, z, other + 1., other);
         }
         weight(1.);
         weight(other);
-        return (0, 0., 1. + other);
+        return (0, 0., 1. + other, other);
     }
     let best = best_class(logits);
     let max = f64::from(logits[best]);
     let mut sum = 0.;
-    for &x in logits {
-        let w = ((f64::from(x) - max) * inverse_temperature).exp();
+    let mut tail = 0.;
+    for (i, &x) in logits.iter().enumerate() {
+        let w = if i == best {
+            1.
+        } else {
+            let w = ((f64::from(x) - max) * inverse_temperature).exp();
+            tail += w;
+            w
+        };
         weight(w);
         sum += w;
     }
-    (best, max, sum)
+    (best, max, sum, tail)
 }
 
 fn class_loss(
@@ -253,9 +271,13 @@ fn class_loss(
     inverse_temperature: f64,
     weight: impl FnMut(f64),
 ) -> (usize, f64, f64) {
-    let (best, max, sum) = class_stats(logits, inverse_temperature, weight);
+    let (best, max, sum, tail) = class_weights(logits, inverse_temperature, weight);
     let score = f64::from(class_logits(logits, &mut [0.; 2])[actual]);
-    (best, sum, (max - score) * inverse_temperature + sum.ln())
+    (
+        best,
+        sum,
+        (max - score) * inverse_temperature + tail.ln_1p(),
+    )
 }
 
 fn softmax(logits: &[f32], inverse_temperature: f64) -> (Vec<f64>, usize) {
@@ -804,6 +826,34 @@ mod tests {
         assert_eq!(p, vec![1. / 3.; 3]);
         assert_eq!(k, 0);
         Ok(())
+    }
+
+    #[test]
+    fn confident_correct_logits_keep_small_positive_losses() {
+        for (logit, expected) in [(40., 4.248354255291589e-18), (50., 1.9287498479639178e-22)] {
+            for (label, z) in [(0, -logit), (1, logit)] {
+                let (best, _, loss) = class_loss(label, &[z], 1., |_| {});
+                assert_eq!(best, label);
+                assert!(loss > 0. && (loss / expected - 1.).abs() < 1e-14, "{loss}");
+            }
+        }
+        for winner in 0..3 {
+            let mut logits = [0.; 3];
+            logits[winner] = 40.;
+            let mut weights = Vec::new();
+            let (best, sum, loss) = class_loss(winner, &logits, 1., |w| weights.push(w));
+            let expected = (2. * (-40_f64).exp()).ln_1p();
+            assert_eq!(best, winner);
+            assert!(loss > 0. && (loss / expected - 1.).abs() < 1e-14, "{loss}");
+            assert_eq!(weights[winner], 1.);
+            assert_eq!(weights.iter().sum::<f64>(), sum);
+            assert_eq!(
+                class_loss(winner, &logits, 0.5, |_| {}).2,
+                (2. * (-20_f64).exp()).ln_1p()
+            );
+        }
+        assert_eq!(class_loss(1, &[-1000.], 1., |_| {}).2, 1000.);
+        assert_eq!(class_loss(0, &[1000.], 1., |_| {}).2, 1000.);
     }
 
     #[test]

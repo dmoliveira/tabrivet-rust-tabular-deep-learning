@@ -404,14 +404,7 @@ function dashboard({passes, splits}) {
       window.prompt("Copy this comparison link", url.href);
     }
   };
-  const csv = ["pass,revision,split,engine,metric,mean_score,fit_s,cpu_s,fit_mib,single_p95_us,batch64_p95_us,serve_mib,probe_outside_tolerance"];
-  for (const p of passes) for (const s of splits) for (const e of ["native", "tree", "linear"]) {
-    const r = p.results[s.id][e];
-    csv.push([p.id, p.revision, s.name, {native: "TabRivet", tree: "XGBoost", linear: "scikit-learn"}[e],
-      s.metric, r.score, r.fit, r.cpu, r.train, r.single, r.batch, r.serve, r.probe].join(","));
-  }
-  $("csv").href = URL.createObjectURL(new Blob([csv.join("\r\n") + "\r\n"], {type: "text/csv;charset=utf-8"}));
-  $("csv").hidden = $("status").hidden = true;
+  $("status").hidden = true;
   $("dashboard").hidden = false;
   render();
   new ResizeObserver(() => { if (metric !== "score") draw(); }).observe($("ranked"));

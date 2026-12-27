@@ -1147,6 +1147,7 @@ fn assess(command: Assessment) -> Result<()> {
             let mut result = json!({
                 "engine": if cfg!(feature = "torch") { "torch" } else { "rust" },
                 "device": s.device.resolve()?, "threads": s.threads,
+                "content_sha256": predictor.content_sha256(),
                 "model_bytes": s.model.metadata()?.len(), "load_us": load_us,
                 "timings": timings
             });

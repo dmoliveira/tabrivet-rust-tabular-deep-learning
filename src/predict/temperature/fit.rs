@@ -150,21 +150,29 @@ impl Objective {
             self.reported -= 1e-15_f64.ln();
             return;
         }
-        let max = scores.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        let (mut sum, mut first, mut second) = (0., 0., 0.);
-        for &z in scores {
+        let best = crate::metrics::best_class(scores);
+        let max = scores[best];
+        let (mut sum, mut tail, mut first, mut second) = (0., 0., 0., 0.);
+        for (i, &z) in scores.iter().enumerate() {
+            // Omit exactly one winner, even for ties. Keep the ordinary sum
+            // for probabilities and derivatives in their original order.
+            if i == best {
+                sum += 1.;
+                continue;
+            }
             if z == f64::NEG_INFINITY {
                 continue;
             }
             let gap = max - z;
             let weight = (-beta * gap).exp();
+            tail += weight;
             sum += weight;
             first += weight * gap;
             second += weight * gap * gap;
         }
         let actual = max - scores[label];
         let mean = first / sum;
-        self.loss += beta * actual + sum.ln();
+        self.loss += beta * actual + tail.ln_1p();
         if shared {
             self.reported -= ((-beta * actual).exp() / sum).max(1e-15).ln();
         }
@@ -232,6 +240,19 @@ fn minimize(
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn confident_correct_predictions_can_still_improve_at_lower_temperature() -> Result<()> {
+        let mut scores = Scores::new(1, 10);
+        scores.push(0, &[-40.])?;
+        scores.push(1, &[40.])?;
+        let (temperature, fit) = scores.fit(2)?;
+        let loss = |t: f64| (-40. / t).exp().ln_1p();
+        assert!((fit.log_loss_before / loss(1.) - 1.).abs() < 1e-14);
+        assert_eq!(temperature, MIN);
+        assert!((fit.log_loss_after / loss(temperature) - 1.).abs() < 1e-14);
+        Ok(())
+    }
 
     #[test]
     fn known_binary_optimum_and_both_bounds() -> Result<()> {

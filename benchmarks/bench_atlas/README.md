@@ -129,7 +129,7 @@ from TabRivet with a sibling checkout:
 ```sh
 export BENCH_ATLAS="$(cd ../BenchAtlas && pwd)"
 export TABRIVET_DATA_ROOT="${TABRIVET_DATA_ROOT:-$BENCH_ATLAS/data}"
-mkdir -p "$TABRIVET_DATA_ROOT"
+test -d "$TABRIVET_DATA_ROOT" || { echo "Check the dataset drive" >&2; exit 1; }
 make -C "$BENCH_ATLAS" download ID=bike DATA_DIR="$TABRIVET_DATA_ROOT"
 make -C "$BENCH_ATLAS" verify ID=bike DATA_DIR="$TABRIVET_DATA_ROOT"
 make -C "$BENCH_ATLAS" prepare ID=bike DATA_DIR="$TABRIVET_DATA_ROOT"
@@ -150,7 +150,18 @@ matched local receipts. The inventory also checked 13 sample outputs,
 duplicate row IDs within a split, shared IDs or groups across splits,
 and unaccounted files.
 
-The [inventory](inventory.py) hashes each file through a 256 KiB buffer.
+For `inventory.py` and `samples.py`, `--data` takes precedence over
+`TABRIVET_DATA_ROOT`. Both accept `--data '@data/'`. With neither setting
+they use the checkout’s `data/` directory. A missing configured directory
+stops the check. If the TabRivet recipes and Bench Atlas use separate
+caches, pass the Atlas cache explicitly.
+
+The [inventory](inventory.py) hashes large CSVs through a 256 KiB buffer.
+It reads ID and group files in 64 KiB blocks, finishing the current line
+before hashing and checking the rows. This takes six opens for two CSVs
+with ID and group files, down from ten with separate hash and row checks.
+It counts all three file types in a single directory walk. A macOS `._` file counts as
+metadata only when its AppleDouble header and matching data file are present.
 It checks one dataset at a time, using one byte per row to track split
 membership. All 1,199,793 prepared IDs fit their dataset's row range.
 The largest membership array is 581,012 bytes for Forest Cover. Signed

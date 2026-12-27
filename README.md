@@ -1264,6 +1264,9 @@ All 1,362 supervised fits reproduced the original predictions. Choose one of
 passes. [What we learned](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmark-progress.html)
 explains which savings held up when we alternated the old and new implementations.
 
+[Download all engine results (CSV)](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmarks/tabrivet-main-splits.csv)
+· [Chart data (JSON)](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmarks/progress.json)
+
 [![Median peak RAM before and after changes to M5 evaluation, Fashion-MNIST preparation and the HIGGS online classifier](docs/assets/atlas-memory.svg)](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/benchmark-progress.html)
 
 [Pick a dataset, score and seed](https://dmoliveira.github.io/tabrivet-rust-tabular-deep-learning/bench-atlas.html)

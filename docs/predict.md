@@ -419,9 +419,16 @@ run with millions of calls.
 For large tables, try `--batch-size 1024 --threads 4` and compare with one
 thread. Use the same data and batch size in both runs.
 
+**Which fit ran?** Compare the top-level `content_sha256` with
+`tabrivet inspect` for the model. The benchmark reuses the identity
+verified at load time, including preprocessing. Renaming the file keeps
+that identity. Use a whole-file checksum separately if you need to verify
+the exact bytes of a transfer.
+
 For `benchmark --temperature file.json`, `load_us` includes loading and
 checking the JSON. `temperature_bytes` gives its size separately. Each
-timed call includes decoding the adjusted probabilities.
+timed call includes decoding the adjusted probabilities. Keep the
+temperature value alongside the model hash when comparing results.
 
 **Peak RAM ↓**: `timings.peak_rss_mib` includes the loaded model, CSV
 buffers and timing samples. `timings.peak_rss_bytes` is the exact counter;

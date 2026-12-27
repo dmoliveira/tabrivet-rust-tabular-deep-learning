@@ -8,6 +8,12 @@ another just 61? Start with one dataset, then check the stage that changed.
 choose a comparison and select a point on the chart. **Copy link** keeps
 the split, measure, reference and pass.
 
+**Download the measurements:** [All engine results (CSV)](benchmarks/tabrivet-main-splits.csv)
+or [chart data (JSON)](benchmarks/progress.json). The CSV has one row per
+pass, main split and engine. Scores are means across seeds. Costs are
+medians: seconds for training, MiB for peak memory and microseconds for
+p95 latency. Empty `cpu_s` cells mean the pass did not record CPU time.
+
 ## Why did the running time change?
 
 In pass 004 the 58 successful jobs took **82.4 minutes**. In 006 they
