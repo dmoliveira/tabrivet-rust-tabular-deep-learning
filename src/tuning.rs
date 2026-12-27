@@ -94,7 +94,8 @@ pub struct SeedResult {
     /// Total passes, including any spent waiting for another improvement.
     pub completed_epochs: u32,
     pub score: f64,
-    /// All validation metrics at this seed's selected epoch, in target units.
+    /// Validation metrics at the selected epoch. Log fits use unscaled log
+    /// units; known-offset fits use final readings.
     pub metrics: crate::metrics::Metrics,
     /// Time in the invocation that finished this fit, excluding input preflight.
     /// Reusing a fit preserves its original measurement.

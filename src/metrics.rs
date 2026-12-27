@@ -134,8 +134,9 @@ impl Metrics {
         }
     }
 
-    /// Lower is better for checkpoint selection: RMSE in original units,
-    /// mean Poisson deviance, pinball loss, `1 - NDCG@10` or log loss.
+    /// Default task loss: RMSE in the reported units, mean Poisson deviance,
+    /// pinball loss, `1 - NDCG@10` or log loss. Binary ROC selection instead
+    /// minimizes `1 - roc_auc`, leaving the reported log loss intact.
     pub fn score(&self) -> f64 {
         match *self {
             Self::Regression { rmse, .. } => rmse,
@@ -700,7 +701,7 @@ pub(crate) fn evaluate(
 #[derive(Debug, Serialize)]
 pub struct Importance {
     pub baseline: Metrics,
-    /// Sorted by decreasing change in the loss used to select a checkpoint.
+    /// Sorted by decreasing change in the public evaluation loss.
     pub features: Vec<Effect>,
 }
 

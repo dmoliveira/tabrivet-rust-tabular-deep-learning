@@ -85,6 +85,30 @@ fn log_recipe_matches_external_transform_and_serves_amounts() -> Result<()> {
                 number(&direct.predict(&x[i])?).exp_m1()
             );
         }
+        // Different fits give different logs. Check the independent
+        // ensemble in addition to the jointly trained shared model below.
+        let mut other = c.clone();
+        other.training.seed += 1;
+        let second = train::train(
+            &other,
+            &p.join(format!("second{m}")),
+            None,
+            Options::default(),
+        )?
+        .best_model
+        .unwrap();
+        let second_logs = Predictor::load(&second, Backend::Cpu)?.predict_log1p_batch(&rows)?;
+        assert_ne!(second_logs, logs);
+        let files = [&file, &second];
+        for ensemble in [Ensemble::load(&files)?, Ensemble::stream(&files)?] {
+            let served = ensemble.predict_mixed_batch(&rows)?;
+            for i in 0..3 {
+                assert_eq!(
+                    number(&served[i]),
+                    ((logs[i] + second_logs[i]) / 2.).exp_m1()
+                );
+            }
+        }
         for batch in [1, 3] {
             let output = p.join(format!("out{m}-{batch}"));
             let reference = p.join(format!("external{m}-{batch}"));
