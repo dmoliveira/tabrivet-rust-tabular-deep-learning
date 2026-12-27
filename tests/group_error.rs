@@ -59,30 +59,55 @@ fn compare_interleaved_groups_to_two_pass_reference() -> Result<()> {
                         ((weights / 3_i32.pow(i as u32)) % 3) as f64,
                     )
                 });
-                let mut s = GroupedRegressionScores::new(2)?;
-                let (mut mass, mut total) = ([0.; 2], [0.; 2]);
-                for (g, e, w) in rows {
-                    s.push(g, 0., e, w)?;
-                    mass[g] += w;
-                    total[g] += w * e;
-                }
-                let r = s.finish()?;
-                let (mut b, mut v) = (0., 0.);
-                for (g, e, w) in rows {
-                    if w > 0. {
-                        let mean = total[g] / mass[g];
-                        b += w * mean.powi(2);
-                        v += w * (e - mean).powi(2);
+                for rows in [rows, [rows[3], rows[2], rows[1], rows[0]]] {
+                    let mut s = GroupedRegressionScores::new(2)?;
+                    let mut plain = WeightedScores::regression();
+                    let (mut mass, mut total) = ([0.; 2], [0.; 2]);
+                    for (g, e, w) in rows {
+                        s.push(g, 0., e, w)?;
+                        plain.push(0., e, w)?;
+                        mass[g] += w;
+                        total[g] += w * e;
                     }
+                    let r = s.finish()?;
+                    assert_eq!(r.overall, plain.finish()?);
+                    let (mut b, mut v) = (0., 0.);
+                    for (g, e, w) in rows {
+                        if w > 0. {
+                            let mean = total[g] / mass[g];
+                            b += w * mean.powi(2);
+                            v += w * (e - mean).powi(2);
+                        }
+                    }
+                    assert!((r.bias_rms - (b / r.overall.weight_sum).sqrt()).abs() < 1e-12);
+                    assert!((r.within_group_rms - (v / r.overall.weight_sum).sqrt()).abs() < 1e-12);
+                    assert!(
+                        (r.overall.metrics.score() - r.bias_rms.hypot(r.within_group_rms)).abs()
+                            < 1e-12
+                    );
                 }
-                assert!((r.bias_rms - (b / r.overall.weight_sum).sqrt()).abs() < 1e-12);
-                assert!((r.within_group_rms - (v / r.overall.weight_sum).sqrt()).abs() < 1e-12);
-                assert!(
-                    (r.overall.metrics.score() - r.bias_rms.hypot(r.within_group_rms)).abs()
-                        < 1e-12
-                );
             }
         }
     }
+    Ok(())
+}
+
+#[test]
+fn concentrated_weights_and_opposite_extremes_are_order_safe() -> Result<()> {
+    for pair in [[(0., 1e6), (2., 1e-6)], [(2., 1e-6), (0., 1e6)]] {
+        let mut s = GroupedRegressionScores::new(1)?;
+        for (e, w) in pair {
+            s.push("g", 0., e, w)?;
+        }
+        let r = s.finish()?;
+        assert!((r.bias_rms * (1e6 + 1e-6) / 2e-6 - 1.).abs() < 1e-12);
+        assert!((r.within_group_rms * (1e6 + 1e-6) / 2. - 1.).abs() < 1e-12);
+    }
+    let mut s = GroupedRegressionScores::new(1)?;
+    s.push(1, 0., 1e308, 1e-6)?;
+    assert!(s.push(1, 0., -1e308, 1e-6).is_err());
+    let r = s.finish()?;
+    assert_eq!(r.overall.positive_rows, 1);
+    assert_eq!(r.within_group_rms, 0.);
     Ok(())
 }

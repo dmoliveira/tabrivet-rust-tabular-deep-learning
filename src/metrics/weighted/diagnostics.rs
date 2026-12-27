@@ -127,6 +127,30 @@ pub struct GroupedRegressionReport {
 struct Residual {
     mass: Sum,
     error: Axis,
+    // The centered axis preserves tiny spreads around a large offset. Store
+    // a separate scaled first moment so a large final weight cannot cancel
+    // almost all of the origin when recovering a mean near zero.
+    scale: f64,
+    signed: Sum,
+}
+
+impl Residual {
+    fn update(&mut self, error: f64, weight: f64, within: &mut Squares) -> Result<()> {
+        let mass = self.mass.value;
+        let delta = self.error.update(error, mass, weight)?;
+        self.mass.add(weight);
+        within.add(delta, weight * (mass / self.mass.value));
+        if error.abs() > self.scale {
+            let factor = self.scale / error.abs();
+            self.signed.value *= factor;
+            self.signed.correction *= factor;
+            self.scale = error.abs();
+        }
+        if self.scale > 0. {
+            self.signed.add(weight * (error / self.scale));
+        }
+        Ok(())
+    }
 }
 
 /// Stream interleaved groups across batches using one summary per distinct
@@ -160,10 +184,7 @@ impl<K: Ord> GroupedRegressionScores<K> {
         let mut next = previous.copied().unwrap_or_default();
         let mut within = self.within;
         if weight > 0. {
-            let mass = next.mass.value;
-            let delta = next.error.update(prediction - actual, mass, weight)?;
-            next.mass.add(weight);
-            within.add(delta, weight * (mass / next.mass.value));
+            next.update(prediction - actual, weight, &mut within)?;
         }
         self.scores.push(actual, prediction, weight)?;
         self.groups.insert(group, next);
@@ -177,7 +198,7 @@ impl<K: Ord> GroupedRegressionScores<K> {
         let mut bias = Squares::default();
         let mut contributing_groups = 0;
         for group in self.groups.values().filter(|g| g.mass.value > 0.) {
-            let mean = group.error.origin + group.error.mean;
+            let mean = group.scale * (group.signed.value / group.mass.value).clamp(-1., 1.);
             ensure!(mean.is_finite(), "group residual mean overflow");
             bias.add(mean, group.mass.value);
             contributing_groups += 1;

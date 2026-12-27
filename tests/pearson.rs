@@ -59,6 +59,19 @@ fn pooling_includes_between_fold_variation() -> Result<()> {
 
 #[test]
 fn correlation_preserves_small_spreads_and_split_weights() -> Result<()> {
+    for w in [1e-6, 1., 3e5] {
+        let rows = [(-1., 1., w), (0., 0., 2. * w), (1., 1., 3. * w)];
+        for order in [
+            [0, 1, 2],
+            [0, 2, 1],
+            [1, 0, 2],
+            [1, 2, 0],
+            [2, 1, 0],
+            [2, 0, 1],
+        ] {
+            assert!((score(&order.map(|i| rows[i]))?.unwrap() - 1. / 10_f64.sqrt()).abs() < 1e-13);
+        }
+    }
     for (base, unit) in [
         (2f64.powi(48), 1.),
         (0., 2f64.powi(-600)),
