@@ -213,6 +213,14 @@ mail.push_probabilities(1, &[0.6, 0.4], 3.)?;
 println!("{:?}", mail.finish()?.metrics); // accuracy = 0.25
 ```
 
+`RegressionScores::new()` accepts the same `push(actual, prediction, weight)`
+calls. `finish()?.overall` gives the ordinary report and `pearson` gives
+signed weighted Pearson correlation, or `None` when either series is
+constant on positive-weight rows. The accumulator uses constant space.
+For pooled out-of-fold correlation, feed every held prediction to one
+accumulator. Two folds with targets `[0, 1]` and `[10, 11]` and predictions
+`[10, 11]` and `[0, 1]` each have correlation +1. Pooled, it is −99/101.
+
 Use `WeightedScores::poisson()` for rates or
 `WeightedScores::quantile(0.9)?` for p90. For raw classifier outputs,
 `push_logits` accepts one binary class-1 logit or a multiclass slice.

@@ -213,8 +213,8 @@ pub use metrics::{
     EqualGroupReport, GroupedClassificationReport, GroupedClassificationScores,
     GroupedPermutationImportance, Metrics, PermutationEffect, PermutationGroupEffect,
     PermutationImportance, PermutationOptions, Prediction, PredictionColumns, PredictionCsv,
-    PredictionCsvReport, ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy, WeightedReport,
-    WeightedScores,
+    PredictionCsvReport, RegressionReport, RegressionScores, ReviewAtPercent, ReviewReport,
+    ReviewTie, TopKAccuracy, WeightedReport, WeightedScores,
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, ClassSession,

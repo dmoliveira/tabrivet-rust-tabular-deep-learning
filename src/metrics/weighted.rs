@@ -1,5 +1,7 @@
 //! Global row weights for evaluation, independent of optimizer batches.
 mod csv;
+mod diagnostics;
+pub use diagnostics::{RegressionReport, RegressionScores};
 mod numeric;
 #[cfg(test)]
 mod tests;
