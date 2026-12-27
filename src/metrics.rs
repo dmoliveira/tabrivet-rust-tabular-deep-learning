@@ -22,9 +22,9 @@ pub use permutation::{
 pub(crate) use permutation::{grouped_permutation_importance, permutation_importance};
 pub(crate) use report::classification_report;
 pub use report::{
-    ClassMetrics, ClassificationGroup, ClassificationOptions, ClassificationReport,
-    ClassificationScores, ConfidenceBin, GroupedClassificationReport, GroupedClassificationScores,
-    PositiveBin, PositiveReliability, TopKAccuracy,
+    ClassCurve, ClassMetrics, ClassificationGroup, ClassificationOptions, ClassificationReport,
+    ClassificationScores, ConfidenceBin, CurveMean, GroupedClassificationReport,
+    GroupedClassificationScores, OneVsRest, PositiveBin, PositiveReliability, TopKAccuracy,
 };
 pub use review::{ReviewAtPercent, ReviewReport, ReviewTie};
 use serde::{Deserialize, Serialize};

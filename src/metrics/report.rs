@@ -1,6 +1,8 @@
 //! Optional classifier diagnostics. The training loop only uses the summary
 //! reducer, so it never sorts validation scores or opens temporary files.
 mod grouped;
+mod ovr;
+pub use ovr::{ClassCurve, CurveMean, OneVsRest};
 mod positive;
 pub use positive::{PositiveBin, PositiveReliability};
 mod values;
@@ -18,6 +20,10 @@ use values::Values;
 pub struct ClassificationOptions<'a> {
     pub review_percent: &'a [u8],
     pub positive_reliability: bool,
+    /// Requested multiclass columns, in report order. Empty disables sorting.
+    pub one_vs_rest: &'a [usize],
+    /// Fail if a requested ROC AUC or AP is undefined.
+    pub strict_curves: bool,
 }
 
 /// Per-class scores, ordered by the saved label ID.
@@ -82,6 +88,8 @@ pub struct ClassificationReport {
     /// Calibration of class 1, independently of which class won.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub positive_reliability: Option<PositiveReliability>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub one_vs_rest: Option<OneVsRest>,
 }
 
 #[derive(Default)]
@@ -146,6 +154,7 @@ pub struct ClassificationScores {
     groups: Vec<Totals>,
     weights: Vec<f64>,
     scores: Option<curves::Ranking>,
+    ovr: Option<Box<ovr::Tracker>>,
     review_percent: Vec<u8>,
 }
 
@@ -172,6 +181,7 @@ impl ClassificationScores {
                 Vec::with_capacity(classes)
             },
             scores: None,
+            ovr: None,
             review_percent: vec![],
         })
     }
@@ -181,7 +191,25 @@ impl ClassificationScores {
         if options.positive_reliability {
             scores = scores.with_positive_reliability()?;
         }
+        if !options.one_vs_rest.is_empty() || options.strict_curves {
+            scores = scores.with_one_vs_rest(options.one_vs_rest, options.strict_curves)?;
+        }
         Ok(scores)
+    }
+
+    /// Request exact one-vs-rest curves before adding rows. A single 8 MiB
+    /// buffer spills after 524,288 scored entries across all requested classes.
+    pub fn with_one_vs_rest(mut self, classes: &[usize], strict: bool) -> Result<Self> {
+        ensure!(
+            self.input.is_none(),
+            "enable one-vs-rest curves before scoring"
+        );
+        self.ovr = Some(Box::new(ovr::Tracker::new(
+            self.overall.ranks.len(),
+            classes,
+            strict,
+        )?));
+        Ok(self)
     }
 
     /// Track the class-1 probability used by the Brier score. Enable before
@@ -404,6 +432,9 @@ impl ClassificationScores {
         }
 
         let row = values.multiclass(actual, &mut self.weights);
+        if let Some(curves) = &mut self.ovr {
+            curves.push(actual, values, &row)?;
+        }
         let confidence = row.weights[row.best] / row.divisor;
         self.overall
             .record(actual, row.best, row.rank, row.loss, confidence);
@@ -440,6 +471,9 @@ impl ClassificationScores {
             for (report, curve) in reports.iter_mut().zip(curves) {
                 (report.roc_auc, report.average_precision) = curve.finish();
             }
+        }
+        if let Some(curves) = self.ovr {
+            reports[0].one_vs_rest = Some(curves.finish(&reports[0])?);
         }
         Ok(reports)
     }
@@ -541,6 +575,7 @@ impl Totals {
             confusion_matrix: self.confusion,
             roc_auc: None,
             average_precision: None,
+            one_vs_rest: None,
             positive_reliability: self.positive.map(|bands| bands.finish(n)),
             review,
         })

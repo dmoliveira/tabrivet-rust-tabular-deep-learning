@@ -180,6 +180,21 @@ Have a site or customer ID for each prediction?
 [`GroupedClassificationScores`](groups.md#bring-your-own-predictions)
 adds a group ID to each call and reports both overall and by ID.
 
+### Rank selected classes against the rest
+
+`ClassificationScores::new(4)?.with_one_vs_rest(&[0, 1, 2, 3], false)?`
+adds `one_vs_rest` to the report. You can also set `one_vs_rest` and
+`strict_curves` in `ClassificationOptions`. Probabilities keep their supplied
+precision. For logits the sort uses log probabilities after normalization.
+All columns share an 8 MiB buffer; above 524,288 row-column pairs, allow
+temporary disk for sorted runs (16 bytes per entry, plus merge space).
+
+Each class gets a half win for tied positive-negative pairs. Average
+precision uses each complete tie at once. AUC requires both labels; AP
+requires positives. Each mean reports the number of contributing columns
+and their total positive support. Strict mode rejects incomplete coverage.
+The binary fields retain their existing meaning.
+
 ## Evaluate labeled text
 
 Try this from a checkout with new output paths:

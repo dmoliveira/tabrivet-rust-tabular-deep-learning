@@ -39,6 +39,21 @@ impl Curve {
 const COMPACT_ROWS: usize = (8 << 20) / size_of::<u64>();
 const WIDE_ROWS: usize = (8 << 20) / size_of::<u128>();
 pub(crate) type Scores<const CHUNK: usize = COMPACT_ROWS> = Runs<u64, 8, CHUNK>;
+pub(super) type ClassScores<const CHUNK: usize = WIDE_ROWS> = Runs<u128, 16, CHUNK>;
+
+impl<const CHUNK: usize> ClassScores<CHUNK> {
+    // One shared buffer. A column occupies its own range of keys. There
+    // is no pooled curve: a row contributes to several different tasks.
+    pub(super) fn push_class(&mut self, column: usize, order: u64, positive: bool) -> Result<()> {
+        self.push_key(((column as u128) << 65) | (u128::from(order) << 1) | u128::from(positive))
+    }
+
+    pub(super) fn by_class(self, n: usize) -> Result<Vec<Curve>> {
+        let mut curves = Vec::from_iter((0..n).map(|_| Curve::default()));
+        self.ties(|key, counts| curves[(key >> 64) as usize].advance(counts))?;
+        Ok(curves)
+    }
+}
 
 pub(super) enum Ranking<const SMALL: usize = COMPACT_ROWS, const LARGE: usize = WIDE_ROWS> {
     Compact(Scores<SMALL>),

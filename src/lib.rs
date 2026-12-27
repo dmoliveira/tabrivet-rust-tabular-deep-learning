@@ -209,10 +209,10 @@ pub use device::Backend;
 pub use matrix::DenseMatrix as Embeddings;
 pub use memory::ProcessMemory;
 pub use metrics::{
-    ClassMetrics, ClassificationGroup, ClassificationOptions, ClassificationReport,
-    ClassificationScores, ConfidenceBin, EqualGroupReport, GroupedClassificationReport,
+    ClassCurve, ClassMetrics, ClassificationGroup, ClassificationOptions, ClassificationReport,
+    ClassificationScores, ConfidenceBin, CurveMean, EqualGroupReport, GroupedClassificationReport,
     GroupedClassificationScores, GroupedPermutationImportance, GroupedRegressionReport,
-    GroupedRegressionScores, Metrics, PermutationEffect, PermutationGroupEffect,
+    GroupedRegressionScores, Metrics, OneVsRest, PermutationEffect, PermutationGroupEffect,
     PermutationImportance, PermutationOptions, PositiveBin, PositiveReliability, Prediction,
     PredictionColumns, PredictionCsv, PredictionCsvReport, RegressionReport, RegressionScores,
     ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy, WeightedReport, WeightedScores,
