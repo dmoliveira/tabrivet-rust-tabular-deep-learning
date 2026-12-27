@@ -1,6 +1,7 @@
 """Offline inventory tests. The fixtures contain no downloaded rows."""
 
 import hashlib
+import io
 import json
 import os
 import tempfile
@@ -93,6 +94,18 @@ class InventoryTest(unittest.TestCase):
         _, _, issues = self.audit()
         self.assertCountEqual(issues, ["profile mismatch: test.ids", "profile mismatch: test.groups",
                                       "count or uniqueness mismatch: test.groups"])
+
+    def test_hash_blocks_preserve_binary_record_boundaries(self):
+        size = 64 << 10
+        for payload in (b"", b"\n", b"a\n\nb\r\n", b"a\rb\n", b"x" * (size + 1),
+                        b"a\n" * size, b"x" * (size - 1) + b"\r\nlast",
+                        b"x" * (size - 2) + b"\n\nlast\n"):
+            with self.subTest(size=len(payload)):
+                digest = hashlib.sha256()
+                blocks = inventory.hashed_blocks(io.BytesIO(payload), digest)
+                rows = [line for block in blocks for line in block]
+                self.assertEqual(rows, [row.removesuffix(b"\n") for row in io.BytesIO(payload)])
+                self.assertEqual(digest.digest(), hashlib.sha256(payload).digest())
 
     def test_missing_configured_drive_never_falls_back_to_checkout(self):
         (self.root / "data").mkdir()

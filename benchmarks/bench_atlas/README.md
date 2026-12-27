@@ -157,8 +157,10 @@ stops the check. If the TabRivet recipes and Bench Atlas use separate
 caches, pass the Atlas cache explicitly.
 
 The [inventory](inventory.py) hashes large CSVs through a 256 KiB buffer.
-It hashes ID and group files while checking their lines, then counts all
-three file types in a single directory walk. A macOS `._` file counts as
+It reads ID and group files in 64 KiB blocks, finishing the current line
+before hashing and checking the rows. This takes six opens for two CSVs
+with ID and group files, down from ten with separate hash and row checks.
+It counts all three file types in a single directory walk. A macOS `._` file counts as
 metadata only when its AppleDouble header and matching data file are present.
 It checks one dataset at a time, using one byte per row to track split
 membership. All 1,199,793 prepared IDs fit their dataset's row range.

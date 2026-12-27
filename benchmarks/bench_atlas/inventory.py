@@ -6,6 +6,7 @@ import json
 import re
 import sys
 from collections import Counter
+from itertools import chain
 from pathlib import Path
 
 from atlas_paths import dataset_dir
@@ -31,11 +32,17 @@ def matches(file, pin):
     return all(file[k] == pin.get(k) for k in ("bytes", "sha256"))
 
 
-def hashed_lines(stream, digest):
-    """Hash exactly the bytes being checked, including CRLF and a final partial line."""
-    for line in stream:
-        digest.update(line)
-        yield line
+def hashed_blocks(stream, digest):
+    """Hash the original bytes in blocks, then split on LF as in binary iteration."""
+    while block := stream.read(64 << 10):
+        # Finish the current record, including a CRLF straddling the boundary.
+        if not block.endswith(b"\n"):
+            block += stream.readline()
+        digest.update(block)
+        lines = block.split(b"\n")
+        if not lines[-1]:
+            lines.pop()  # The last LF terminates a row, not an extra empty row.
+        yield lines
 
 
 def check_ids(lines, expected, marks, overflow, split):
@@ -89,7 +96,7 @@ def check_prepared(folder, profile, files, issues):
                 continue
             digest = hashlib.sha256()
             with path.open("rb") as stream:
-                lines = hashed_lines(stream, digest)
+                lines = chain.from_iterable(hashed_blocks(stream, digest))
                 if kind == "ids":
                     valid, shared_ids = check_ids(lines, spec["target"]["rows"], marks, overflow, number)
                 else:
