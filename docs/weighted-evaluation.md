@@ -221,6 +221,15 @@ For pooled out-of-fold correlation, feed every held prediction to one
 accumulator. Two folds with targets `[0, 1]` and `[10, 11]` and predictions
 `[10, 11]` and `[0, 1]` each have correlation +1. Pooled, it is −99/101.
 
+Use `GroupedRegressionScores::new(max_groups)?` with
+`push(group, actual, prediction, weight)` to separate persistent offsets
+from variation within groups. Keys can recur across batches. Each group
+uses one running summary; zero-mass groups count against the limit. The
+report omits keys and weights group means by their share of total mass:
+`overall` RMSE² = `bias_rms`² + `within_group_rms`². A high bias component
+can suggest a calibration study. Learn corrections on separate training
+groups and keep the evaluated rows held out.
+
 Use `WeightedScores::poisson()` for rates or
 `WeightedScores::quantile(0.9)?` for p90. For raw classifier outputs,
 `push_logits` accepts one binary class-1 logit or a multiclass slice.

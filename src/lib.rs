@@ -211,10 +211,11 @@ pub use memory::ProcessMemory;
 pub use metrics::{
     ClassMetrics, ClassificationGroup, ClassificationReport, ClassificationScores, ConfidenceBin,
     EqualGroupReport, GroupedClassificationReport, GroupedClassificationScores,
-    GroupedPermutationImportance, Metrics, PermutationEffect, PermutationGroupEffect,
-    PermutationImportance, PermutationOptions, Prediction, PredictionColumns, PredictionCsv,
-    PredictionCsvReport, RegressionReport, RegressionScores, ReviewAtPercent, ReviewReport,
-    ReviewTie, TopKAccuracy, WeightedReport, WeightedScores,
+    GroupedPermutationImportance, GroupedRegressionReport, GroupedRegressionScores, Metrics,
+    PermutationEffect, PermutationGroupEffect, PermutationImportance, PermutationOptions,
+    Prediction, PredictionColumns, PredictionCsv, PredictionCsvReport, RegressionReport,
+    RegressionScores, ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy, WeightedReport,
+    WeightedScores,
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, ClassSession,

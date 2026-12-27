@@ -1,6 +1,7 @@
 use super::{Sum, WeightedReport, WeightedScores, numeric::Squares};
 use anyhow::{Result, ensure};
 use serde::Serialize;
+use std::collections::BTreeMap;
 
 /// Signed Pearson correlation and the ordinary weighted regression metrics.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -106,6 +107,87 @@ impl RegressionScores {
         Ok(RegressionReport {
             overall: self.scores.finish()?,
             pearson: self.paired.correlation(),
+        })
+    }
+}
+
+/// Held-out error decomposition. Group identifiers stay private.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct GroupedRegressionReport {
+    pub overall: WeightedReport,
+    pub contributing_groups: usize,
+    pub zero_mass_groups: usize,
+    /// RMS of group mean residuals, weighted by positive group mass.
+    pub bias_rms: f64,
+    /// RMS after centering each residual on its group's weighted mean.
+    pub within_group_rms: f64,
+}
+
+#[derive(Clone, Copy, Default)]
+struct Residual {
+    mass: Sum,
+    error: Axis,
+}
+
+/// Stream interleaved groups across batches using one summary per distinct
+/// key. A zero-weight row still counts toward the distinct-group limit.
+pub struct GroupedRegressionScores<K> {
+    scores: WeightedScores,
+    groups: BTreeMap<K, Residual>,
+    limit: usize,
+    within: Squares,
+}
+
+impl<K: Ord> GroupedRegressionScores<K> {
+    pub fn new(max_groups: usize) -> Result<Self> {
+        ensure!(max_groups > 0, "expected a positive group limit");
+        Ok(Self {
+            scores: WeightedScores::regression(),
+            groups: BTreeMap::new(),
+            limit: max_groups,
+            within: Squares::default(),
+        })
+    }
+
+    /// The supplied key need not be a model feature. Invalid rows have no effect.
+    pub fn push(&mut self, group: K, actual: f64, prediction: f64, weight: f64) -> Result<()> {
+        self.scores.check(weight)?;
+        let previous = self.groups.get(&group);
+        ensure!(
+            previous.is_some() || self.groups.len() < self.limit,
+            "group limit exceeded"
+        );
+        let mut next = previous.copied().unwrap_or_default();
+        let mut within = self.within;
+        if weight > 0. {
+            let mass = next.mass.value;
+            let delta = next.error.update(prediction - actual, mass, weight)?;
+            next.mass.add(weight);
+            within.add(delta, weight * (mass / next.mass.value));
+        }
+        self.scores.push(actual, prediction, weight)?;
+        self.groups.insert(group, next);
+        self.within = within;
+        Ok(())
+    }
+
+    /// RMSE squared equals the sum of the two squared components.
+    pub fn finish(self) -> Result<GroupedRegressionReport> {
+        let overall = self.scores.finish()?;
+        let mut bias = Squares::default();
+        let mut contributing_groups = 0;
+        for group in self.groups.values().filter(|g| g.mass.value > 0.) {
+            let mean = group.error.origin + group.error.mean;
+            ensure!(mean.is_finite(), "group residual mean overflow");
+            bias.add(mean, group.mass.value);
+            contributing_groups += 1;
+        }
+        Ok(GroupedRegressionReport {
+            bias_rms: bias.rms(overall.weight_sum),
+            within_group_rms: self.within.rms(overall.weight_sum),
+            contributing_groups,
+            zero_mass_groups: self.groups.len() - contributing_groups,
+            overall,
         })
     }
 }
