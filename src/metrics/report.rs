@@ -1,5 +1,5 @@
-//! Optional classifier diagnostics. The training loop only uses the summary
-//! reducer, so it never sorts validation scores or opens temporary files.
+//! Optional classifier diagnostics. Training uses only the summary reducer
+//! unless binary ROC AUC selection is enabled.
 mod grouped;
 mod ovr;
 pub use ovr::{ClassCurve, CurveMean, OneVsRest};

@@ -145,6 +145,7 @@ impl Receipt {
             "tuning result checksum mismatch"
         );
         let settings = &config.training;
+        settings.selection_metric.check(r.best.roc_auc)?;
         r.inputs
             .validate_record(config.schema.task, settings.epochs)?;
         r.best
@@ -469,7 +470,8 @@ impl<'a> Search<'a> {
                 seed,
                 best_epoch: record.best.epoch,
                 completed_epochs: record.completed_epochs,
-                score: record.best.metrics.score(),
+                score: record.best.selection_loss(),
+                roc_auc: record.best.roc_auc,
                 metrics: record.best.metrics,
                 elapsed_seconds: record.elapsed_seconds,
                 recovery,

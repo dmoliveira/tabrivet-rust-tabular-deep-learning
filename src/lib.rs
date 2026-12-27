@@ -198,7 +198,7 @@ pub mod text;
 pub mod train;
 #[cfg(feature = "train")]
 pub mod tuning;
-pub use config::{Config, RankWeighting, Schema, TargetScaling, Task};
+pub use config::{Config, RankWeighting, Schema, SelectionMetric, TargetScaling, Task};
 #[cfg(feature = "train")]
 pub use cross_validation::{
     BacktestFold, BacktestOptions, BacktestReport, FoldOptions, FoldOutputs, FoldReport,

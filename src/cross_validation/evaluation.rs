@@ -101,6 +101,7 @@ impl<'a> Evaluation<'a> {
             completed_epochs: fit.completed_epochs,
             best_epoch: best.epoch,
             selection: best.metrics,
+            selection_roc_auc: best.roc_auc,
             metrics,
             weighted,
             model,

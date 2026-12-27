@@ -62,6 +62,16 @@ Use a finite, nonnegative margin in the score’s units:
 | Binary or multiclass | Log loss |
 | Ranking | 1 − NDCG@10, so `0.01` asks for more than one percentage point of gain |
 
+For binary classification, `training.selection_metric: roc_auc` maximizes
+validation ROC AUC. Both labels must occur in validation. Selection and
+replay minimize `1 - roc_auc`; `min_delta: 0.01` requires a gain of more
+than one percentage point. The report includes `best.roc_auc` and
+`last_roc_auc`, and epoch events include raw `roc_auc`. Log loss remains
+available and the training objective stays the same. Each epoch sorts
+exact validation scores with half credit for ties. Above 1,048,576 rows
+the 8 MiB buffer spills to temporary disk. Default training skips the sort.
+The recipe and checkpoint must agree on this setting when resuming.
+
 In Rust set `config.training.min_delta` before calling `train::train`,
 `fit` or `cross_validate`. The margin changes which weights you keep
 and when you stop. It does not change the gradient. Resume uses the

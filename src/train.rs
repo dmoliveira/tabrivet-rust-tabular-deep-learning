@@ -96,6 +96,9 @@ pub struct Report {
     pub best: Option<Validation>,
     /// Most recent validation result, which may beat `best` by a small amount.
     pub last: Option<Metrics>,
+    /// Higher is better; present only with ROC selection after validation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_roc_auc: Option<f64>,
     /// Available after the first complete epoch and validation pass.
     pub best_model: Option<PathBuf>,
     pub checkpoint: PathBuf,
@@ -151,7 +154,7 @@ impl<'a> Run<'a> {
         let mut events = OpenOptions::new()
             .read(true)
             .write(true)
-            .create(true)
+            .create(create)
             .truncate(false)
             .open(log)?;
         ensure!(
@@ -277,12 +280,33 @@ impl Session {
         let net = &self.net;
         #[cfg(not(feature = "torch"))]
         let net = &self.net.scorer();
-        let metrics = metrics::evaluate(net, &self.profile, path, self.p.settings.batch_size)?;
+        let size = self.p.settings.batch_size;
+        let (metrics, auc) = match self.p.settings.selection_metric {
+            crate::SelectionMetric::TaskDefault => {
+                (metrics::evaluate(net, &self.profile, path, size)?, None)
+            }
+            crate::SelectionMetric::RocAuc => {
+                let r = metrics::classification_report(
+                    net,
+                    &self.profile,
+                    path,
+                    size,
+                    Default::default(),
+                )?;
+                (
+                    r.metrics,
+                    Some(
+                        r.roc_auc
+                            .context("ROC AUC is undefined with one validation class")?,
+                    ),
+                )
+            }
+        };
         ensure!(
             metrics.rows() == self.p.inputs.validation.rows,
             "validation row count changed during training"
         );
-        let improved = self.p.finish_epoch(metrics);
+        let improved = self.p.finish_epoch(metrics, auc);
         if improved {
             self.best = Some(self.net.snapshot()?);
         }
@@ -365,10 +389,14 @@ impl Session {
                         run.commit(&self, &mut saves)?;
                     }
                     let memory = crate::ProcessMemory::capture();
-                    run.log_progress(json!({"event":"epoch","epoch":completed,"updates":self.p.updates,
+                    let mut event = json!({"event":"epoch","epoch":completed,"updates":self.p.updates,
                         "learning_rate":settings.next_learning_rate(self.p.updates - 1),
                         "peak_rss_bytes":memory.peak_rss_bytes,"checkpointed":checkpointed,
-                        "validation":self.p.last,"improved":improved,"elapsed_seconds":start.elapsed().as_secs_f64()}), self.p.skipped_zero_batches)?;
+                        "validation":self.p.last,"improved":improved,"elapsed_seconds":start.elapsed().as_secs_f64()});
+                    if let Some(auc) = self.p.last_roc_auc {
+                        event["roc_auc"] = auc.into();
+                    }
+                    run.log_progress(event, self.p.skipped_zero_batches)?;
                     if opts.verbose {
                         eprintln!(
                             "epoch {}/{}  update {}  {memory}  {}{}",
@@ -429,6 +457,7 @@ impl Session {
             huber,
             best: self.p.best,
             last: self.p.last,
+            last_roc_auc: self.p.last_roc_auc,
             best_model: self
                 .best
                 .is_some()
@@ -553,6 +582,7 @@ pub(crate) fn start(
         skipped_zero_batches: 0,
         best: None,
         last: None,
+        last_roc_auc: None,
         cursor: Cursor::default(),
     };
     let state = Session {

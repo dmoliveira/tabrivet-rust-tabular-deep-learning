@@ -86,6 +86,8 @@ fn encoding_axis<'de, D: serde::Deserializer<'de>>(
 
 #[derive(Debug, Serialize)]
 pub struct SeedResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub roc_auc: Option<f64>,
     pub seed: u64,
     /// One-based selected epoch, including the absolute margin rule.
     pub best_epoch: u32,

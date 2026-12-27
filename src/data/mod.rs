@@ -584,14 +584,23 @@ pub(crate) fn inspect_with(
         (profile, huber)
     };
     progress("validation", 0)?;
+    let auc = config.training.selection_metric == crate::SelectionMetric::RocAuc;
+    let mut support = [false; 2];
     while (schema.group.is_none() || validation_available)
-        && validation_rows.next().context("validation CSV")?.is_some()
+        && let Some(row) = validation_rows.next().context("validation CSV")?
     {
+        if auc {
+            support[row.label as usize] = true;
+        }
         if validation_rows.count.is_multiple_of(65536) {
             progress("validation", validation_rows.count)?;
         }
     }
     ensure!(validation_rows.count > 0, "empty validation data");
+    ensure!(
+        !auc || support == [true, true],
+        "ROC AUC is undefined with one validation class; supply both labels or use log loss"
+    );
     let validation = validation_rows.dataset()?;
     ensure!(
         train.sha256 != validation.sha256,

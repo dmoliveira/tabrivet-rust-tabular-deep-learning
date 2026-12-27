@@ -71,6 +71,36 @@ impl Task {
     }
 }
 
+/// Criterion for replacing a validation checkpoint.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SelectionMetric {
+    #[default]
+    TaskDefault,
+    /// Maximize exact binary ROC AUC on validation rows.
+    RocAuc,
+}
+
+impl SelectionMetric {
+    pub fn loss_name(self, task: Task) -> &'static str {
+        match self {
+            Self::TaskDefault => task.selection_metric(),
+            Self::RocAuc => "1 - roc_auc",
+        }
+    }
+
+    pub(crate) fn check(self, auc: Option<f64>) -> Result<()> {
+        ensure!(
+            match self {
+                Self::TaskDefault => auc.is_none(),
+                Self::RocAuc => auc.is_some_and(|a| (0.0..=1.).contains(&a)),
+            },
+            "missing or inconsistent validation ROC AUC"
+        );
+        Ok(())
+    }
+}
+
 /// How RankNet weights the selected unequal-grade pairs in one training query.
 /// Neither mode changes pair sampling or prediction. Validation uses NDCG@10.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
@@ -501,6 +531,9 @@ pub struct Training {
     pub seed: u64,
     /// Epochs without improvement before stopping. Zero disables patience.
     pub patience: u32,
+    /// Defaults to the task loss. Binary recipes may select by `roc_auc`.
+    #[serde(skip_serializing_if = "zero")]
+    pub selection_metric: SelectionMetric,
     /// Absolute margin for replacing the validation checkpoint. After the
     /// first epoch, [`crate::Metrics::score`] must be strictly below the
     /// selected score minus this margin, even with `patience = 0`. Defaults
@@ -546,6 +579,7 @@ impl Default for Training {
             min_learning_rate: None,
             seed: 42,
             patience: 5,
+            selection_metric: SelectionMetric::default(),
             min_delta: 0.,
             checkpoint_steps: 1000,
             checkpoint_epochs: 1,
@@ -598,6 +632,10 @@ impl Training {
     pub fn validate(&self, schema: &Schema, model: Model) -> Result<()> {
         model.validate(schema)?;
         self.validate_stopping()?;
+        ensure!(
+            self.selection_metric != SelectionMetric::RocAuc || schema.task == Task::Binary,
+            "roc_auc selection requires binary classification"
+        );
         ensure!(
             (1..=1_000_000).contains(&self.checkpoint_epochs),
             "checkpoint_epochs must be 1..1000000"
