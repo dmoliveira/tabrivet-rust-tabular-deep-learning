@@ -2405,6 +2405,31 @@ fn neighbor_classifier_reports_the_same_multiclass_scores_it_exports() -> Result
     check_peak_ram(&report);
     assert_eq!(report["index_bytes"], 90 * (32 * 4 + 9));
     assert_eq!(report["index_precision"], "f32");
+    assert!(report.get("reference_support").is_none());
+    let mut preserve = args.clone();
+    preserve.push("--preserve-unrepresented");
+    let full = run(p, &preserve)?;
+    assert_eq!(
+        full["reference_support"],
+        serde_json::json!([true, true, true])
+    );
+    assert_eq!(full["represented_classes"], 3);
+    assert_eq!(full["blended"], report["blended"]);
+    let partial = fs::read_to_string(&reference)?
+        .lines()
+        .filter(|line| line.split(',').nth(4) != Some("2"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    fs::write(p.join("partial.csv"), partial)?;
+    preserve[4] = "partial.csv";
+    let local = run(p, &preserve)?;
+    assert_eq!(
+        local["reference_support"],
+        serde_json::json!([true, true, false])
+    );
+    assert_eq!(local["represented_classes"], 2);
+    assert_eq!(local["network"], report["network"]);
+    assert_ne!(local["blended"], report["blended"]);
     let mut compact = args.clone();
     compact.extend(["--index-precision", "int8"]);
     let packed = run(p, &compact)?;
