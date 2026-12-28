@@ -399,6 +399,10 @@ fn check() -> Result<()> {
 }
 
 fn test_torch() -> Result<()> {
+    // Training and resume set LibTorch's process-wide thread count. Keep
+    // independent cases from reconfiguring it during another fit. Each
+    // case still exercises its own configured compute threads.
+    const HARNESS: [&str; 2] = ["--", "--test-threads=1"];
     if cfg!(windows) {
         let lib = Path::new(".deps/libtorch/lib");
         for action in ["test", "run"] {
@@ -413,9 +417,7 @@ fn test_torch() -> Result<()> {
                 "torch",
             ]);
             if action == "test" {
-                // SDK fits set LibTorch's process-wide thread count. Avoid
-                // doing that beside another Windows test using the same DLL.
-                cmd.args(["--", "--test-threads=1"]);
+                cmd.args(HARNESS);
             } else {
                 cmd.args(["--", "doctor", "--device", "cpu"]);
             }
@@ -433,7 +435,9 @@ fn test_torch() -> Result<()> {
         "-D",
         "warnings",
     ]))?;
-    run(cargo().args(["test", "--locked", "--features", "torch"]))
+    run(cargo()
+        .args(["test", "--locked", "--features", "torch"])
+        .args(HARNESS))
 }
 
 // Cargo releases its build lock before integration tests finish using
