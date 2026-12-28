@@ -462,6 +462,12 @@ server. When adding a chapter, list it in `docs/SUMMARY.md` and give it
 a distinct title and plain-text description in `design/metadata.tsv`.
 Use one tab between fields.
 
+The build packs repeated search-index content without removing pages or
+changing search results. It retains the original index when packing would
+not reduce both decoded and gzip size, or when the source exceeds 64 MiB.
+The search scripts are checked against the pinned mdBook output; review
+the packing and script checks when updating mdBook.
+
 The Pages workflow runs manually. It requires an explicitly published
 repository and Pages configured for GitHub Actions. The build receives
 `PAGES_BASE_URL` from GitHub. It then generates a sitemap, canonical
