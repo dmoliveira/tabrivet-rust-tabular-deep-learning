@@ -225,7 +225,7 @@ pub(super) struct Fit {
 
 enum Directory<'a> {
     Import(extend::Import<'a>),
-    Local { _lock: File },
+    Local { _lock: storage::Lock },
 }
 
 fn local(root: &Path) -> Result<()> {
@@ -252,7 +252,7 @@ impl Directory<'_> {
             .write(true)
             .create_new(true)
             .open(root.join("search.lock"))?;
-        lock.try_lock().context("tuning search already in use")?;
+        let lock = storage::Lock::exclusive(lock).context("tuning search already in use")?;
         if let Some((stage, trials)) = staged {
             for trial in trials {
                 let key = format!("trial-{:03}", trial.number);
@@ -301,7 +301,7 @@ impl<'a> Search<'a> {
                 .write(true)
                 .open(root.join("search.lock"))
                 .context("missing search.lock, expected a resumable tuning directory")?;
-            lock.try_lock().context("tuning search already in use")?;
+            let lock = storage::Lock::exclusive(lock).context("tuning search already in use")?;
             let report = root.join("report.json");
             ensure!(
                 !report.is_symlink() && !report.try_exists()?,
@@ -364,9 +364,8 @@ impl<'a> Search<'a> {
         copy: Option<&Path>,
     ) -> Result<(Record, TrainingBuffers, Option<HuberThreshold>)> {
         ensure!(!self.interrupted(), "tuning input check interrupted");
-        let lock = File::open(run.join("run.lock"))?;
-        lock.try_lock_shared()
-            .context("tuning fit already in use")?;
+        let file = File::open(run.join("run.lock"))?;
+        let _lock = storage::Lock::shared(file).context("tuning fit already in use")?;
         let r = Receipt::load(&run.join("result.json"), expected.id, config)?;
         ensure!(
             Config::load(&run.join("config.toml"))? == *config,
@@ -482,4 +481,32 @@ impl<'a> Search<'a> {
             },
         }))
     }
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn tuning_directory_releases_its_lock_with_a_duplicate_open() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path().join("search");
+    let identity = Identity {
+        version: 1,
+        fits: 1,
+        plan_sha256: "a".repeat(64),
+        imported_trials: None,
+    };
+    let directory = Directory::create(&root, &identity, None)?;
+    let Directory::Local { _lock: lock } = &directory else {
+        unreachable!("created local search")
+    };
+    let inherited = lock.duplicate_for_test()?;
+    let path = root.join("search.lock");
+    let writer = File::options().read(true).write(true).open(&path)?;
+    assert!(writer.try_lock().is_err());
+    drop(directory);
+    writer.try_lock()?;
+    drop(inherited);
+    let contender = File::options().read(true).write(true).open(&path)?;
+    assert!(contender.try_lock().is_err());
+    writer.unlock()?;
+    Ok(())
 }

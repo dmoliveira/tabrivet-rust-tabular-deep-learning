@@ -464,6 +464,7 @@ fn reject_changed_plan_inputs_gaps_and_swapped_models_before_advancing() -> Resu
         .open(root.join("search.lock"))?;
     lock.try_lock()?;
     reject(p, &resume, "already in use")?;
+    lock.unlock()?;
     drop(lock);
     fs::write(&grid, "seeds: [42, 7, 123]\n")?;
     reject(p, &resume, "plan differs")?;

@@ -8,6 +8,35 @@ use tempfile::NamedTempFile;
 #[cfg(feature = "train")]
 pub(crate) mod run;
 
+/// An owned advisory lock. Explicit unlock prevents a pre-exec child from
+/// extending the lock lifetime through an inherited file description.
+pub(crate) struct Lock(File);
+
+impl Lock {
+    #[cfg(feature = "train")]
+    pub(crate) fn exclusive(file: File) -> Result<Self> {
+        file.try_lock()?;
+        Ok(Self(file))
+    }
+
+    pub(crate) fn shared(file: File) -> Result<Self> {
+        file.try_lock_shared()?;
+        Ok(Self(file))
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn duplicate_for_test(&self) -> std::io::Result<File> {
+        self.0.try_clone()
+    }
+}
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        // The file still closes if the explicit unlock fails.
+        let _ = self.0.unlock();
+    }
+}
+
 /// Hash exactly the bytes read or accepted by the destination, including
 /// short reads and writes. Buffer *outside* this wrapper for large transfers.
 #[derive(Clone)]
@@ -123,6 +152,50 @@ pub(crate) fn backup(latest: &Path, previous: &Path) -> Result<()> {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn shared_readers_block_writers_until_the_last_reader_leaves() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let path = temp.path().join("lock");
+        File::create(&path)?;
+        let first = Lock::shared(File::open(&path)?)?;
+        let second = Lock::shared(File::open(&path)?)?;
+        let writer = File::options().read(true).write(true).open(&path)?;
+        assert!(writer.try_lock().is_err());
+        drop(first);
+        assert!(writer.try_lock().is_err());
+        drop(second);
+        writer.try_lock()?;
+        assert!(Lock::shared(File::open(&path)?).is_err());
+        writer.unlock()?;
+        Lock::shared(File::open(&path)?)?;
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn shared_lock_releases_on_error_with_a_duplicate_open() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let path = temp.path().join("lock");
+        File::create(&path)?;
+        let other = Lock::shared(File::open(&path)?)?;
+        let mut inherited = None;
+        let failed = (|| -> Result<()> {
+            let first = Lock::shared(File::open(&path)?)?;
+            inherited = Some(first.0.try_clone()?);
+            anyhow::bail!("simulated read failure")
+        })();
+        assert!(failed.is_err());
+        let writer = File::options().read(true).write(true).open(&path)?;
+        assert!(writer.try_lock().is_err());
+        drop(other);
+        writer.try_lock()?;
+        drop(inherited);
+        assert!(Lock::shared(File::open(&path)?).is_err());
+        writer.unlock()?;
+        Lock::shared(File::open(&path)?)?;
+        Ok(())
+    }
 
     #[test]
     fn failed_write_leaves_committed_bytes_and_no_partial_output() -> Result<()> {
