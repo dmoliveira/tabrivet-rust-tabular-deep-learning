@@ -366,6 +366,9 @@ enum Preparation {
     /// Summarize training data and compare incoming features without fitting a model.
     Describe {
         config: PathBuf,
+        /// Scan only the training vocabulary and report where an exact limit is crossed.
+        #[arg(long, conflicts_with_all = ["compare", "correlate", "heatmap", "category_shift"])]
+        vocabulary: bool,
         /// Compare this CSV instead of validation. Only feature columns are needed.
         #[arg(long, value_parser = input_path())]
         compare: Option<PathBuf>,
@@ -853,11 +856,25 @@ fn prepare(command: Preparation) -> Result<()> {
         }
         Preparation::Describe {
             config,
+            vocabulary,
             compare,
             correlate,
             heatmap,
             category_shift,
         } => {
+            if vocabulary {
+                let start = std::time::Instant::now();
+                return match data::VocabularyReport::from_recipe(&config) {
+                    Ok(report) => print_measured(report, start),
+                    Err(error) => {
+                        if let Some(limit) = error.downcast_ref::<data::VocabularyBudgetExceeded>()
+                        {
+                            print_measured(limit, start)?;
+                        }
+                        Err(error)
+                    }
+                };
+            }
             let config = Config::load(&config)?;
             ensure!(
                 category_shift.is_none() || !config.schema.categorical.is_empty(),

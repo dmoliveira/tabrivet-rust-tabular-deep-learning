@@ -140,3 +140,52 @@ fn interruption_between_csv_and_lineage_discards_both() -> Result<()> {
     assert_eq!(fs::read_dir(root)?.count(), 2);
     Ok(())
 }
+
+#[cfg(test)]
+#[test]
+fn vocabulary_counts_only_the_training_complement_of_each_fit() -> Result<()> {
+    use super::{Plan, Split};
+    use crate::{
+        Config, Schema, Task,
+        data::{VocabularyBudgetExceeded, vocabulary_csv},
+    };
+    use std::fmt::Write;
+
+    let tmp = tempfile::tempdir()?;
+    let dir = tmp.path();
+    let mut schema = Schema::new(Task::Regression, "y", vec![]);
+    schema.categorical = vec!["store".into()];
+    let config = Config::new(schema, dir.join("full.csv"), dir.join("fixed.csv"));
+    let mut csv = String::from("id,store,y\n");
+    for group in 0..8 {
+        for i in 0..550 {
+            writeln!(&mut csv, "g{group},s{group}-{i},{i}")?;
+        }
+    }
+    fs::write(&config.data.train, csv)?;
+    fs::write(
+        &config.data.validation,
+        "id,store,y\nfixed-a,unseen,1\nfixed-b,validation-only,2\n",
+    )?;
+    let err = vocabulary_csv(&config.schema, &config.data.train).unwrap_err();
+    assert!(err.downcast_ref::<VocabularyBudgetExceeded>().is_some());
+    let split = Split {
+        outer_folds: 2,
+        inner_folds: 2,
+        outer_seed: 7,
+        inner_seed: 17,
+    };
+    let plan = Plan::new(&config, Some("id"), split)?;
+    let outer = plan.outer(0)?;
+    let refit = split.inner_folds;
+    for slot in 0..=refit {
+        let dest = dir.join(format!("slot-{slot}"));
+        let exclude = (slot != refit).then_some(refit);
+        outer.routes.write_split(slot, exclude, &dest, || Ok(()))?;
+        let report = vocabulary_csv(&config.schema, &dest.join("train.csv"))?;
+        assert_eq!(report.rows, if slot == refit { 2200 } else { 1100 });
+        assert_eq!(report.exact.levels as u64, report.rows);
+        assert_eq!(report.columns[0].missing_rows, 0);
+    }
+    Ok(())
+}

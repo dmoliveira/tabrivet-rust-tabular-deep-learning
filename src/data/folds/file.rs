@@ -281,7 +281,12 @@ impl CsvFolds {
         folds: usize,
         seed: u64,
     ) -> Result<Self> {
-        Self::from_config(&super::recipe::load(path.as_ref())?, group, folds, seed)
+        Self::from_config(
+            &crate::data::source_recipe::load(path.as_ref())?,
+            group,
+            folds,
+            seed,
+        )
     }
 
     /// Plan on `config.data.train` alone. Ranking must use its declared query
