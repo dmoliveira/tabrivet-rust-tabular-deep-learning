@@ -6,6 +6,10 @@
 //! before parsing. [`CsvFolds`] preserves decoded field contents, including
 //! spaces, and requires group IDs to be trimmed already.
 //!
+//! Enable the `parquet` feature to use an ordered `.parquet.toml` manifest
+//! in place of a CSV for scalar training, evaluation and prediction.
+//! The projection and its limits are described in `data::parquet`.
+//!
 //! Use [`describe`] to compare feature distributions, [`inspect`] to check
 //! labeled splits and fit a training profile, or [`describe_csv`] to check
 //! an incoming file that has no labels.
@@ -19,6 +23,8 @@ mod folds;
 mod groups;
 pub mod multi_binary;
 mod order;
+#[cfg(feature = "parquet")]
+pub mod parquet;
 mod piecewise;
 mod quartiles;
 mod ranking_pairs;
@@ -63,6 +69,12 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 pub use weights::RowWeights;
 pub(crate) use weights::parse as parse_weight;
+
+fn parquet_manifest(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.ends_with(".parquet.toml"))
+}
 
 #[derive(Default, Clone, Copy)]
 struct Moments {
@@ -300,6 +312,8 @@ pub struct Dataset {
     pub rows: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub groups: Option<u64>,
+    /// For file-backed splits, the CSV byte digest or the digest of the
+    /// ordered Parquet projection and complete shard digests.
     pub sha256: String,
 }
 
@@ -554,7 +568,8 @@ pub(crate) fn inspect_with(
         frozen.is_some() || !schema.task.is_classification() || seen.iter().all(|x| *x),
         "every declared class must occur in training"
     );
-    let train = rows.dataset()?;
+    let mut shards = std::collections::BTreeSet::new();
+    let train = rows.split(&mut shards)?;
     let target_quartiles = labels
         .map(|labels| labels.finish(train.rows, |n| progress("target quartiles", n)))
         .transpose()?;
@@ -614,7 +629,7 @@ pub(crate) fn inspect_with(
         !auc || support == [true, true],
         "ROC AUC is undefined with one validation class; supply both labels or use log loss"
     );
-    let validation = validation_rows.dataset()?;
+    let validation = validation_rows.split(&mut shards)?;
     ensure!(
         train.sha256 != validation.sha256,
         "training and validation have identical contents"
@@ -636,6 +651,8 @@ pub(crate) fn inspect_with(
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Cursor {
+    /// Byte offset for CSV; packed shard, group and row for Parquet.
+    /// Zero is reserved for the start of an untouched epoch.
     pub offset: u64,
     pub block_start: u64,
     pub consumed: usize,
@@ -748,8 +765,8 @@ pub(crate) fn read_batches(
     Ok(rows.count)
 }
 
-/// Hash the actual bytes consumed by a labeled scoring pass. This avoids
-/// reopening the CSV to establish the identity of a calibration split.
+/// Establish the identity of a calibration split. CSV hashes the same
+/// stream; a projected scan additionally verifies the complete shards.
 pub(crate) fn scan_batches(
     path: &Path,
     profile: &Profile,

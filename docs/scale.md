@@ -69,6 +69,110 @@ The serial reader and checkpoint writer share the run's budget.
 For scoring, pass `--threads 4 --batch-size 1024` and compare against
 one thread. On a busy server, budget threads across concurrent jobs.
 
+## Read selected Parquet columns
+
+Use `--features parquet` for scalar training, evaluation and prediction.
+CSV remains the default. A file ending in `.parquet.toml` selects the
+Parquet reader. For example, save this as `train.parquet.toml`:
+
+```toml
+columns = ["id", "x", "site", "y"]
+shards = ["train-0.parquet", "train-1.parquet"]
+```
+
+List every column the recipe needs, including any target, weight, group
+or offset. The example also reads `id` to check row order. A prediction
+manifest can omit labels. Files are read in list order, with relative
+paths resolved beside the manifest. The manifest and shards also accept
+[`@data/` paths](config.md#use-an-external-drive).
+
+### Pause in a block that spans two shards
+
+Set `TABRIVET_DATA_ROOT` to an existing directory. These commands create a
+new `readings` directory there, with matching CSV and Parquet recipes.
+Use fresh output paths.
+
+```sh
+cargo build --locked --release --features parquet --example parquet_projection --bin tabrivet
+target/release/examples/parquet_projection generate '@data/readings'
+target/release/tabrivet train '@data/readings/model-parquet.yaml' --run runs/readings --max-steps 5
+target/release/tabrivet resume runs/readings
+target/release/tabrivet predict runs/readings/best.safetensors '@data/readings/valid.parquet.toml' -o readings.csv
+cargo test --locked --features parquet --test parquet_projection
+```
+
+Each shard contains two groups of seven rows. IDs 0–27 train the model;
+28–41 are held out. Every seventh number and every eleventh site are
+missing, starting at ID 0. The seed is 19. Three-row batches shuffle in
+blocks of six. After update 5, the current block begins at ID 12 in the
+first shard and extends through ID 17 in the second. The checkpoint records
+three consumed positions in that shuffled block. Resume reconstructs the
+order and processes the remaining 69 training rows across three epochs.
+
+Keep the manifests and all shards immutable. Inspection and resume read
+every shard in full to verify its SHA-256, including unused columns.
+Reordering shards or changing the projection invalidates the checkpoint.
+The [cursor](architecture.md#read-a-parquet-shard) skips earlier groups
+during training. Only the selected chunks enter the decoder.
+
+The reader accepts flat, non-repeated fields. Project signed `INT32`
+and `INT64` (plain or annotated with the same width), `FLOAT`, `DOUBLE`,
+`BOOLEAN` (0 or 1) and UTF-8 strings.
+Use uncompressed or Snappy data and consistent projected types across
+shards. Nulls become empty fields. CSV missing-value rules still apply.
+Strict CSV tools such as fold export and masked training require CSV.
+
+For trusted files, allow up to 1 MiB per manifest, 65,535 shards,
+65,536 nonempty groups per shard, an 8 MiB footer, 4,096 physical and
+256 projected fields. The sum of the larger of each selected chunk’s
+compressed and uncompressed sizes must fit in 64 MiB per group.
+A decoded batch holds at most 256 records, 8 MiB of field data and
+1 MiB per record. Process memory also includes metadata, page decoders,
+the model and training buffers.
+
+### What did projection save?
+
+Reading four of 36 columns requested **96.8% fewer Parquet bytes** on
+the same 65,536 training rows. This measures a scan. Include the separate
+full-file verification pass when budgeting a new fit or restart.
+
+| File pages | Columns | Bytes fetched ↓ | Million rows/s ↑ | Peak RSS, MiB ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| Cold | 36 | 12,470,855 | 2.76 (2.74–2.82) | 16.98 (16.94–17.02) |
+| Cold | 4 | 400,839 | 11.96 (11.10–12.14) | 7.57 (7.53–7.61) |
+| Warm | 36 | 12,470,855 | 3.21 (3.16–3.26) | 16.98 (16.94–17.08) |
+| Warm | 4 | 400,839 | 15.67 (14.84–15.88) | 7.52 (7.52–7.56) |
+
+[Download all 24 scan summaries (CSV)](assets/parquet-projection.csv).
+Values are medians with minimum and maximum over six rounds per condition.
+Each scan ran in a fresh, single-threaded release process. The benchmark
+reverses the four conditions on alternate rounds. It times manifest open
+through the last decoded row, checking every ID and label. Peak RSS covers
+that child process. `Projection::bytes_fetched()` counts headers, footers
+and selected chunks, excluding manifest bytes and filesystem read-ahead.
+
+The example scales each group to 16,384 rows, using Snappy compression
+and 32 extra integer columns. Before every scan the parent checks all
+762 file pages with `mincore`: zero resident for cold reads, all resident
+for warm reads. The OS page cache and device caches are separate. These
+are local measurements on an Apple M5 Pro, macOS 26.4.1, Rust 1.100.1.
+The small synthetic workload says little about network storage or training
+throughput. Reproduce on macOS or Linux with Python 3, using temporary
+space outside the checkout:
+
+```sh
+cargo build --locked --release --features parquet --example parquet_projection
+python3 benchmarks/parquet_projection.py target/release/examples/parquet_projection
+```
+
+**Correctness checks.** Both projections matched every CSV field in the
+selected columns on 1,092 rows. The 28-row fit matched all 30 shuffled
+batches, fitted statistics, vocabularies, validation scores, optimizer
+tensors and ordered prediction bytes with zero tolerance. Five stops
+inside different blocks gave the same final checkpoint as continuous
+training. The test also changes a byte in an unused chunk and verifies
+that resume fails with the run files intact.
+
 ## Earlier LibTorch results
 
 We ran the release build at revision `bd902c7` on an Apple M5 Pro with

@@ -11,6 +11,10 @@ mod tests;
 fn fingerprint(path: &Path, progress: &mut impl FnMut(u64) -> Result<()>) -> Result<String> {
     let mut read_bytes = 0u64;
     progress(0)?;
+    #[cfg(feature = "parquet")]
+    if super::parquet_manifest(path) {
+        return super::parquet::fingerprint(path, progress);
+    }
     let mut hash = Sha256::new();
     let mut file = File::open(path)?;
     let mut buf = vec![0; 256 * 1024];

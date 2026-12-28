@@ -28,6 +28,12 @@ jobs:
         run: rustup toolchain install 1.100.1 --profile minimal --component clippy --component rustfmt
       - name: Lint and test training, inference and the benchmark evidence
         run: cargo xtask check
+      - name: Check the optional Parquet reader and replay projected fits
+        if: runner.os == 'Linux'
+        run: |
+          cargo clippy --locked --features parquet --example parquet_projection --test parquet_projection -- -D warnings
+          cargo test --locked --features parquet --test parquet_projection
+          cargo test --locked --no-default-features --features parquet --test parquet_projection
       - name: Verify Bench Atlas summaries and chart against the saved measurements
         if: runner.os == 'Linux'
         run: |

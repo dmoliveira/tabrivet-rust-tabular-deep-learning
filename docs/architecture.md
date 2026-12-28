@@ -25,6 +25,7 @@ CLI or Rust caller
 | `ensemble_cli.rs` | Choose a summary, diagnostic report or export and serialize the typed result with its model identities and timings |
 | `config.rs`, `device.rs` | Validate settings, reject unknown keys, select and probe devices |
 | `data/csv.rs`, `data/epoch.rs` | [Borrow validated CSV fields](#read-a-csv-row), verify training inputs and reconstruct shuffled batches |
+| `data/parquet.rs`, `data/parquet/` | [Project named columns](#read-a-parquet-shard), validate split identities and restore a row within a group |
 | `data/folds/time/labels.rs` | [Audit label availability](time-folds.md#which-labels-are-missing) in one CSV pass, even when outcomes arrive out of order |
 | `data/categories.rs`, `data/categories/hash.rs` | Fit exact levels or [bounded hash buckets](config.md#bound-a-large-category), then share slot lookup across dense, packed and CSR inputs |
 | `data/ranking_pairs.rs` | Count training comparisons and preview one shuffled query, including differences after preprocessing |
@@ -123,6 +124,28 @@ When the next ranking query belongs in the following shuffle block,
 `Rows` defers its first record. `Decoder::replay` borrows and validates
 that record again without reading or hashing more bytes. The saved cursor
 still points to its start. [Compare scans and detailed reports](analysis.md#compare-the-same-csv-twice).
+
+## Read a Parquet shard
+
+Enable `parquet` for [ordered manifests](scale.md#read-selected-parquet-columns).
+`Projection` opens one shard at a time and resolves the names against its
+footer. Each selected column reader receives a slice containing only its
+chunk. It reads definition levels for optional values, then formats the
+present values into a reusable batch. The same `Rows` code as CSV handles
+trimming, missing markers, categories, labels and weights.
+
+During inspection, SHA-256 covers the projection order and a sequence of
+fixed-size shard digests. A shared set of digests catches duplicate shards
+within a split and across splits, even through copies. Resume repeats the
+hash check before training. Keep the files immutable throughout both scans.
+
+`Cursor.offset` packs a one-based shard number in the high 16 bits, a
+zero-based group in the next 16 and a zero-based row in the low 32. Zero
+still marks a fresh epoch. One past the last row is a valid boundary.
+The reader checks the position against the number of preceding records in
+the footers, then skips the prefix of each selected column in that group.
+`Epoch` reconstructs the block and skips the saved prefix of its permutation.
+CSV retains byte offsets. Neither format saves read-ahead as progress.
 
 ## Connect a classifier
 
@@ -323,8 +346,8 @@ compare both the selected weights and the complete training state.
 
 ## Extension points
 
-**Another data source.** Start with [Arrow record batches](https://arrow.apache.org/rust/parquet/arrow/arrow_reader/index.html)
-and project the requested columns before decoding. Define a stable shard
+**Another data source.** For [Arrow record batches](https://arrow.apache.org/rust/parquet/arrow/arrow_reader/index.html),
+project the requested columns before decoding. Define a stable shard
 order, row group and row offset. Budget decoded bytes and queue depth. For
 categories, reserve distinct missing, rare and unseen IDs and cap vocabulary
 growth. For a network-backed store, pin immutable versions of every shard.
