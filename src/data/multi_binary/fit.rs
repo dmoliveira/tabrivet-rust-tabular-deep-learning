@@ -1,8 +1,9 @@
 use super::{bundle::Checkpoint, *};
 use crate::{
     config::StoppingPreview,
-    data::{Inputs, Moments, Scale, Shuffle, categories, order::permute, piecewise},
-    model::{AdamW, Trainer, TrainingStep, initialize_outputs},
+    data::{Cursor, Inputs, Moments, Scale, Shuffle, categories, order::permute, piecewise},
+    model::{AdamW, Tensor, Trainer, TrainingStep, initialize_outputs},
+    train::Status,
 };
 
 /// Metrics are from the checkpoint selected on the primary target alone.
@@ -129,10 +130,32 @@ struct Run<'a> {
     optimizer: AdamW,
     steps: u64,
     skipped: u64,
+    cursor: Cursor,
+    stopping: StoppingPreview,
+    best: Option<(Vec<Tensor>, Vec<Scores>)>,
 }
 
-impl Run<'_> {
-    fn update(&mut self, batch: &Batch, labels: &[Option<bool>]) -> Result<()> {
+impl<'a> Run<'a> {
+    fn new(recipe: &'a Recipe, profile: &'a Profile) -> Result<Self> {
+        let settings = &recipe.training;
+        let weights = initialize_outputs(profile, settings.seed, recipe.targets.len())
+            .map(|(_, w)| w)
+            .collect();
+        let net = Trainer::load(weights, settings.threads)?;
+        Ok(Self {
+            recipe,
+            profile,
+            optimizer: AdamW::new(&net)?,
+            net,
+            steps: 0,
+            skipped: 0,
+            cursor: Cursor::default(),
+            stopping: StoppingPreview::EMPTY,
+            best: None,
+        })
+    }
+
+    fn update(&mut self, batch: &Batch, labels: &[Option<bool>]) -> Result<bool> {
         let recipe = self.recipe;
         let settings = &recipe.training;
         // Use the scalar reduction (including its rounding order) whenever
@@ -147,13 +170,68 @@ impl Run<'_> {
             self.net.backward(self.profile, batch, step)?;
             self.steps += 1;
             self.optimizer.step(&mut self.net, settings, self.steps)?;
+            Ok(true)
         } else {
             self.skipped += 1;
+            Ok(false)
         }
-        Ok(())
     }
 
-    fn epoch(&mut self, number: u32, shuffle: &mut Shuffle, expected: &Dataset) -> Result<()> {
+    fn status(&self) -> Option<Status> {
+        if self.stopping.early_stopped {
+            Some(Status::EarlyStopped)
+        } else if self.stopping.completed_epochs == self.recipe.training.epochs {
+            Some(Status::Completed)
+        } else {
+            None
+        }
+    }
+
+    // Visit every physical boundary exactly once, after validation on the
+    // last batch. The boolean distinguishes optimizer steps from skipped batches.
+    fn drive(
+        &mut self,
+        inputs: &Inputs,
+        primary: usize,
+        mut visit: impl FnMut(&Self, bool) -> Result<bool>,
+    ) -> Result<Status> {
+        let settings = &self.recipe.training;
+        let mut shuffle = Shuffle::new(self.profile, settings, inputs.train.rows);
+        loop {
+            if let Some(status) = self.status() {
+                return Ok(status);
+            }
+            let Some(updated) = self.epoch(&mut shuffle, &inputs.train, &mut visit)? else {
+                return Ok(Status::Paused);
+            };
+            let (scores, data) = score(
+                &self.net.scorer(),
+                self.profile,
+                &self.recipe.targets,
+                &self.recipe.data.validation,
+                settings.batch_size,
+            )?;
+            ensure!(
+                data == inputs.validation,
+                "validation CSV changed during fitting"
+            );
+            let loss = selection(&scores, primary, settings.selection_metric)?;
+            if self.stopping.observe(settings.stopping_rule(), loss) {
+                self.best = Some((self.net.snapshot()?, scores));
+            }
+            self.cursor = Cursor::default();
+            if visit(self, updated)? {
+                return Ok(self.status().unwrap_or(Status::Paused));
+            }
+        }
+    }
+
+    fn epoch(
+        &mut self,
+        shuffle: &mut Shuffle,
+        expected: &Dataset,
+        visit: &mut impl FnMut(&Self, bool) -> Result<bool>,
+    ) -> Result<Option<bool>> {
         let recipe = self.recipe;
         let settings = &recipe.training;
         let n = recipe.targets.len();
@@ -166,8 +244,19 @@ impl Run<'_> {
         let size = settings.batch_size * settings.shuffle_batches;
         let mut outcomes = Vec::with_capacity(size.min(expected.rows as usize) * n);
         let mut selected = Vec::with_capacity(settings.batch_size * n);
+        // Keep hashing the whole file, including committed blocks. Rebuild
+        // only the current shuffle block and skip its consumed prefix.
+        while rows.count < self.cursor.block_start {
+            ensure!(rows.next()?.is_some(), "missing checkpoint block");
+        }
+        ensure!(
+            self.cursor.offset == 0 || self.cursor.offset == rows.position(),
+            "checkpoint offset differs from training CSV"
+        );
+        let mut updated = false;
         loop {
             let start = rows.count;
+            self.cursor.offset = rows.position();
             let block = &mut shuffle.block;
             block.clear();
             outcomes.clear();
@@ -193,22 +282,38 @@ impl Run<'_> {
             }
             shuffle.order.clear();
             shuffle.order.extend(0..count as u32);
-            permute(&mut shuffle.order, settings.seed, number, start);
-            for indices in shuffle.order.chunks(settings.batch_size) {
+            ensure!(
+                rows.count <= expected.rows && self.cursor.consumed < count as usize,
+                "training CSV changed during fitting"
+            );
+            permute(
+                &mut shuffle.order,
+                settings.seed,
+                self.stopping.completed_epochs,
+                start,
+            );
+            for indices in shuffle.order[self.cursor.consumed..].chunks(settings.batch_size) {
                 block.gather(self.profile, indices.iter().copied(), &mut shuffle.batch)?;
                 selected.clear();
                 for &i in indices {
                     let j = i as usize * n;
                     selected.extend_from_slice(&outcomes[j..j + n]);
                 }
-                self.update(&shuffle.batch, &selected)?;
+                updated = self.update(&shuffle.batch, &selected)?;
+                self.cursor = self
+                    .cursor
+                    .advance(settings.batch_size, count as usize, rows.position())
+                    .1;
+                if self.cursor.rows() < expected.rows && visit(self, updated)? {
+                    return Ok(None);
+                }
             }
         }
         ensure!(
             &rows.dataset()? == expected,
             "training CSV changed during fitting"
         );
-        Ok(())
+        Ok(Some(updated))
     }
 }
 
@@ -279,46 +384,12 @@ pub fn train(recipe: &Recipe, output: &Path) -> Result<Report> {
     let start = std::time::Instant::now();
     let (profile, inputs) = inspect(recipe, primary)?;
     let settings = &recipe.training;
-    let weights = initialize_outputs(&profile, settings.seed, recipe.targets.len())
-        .map(|(_, w)| w)
-        .collect();
-    let net = Trainer::load(weights, settings.threads)?;
-    let mut run = Run {
-        recipe,
-        profile: &profile,
-        optimizer: AdamW::new(&net)?,
-        net,
-        steps: 0,
-        skipped: 0,
-    };
-    let mut shuffle = Shuffle::new(&profile, settings, inputs.train.rows);
-    let mut stopping = StoppingPreview::EMPTY;
-    let mut best = None;
-    for number in 0..settings.epochs {
-        run.epoch(number, &mut shuffle, &inputs.train)?;
-        let (scores, data) = score(
-            &run.net.scorer(),
-            &profile,
-            &recipe.targets,
-            &recipe.data.validation,
-            settings.batch_size,
-        )?;
-        ensure!(
-            data == inputs.validation,
-            "validation CSV changed during fitting"
-        );
-        let loss = selection(&scores, primary, settings.selection_metric)?;
-        if stopping.observe(settings.stopping_rule(), loss) {
-            best = Some((run.net.snapshot()?, scores));
-        }
-        if stopping.early_stopped {
-            break;
-        }
-    }
-    let (weights, validation) = best.context("no valid checkpoint")?;
+    let mut run = Run::new(recipe, &profile)?;
+    run.drive(&inputs, primary, |_, _| Ok(false))?;
+    let stopping = run.stopping;
+    let (weights, validation) = run.best.take().context("no valid checkpoint")?;
     let (steps, skipped_batches) = (run.steps, run.skipped);
     drop(run);
-    drop(shuffle);
     Checkpoint {
         version: 1,
         profile,
