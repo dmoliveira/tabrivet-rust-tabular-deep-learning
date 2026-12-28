@@ -180,6 +180,7 @@ fn reject_invalid_growth_and_bad_late_source_before_training_any_new_trial() -> 
         let lock = fs::File::options().read(true).write(true).open(file)?;
         lock.try_lock()?;
         invalid("already in use")?;
+        lock.unlock()?;
     }
     assert_eq!(fs::read_dir(p)?.count(), 3);
     Ok(())

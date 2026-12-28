@@ -163,6 +163,7 @@ fn reject_invalid_grids_and_validate_even_the_unused_log_tail() -> Result<()> {
     let writer = fs::File::create(path.join("run.lock"))?;
     writer.try_lock()?;
     assert!(grid.preview(path).is_err());
+    writer.unlock()?;
     drop(writer);
     for bad in [
         log.replace("\"seed\":42", "\"seed\":11"),
