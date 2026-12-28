@@ -58,6 +58,10 @@ pub(crate) fn shard(rows: usize, workers: usize, i: usize) -> std::ops::Range<us
 }
 
 pub(crate) fn shapes(profile: &Profile) -> Vec<(String, Vec<i64>)> {
+    output_shapes(profile, profile.schema.outputs())
+}
+
+pub(crate) fn output_shapes(profile: &Profile, outputs: usize) -> Vec<(String, Vec<i64>)> {
     let width = profile.model.width as i64;
     let mut shapes = vec![];
     let mut add_layer = |name: &str, inputs: i64, outputs: i64| {
@@ -70,10 +74,10 @@ pub(crate) fn shapes(profile: &Profile) -> Vec<(String, Vec<i64>)> {
     }
     let members = profile.model.shared_members;
     if members == 1 {
-        add_layer("output", width, profile.schema.outputs() as i64);
+        add_layer("output", width, outputs as i64);
     } else {
         for j in 0..members {
-            add_layer(&format!("head.{j}"), width, profile.schema.outputs() as i64);
+            add_layer(&format!("head.{j}"), width, outputs as i64);
         }
         // All preceding tensors are (weight, bias) pairs. One trailing
         // factor matrix covers every fitted channel, including missing flags.
@@ -87,27 +91,38 @@ pub(crate) fn shapes(profile: &Profile) -> Vec<(String, Vec<i64>)> {
 
 #[cfg(feature = "train")]
 fn initialize(profile: &Profile, seed: u64) -> impl Iterator<Item = (Vec<i64>, Vec<f32>)> {
+    initialize_outputs(profile, seed, profile.schema.outputs())
+}
+
+#[cfg(feature = "train")]
+pub(crate) fn initialize_outputs(
+    profile: &Profile,
+    seed: u64,
+    outputs: usize,
+) -> impl Iterator<Item = (Vec<i64>, Vec<f32>)> {
     use rand::{RngExt, SeedableRng};
     use rand_chacha::ChaCha8Rng;
     let mut rng = ChaCha8Rng::seed_from_u64(seed);
-    shapes(profile).into_iter().map(move |(name, shape)| {
-        let values = if name == "output.bias" && profile.schema.task == crate::Task::Poisson {
-            // A zero residual predicts the training mean, even for large counts.
-            vec![profile.target.mean.max(1e-6).ln() as f32]
-        } else if name == "input_factors" {
-            (0..shape[0] * shape[1])
-                .map(|_| if rng.random::<bool>() { 1. } else { -1. })
-                .collect()
-        } else if shape.len() == 1 {
-            vec![0.; shape[0] as usize]
-        } else {
-            let scale = (6.0 / (shape[0] + shape[1]) as f32).sqrt();
-            (0..shape[0] * shape[1])
-                .map(|_| rng.random_range(-scale..scale))
-                .collect()
-        };
-        (shape, values)
-    })
+    output_shapes(profile, outputs)
+        .into_iter()
+        .map(move |(name, shape)| {
+            let values = if name == "output.bias" && profile.schema.task == crate::Task::Poisson {
+                // A zero residual predicts the training mean, even for large counts.
+                vec![profile.target.mean.max(1e-6).ln() as f32]
+            } else if name == "input_factors" {
+                (0..shape[0] * shape[1])
+                    .map(|_| if rng.random::<bool>() { 1. } else { -1. })
+                    .collect()
+            } else if shape.len() == 1 {
+                vec![0.; shape[0] as usize]
+            } else {
+                let scale = (6.0 / (shape[0] + shape[1]) as f32).sqrt();
+                (0..shape[0] * shape[1])
+                    .map(|_| rng.random_range(-scale..scale))
+                    .collect()
+            };
+            (shape, values)
+        })
 }
 
 #[cfg(all(test, feature = "train"))]

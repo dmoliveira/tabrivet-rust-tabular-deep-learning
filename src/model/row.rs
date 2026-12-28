@@ -217,8 +217,12 @@ impl RowNetwork {
     }
 
     pub fn pack(state: &Verified<'_>) -> Self {
+        Self::pack_group(&state.groups[0])
+    }
+
+    pub(crate) fn pack_group(group: &[&[u8]]) -> Self {
         // Names, shapes, dtype, finiteness and integrity have already been checked.
-        let (layers, factors) = state.groups[0].as_chunks::<2>();
+        let (layers, factors) = group.as_chunks::<2>();
         Self {
             layers: layers.iter().map(Layer::pack).collect(),
             factors: factors
