@@ -52,7 +52,7 @@ fn main() -> Result<()> {
             };
             let (result, ms) = timed(|| {
                 GroupFolds::from_binary_counts_with(
-                    (0..n).map(|i| (i, if i % 100 < 13 { [1, 1] } else { [2, 0] })),
+                    (0..n).map(|i| (i, if i < n * 13 / 100 { [1, 1] } else { [2, 0] })),
                     5,
                     42,
                     policy,

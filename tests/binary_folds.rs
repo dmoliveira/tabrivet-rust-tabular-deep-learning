@@ -250,3 +250,52 @@ fn class_refinement_keeps_coverage_and_reports_residuals() -> anyhow::Result<()>
     }
     Ok(())
 }
+
+#[test]
+fn different_size_buckets_preserve_sizes_and_never_raise_joint_cost() -> Result<()> {
+    use tabrivet::data::{BinaryBalance, BinaryCoverage};
+    let cost = |sides: &[BinaryCoverage]| -> u128 {
+        sides
+            .iter()
+            .map(|s| {
+                u128::from(s.validation.negative).pow(2) + u128::from(s.validation.positive).pow(2)
+            })
+            .sum()
+    };
+    for seed in 0..24 {
+        for folds in 2..=7 {
+            let counts = (0u64..100)
+                .map(|i| {
+                    let rows = 1 + (i * 13 + seed) % 9;
+                    let positives = if seed % 2 == 0 {
+                        (i * 3 + 1) % (rows + 1)
+                    } else {
+                        rows * (i % 2)
+                    };
+                    (i, [rows - positives, positives])
+                })
+                .collect::<Vec<_>>();
+            let base = GroupFolds::from_binary_counts(counts.iter().copied(), folds, seed)?;
+            let refined = GroupFolds::from_binary_counts_with(
+                counts.iter().copied().rev(),
+                folds,
+                seed,
+                BinaryBalance::Classes,
+            )?;
+            assert_eq!(base.plan.sizes(), refined.plan.sizes());
+            assert!(cost(&refined.coverage) <= cost(&base.coverage));
+            let mut actual = vec![[0, 0]; folds];
+            for (id, pair) in counts {
+                let fold = refined.plan.fold(&id).unwrap();
+                for (sum, value) in actual[fold].iter_mut().zip(pair) {
+                    *sum += value;
+                }
+            }
+            for (s, pair) in refined.coverage.iter().zip(actual) {
+                assert!(s.validation.auc_defined() && s.train.auc_defined());
+                assert_eq!([s.validation.negative, s.validation.positive], pair);
+            }
+        }
+    }
+    Ok(())
+}
