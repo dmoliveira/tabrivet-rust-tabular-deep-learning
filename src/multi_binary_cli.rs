@@ -6,10 +6,13 @@ use tabrivet::data::multi_binary::Predictor;
 
 #[derive(Subcommand)]
 pub(super) enum Command {
-    /// Select a new checkpoint on the primary target (native CPU).
+    /// Select on the primary target or an ordinal mean (native CPU).
     #[cfg(all(feature = "train", not(feature = "torch")))]
     Train {
         config: PathBuf,
+        /// Select by decoded RMSE using a validation reference and ordinal scale.
+        #[arg(long, value_name = "SPEC")]
+        decoded_rmse: Option<PathBuf>,
         /// New inference file, without training checkpoints.
         #[arg(short, long, required_unless_present = "run", conflicts_with_all = ["run", "resume", "max_batches"])]
         output: Option<PathBuf>,
@@ -38,6 +41,9 @@ pub(super) enum Command {
         model: PathBuf,
         #[arg(value_parser = input_path())]
         input: PathBuf,
+        /// Include RMSE against the numeric reference saved with this model.
+        #[arg(long)]
+        decoded_rmse: bool,
         #[arg(long, default_value_t = 512)]
         batch_size: usize,
     },
@@ -49,13 +55,17 @@ impl Command {
             #[cfg(all(feature = "train", not(feature = "torch")))]
             Self::Train {
                 config,
+                decoded_rmse,
                 output,
                 run,
                 resume,
                 max_batches,
             } => {
-                use tabrivet::data::multi_binary::{Recipe, RunOptions, train, train_run};
+                use tabrivet::data::multi_binary::{
+                    DecodedRmse, Recipe, RunOptions, train, train_run,
+                };
                 let recipe = Recipe::load(&config)?;
+                let monitor = decoded_rmse.as_deref().map(DecodedRmse::load).transpose()?;
                 if let Some(path) = run {
                     let stop = super::interrupt_flag()?;
                     let options = RunOptions {
@@ -63,12 +73,18 @@ impl Command {
                         max_batches,
                         interrupt: Some(&stop),
                     };
-                    print_json(&train_run(&recipe, &path, options)?)
+                    if let Some(spec) = monitor {
+                        print_json(&spec.train_run(&recipe, &path, options)?)
+                    } else {
+                        print_json(&train_run(&recipe, &path, options)?)
+                    }
                 } else {
-                    print_json(&train(
-                        &recipe,
-                        &output.ok_or_else(|| anyhow::anyhow!("missing output"))?,
-                    )?)
+                    let output = output.ok_or_else(|| anyhow::anyhow!("missing output"))?;
+                    if let Some(spec) = monitor {
+                        print_json(&spec.train(&recipe, &output)?)
+                    } else {
+                        print_json(&train(&recipe, &output)?)
+                    }
                 }
             }
             Self::Predict {
@@ -85,7 +101,15 @@ impl Command {
                 model,
                 input,
                 batch_size,
-            } => print_json(&Predictor::load(&model)?.evaluate(&input, batch_size)?),
+                decoded_rmse,
+            } => {
+                let model = Predictor::load(&model)?;
+                if decoded_rmse {
+                    print_json(&model.evaluate_decoded(&input, batch_size)?)
+                } else {
+                    print_json(&model.evaluate(&input, batch_size)?)
+                }
+            }
         }
     }
 }
