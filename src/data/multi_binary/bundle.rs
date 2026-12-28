@@ -33,6 +33,11 @@ impl Checkpoint {
 
     #[cfg(all(feature = "train", not(feature = "torch")))]
     pub(super) fn save(&self, path: &Path, weights: &[Vec<f32>]) -> Result<()> {
+        self.publish(path, weights, false)
+    }
+
+    #[cfg(all(feature = "train", not(feature = "torch")))]
+    pub(super) fn publish(&self, path: &Path, weights: &[Vec<f32>], replace: bool) -> Result<()> {
         use std::io::Write;
         let layout = self.layout()?;
         ensure!(
@@ -49,7 +54,7 @@ impl Checkpoint {
         }
         let bytes =
             artifact::encode_tensors(KEY, metadata, &hex::encode(hash.finalize()), &tensors)?;
-        crate::storage::atomic(path, false, |file| Ok(file.write_all(&bytes)?))
+        crate::storage::atomic(path, replace, |file| Ok(file.write_all(&bytes)?))
     }
 }
 

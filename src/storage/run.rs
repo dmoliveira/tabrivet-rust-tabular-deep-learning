@@ -149,9 +149,16 @@ fn scoped<T>(
     Ok(result)
 }
 
+pub(crate) enum Kind {
+    Train,
+    Tune,
+    #[cfg(not(feature = "torch"))]
+    MultiBinary,
+}
+
 pub(crate) fn within<T>(
     path: &Path,
-    tuning: bool,
+    kind: Kind,
     task: impl FnOnce(&Path) -> Result<T>,
 ) -> Result<T> {
     let Ok(relative) = path.strip_prefix("@run") else {
@@ -175,13 +182,40 @@ pub(crate) fn within<T>(
         .and_then(|guard| scoped(guard, relative, task));
     result.with_context(|| {
         let name = path.display();
-        let resume = if tuning {
-            format!("tabrivet tune CONFIG --grid GRID --run '{name}' --resume (same recipe, grid and trial count)")
-        } else {
-            format!("tabrivet resume '{name}'")
+        let resume = match kind {
+            Kind::Train => format!("tabrivet resume '{name}'"),
+            Kind::Tune => format!("tabrivet tune CONFIG --grid GRID --run '{name}' --resume (same recipe, grid and trial count)"),
+            #[cfg(not(feature = "torch"))]
+            Kind::MultiBinary => format!("tabrivet multi-binary train CONFIG --run '{name}' --resume"),
         };
         format!("cannot finish {name}; verify the original volume and inputs, then continue a committed run with {resume}")
     })
+}
+
+/// Hold the same exclusive writer lock for either training format.
+pub(crate) fn lock(path: &Path, create: bool) -> Result<fs::File> {
+    if create {
+        if let Some(dir) = path.parent() {
+            parents(dir)?;
+        }
+        fs::create_dir(path).with_context(|| {
+            format!(
+                "cannot create run {}. Use a new directory or resume an existing run",
+                path.display()
+            )
+        })?;
+    }
+    file(&path.join("run.lock"))?;
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(create)
+        .truncate(false)
+        .open(path.join("run.lock"))
+        .context("missing run.lock, expected a TabRivet run")?;
+    lock.try_lock()
+        .context("run already in use or filesystem locking unavailable")?;
+    Ok(lock)
 }
 
 pub(crate) fn parents(dir: &Path) -> Result<()> {

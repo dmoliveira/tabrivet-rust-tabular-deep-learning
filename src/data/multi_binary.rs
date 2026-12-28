@@ -15,7 +15,11 @@ mod bundle;
 #[cfg(all(feature = "train", not(feature = "torch")))]
 mod fit;
 #[cfg(all(feature = "train", not(feature = "torch")))]
-pub use fit::{Report, train};
+pub use fit::{
+    Report,
+    recovery::{RunOptions, RunReport, train_run},
+    train,
+};
 #[cfg(all(feature = "train", not(feature = "torch")))]
 mod loss;
 #[cfg(all(feature = "train", not(feature = "torch")))]

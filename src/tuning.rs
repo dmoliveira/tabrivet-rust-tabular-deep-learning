@@ -245,7 +245,9 @@ impl Grid {
         path: &Path,
         options: TuningOptions<'_>,
     ) -> Result<TuningOutcome> {
-        storage::run::within(path, true, |path| self.execute(base, path, options, None))
+        storage::run::within(path, storage::run::Kind::Tune, |path| {
+            self.execute(base, path, options, None)
+        })
     }
 
     /// Grow a **completed** sampled search into a new, independent directory.
@@ -278,7 +280,7 @@ impl Grid {
         options: TuningOptions<'_>,
     ) -> Result<TuningOutcome> {
         ensure!(!options.resume, "use resume or extend_from, not both");
-        storage::run::within(path, true, |path| {
+        storage::run::within(path, storage::run::Kind::Tune, |path| {
             self.execute(base, path, options, Some(source))
         })
     }

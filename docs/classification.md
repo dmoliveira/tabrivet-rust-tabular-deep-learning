@@ -776,16 +776,55 @@ Allow up to one 8 MiB ranking buffer per target before temporary disk use.
   never enter feature statistics.
 
 Training uses the native CPU build with one trunk and no class weights or
-label smoothing. The command writes one selected SafeTensors model at
-completion. It stores the fitted inputs, target names, masks, weights,
-order, primary target, selection metric and epoch. There is no optimizer
-resume or periodic checkpointing in this mode. The ordinary `train` and
-`predict` commands continue to use their existing model format.
+label smoothing. With `-o`, the command writes one selected SafeTensors
+model at completion. It stores the fitted inputs, target names, masks,
+weights, order, primary target, selection metric and epoch. The ordinary
+`train` and `predict` commands continue to use their existing model format.
 
 For a reproducible cost comparison, build `cargo build --release --locked
 --bin tabrivet` and run `python3 benchmarks/multi_binary.py`. The script
 holds out entire sensors, compares three sequential single-target fits
 to a shared fit and checks the selected losses against the exported CSVs.
+
+### Resume a masked fit
+
+Choose `--run` for periodic recovery. Start in a new directory. This
+example pauses after two batches, then continues in a second process:
+
+```sh
+cargo tabrivet multi-binary train split/sensors.yaml --run runs/sensors --max-batches 2
+cargo tabrivet multi-binary train split/sensors.yaml --run runs/sensors --resume
+cargo tabrivet multi-binary predict runs/sensors/best.safetensors split/validation.csv -o resumed.csv
+```
+
+`--max-batches` counts additional **physical batches** in this invocation.
+If the second batch has no observed cells with positive weight, the report
+shows `steps: 1` and `skipped_batches: 1`. The next batch is still the
+third. Ctrl+C during training also requests a pause at a batch boundary.
+At the end of an epoch, validation runs before the pause. A finished or
+early-stopped fit keeps its final status.
+
+Set `training.checkpoint_steps` to the number of optimizer updates between
+saves (default 1,000; zero disables this interval). `checkpoint_epochs`
+saves every N completed epochs (default 1). A pause or stop always saves.
+The Rust API is `tabrivet::data::multi_binary::train_run` with `RunOptions`.
+Use `@run/sensors` for a [separate drive](config.md#keep-runs-on-a-separate-drive).
+
+Keep the run directory together and both source files immutable. Supply the
+same recipe on resume. TabRivet refits preprocessing, checks both file
+hashes and compares settings, masks, target order and objective weights
+with `multi-binary.json`. It reconstructs the shuffled block from the seed,
+epoch, starting record and consumed prefix. Reading through earlier blocks
+again verifies the CSV without repeating their optimizer updates.
+
+`latest.safetensors` contains the current network, both AdamW moments,
+physical position, primary stopping state and any selected weights. If it
+is missing or damaged, a successful fallback to `previous.safetensors`
+sets `recovered_previous: true`. Work after the recovered boundary is
+repeated. A successful pause or finish after validation exports the
+selected `best.safetensors` for prediction. Before the first validation,
+`best_model` is `null`. If export was interrupted, run `--resume` again;
+even a completed fit can recreate the selected file.
 
 ## From ordered thresholds to class probabilities
 
