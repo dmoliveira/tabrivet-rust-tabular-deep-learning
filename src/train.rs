@@ -120,7 +120,7 @@ pub struct Report {
 
 struct Run<'a> {
     path: &'a Path,
-    _lock: File,
+    _lock: storage::run::WriterLock,
     events: File,
     preserve_previous: bool,
     // Keep the digest already calculated by the exporter. A search can
@@ -133,7 +133,7 @@ struct Run<'a> {
 impl<'a> Run<'a> {
     // A compatible resume can recreate a lost log, but rejecting a different
     // recipe must leave the directory untouched. Hold the lock throughout.
-    fn open(path: &'a Path, lock: File, create: bool) -> Result<Self> {
+    fn open(path: &'a Path, lock: storage::run::WriterLock, create: bool) -> Result<Self> {
         let log = path.join("metrics.jsonl");
         storage::run::file(&log)?;
         ensure!(!log.is_symlink(), "metrics log cannot be a symlink");

@@ -198,7 +198,18 @@ pub(crate) fn within<T>(
 }
 
 /// Hold the same exclusive writer lock for either training format.
-pub(crate) fn lock(path: &Path, create: bool) -> Result<fs::File> {
+pub(crate) struct WriterLock(fs::File);
+
+impl Drop for WriterLock {
+    fn drop(&mut self) {
+        // A child spawned by another thread may briefly retain a duplicate
+        // before exec. Close-on-exec alone can delay release after this writer
+        // has finished. The file still closes if an explicit unlock fails.
+        let _ = self.0.unlock();
+    }
+}
+
+pub(crate) fn lock(path: &Path, create: bool) -> Result<WriterLock> {
     if create {
         if let Some(dir) = path.parent() {
             parents(dir)?;
@@ -220,7 +231,7 @@ pub(crate) fn lock(path: &Path, create: bool) -> Result<fs::File> {
         .context("missing run.lock, expected a TabRivet run")?;
     lock.try_lock()
         .context("run already in use or filesystem locking unavailable")?;
-    Ok(lock)
+    Ok(WriterLock(lock))
 }
 
 pub(crate) fn parents(dir: &Path) -> Result<()> {
