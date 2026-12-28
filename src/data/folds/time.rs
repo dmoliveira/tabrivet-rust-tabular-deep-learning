@@ -248,7 +248,12 @@ impl CsvTimeFolds {
         options: TimeSplit,
         unit: TimeUnit,
     ) -> Result<Self> {
-        Self::from_config_with_unit(&super::recipe::load(path.as_ref())?, axis, options, unit)
+        Self::from_config_with_unit(
+            &crate::data::source_recipe::load(path.as_ref())?,
+            axis,
+            options,
+            unit,
+        )
     }
 
     /// Partition `data.train` only. Require an independent selection window

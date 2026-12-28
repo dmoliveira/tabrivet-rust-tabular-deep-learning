@@ -835,7 +835,8 @@ impl Config {
     /// selects the external root described by [`dataset_path`].
     /// To check the contents of the CSV files use [`crate::data::inspect`].
     /// For a recipe with only `data.train`, use
-    /// [`crate::data::CsvTimeFolds::from_recipe`] or [`crate::data::CsvFolds::from_recipe`].
+    /// [`crate::data::CsvTimeFolds::from_recipe`], [`crate::data::CsvFolds::from_recipe`]
+    /// or [`crate::data::VocabularyReport::from_recipe`].
     pub fn load(path: &Path) -> Result<Self> {
         let (mut config, base) = read_recipe::<Self>(path)?;
         config.validate()?;

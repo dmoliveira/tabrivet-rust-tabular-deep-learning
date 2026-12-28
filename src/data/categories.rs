@@ -1,10 +1,15 @@
 //! Bounded training-only vocabularies. A one-hot column selects one learned
 //! column of the input projection. Unseen levels or buckets add no random projection.
 mod hash;
+mod report;
 use crate::{Schema, config::MAX_HASH_BUCKETS};
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 pub(super) use hash::bucket;
 pub use hash::category_bucket;
+pub use report::{
+    VocabularyBound, VocabularyBudgetExceeded, VocabularyColumn, VocabularyContribution,
+    VocabularyEncoding, VocabularyReport, VocabularySize, vocabulary_csv,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -27,12 +32,6 @@ pub(super) fn missing(s: &str) -> bool {
     s.is_empty() || s.eq_ignore_ascii_case("NA") || s.eq_ignore_ascii_case("null")
 }
 
-#[derive(Default)]
-struct Budget {
-    levels: usize,
-    bytes: usize,
-}
-
 pub(crate) fn validate_value(value: &str) -> Result<()> {
     ensure!(
         value.len() <= 256 && !value.contains(char::is_control),
@@ -41,16 +40,23 @@ pub(crate) fn validate_value(value: &str) -> Result<()> {
     Ok(())
 }
 
-impl Budget {
-    fn add(&mut self, value: &str) -> Result<()> {
+impl VocabularySize {
+    const LIMITS: Self = Self {
+        levels: MAX_LEVELS,
+        key_bytes: MAX_BYTES,
+    };
+
+    fn admit(&mut self, value: &str) -> Result<Option<Self>> {
         validate_value(value)?;
-        self.levels += 1;
-        self.bytes += value.len();
-        ensure!(
-            self.levels <= MAX_LEVELS && self.bytes <= MAX_BYTES,
-            "training vocabulary exceeds 4096 levels or 256 KiB; try schema.hash_buckets on a high-cardinality column"
-        );
-        Ok(())
+        let attempted = Self {
+            levels: self.levels + 1,
+            key_bytes: self.key_bytes + value.len(),
+        };
+        if attempted.levels > MAX_LEVELS || attempted.key_bytes > MAX_BYTES {
+            return Ok(Some(attempted));
+        }
+        *self = attempted;
+        Ok(None)
     }
 }
 
@@ -59,15 +65,18 @@ pub(super) enum Frequencies {
     Hashed(Vec<u64>),
 }
 
-pub(super) struct Counts {
-    budget: Budget,
+pub(super) struct Counts<'a> {
+    schema: &'a Schema,
+    budget: VocabularySize,
     columns: Vec<Frequencies>,
+    rows: u64,
 }
 
-impl Counts {
-    pub fn new(schema: &Schema) -> Self {
+impl<'a> Counts<'a> {
+    pub fn new(schema: &'a Schema) -> Self {
         Self {
-            budget: Budget::default(),
+            schema,
+            budget: VocabularySize::default(),
             columns: schema
                 .categorical
                 .iter()
@@ -76,11 +85,12 @@ impl Counts {
                     None => Frequencies::Exact(BTreeMap::new()),
                 })
                 .collect(),
+            rows: 0,
         }
     }
 
-    pub fn observe<'a>(&mut self, values: impl Iterator<Item = &'a str>) -> Result<()> {
-        for (counts, value) in self.columns.iter_mut().zip(values) {
+    pub fn observe<'v>(&mut self, values: impl Iterator<Item = &'v str>) -> Result<()> {
+        for (index, (counts, value)) in self.columns.iter_mut().zip(values).enumerate() {
             if missing(value) {
                 continue;
             }
@@ -89,7 +99,16 @@ impl Counts {
                     if let Some(count) = map.get_mut(value) {
                         *count += 1;
                     } else {
-                        self.budget.add(value)?;
+                        let attempted = self.budget.admit(value).with_context(|| {
+                            format!(
+                                "data row {}: invalid categorical input {}",
+                                self.rows + 1,
+                                self.schema.categorical[index]
+                            )
+                        })?;
+                        if let Some(attempted) = attempted {
+                            return Err(self.exceeded(index, attempted).into());
+                        }
                         map.insert(value.to_owned(), 1);
                     }
                 }
@@ -99,6 +118,7 @@ impl Counts {
                 }
             }
         }
+        self.rows += 1;
         Ok(())
     }
 
@@ -210,7 +230,7 @@ impl Vocabulary {
     }
 
     pub(super) fn validate_all(vocabularies: &[Self], schema: &Schema) -> Result<()> {
-        let mut budget = Budget::default();
+        let mut budget = VocabularySize::default();
         for (vocab, name) in vocabularies.iter().zip(&schema.categorical) {
             ensure!(
                 vocab.hash_buckets() == schema.hash_buckets.get(name).copied()
@@ -219,7 +239,10 @@ impl Vocabulary {
             );
             let mut next = FIRST;
             for (name, &id) in &vocab.levels {
-                budget.add(name)?;
+                ensure!(
+                    budget.admit(name)?.is_none(),
+                    "stored vocabulary exceeds {MAX_LEVELS} levels or {MAX_BYTES} key bytes"
+                );
                 ensure!(
                     name.trim() == name && !missing(name),
                     "invalid category name"

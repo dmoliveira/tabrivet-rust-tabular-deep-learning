@@ -1,5 +1,5 @@
-//! Only splitters can take a single training source. A regular fit still
-//! deserializes `Config` with two required, distinct input files.
+//! A split planner or vocabulary check can use the training source alone.
+//! A regular fit still needs two distinct input files.
 use crate::config::{Config, Data, Model, Schema, Training, read_recipe, resolve_csv};
 use anyhow::Result;
 use serde::Deserialize;
@@ -26,8 +26,8 @@ struct Recipe {
     training: Training,
 }
 
-/// Internal template only. Both splitters validate the settings and
-/// replace both paths with the actual fold files before fitting or saving.
+/// Internal template. The splitters replace the paths before fitting;
+/// vocabulary inspection reads only the resolved training path.
 pub(super) fn load(path: &Path) -> Result<Config> {
     let (recipe, base) = read_recipe::<Recipe>(path)?;
     Ok(Config {

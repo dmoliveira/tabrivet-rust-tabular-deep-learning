@@ -12,7 +12,8 @@
 //!
 //! Use [`describe`] to compare feature distributions, [`inspect`] to check
 //! labeled splits and fit a training profile, or [`describe_csv`] to check
-//! an incoming file that has no labels.
+//! an incoming file that has no labels. [`vocabulary_csv`] checks the
+//! training vocabulary alone, before choosing an encoding or fitting.
 mod aligned;
 mod baseline;
 mod categories;
@@ -28,6 +29,7 @@ pub mod parquet;
 mod piecewise;
 mod quartiles;
 mod ranking_pairs;
+mod source_recipe;
 #[cfg(test)]
 mod tests;
 mod weights;
@@ -45,7 +47,11 @@ pub use baseline::{
     BaselineReport, BaselineScore, QuerySummary, SplitSummary, baseline, baseline_csv,
 };
 pub(crate) use categories::validate_value as validate_category;
-pub use categories::{Vocabulary, category_bucket};
+pub use categories::{
+    Vocabulary, VocabularyBound, VocabularyBudgetExceeded, VocabularyColumn,
+    VocabularyContribution, VocabularyEncoding, VocabularyReport, VocabularySize, category_bucket,
+    vocabulary_csv,
+};
 pub use csv::infer_features;
 pub(crate) use csv::{Decoder, relevance};
 use csv::{Record, Rows};

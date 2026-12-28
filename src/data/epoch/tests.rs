@@ -50,13 +50,14 @@ fn lean_packed_rows_preserve_dense_bits_and_gather_order() -> Result<()> {
                 counts.observe(row.into_iter())?;
             }
         }
+        let vocabularies = counts.finish(2);
         let mut profile = Profile {
             schema,
             model: Default::default(),
             target: scale,
             columns: vec![scale; n],
             piecewise_edges: vec![],
-            vocabularies: counts.finish(2),
+            vocabularies,
         };
         if group >= 3 {
             for (feature, edges) in [(0usize, vec![0., 2., 6.]), (2, vec![-2., 0., 2., 6.])] {
