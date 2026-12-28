@@ -134,7 +134,7 @@ impl<'a> Run<'a> {
     fn lock(path: &Path, create: bool) -> Result<File> {
         if create {
             if let Some(dir) = path.parent() {
-                fs::create_dir_all(dir)?;
+                storage::run::parents(dir)?;
             }
             fs::create_dir(path).with_context(|| {
                 format!(
@@ -143,6 +143,7 @@ impl<'a> Run<'a> {
                 )
             })?;
         }
+        storage::run::file(&path.join("run.lock"))?;
         let lock = OpenOptions::new()
             .read(true)
             .write(true)
@@ -159,6 +160,7 @@ impl<'a> Run<'a> {
     // recipe must leave the directory untouched. Hold the lock throughout.
     fn open(path: &'a Path, lock: File, create: bool) -> Result<Self> {
         let log = path.join("metrics.jsonl");
+        storage::run::file(&log)?;
         ensure!(!log.is_symlink(), "metrics log cannot be a symlink");
         let mut events = OpenOptions::new()
             .read(true)
@@ -185,7 +187,9 @@ impl<'a> Run<'a> {
     fn log(&mut self, event: serde_json::Value) -> Result<()> {
         let mut line = serde_json::to_vec(&event)?;
         line.push(b'\n');
-        self.events.write_all(&line)?;
+        self.events
+            .write_all(&line)
+            .context("cannot append to metrics.jsonl")?;
         Ok(())
     }
 
@@ -224,6 +228,7 @@ impl<'a> Run<'a> {
 
     fn checkpoint(&mut self, state: &Session) -> Result<()> {
         let latest = self.path.join("latest.safetensors");
+        storage::run::file(&latest)?;
         if !self.preserve_previous {
             storage::backup(&latest, &self.path.join("previous.safetensors"))?;
         }
@@ -263,7 +268,8 @@ impl<'a> Run<'a> {
     // only once the checkpoint containing those weights has committed.
     fn commit(&mut self, state: &Session, saves: &mut Saves) -> Result<()> {
         let start = Instant::now();
-        self.checkpoint(state)?;
+        self.checkpoint(state)
+            .context("cannot commit training checkpoint")?;
         saves.checkpoints += 1;
         if self.pending_export {
             self.export(state)?;
@@ -508,13 +514,16 @@ pub fn fit(config: &Config, run: impl AsRef<Path>) -> Result<crate::Predictor> {
 
 /// Start a new run. Warm starts reuse the original preprocessing and weights,
 /// intentionally resetting counters and optimizer state.
+/// `@run/name` uses the existing absolute `TABRIVET_RUN_ROOT` directory.
 pub fn train(
     config: &Config,
     path: &Path,
     from: Option<&Path>,
     opts: Options<'_>,
 ) -> Result<Report> {
-    Ok(start(config, path, from, opts, None)?.0)
+    storage::run::within(path, false, |path| {
+        Ok(start(config, path, from, opts, None)?.0)
+    })
 }
 
 /// Bind a search checkpoint to its planned trial and seed. From the
@@ -616,8 +625,9 @@ pub(crate) fn start(
 
 /// Restore the last complete generation. Validate input content and settings
 /// before taking an optimizer step. A changed dataset requires a fresh run.
+/// Supports the same `@run/` paths as [`train`].
 pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Report> {
-    Ok(restore(path, epochs, opts, None)?.0)
+    storage::run::within(path, false, |path| Ok(restore(path, epochs, opts, None)?.0))
 }
 
 // A paused tuning fit must still be the planned fit, even when its
@@ -631,6 +641,14 @@ pub(crate) fn restore(
 ) -> Result<(Report, Option<String>)> {
     opts.check()?;
     let lock = Run::lock(path, false)?;
+    for file in [
+        "config.toml",
+        "latest.safetensors",
+        "previous.safetensors",
+        "best.safetensors",
+    ] {
+        storage::run::file(&path.join(file))?;
+    }
     let config = Config::load(&path.join("config.toml"))?;
     let checkpoint = |file: &str| -> Result<artifact::Loaded> {
         let saved = artifact::load(&path.join(file))?;
