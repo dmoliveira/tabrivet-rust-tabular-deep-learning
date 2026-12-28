@@ -1,4 +1,4 @@
-//! Bounded CSV decoder. The decoded record and the field index are reused.
+//! Bounded tabular decoder. The decoded record and the field index are reused.
 mod quotes;
 
 use super::{Dataset, Keys, Schema, categories::missing};
@@ -6,12 +6,12 @@ use crate::config::Task;
 use anyhow::{Context, Result, bail, ensure};
 use csv_core::{ReadRecordResult, Reader};
 use sha2::{Digest, Sha256};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
-const RECORD_LIMIT: usize = 1024 * 1024;
+pub(super) const RECORD_LIMIT: usize = 1024 * 1024;
 const COLUMN_LIMIT: usize = 4096;
 
 // Hash complete input buffers once during the statistics pass. Epoch reads
@@ -40,10 +40,16 @@ impl Seek for Source {
     }
 }
 
+enum Input {
+    Csv(BufReader<Source>),
+    #[cfg(feature = "parquet")]
+    Parquet(Box<super::parquet::Projection>),
+}
+
 pub(crate) struct Decoder {
     strict: bool,
     reader: Reader,
-    file: BufReader<Source>,
+    input: Input,
     data: Vec<u8>,
     ends: Vec<usize>,
     offset: u64,
@@ -85,10 +91,30 @@ impl<'a> Fields<'a> {
 
 impl Decoder {
     pub(crate) fn read(&mut self) -> Result<Option<Fields<'_>>> {
+        #[cfg(not(feature = "parquet"))]
+        let Input::Csv(file) = &mut self.input;
+        #[cfg(feature = "parquet")]
+        let file = match &mut self.input {
+            Input::Csv(file) => file,
+            Input::Parquet(reader) => {
+                let Some(record) = reader.read()? else {
+                    return Ok(None);
+                };
+                let width = record.len();
+                let mut end = 0;
+                for (i, field) in record.iter().enumerate() {
+                    end += field.len();
+                    self.ends[i] = end;
+                }
+                self.data[..end].copy_from_slice(record.as_slice().as_bytes());
+                self.offset = reader.offset();
+                return self.replay(width).map(Some);
+            }
+        };
         let mut quotes = quotes::Quotes::Start;
         let (mut bytes, mut fields) = (0, 0);
         loop {
-            let input = self.file.fill_buf()?;
+            let input = file.fill_buf()?;
             let (result, used, written, nfields) =
                 self.reader
                     .read_record(input, &mut self.data[bytes..], &mut self.ends[fields..]);
@@ -98,7 +124,7 @@ impl Decoder {
                     quotes.finish()?;
                 }
             }
-            self.file.consume(used);
+            file.consume(used);
             self.offset += used as u64;
             bytes += written;
             fields += nfields;
@@ -122,16 +148,26 @@ impl Decoder {
     }
 
     pub(crate) fn into_sha256(self) -> Result<String> {
-        let hash = self
-            .file
-            .into_inner()
-            .digest
-            .context("missing scan digest")?;
-        Ok(hex::encode(hash.finalize()))
+        self.digest(&mut BTreeSet::new())
     }
 
-    /// Physical bytes consumed, including quotes, header and record endings.
+    fn digest(self, _shards: &mut BTreeSet<[u8; 32]>) -> Result<String> {
+        match self.input {
+            Input::Csv(file) => {
+                let hash = file.into_inner().digest.context("missing scan digest")?;
+                Ok(hex::encode(hash.finalize()))
+            }
+            #[cfg(feature = "parquet")]
+            Input::Parquet(reader) => reader.fingerprint(_shards),
+        }
+    }
+
+    /// Physical CSV bytes consumed or Parquet bytes requested.
     pub(super) fn bytes_read(&self) -> u64 {
+        #[cfg(feature = "parquet")]
+        if let Input::Parquet(reader) = &self.input {
+            return reader.bytes_fetched();
+        }
         self.offset
     }
 }
@@ -182,7 +218,33 @@ impl Decoder {
     }
 
     fn open(path: &Path, hash: bool) -> Result<(Self, HashMap<String, usize>)> {
-        Self::create(path, hash, false)
+        if !super::parquet_manifest(path) {
+            return Self::create(path, hash, false);
+        }
+        #[cfg(not(feature = "parquet"))]
+        bail!("enable the parquet feature to read a .parquet.toml manifest");
+        #[cfg(feature = "parquet")]
+        {
+            let projection = super::parquet::Projection::open(path)?;
+            let indices = projection
+                .columns()
+                .iter()
+                .cloned()
+                .enumerate()
+                .map(|(i, name)| (name, i))
+                .collect();
+            Ok((
+                Self {
+                    strict: false,
+                    reader: Reader::new(),
+                    offset: projection.offset(),
+                    input: Input::Parquet(Box::new(projection)),
+                    data: vec![0; RECORD_LIMIT],
+                    ends: vec![0; COLUMN_LIMIT],
+                },
+                indices,
+            ))
+        }
     }
 
     fn create(path: &Path, hash: bool, strict: bool) -> Result<(Self, HashMap<String, usize>)> {
@@ -191,13 +253,13 @@ impl Decoder {
         let mut decoder = Decoder {
             strict,
             reader: Reader::new(),
-            file: BufReader::with_capacity(
+            input: Input::Csv(BufReader::with_capacity(
                 128 * 1024,
                 Source {
                     file,
                     digest: hash.then(Sha256::new),
                 },
-            ),
+            )),
             data: vec![0; RECORD_LIMIT],
             ends: vec![0; COLUMN_LIMIT],
             offset: 0,
@@ -306,19 +368,29 @@ impl<'a> Rows<'a> {
     }
 
     pub(super) fn dataset(self) -> Result<Dataset> {
+        self.split(&mut BTreeSet::new())
+    }
+
+    // A copied or hard-linked Parquet shard must not enter both splits,
+    // even through different manifests, paths or projections.
+    pub(super) fn split(self, shards: &mut BTreeSet<[u8; 32]>) -> Result<Dataset> {
         ensure!(
             self.group.is_none() || self.has_positive,
             "ranking evaluation needs at least one positive relevance"
         );
-        self.fingerprint()
+        self.finish(shards)
     }
 
     // Descriptive scans must also be able to diagnose a table with no gains.
     pub(super) fn fingerprint(self) -> Result<Dataset> {
+        self.finish(&mut BTreeSet::new())
+    }
+
+    fn finish(self, shards: &mut BTreeSet<[u8; 32]>) -> Result<Dataset> {
         Ok(Dataset {
             rows: self.count,
             groups: self.group.map(|_| self.groups),
-            sha256: self.decoder.into_sha256()?,
+            sha256: self.decoder.digest(shards)?,
         })
     }
 
@@ -340,11 +412,16 @@ impl<'a> Rows<'a> {
         weight: Option<&'a str>,
     ) -> Result<Self> {
         let width = indices.len();
+        let format = match &decoder.input {
+            Input::Csv(_) => "CSV",
+            #[cfg(feature = "parquet")]
+            Input::Parquet(_) => "projected Parquet",
+        };
         let lookup = |s: &str| {
             indices
                 .get(s)
                 .copied()
-                .with_context(|| format!("missing CSV column {s}"))
+                .with_context(|| format!("missing {format} column {s}"))
         };
         let columns = schema
             .features
@@ -421,13 +498,19 @@ impl<'a> Rows<'a> {
 
     #[cfg(any(feature = "train", test))]
     pub(super) fn seek(&mut self, offset: u64, count: u64) -> Result<()> {
-        ensure!(
-            offset >= self.position()
-                && offset <= self.decoder.file.get_ref().file.metadata()?.len(),
-            "checkpoint CSV offset is out of range"
-        );
-        self.decoder.file.seek(SeekFrom::Start(offset))?;
-        self.decoder.reader.reset();
+        let first = self.position();
+        match &mut self.decoder.input {
+            Input::Csv(file) => {
+                ensure!(
+                    offset >= first && offset <= file.get_ref().file.metadata()?.len(),
+                    "checkpoint CSV offset is out of range"
+                );
+                file.seek(SeekFrom::Start(offset))?;
+                self.decoder.reader.reset();
+            }
+            #[cfg(feature = "parquet")]
+            Input::Parquet(reader) => reader.seek(offset, count)?,
+        }
         self.decoder.offset = offset;
         self.count = count;
         Ok(())

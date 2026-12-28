@@ -22,6 +22,7 @@ publish = false
 default = ["train"]
 train = ["dep:ctrlc", "dep:ndarray", "dep:same-file"]
 torch = ["train", "dep:tch"]
+parquet = ["dep:parquet", "dep:bytes"]
 
 [[example]]
 name = "response"
@@ -302,6 +303,7 @@ required-features = ["train"]
 
 [dependencies]
 anyhow = "1"
+bytes = { version = "1", optional = true }
 clap = { version = "4.6", features = ["derive"] }
 csv = "1.4"
 csv-core = "0.1.13"
@@ -309,6 +311,7 @@ ctrlc = { version = "3", features = ["termination"], optional = true }
 hex = "0.4"
 itoa = "1"
 ndarray = { version = "0.16", optional = true }
+parquet = { version = "60.2", default-features = false, features = ["snap"], optional = true }
 proc-memstat.workspace = true
 rand = { version = "0.10", default-features = false, features = ["alloc"] }
 rand_chacha = "0.10"
