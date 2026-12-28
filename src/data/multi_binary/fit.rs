@@ -1,3 +1,4 @@
+pub(super) mod recovery;
 use super::{bundle::Checkpoint, *};
 use crate::{
     config::StoppingPreview,

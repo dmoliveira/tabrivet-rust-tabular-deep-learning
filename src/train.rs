@@ -16,7 +16,7 @@ use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 use serde_json::json;
 use std::{
-    fs::{self, File, OpenOptions},
+    fs::{File, OpenOptions},
     io::{Read, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
@@ -131,31 +131,6 @@ struct Run<'a> {
 }
 
 impl<'a> Run<'a> {
-    fn lock(path: &Path, create: bool) -> Result<File> {
-        if create {
-            if let Some(dir) = path.parent() {
-                storage::run::parents(dir)?;
-            }
-            fs::create_dir(path).with_context(|| {
-                format!(
-                    "cannot create run {}. Use a new directory or resume an existing run",
-                    path.display()
-                )
-            })?;
-        }
-        storage::run::file(&path.join("run.lock"))?;
-        let lock = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(create)
-            .truncate(false)
-            .open(path.join("run.lock"))
-            .context("missing run.lock, expected a TabRivet run")?;
-        lock.try_lock()
-            .context("run already in use or filesystem locking unavailable")?;
-        Ok(lock)
-    }
-
     // A compatible resume can recreate a lost log, but rejecting a different
     // recipe must leave the directory untouched. Hold the lock throughout.
     fn open(path: &'a Path, lock: File, create: bool) -> Result<Self> {
@@ -521,7 +496,7 @@ pub fn train(
     from: Option<&Path>,
     opts: Options<'_>,
 ) -> Result<Report> {
-    storage::run::within(path, false, |path| {
+    storage::run::within(path, storage::run::Kind::Train, |path| {
         Ok(start(config, path, from, opts, None)?.0)
     })
 }
@@ -614,7 +589,7 @@ pub(crate) fn start(
     let mut resolved = config.clone();
     resolved.data.train = resolved.data.train.canonicalize()?;
     resolved.data.validation = resolved.data.validation.canonicalize()?;
-    let mut run = Run::open(path, Run::lock(path, true)?, true)?;
+    let mut run = Run::open(path, storage::run::lock(path, true)?, true)?;
     run.tuning = search.map(|s| tuning::Binding::new(s.id));
     resolved.write_new(&path.join("config.toml"))?;
     run.checkpoint(&state)?;
@@ -627,7 +602,9 @@ pub(crate) fn start(
 /// before taking an optimizer step. A changed dataset requires a fresh run.
 /// Supports the same `@run/` paths as [`train`].
 pub fn resume(path: &Path, epochs: Option<u32>, opts: Options<'_>) -> Result<Report> {
-    storage::run::within(path, false, |path| Ok(restore(path, epochs, opts, None)?.0))
+    storage::run::within(path, storage::run::Kind::Train, |path| {
+        Ok(restore(path, epochs, opts, None)?.0)
+    })
 }
 
 // A paused tuning fit must still be the planned fit, even when its
@@ -640,7 +617,7 @@ pub(crate) fn restore(
     expected: Option<(&Config, SearchFit<'_>)>,
 ) -> Result<(Report, Option<String>)> {
     opts.check()?;
-    let lock = Run::lock(path, false)?;
+    let lock = storage::run::lock(path, false)?;
     for file in [
         "config.toml",
         "latest.safetensors",
