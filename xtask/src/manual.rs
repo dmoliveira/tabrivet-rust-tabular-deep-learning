@@ -6,6 +6,7 @@ mod live;
 mod navigation;
 mod postings;
 mod results;
+mod search_index;
 
 use anyhow::{Context, Result, ensure};
 use std::{collections::BTreeMap, env, fmt::Write, fs, path::Path, process::Command};
@@ -1107,11 +1108,29 @@ fn published(base: &str, pages: &BTreeMap<String, String>) -> Result<()> {
         .timeout_global(Some(Duration::from_secs(25)))
         .build()
         .new_agent();
+    // The search index is much larger than the other manual assets. Keep
+    // their existing timeout while allowing a slow connection to fetch it.
+    let search_agent = ureq::Agent::config_builder()
+        .https_only(true)
+        .timeout_connect(Some(Duration::from_secs(10)))
+        .timeout_global(Some(Duration::from_secs(120)))
+        .build()
+        .new_agent();
     let verify = |path: &str, bytes: &[u8]| -> Result<()> {
         let hash = super::install::sha256(bytes)?;
         let url = format!("{base}/{path}?v={}", &hash[..12]);
         let mut result = Vec::new();
-        let fetch = || agent.get(&url).header("Accept-Encoding", "identity").call();
+        let selected = if path.starts_with("searchindex-") {
+            &search_agent
+        } else {
+            &agent
+        };
+        let fetch = || {
+            selected
+                .get(&url)
+                .header("Accept-Encoding", "identity")
+                .call()
+        };
         // A single transient Pages gateway failure would otherwise restart
         // hundreds of requests. Retry only this GET, with the same hash.
         let response = match fetch() {
@@ -1144,6 +1163,7 @@ fn published(base: &str, pages: &BTreeMap<String, String>) -> Result<()> {
         }
     }
     paths.extend(["sitemap.xml".into(), navigation::SCRIPT.into()]);
+    paths.extend(search_index::published_assets(Path::new("book"))?);
     let checked = paths.len();
     // Share the HTTPS pool, keeping at most six responses in flight. Read
     // each asset only when needed and stop assigning work on the first error.
@@ -1204,6 +1224,7 @@ pub fn build(verify_published: bool) -> Result<()> {
     );
     super::run(Command::new(super::install::mdbook()?).arg("build"))?;
     navigation::prepare(Path::new("book"))?;
+    let search = search_index::prepare(Path::new("book"))?;
     fs::copy("theme/favicon.svg", "book/assets/mark.svg")?;
     results::publish(Path::new("book/benchmarks"))?;
     let mut sitemap = String::from(
@@ -1226,6 +1247,9 @@ pub fn build(verify_published: bool) -> Result<()> {
         let path = Path::new("book").join(&name);
         let mut html = fs::read_to_string(&path).with_context(|| name.clone())?;
         navigation::update(&mut html).with_context(|| name.clone())?;
+        if let Some(search) = &search {
+            search.update(&mut html).with_context(|| name.clone())?;
+        }
         let url = format!("{base}/{}", if slug == "index" { "" } else { &name });
         let lang = slug.strip_prefix("start-");
         let tags = head(
@@ -1352,10 +1376,16 @@ pub fn build(verify_published: bool) -> Result<()> {
         "</title>\n<meta name=\"robots\" content=\"noindex\">",
     );
     navigation::update(&mut html)?;
+    if let Some(search) = &search {
+        search.update(&mut html)?;
+    }
     fs::write(error, html)?;
     let print = Path::new("book/print.html");
     let mut html = fs::read_to_string(print)?;
     navigation::update(&mut html)?;
+    if let Some(search) = &search {
+        search.update(&mut html)?;
+    }
     fs::write(print, html)?;
     if !base.is_empty() {
         sitemap.push_str("</urlset>\n");
