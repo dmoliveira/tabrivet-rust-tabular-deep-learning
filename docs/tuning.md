@@ -387,6 +387,32 @@ Remaining groups go to the lightest fold, largest first. This guarantees
 support without imposing a hard size limit. Inspect actual sizes, especially
 when one group dominates. The default size-only planner stays unchanged.
 
+To compare AUCs with similar support, request `BinaryBalance::Classes`:
+
+```rust
+use tabrivet::data::{BinaryBalance, GroupFolds};
+let groups = (0..500).map(|i| (i, if i < 65 { [1, 1] } else { [2, 0] }));
+let split = GroupFolds::from_binary_counts_with(groups, 5, 42, BinaryBalance::Classes)?;
+assert_eq!(split.class_spread().positive, 0);
+for side in split.coverage {
+    assert_eq!(side.validation.rows(), 200);
+    assert_eq!(side.validation.pairs(), 13 * 187);
+    assert_eq!(side.train.positive, 52);
+}
+```
+
+`CsvFolds::from_binary_csv_with(path, "patient", "label", 5, 42, BinaryBalance::Classes)?`
+uses the same planner. It fixes the groups that guarantee coverage and
+reassigns remaining groups of equal size only when the sum of squared
+positive and negative fold counts decreases. Row and group totals stay
+fixed. Unequal groups can leave a gap: `class_spread()` reports the largest
+minus smallest count for each class. This heuristic can miss a feasible
+optimum. The original constructors use `BinaryBalance::Rows`.
+
+The counts API uses space proportional to the number of groups. Compare
+`cargo run --release --example diagnostic_cost -- rows 500` and `classes 500`
+for the same group count, physical rows, planning time and process peak RAM.
+
 ### When records share several IDs
 
 If a new lab must also use unseen instruments, splitting by the exact

@@ -17,6 +17,7 @@ mod describe;
 pub(crate) mod events;
 mod folds;
 mod groups;
+pub mod multi_binary;
 mod order;
 mod piecewise;
 mod quartiles;
@@ -49,9 +50,9 @@ pub use describe::{
 };
 pub(crate) use folds::GroupCounts;
 pub use folds::{
-    BinaryCoverage, BinaryPlan, ClassCounts, CsvFolds, CsvTimeFolds, FoldSize, FoldSummary,
-    GroupFolds, LabelAudit, LabelCounts, LabelReport, LabelWindow, LinkAudit, LinkedPlan,
-    MissingLink, TimeAxis, TimeOrder, TimeSplit, TimeSummary, TimeWindow,
+    BinaryBalance, BinaryCoverage, BinaryPlan, ClassCounts, CsvFolds, CsvTimeFolds, FoldSize,
+    FoldSummary, GroupFolds, LabelAudit, LabelCounts, LabelReport, LabelWindow, LinkAudit,
+    LinkedPlan, MissingLink, TimeAxis, TimeOrder, TimeSplit, TimeSummary, TimeWindow,
 };
 pub(crate) use groups::{GroupBatch, GroupIndex, grouped_batches};
 pub use order::BatchPreview;

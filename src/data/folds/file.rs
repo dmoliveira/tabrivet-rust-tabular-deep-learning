@@ -11,7 +11,7 @@ use crate::{
     },
 };
 use anyhow::{Context, Result, ensure};
-pub use binary::{BinaryCoverage, BinaryPlan, ClassCounts};
+pub use binary::{BinaryBalance, BinaryCoverage, BinaryPlan, ClassCounts};
 use csv::Writer;
 pub use linked::{LinkAudit, LinkedPlan, MissingLink};
 use serde::Serialize;

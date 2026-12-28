@@ -70,7 +70,7 @@ impl Cursor {
 // Delay normalization, ramps, missing flags and one-hot expansion until a row
 // reaches the minibatch. In particular, a missing number is still NaN
 // here, and a category absent from a frozen vocabulary keeps its slot.
-struct Packed {
+pub(super) struct Packed {
     values: Vec<f32>,
     slots: Vec<u16>,
     y: Vec<f32>,
@@ -78,14 +78,14 @@ struct Packed {
 }
 
 impl Packed {
-    fn clear(&mut self) {
+    pub(super) fn clear(&mut self) {
         self.values.clear();
         self.slots.clear();
         self.y.clear();
         self.weights.clear();
     }
 
-    fn push<'a>(
+    pub(super) fn push<'a>(
         &mut self,
         profile: &Profile,
         values: &[f32],
@@ -105,7 +105,7 @@ impl Packed {
         }
     }
 
-    fn gather(
+    pub(super) fn gather(
         &self,
         profile: &Profile,
         rows: impl Iterator<Item = u32>,
@@ -137,10 +137,10 @@ impl Packed {
 
 /// Reuse both input buffers and the permutation across epochs.
 pub(crate) struct Shuffle {
-    block: Packed,
-    order: Vec<u32>,
+    pub(super) block: Packed,
+    pub(super) order: Vec<u32>,
     groups: Vec<Range<u32>>,
-    batch: Batch,
+    pub(super) batch: Batch,
 }
 
 impl Shuffle {

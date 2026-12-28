@@ -25,8 +25,8 @@ use std::{fs::File, io::Read, path::Path};
 use tch::{Device, Kind};
 
 const VERSION: u32 = 1;
-const MAX_BYTES: u64 = 40 * 1024 * 1024;
-const MAX_HEADER: u64 = 2 * 1024 * 1024;
+pub(crate) const MAX_BYTES: u64 = 40 * 1024 * 1024;
+pub(crate) const MAX_HEADER: u64 = 2 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -230,7 +230,7 @@ pub(crate) struct Loaded {
     pub best: Option<Vec<Tensor>>,
 }
 
-fn digest_start(metadata: &str) -> Sha256 {
+pub(crate) fn digest_start(metadata: &str) -> Sha256 {
     let mut hash = Sha256::new();
     hash.update(b"tabrivet-v1\0");
     hash.update((metadata.len() as u64).to_le_bytes());
@@ -238,7 +238,7 @@ fn digest_start(metadata: &str) -> Sha256 {
     hash
 }
 
-fn digest_tensor(hash: &mut Sha256, name: &str, raw: &[u8]) -> Result<()> {
+pub(crate) fn digest_tensor(hash: &mut Sha256, name: &str, raw: &[u8]) -> Result<()> {
     let second = name.starts_with("adam.second.");
     ensure!(
         raw.as_chunks::<4>().0.iter().all(|b| {
@@ -318,17 +318,32 @@ pub(crate) fn save_with(
             ));
         }
     }
+    let content_sha256 = hex::encode(hash.finalize());
+    let bytes = encode_tensors("tabrivet", metadata, &content_sha256, &owned)?;
+    storage::atomic(path, true, |file| {
+        file.write_all(&bytes)?;
+        before_commit(&content_sha256)
+    })?;
+    Ok(content_sha256)
+}
+
+#[cfg(feature = "train")]
+pub(crate) fn encode_tensors(
+    kind: &str,
+    metadata: String,
+    content_sha256: &str,
+    owned: &[(String, Vec<usize>, Vec<u8>)],
+) -> Result<Vec<u8>> {
     let mut views = Vec::with_capacity(owned.len());
-    for (name, shape, raw) in &owned {
+    for (name, shape, raw) in owned {
         views.push((
             name.as_str(),
             TensorView::new(Dtype::F32, shape.clone(), raw)?,
         ));
     }
-    let content_sha256 = hex::encode(hash.finalize());
     let info = HashMap::from([
-        ("tabrivet".to_owned(), metadata),
-        ("sha256".to_owned(), content_sha256.clone()),
+        (kind.to_owned(), metadata),
+        ("sha256".to_owned(), content_sha256.to_owned()),
     ]);
     let bytes = tensor::serialize(views, Some(info))?;
     ensure!(
@@ -339,11 +354,7 @@ pub(crate) fn save_with(
         bytes.len() as u64 <= MAX_BYTES,
         "artifact exceeds local size limit"
     );
-    storage::atomic(path, true, |file| {
-        file.write_all(&bytes)?;
-        before_commit(&content_sha256)
-    })?;
-    Ok(content_sha256)
+    Ok(bytes)
 }
 
 /// Verified bytes borrow one bounded buffer. No consumer sees a tensor until
@@ -371,6 +382,8 @@ fn verify_bytes(bytes: &[u8]) -> Result<Verified<'_>> {
     let raw_header = info.get("tabrivet").with_context(|| {
         if info.contains_key("tabrivet_sparse_classifier") {
             "expected a tabular model; for a text classifier use `text inspect`"
+        } else if info.contains_key("tabrivet_multi_binary") {
+            "for a multi-output binary model use `multi-binary predict` or `multi-binary evaluate`"
         } else {
             "not a TabRivet artifact"
         }

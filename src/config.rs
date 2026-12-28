@@ -277,7 +277,7 @@ impl Schema {
             .chain(&self.categorical)
     }
 
-    fn validate_name(name: &str) -> Result<()> {
+    pub(crate) fn validate_name(name: &str) -> Result<()> {
         ensure!(
             !name.is_empty()
                 && name.len() <= 256

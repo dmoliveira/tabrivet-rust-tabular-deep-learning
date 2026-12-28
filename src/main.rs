@@ -1,5 +1,6 @@
 mod ensemble_cli;
 mod history_cli;
+mod multi_binary_cli;
 mod report_cli;
 mod text_cli;
 mod time_cli;
@@ -283,6 +284,9 @@ impl Regions {
 // these groups separate for Windows' 1 MiB main stack, but expose flat names.
 #[derive(Subcommand)]
 enum Command {
+    /// Fit or apply independent binary outputs with observation masks.
+    #[command(subcommand)]
+    MultiBinary(multi_binary_cli::Command),
     /// Create a YAML or TOML template, optionally with guided prompts.
     Init(wizard::Init),
     #[command(flatten)]
@@ -739,6 +743,7 @@ fn piecewise_layout(profile: &data::Profile) -> Option<serde_json::Value> {
 
 fn main() -> Result<()> {
     match Cli::parse().command {
+        Command::MultiBinary(command) => command.run(),
         Command::Init(options) => print_json(&options.write()?),
         Command::Preparation(command) => prepare(command),
         #[cfg(feature = "train")]

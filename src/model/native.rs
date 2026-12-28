@@ -9,6 +9,8 @@ use anyhow::{Result, ensure};
 use ndarray::{ArrayView2, ArrayViewMut2, linalg::general_mat_mul};
 use rayon::prelude::*;
 
+#[cfg(test)]
+mod masked_tests;
 mod shared;
 
 pub(crate) type Tensor = Vec<f32>;
@@ -194,6 +196,9 @@ fn loss_gradient(
     total: f64,
     step: TrainingStep,
 ) -> Result<f64> {
+    if let Some(cells) = step.cells {
+        return cells.backward(logits);
+    }
     ensure!(
         logits.iter().all(|x| x.is_finite()),
         "non-finite logits, reduce learning_rate"
