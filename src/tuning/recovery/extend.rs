@@ -14,7 +14,7 @@ pub(super) struct Import<'a> {
     pub source: &'a Path,
     pub identity: Identity,
     pub stage: tempfile::TempDir,
-    _lock: File,
+    _lock: storage::Lock,
 }
 
 // Find the nearest existing ancestor *before* creating parents. A destination
@@ -74,8 +74,7 @@ impl<'a> Import<'a> {
     ) -> Result<Self> {
         local(source)?;
         let lock = File::open(source.join("search.lock")).context("missing source search.lock")?;
-        lock.try_lock_shared()
-            .context("source search already in use")?;
+        let lock = storage::Lock::shared(lock).context("source search already in use")?;
         for name in ["report.json", "selected.yaml"] {
             let file = source.join(name);
             ensure!(

@@ -1,5 +1,5 @@
 //! Read the trainer's event stream without opening data or checkpoint files.
-use crate::{Config, Metrics, config::StoppingPreview, data::Inputs};
+use crate::{Config, Metrics, config::StoppingPreview, data::Inputs, storage};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -9,16 +9,16 @@ use std::{
     path::Path,
 };
 
-pub(super) fn lock(run: &Path) -> Result<Option<File>> {
+pub(super) fn lock(run: &Path) -> Result<Option<storage::Lock>> {
     let file = match File::open(run.join("run.lock")) {
         Ok(file) => file,
         // A detached copy needs only the config and log.
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e.into()),
     };
-    file.try_lock_shared()
-        .context("run already in use or filesystem locking unavailable")?;
-    Ok(Some(file))
+    Ok(Some(storage::Lock::shared(file).context(
+        "run already in use or filesystem locking unavailable",
+    )?))
 }
 
 #[derive(Deserialize)]
@@ -192,4 +192,25 @@ pub(super) fn read(
         limit,
         sha256: hex::encode(events.digest.finalize()),
     })
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn preview_lock_releases_with_a_duplicate_open() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let path = temp.path().join("run.lock");
+    File::create(&path)?;
+    let first = lock(temp.path())?.expect("run.lock exists");
+    let inherited = first.duplicate_for_test()?;
+    let other = lock(temp.path())?.expect("run.lock exists");
+    let writer = File::options().read(true).write(true).open(&path)?;
+    assert!(writer.try_lock().is_err());
+    drop(first);
+    assert!(writer.try_lock().is_err());
+    drop(other);
+    writer.try_lock()?;
+    drop(inherited);
+    assert!(lock(temp.path()).is_err());
+    writer.unlock()?;
+    Ok(())
 }
