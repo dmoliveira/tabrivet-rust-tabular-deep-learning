@@ -620,6 +620,96 @@ It holds **1,048,576 rows**, or **524,288** when grouping `f64`
 probabilities. [Check temporary disk space](groups.md#when-does-a-report-need-disk)
 for larger files. Standard `evaluate` and training use the smaller
 summary without sorting; validation still selects the lowest log loss.
+
+## Several binary outcomes per row
+
+Suppose a sensor may have failed by week 2, 5 or 9. A sensor still
+working when observation ends at week 4 has a known week-2 outcome and
+two unknown outcomes. Use `multi-binary` to give the three predictions a
+shared network and a separate sigmoid each. For example:
+
+```csv
+sensor,x,w2,w5,w9,m2,m5,m9
+a,2.6,1,1,1,1,1,1
+b,1.4,0,?,?,1,0,0
+c,0.8,0,0,0,1,1,1
+d,2.1,0,0,1,1,1,1
+```
+
+Split by sensor once, keeping all outcomes together. For example, on a
+larger table with repeated measurements, the Rust API can write one pair
+of files for all three targets:
+
+```rust,ignore
+use tabrivet::data::CsvFolds;
+let folds = CsvFolds::from_csv("sensors.csv".as_ref(), "sensor", 5, 42)?;
+folds.write(0, "split".as_ref())?;
+```
+
+Check class support on the actual split. Save this as `split/sensors.yaml`
+beside `train.csv` and `validation.csv`:
+
+```yaml
+version: 1
+data: {train: train.csv, validation: validation.csv}
+schema: {task: binary, target: w5, features: [x]}
+targets:
+  - {name: w9, mask: m9, weight: 0.25}
+  - {name: w5, mask: m5}
+  - {name: w2, mask: m2}
+training: {epochs: 4, batch_size: 7, selection_metric: roc_auc}
+```
+
+```sh
+cargo tabrivet multi-binary train split/sensors.yaml -o sensors.safetensors
+cargo tabrivet multi-binary evaluate sensors.safetensors split/validation.csv
+cargo tabrivet multi-binary predict sensors.safetensors split/validation.csv -o risks.csv
+```
+
+`risks.csv` has `p_w9,p_w5,p_w2` in declaration order. Prediction needs
+only the feature columns. These probabilities can cross: three independent
+logits impose no monotonicity over time. For cumulative risks that must
+increase, use an estimator with that constraint.
+
+The Rust entry points are `tabrivet::data::multi_binary::{Recipe, train, Predictor}`.
+`schema.target` names the primary outcome. Its validation log loss, or
+`1 − roc_auc` above, determines the selected epoch using `patience` and
+`min_delta`. The report gives each target's observed and positive counts,
+unweighted metrics and exact ROC AUC at that epoch. Missing validation
+support gives `null` metrics for an auxiliary outcome and an error for
+the primary. A single class gives `null` AUC and prevents AUC selection.
+Allow up to one 8 MiB ranking buffer per target before temporary disk use.
+
+### Which cells contribute?
+
+- Declare 1–16 distinct targets. Label, mask, input and row-weight column
+  names must be disjoint. A mask of `0` skips the label before parsing;
+  `1` requires `0` or `1`. Omit `mask` for a fully observed target.
+- Multiply `training.weight_column` values by each target's `weight`
+  (both default to one). Divide the sum of weighted binary cross-entropies
+  by the sum of those same weights across observed cells of the **whole
+  minibatch**, including all workers. A row with only auxiliary labels
+  still trains the shared layers. A row with no labels contributes only
+  to training feature statistics. Zero total weight skips the entire update,
+  including weight decay and the learning-rate schedule.
+- Weights must be finite and nonnegative. The primary weight must be
+  positive. Each positive-weight target needs both classes on observed,
+  positive-weight training rows. A zero-weight auxiliary output receives
+  no data gradient; its probability is untrained. Label and mask columns
+  never enter feature statistics.
+
+Training uses the native CPU build with one trunk and no class weights or
+label smoothing. The command writes one selected SafeTensors model at
+completion. It stores the fitted inputs, target names, masks, weights,
+order, primary target, selection metric and epoch. There is no optimizer
+resume or periodic checkpointing in this mode. The ordinary `train` and
+`predict` commands continue to use their existing model format.
+
+For a reproducible cost comparison, build `cargo build --release --locked
+--bin tabrivet` and run `python3 benchmarks/multi_binary.py`. The script
+holds out entire sensors, compares three sequential single-target fits
+to a shared fit and checks the selected losses against the exported CSVs.
+
 ## Positive and unlabeled samples
 
 `tabrivet::pu` provides a CPU loss and logit gradients for two independent
