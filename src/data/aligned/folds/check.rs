@@ -91,13 +91,22 @@ impl<'a> Check<'a> {
         let fold = id
             .parse::<usize>()
             .with_context(|| format!("data row {row}: invalid fold"))?;
+        ensure!(
+            id == digits.format(fold),
+            "data row {row}: unexpected fold {id}"
+        );
+        self.route(row, fields, fold)
+    }
+
+    // Both readers route the original records in source order, even when
+    // a repeated comparison first reorders a checksummed forecast file.
+    pub(super) fn route(&mut self, row: u64, fields: Fields<'_>, fold: usize) -> Result<()> {
         let route = self
             .routes
             .get_mut(fold)
-            .with_context(|| format!("data row {row}: unknown fold {id}"))?;
+            .with_context(|| format!("data row {row}: unknown fold {fold}"))?;
         ensure!(
-            id == digits.format(fold)
-                && route.remaining > 0
+            route.remaining > 0
                 && self.run.report.folds[fold]
                     .window
                     .as_ref()

@@ -1,6 +1,6 @@
 //! Read a combined CSV or two labeled/prediction files in lockstep.
 mod folds;
-pub use folds::{FoldExport, FoldPredictions};
+pub use folds::{FoldExport, FoldPredictions, repeated};
 
 use super::{Decoder, csv::Fields};
 use anyhow::{Context, Result, ensure};
