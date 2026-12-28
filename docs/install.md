@@ -49,6 +49,16 @@ the versions in `Cargo.lock`. If you already have the matching archive, set
 libraries at runtime. Both backends share `target/release/tabrivet`.
 Run `cargo build --release --locked` to return to the Rust backend.
 
+Run `cargo xtask test-torch` to lint and test the optional backend.
+Training and resume set LibTorch's thread count for the whole process.
+The test runner runs one case at a time so another fit cannot change
+that setting mid-test. Each case keeps its own compute thread budget.
+To repeat the weighted offset check on its own:
+
+```sh
+cargo test --locked --features torch --test offsets -- --test-threads=1
+```
+
 ## Standalone CPU prediction
 
 If you only serve models, remove training dependencies:
