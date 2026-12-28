@@ -15,6 +15,8 @@ pub(super) struct Checkpoint {
     pub targets: Vec<Target>,
     pub epoch: u32,
     pub selection: SelectionMetric,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decoded_rmse: Option<DecodedRmse>,
 }
 
 impl Checkpoint {
@@ -24,6 +26,9 @@ impl Checkpoint {
             "invalid multi-binary checkpoint version or epoch"
         );
         validate_targets(&self.profile.schema, &self.targets, None)?;
+        if let Some(spec) = &self.decoded_rmse {
+            spec.validate(&self.profile.schema, &self.targets, None, self.selection)?;
+        }
         validate_profile(&self.profile, self.targets.len())?;
         Ok(crate::model::output_shapes(
             &self.profile,
@@ -103,6 +108,7 @@ impl Predictor {
             targets: stored.targets,
             epoch: stored.epoch,
             selection: stored.selection,
+            decoded: stored.decoded_rmse,
         })
     }
 }

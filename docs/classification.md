@@ -749,13 +749,15 @@ logits impose no monotonicity over time. For cumulative risks that must
 increase, use an estimator with that constraint.
 
 The Rust entry points are `tabrivet::data::multi_binary::{Recipe, train, Predictor}`.
-`schema.target` names the primary outcome. Its validation log loss, or
+`schema.target` names the primary outcome. By default its validation log loss, or
 `1 − roc_auc` above, determines the selected epoch using `patience` and
 `min_delta`. The report gives each target's observed and positive counts,
 unweighted metrics and exact ROC AUC at that epoch. Missing validation
 support gives `null` metrics for an auxiliary outcome and an error for
 the primary. A single class gives `null` AUC and prevents AUC selection.
 Allow up to one 8 MiB ranking buffer per target before temporary disk use.
+If the outputs are ordered thresholds of the same quantity, you can
+[select by error in the decoded mean](#select-by-the-decoded-mean).
 
 ### Which cells contribute?
 
@@ -818,7 +820,7 @@ epoch, starting record and consumed prefix. Reading through earlier blocks
 again verifies the CSV without repeating their optimizer updates.
 
 `latest.safetensors` contains the current network, both AdamW moments,
-physical position, primary stopping state and any selected weights. If it
+physical position, stopping state and any selected weights. If it
 is missing or damaged, a successful fallback to `previous.safetensors`
 sets `recovered_previous: true`. Work after the recovered boundary is
 repeated. A successful pause or finish after validation exports the
@@ -875,6 +877,71 @@ supports up to 16 outputs.
 This projection enforces order. It cannot establish calibration or
 unbiasedness. Fit any calibration inside the training folds and evaluate
 on held-out labels. Keep unrelated binary outcomes independent.
+
+### Select by the decoded mean
+
+Suppose the deployed prediction is the expected parcel weight. A model
+can detect almost every nonempty parcel and still misjudge its weight.
+In a four-row [example](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/issues/42),
+both epochs rank nonempty parcels perfectly. The two selection rules
+choose different epochs:
+
+| Epoch | First threshold log loss ↓ | RMSE of mean weight ↓ |
+| --- | ---: | ---: |
+| A | **0.01005034** | 4.10724969 |
+| B | 0.10536052 | **0.35355339** |
+
+Use a multi-binary recipe `heads.yaml` with targets `gt0`, `gt1`, `gt3`
+in that order. Leave `training.selection_metric` at `task_default`.
+Supply the following `scale.yaml` to select by **decoded RMSE**:
+
+```yaml
+reference: reading
+scale:
+  levels: [0, 1, 3, 7]
+  exceedance_columns: [p_gt0, p_gt1, p_gt3]
+  weighting: gaps
+```
+
+```sh
+cargo tabrivet multi-binary train heads.yaml --decoded-rmse scale.yaml --run gauge --max-batches 2
+cargo tabrivet multi-binary train heads.yaml --decoded-rmse scale.yaml --run gauge --resume
+cargo tabrivet multi-binary evaluate gauge/best.safetensors valid.csv --decoded-rmse
+cargo tabrivet multi-binary predict gauge/best.safetensors queries.csv -o probabilities.csv
+```
+
+`--decoded-rmse` also works with `train ... -o model.safetensors`.
+Use `equal` or `gaps` as described above. The score names must match the
+entire prediction header, including the `p_` prefixes. Keep all thresholds
+in the same units and give each positive training weight. The monitor
+leaves the masked binary objective and prediction CSV unchanged.
+
+Add `reading` only to the validation CSV, alongside its features, binary
+labels and masks. It must be separate from every input, target, mask and
+weight. The reading can be between levels, for example `1.25`. Every
+finite reading contributes one squared error after decoding, even when
+a binary label is masked. Empty fields, `NA` and `null` count as missing
+regardless of case. Other nonnumeric or nonfinite values and zero
+coverage are errors. Only
+the explicit reading supplies the reference. The trainer checks the
+whole validation file each epoch, including which readings are missing.
+Keep **outer test groups or future periods** separate for final evaluation.
+
+`best_score` is the RMSE at `best_epoch`, in the reading's units. A
+replacement must reduce RMSE by **more than** `min_delta`. A tie consumes
+patience. `validation` lists the individual heads at the selected epoch.
+`selection_metric.decoded_rmse` records the specification. For the most
+recent completed epoch, `selection_metric.last` gives `observed`, `missing`
+and `rmse`; `selection_metric.rejection` gives `worse`, `tie` or
+`insufficient_decrease` if the earlier model stayed selected. Both are
+`null` before validation, and a winning epoch has no rejection.
+
+On resume, pass the same specification. The run and its checkpoints
+bind the reference, score order, levels and weighting. Evaluation with
+`--decoded-rmse` reads the specification from the selected model.
+Prediction needs only features. In Rust use
+`tabrivet::data::multi_binary::DecodedRmse` with `load`, `train` or
+`train_run`, and `Predictor::decoded_rmse` or `evaluate_decoded` on reload.
 
 ### Cost per decoded row
 
