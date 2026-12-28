@@ -16,6 +16,10 @@ struct Progress {
     steps: u64,
     skipped: u64,
     best: Option<(u32, f64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    decoded_rmse: Option<DecodedRmse>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last: Option<DecodedScore>,
 }
 
 impl Progress {
@@ -29,6 +33,11 @@ impl Progress {
             "different multi-binary run"
         );
         let done = self.completed_epochs;
+        ensure!(
+            self.decoded_rmse == identity.decoded_rmse
+                && self.last.is_some() == (done > 0 && self.decoded_rmse.is_some()),
+            "inconsistent decoded RMSE monitor or validation state"
+        );
         let size = settings.batch_size as u64;
         let block = size * settings.shuffle_batches as u64;
         let rows = identity.inputs.train.rows;
@@ -53,8 +62,23 @@ impl Progress {
         };
         ensure!(
             (1..=done).contains(&epoch) && loss.is_finite() && loss >= 0.,
-            "invalid primary checkpoint"
+            "invalid selected checkpoint"
         );
+        if let Some(last) = self.last {
+            ensure!(
+                last.observed > 0
+                    && last.observed.checked_add(last.missing)
+                        == Some(identity.inputs.validation.rows)
+                    && last.rmse.is_finite()
+                    && last.rmse >= 0.
+                    && if epoch == done {
+                        last.rmse == loss
+                    } else {
+                        !settings.stopping_rule().improves(last.rmse, loss)
+                    },
+                "invalid decoded RMSE coverage or last score"
+            );
+        }
         let stale = done - epoch;
         let early_stopped = settings.stopping_rule().exhausted(stale);
         ensure!(
@@ -78,6 +102,8 @@ pub(super) fn save(path: &Path, state: &Run<'_>, identity: &Identity) -> Result<
         completed_epochs: state.stopping.completed_epochs,
         steps: state.steps,
         skipped: state.skipped,
+        decoded_rmse: state.decoded.cloned(),
+        last: state.last,
         best: state
             .best
             .as_ref()
@@ -193,7 +219,7 @@ impl Saved {
         self,
         recipe: &'a Recipe,
         profile: &'a Profile,
-        identity: &Identity,
+        identity: &'a Identity,
     ) -> Result<Run<'a>> {
         let Self {
             weights,
@@ -213,14 +239,16 @@ impl Saved {
                 &recipe.targets,
                 &recipe.data.validation,
                 settings.batch_size,
+                identity.decoded_rmse.as_ref(),
             )?;
             ensure!(
                 data == identity.inputs.validation
-                    && selection(&scores, recipe.primary()?, settings.selection_metric)?
+                    && scores.decoded.map(|s| s.observed) == progress.last.map(|s| s.observed)
+                    && scores.loss(recipe.primary()?, settings.selection_metric)?
                         == stopping.best_score,
-                "selected primary score or validation data changed"
+                "selected score or validation data changed"
             );
-            Some((weights, scores))
+            Some((weights, scores.heads))
         } else {
             None
         };
@@ -230,6 +258,8 @@ impl Saved {
             optimizer,
             best,
             stopping,
+            decoded: identity.decoded_rmse.as_ref(),
+            last: progress.last,
             net: Trainer::load(weights, settings.threads)?,
             steps: progress.steps,
             skipped: progress.skipped,

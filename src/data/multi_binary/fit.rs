@@ -1,3 +1,4 @@
+pub(super) mod monitor;
 pub(super) mod recovery;
 use super::{bundle::Checkpoint, *};
 use crate::{
@@ -6,13 +7,14 @@ use crate::{
     model::{AdamW, Tensor, Trainer, TrainingStep, initialize_outputs},
     train::Status,
 };
+use monitor::Monitor;
 
-/// Metrics are from the checkpoint selected on the primary target alone.
+/// Metrics are from the selected checkpoint. Selection defaults to the primary target.
 /// `steps` counts optimizer updates, excluding zero-mass batches.
 #[derive(Debug, Serialize)]
-pub struct Report {
+pub struct Report<M = SelectionMetric> {
     pub primary: String,
-    pub selection_metric: SelectionMetric,
+    pub selection_metric: M,
     #[serde(flatten)]
     pub stopping: StoppingPreview,
     pub steps: u64,
@@ -28,10 +30,22 @@ pub struct Report {
 
 // Preflight both splits. Features see every physical training row, including
 // rows with zero objective weight, just as in the scalar trainer.
-fn inspect(recipe: &Recipe, primary: usize) -> Result<(Profile, Inputs)> {
+fn inspect(
+    recipe: &Recipe,
+    primary: usize,
+    decoded: Option<&DecodedRmse>,
+) -> Result<(Profile, Inputs)> {
     let schema = &recipe.schema;
     let settings = &recipe.training;
     let heads = &recipe.targets;
+    if let Some(spec) = decoded {
+        spec.validate(
+            schema,
+            heads,
+            settings.weight_column.as_deref(),
+            settings.selection_metric,
+        )?;
+    }
     let mut stats = vec![Moments::default(); schema.features.len()];
     let mut counts = categories::Counts::new(schema);
     let mut knots =
@@ -43,6 +57,7 @@ fn inspect(recipe: &Recipe, primary: usize) -> Result<(Profile, Inputs)> {
         schema,
         heads,
         settings.weight_column.as_deref(),
+        None,
     )?;
     while let Some(row) = rows.next()? {
         values.clear();
@@ -87,7 +102,12 @@ fn inspect(recipe: &Recipe, primary: usize) -> Result<(Profile, Inputs)> {
     };
     validate_profile(&profile, heads.len())?;
     profile.validate_training(settings)?;
-    validate_batch(&profile, heads.len(), settings.batch_size)?;
+    validate_batch(
+        &profile,
+        heads.len(),
+        settings.batch_size,
+        decoded.is_some(),
+    )?;
     let cells = settings.batch_size * heads.len() * size_of::<Option<bool>>();
     ensure!(
         settings.batch_bytes(profile.inputs()) + cells <= config::MAX_BATCH_BYTES,
@@ -97,17 +117,23 @@ fn inspect(recipe: &Recipe, primary: usize) -> Result<(Profile, Inputs)> {
         profile.inputs() <= usize::from(u16::MAX),
         "too many packed columns"
     );
-    let (mut rows, labels) = Labels::open(&recipe.data.validation, schema, heads, None)?;
+    let (mut rows, labels) = Labels::open(&recipe.data.validation, schema, heads, None, decoded)?;
     let mut seen = [false; 2];
+    let mut has_reference = false;
     while let Some(row) = rows.next()? {
         values.clear();
         labels.append(&row, &mut values)?;
+        has_reference |= labels.reference(&row)?.is_some();
         if let Some(y) = values[primary] {
             seen[usize::from(y)] = true;
         }
     }
     ensure!(
-        seen != [false; 2],
+        decoded.is_none() || has_reference,
+        "no observed decoded RMSE validation references"
+    );
+    ensure!(
+        decoded.is_some() || seen != [false; 2],
         "no observed validation labels for primary target {}",
         schema.target
     );
@@ -133,11 +159,17 @@ struct Run<'a> {
     skipped: u64,
     cursor: Cursor,
     stopping: StoppingPreview,
+    decoded: Option<&'a DecodedRmse>,
+    last: Option<DecodedScore>,
     best: Option<(Vec<Tensor>, Vec<Scores>)>,
 }
 
 impl<'a> Run<'a> {
-    fn new(recipe: &'a Recipe, profile: &'a Profile) -> Result<Self> {
+    fn new(
+        recipe: &'a Recipe,
+        profile: &'a Profile,
+        decoded: Option<&'a DecodedRmse>,
+    ) -> Result<Self> {
         let settings = &recipe.training;
         let weights = initialize_outputs(profile, settings.seed, recipe.targets.len())
             .map(|(_, w)| w)
@@ -152,6 +184,8 @@ impl<'a> Run<'a> {
             skipped: 0,
             cursor: Cursor::default(),
             stopping: StoppingPreview::EMPTY,
+            decoded,
+            last: None,
             best: None,
         })
     }
@@ -211,14 +245,15 @@ impl<'a> Run<'a> {
                 &self.recipe.targets,
                 &self.recipe.data.validation,
                 settings.batch_size,
+                self.decoded,
             )?;
             ensure!(
                 data == inputs.validation,
                 "validation CSV changed during fitting"
             );
-            let loss = selection(&scores, primary, settings.selection_metric)?;
-            if self.stopping.observe(settings.stopping_rule(), loss) {
-                self.best = Some((self.net.snapshot()?, scores));
+            self.last = scores.decoded;
+            if scores.observe(&mut self.stopping, settings, primary)? {
+                self.best = Some((self.net.snapshot()?, scores.heads));
             }
             self.cursor = Cursor::default();
             if visit(self, updated)? {
@@ -241,6 +276,7 @@ impl<'a> Run<'a> {
             &recipe.schema,
             &recipe.targets,
             settings.weight_column.as_deref(),
+            None,
         )?;
         let size = settings.batch_size * settings.shuffle_batches;
         let mut outcomes = Vec::with_capacity(size.min(expected.rows as usize) * n);
@@ -376,6 +412,14 @@ fn improving_auxiliary_scores_cannot_override_primary() -> Result<()> {
 /// Fit the shared network and atomically publish its best inference checkpoint
 /// to a new file. Both CSVs must stay immutable for the duration of the fit.
 pub fn train(recipe: &Recipe, output: &Path) -> Result<Report> {
+    train_with(recipe, output, &recipe.training.selection_metric)
+}
+
+fn train_with<M: Monitor>(
+    recipe: &Recipe,
+    output: &Path,
+    monitor: &M,
+) -> Result<Report<M::Summary>> {
     let primary = recipe.primary()?;
     ensure!(
         !output.try_exists()?,
@@ -383,11 +427,12 @@ pub fn train(recipe: &Recipe, output: &Path) -> Result<Report> {
         output.display()
     );
     let start = std::time::Instant::now();
-    let (profile, inputs) = inspect(recipe, primary)?;
+    let (profile, inputs) = inspect(recipe, primary, monitor.spec())?;
     let settings = &recipe.training;
-    let mut run = Run::new(recipe, &profile)?;
+    let mut run = Run::new(recipe, &profile, monitor.spec())?;
     run.drive(&inputs, primary, |_, _| Ok(false))?;
     let stopping = run.stopping;
+    let selection_metric = monitor.summary(run.last, stopping);
     let (weights, validation) = run.best.take().context("no valid checkpoint")?;
     let (steps, skipped_batches) = (run.steps, run.skipped);
     drop(run);
@@ -397,11 +442,12 @@ pub fn train(recipe: &Recipe, output: &Path) -> Result<Report> {
         targets: recipe.targets.clone(),
         epoch: stopping.best_epoch,
         selection: settings.selection_metric,
+        decoded_rmse: monitor.spec().cloned(),
     }
     .save(output, &weights)?;
     Ok(Report {
         primary: recipe.schema.target.clone(),
-        selection_metric: settings.selection_metric,
+        selection_metric,
         stopping,
         steps,
         skipped_batches,

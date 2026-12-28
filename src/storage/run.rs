@@ -153,7 +153,9 @@ pub(crate) enum Kind {
     Train,
     Tune,
     #[cfg(not(feature = "torch"))]
-    MultiBinary,
+    MultiBinary {
+        decoded: bool,
+    },
 }
 
 pub(crate) fn within<T>(
@@ -186,7 +188,10 @@ pub(crate) fn within<T>(
             Kind::Train => format!("tabrivet resume '{name}'"),
             Kind::Tune => format!("tabrivet tune CONFIG --grid GRID --run '{name}' --resume (same recipe, grid and trial count)"),
             #[cfg(not(feature = "torch"))]
-            Kind::MultiBinary => format!("tabrivet multi-binary train CONFIG --run '{name}' --resume"),
+            Kind::MultiBinary { decoded } => {
+                let monitor = if decoded { " --decoded-rmse SPEC" } else { "" };
+                format!("tabrivet multi-binary train CONFIG --run '{name}' --resume{monitor}")
+            }
         };
         format!("cannot finish {name}; verify the original volume and inputs, then continue a committed run with {resume}")
     })

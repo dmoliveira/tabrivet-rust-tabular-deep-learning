@@ -23,13 +23,13 @@ pub struct RunOptions<'a> {
 /// State at a committed batch boundary. Validation refers to the selected
 /// epoch. Before the first validation it is empty and there is no export.
 #[derive(Debug, Serialize)]
-pub struct RunReport {
+pub struct RunReport<M = SelectionMetric> {
     pub status: Status,
     pub checkpoint: PathBuf,
     pub recovered_previous: bool,
     pub best_model: Option<PathBuf>,
     pub primary: String,
-    pub selection_metric: SelectionMetric,
+    pub selection_metric: M,
     pub steps: u64,
     pub skipped_batches: u64,
     pub completed_epochs: u32,
@@ -48,10 +48,17 @@ struct Identity {
     version: u32,
     inputs: Inputs,
     signature: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    decoded_rmse: Option<DecodedRmse>,
 }
 
 impl Identity {
-    fn new(recipe: &Recipe, profile: &Profile, inputs: Inputs) -> Result<Self> {
+    fn new(
+        recipe: &Recipe,
+        profile: &Profile,
+        inputs: Inputs,
+        decoded: Option<&DecodedRmse>,
+    ) -> Result<Self> {
         inputs.validate_record(Task::Binary, recipe.training.epochs)?;
         let mut hash = storage::DigestStream::new(std::io::sink());
         hash.write_all(b"tabrivet_multi_binary_run_v1\0")?;
@@ -59,10 +66,16 @@ impl Identity {
             &mut hash,
             &(profile, &recipe.targets, &recipe.training, &inputs),
         )?;
+        // Preserve existing primary-only signatures byte for byte.
+        if let Some(spec) = decoded {
+            hash.write_all(b"\0decoded_rmse\0")?;
+            serde_json::to_writer(&mut hash, spec)?;
+        }
         Ok(Self {
             version: 1,
             inputs,
             signature: hash.finish().1,
+            decoded_rmse: decoded.cloned(),
         })
     }
 }
@@ -72,18 +85,30 @@ impl Identity {
 /// checks both complete CSVs before changing any files. `@run/` selects
 /// the guarded run root. Use [`train`] for a single inference file.
 pub fn train_run(recipe: &Recipe, dir: &Path, options: RunOptions<'_>) -> Result<RunReport> {
+    train_with(recipe, dir, options, &recipe.training.selection_metric)
+}
+
+pub(super) fn train_with<M: Monitor>(
+    recipe: &Recipe,
+    dir: &Path,
+    options: RunOptions<'_>,
+    monitor: &M,
+) -> Result<RunReport<M::Summary>> {
     ensure!(
         options.max_batches != Some(0),
         "max-batches must be positive"
     );
-    run::within(dir, run::Kind::MultiBinary, |dir| {
+    let kind = run::Kind::MultiBinary {
+        decoded: monitor.spec().is_some(),
+    };
+    run::within(dir, kind, |dir| {
         let primary = recipe.primary()?;
         ensure!(
             options.resume || !dir.try_exists()?,
             "run already exists; use --resume"
         );
-        let (profile, inputs) = inspect(recipe, primary)?;
-        let identity = Identity::new(recipe, &profile, inputs)?;
+        let (profile, inputs) = inspect(recipe, primary, monitor.spec())?;
+        let identity = Identity::new(recipe, &profile, inputs, monitor.spec())?;
         let interrupted = || {
             options
                 .interrupt
@@ -101,6 +126,10 @@ pub fn train_run(recipe: &Recipe, dir: &Path, options: RunOptions<'_>) -> Result
         }
         let (mut state, recovered_previous) = if options.resume {
             let stored: Identity = storage::read_sidecar(&manifest, "multi-binary run")?;
+            ensure!(
+                stored.decoded_rmse == identity.decoded_rmse,
+                "decoded RMSE monitor differs from multi-binary run; check reference, target order, levels and weighting"
+            );
             ensure!(
                 stored == identity,
                 "recipe, fitted profile or inputs differ from multi-binary run"
@@ -122,7 +151,7 @@ pub fn train_run(recipe: &Recipe, dir: &Path, options: RunOptions<'_>) -> Result
             };
             (saved.restore(recipe, &profile, &identity)?, fallback)
         } else {
-            let state = Run::new(recipe, &profile)?;
+            let state = Run::new(recipe, &profile, identity.decoded_rmse.as_ref())?;
             storage::atomic(&manifest, false, |f| {
                 Ok(serde_json::to_writer(f, &identity)?)
             })?;
@@ -164,12 +193,12 @@ pub fn train_run(recipe: &Recipe, dir: &Path, options: RunOptions<'_>) -> Result
             best_epoch: None,
             best_score: None,
             primary: recipe.schema.target.clone(),
-            selection_metric: settings.selection_metric,
+            selection_metric: monitor.summary(state.last, state.stopping),
             completed_epochs: state.stopping.completed_epochs,
             rows_in_epoch: state.cursor.rows(),
             steps: state.steps,
             skipped_batches: state.skipped,
-            inputs: identity.inputs,
+            inputs: identity.inputs.clone(),
         };
         if let Some((weights, scores)) = state.best.take() {
             let epoch = state.stopping.best_epoch;
@@ -181,6 +210,7 @@ pub fn train_run(recipe: &Recipe, dir: &Path, options: RunOptions<'_>) -> Result
                 targets: recipe.targets.clone(),
                 epoch,
                 selection: settings.selection_metric,
+                decoded_rmse: identity.decoded_rmse,
             }
             .publish(&model, &weights, true)?;
             report.best_epoch = Some(epoch);
