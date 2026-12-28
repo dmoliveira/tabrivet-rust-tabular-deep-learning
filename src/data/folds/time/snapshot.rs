@@ -94,7 +94,10 @@ impl CsvTimeFolds {
             }
             write_row(&mut out, fields)
         })?;
-        ensure!(input == plan.input, "CSV changed since planning time folds");
+        ensure!(
+            super::clock::same_input(&plan.input, &input),
+            "CSV changed since planning time folds"
+        );
         offsets.insert(input.rows, position(&mut out)?);
         check()?;
         Ok(Snapshot {

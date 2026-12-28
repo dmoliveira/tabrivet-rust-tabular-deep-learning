@@ -6,7 +6,7 @@ pub(super) use check::Check;
 use super::AlignedCsv;
 use crate::{
     Metrics, PredictionColumns, PredictionCsv, PredictionCsvReport, RankingCsv, RankingCsvReport,
-    data::{Dataset, TimeSplit, TimeWindow},
+    data::{CsvTimeFolds, Dataset, TimeAxis, TimeSplit, TimeUnit, TimeWindow},
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -50,12 +50,58 @@ struct Report {
     source: Dataset,
     out_of_fold: FoldPredictions,
     group: Option<String>,
+    axis: Option<TimeAxis>,
     options: Option<TimeSplit>,
     folds: Vec<Holdout>,
     pooled: Metrics,
 }
 
 impl Report {
+    fn timestamp_groups(&self) -> Option<u64> {
+        self.options.and(self.source.groups)
+    }
+
+    // Each cut in distinct-time units must map consistently to one
+    // physical offset. Check the actual timestamps when the CSV is open.
+    fn timestamp_windows(&self, options: TimeSplit, groups: u64) -> Result<Vec<TimeWindow>> {
+        use std::collections::BTreeMap;
+        ensure!(
+            self.axis.is_some() && groups <= self.source.rows,
+            "invalid timestamp count or axis"
+        );
+        let mut cuts = BTreeMap::from([(0, 0), (groups, self.source.rows)]);
+        let mut physical = Vec::new();
+        for (part, logical) in self.folds.iter().zip(options.plan(groups)?) {
+            let w = part.window.as_ref().context("missing backtest window")?;
+            let selection = w.selection.as_ref().context("missing selection window")?;
+            for (a, b) in [
+                (&logical.train, &w.train),
+                (
+                    logical.selection.as_ref().context("missing selection")?,
+                    selection,
+                ),
+                (&logical.test, &w.test),
+            ] {
+                for (time, row) in [(a.start, b.start), (a.end, b.end)] {
+                    ensure!(
+                        *cuts.entry(time).or_insert(row) == row,
+                        "inconsistent timestamp boundary"
+                    );
+                }
+            }
+            physical.push(w.clone());
+        }
+        let mut last = (0, 0);
+        for (time, row) in cuts {
+            ensure!(
+                row.checked_sub(last.1).is_some_and(|n| n >= time - last.0),
+                "not enough records for the declared timestamps"
+            );
+            last = (time, row);
+        }
+        Ok(physical)
+    }
+
     fn validate(&self) -> Result<()> {
         let rows = self.source.rows;
         let n = self.out_of_fold.rows;
@@ -71,11 +117,14 @@ impl Report {
                 ensure!(
                     options.folds == self.folds.len()
                         && options.selection_rows > 0
-                        && self.source.groups.is_none()
                         && !matches!(self.pooled, Metrics::Ranking { .. }),
                     "invalid backtest options"
                 );
-                Some(options.plan(rows)?)
+                Some(if let Some(groups) = self.timestamp_groups() {
+                    self.timestamp_windows(options, groups)?
+                } else {
+                    options.plan(rows)?
+                })
             }
             (Some(group), None) => {
                 ensure!(
@@ -87,7 +136,7 @@ impl Report {
             _ => bail!("expected either grouped folds or chronological windows"),
         };
         let mut remaining = n;
-        let mut groups = self.source.groups.unwrap_or(0);
+        let mut groups = self.group.as_ref().and(self.source.groups).unwrap_or(0);
         for (id, part) in self.folds.iter().enumerate() {
             let size = part.outer.rows;
             ensure!(part.fold == id && size > 0, "invalid fold {id}");
@@ -121,7 +170,8 @@ impl Report {
 /// The report supplies the objective and expected file identities. Supply
 /// the original target column yourself. Scoring checks both full CSV hashes,
 /// every one-based source position, the test windows and the ordered contents
-/// of each held-out fold before returning any result. Both CSVs are read once.
+/// of each held-out fold before returning any result. Timestamp groups
+/// require additional clock scans to replay the boundaries.
 ///
 /// ```no_run
 /// use tabrivet::FoldExport;
@@ -187,6 +237,25 @@ impl FoldExport {
     }
 
     fn aligned(&self, input: &Path) -> Result<(AlignedCsv<'_>, Vec<String>)> {
+        if self.report.timestamp_groups().is_some() {
+            let plan = CsvTimeFolds::from_csv_with_unit(
+                input,
+                self.report.axis.clone().context("missing time axis")?,
+                self.report.options.context("missing time options")?,
+                TimeUnit::Timestamps,
+            )?;
+            let summary = plan.summary();
+            ensure!(
+                summary.input == self.report.source
+                    && self
+                        .report
+                        .folds
+                        .iter()
+                        .map(|f| f.window.as_ref())
+                        .eq(summary.windows.iter().map(Some)),
+                "timestamp boundaries differ from fold report"
+            );
+        }
         let mut csv = AlignedCsv::open(input, Some(&self.path), None)?;
         let (check, names) = Check::new(self, &csv)?;
         csv.folds = Some(check);

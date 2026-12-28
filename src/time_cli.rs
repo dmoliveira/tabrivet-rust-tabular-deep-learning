@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tabrivet::data::{CsvTimeFolds, LabelAudit, TimeAxis, TimeOrder, TimeSplit};
+use tabrivet::data::{CsvTimeFolds, LabelAudit, TimeAxis, TimeOrder, TimeSplit, TimeUnit};
 
 #[derive(clap::Args)]
 pub(super) struct AuditLabels {
@@ -52,7 +52,7 @@ pub(super) struct Args {
     input: Option<PathBuf>,
     #[command(flatten)]
     windows: Windows,
-    /// Earlier rows reserved for checkpoint selection, separate from test.
+    /// Earlier units reserved for checkpoint selection, separate from test.
     #[arg(long)]
     selection_rows: Option<u64>,
     /// Zero-based evaluation window. Omit to preview all ranges.
@@ -65,9 +65,12 @@ pub(super) struct Args {
 
 #[derive(clap::Args)]
 struct Windows {
-    /// Column of strictly increasing label times.
+    /// Column of increasing label times. Ties require --unit timestamps.
     #[arg(long)]
     time: String,
+    /// Count every length (including gaps and *-rows) in rows or distinct target times.
+    #[arg(long, value_enum, default_value = "rows")]
+    unit: TimeUnit,
     /// Check that earlier labels are available at the next window's first forecast.
     #[arg(long)]
     origin: Option<String>,
@@ -77,19 +80,19 @@ struct Windows {
     /// Number of adjacent evaluation windows (2–1024).
     #[arg(long, default_value_t = 5)]
     folds: usize,
-    /// Evaluation rows per fold. Defaults to floor(rows / (folds + 1)).
+    /// Evaluation units per fold. Defaults to floor(units / (folds + 1)).
     #[arg(long)]
     test_rows: Option<u64>,
-    /// Rows omitted before test and, when present, before selection.
+    /// Units omitted before test and, when present, before selection.
     #[arg(long, default_value_t = 0)]
     gap: u64,
-    /// Keep this many training rows at most. By default use all earlier history.
+    /// Keep this many training units at most. By default use all earlier history.
     #[arg(long)]
     max_train_rows: Option<u64>,
 }
 
 impl Windows {
-    fn settings(self, selection_rows: u64) -> (TimeAxis, TimeSplit) {
+    fn settings(self, selection_rows: u64) -> (TimeAxis, TimeSplit, TimeUnit) {
         let axis = TimeAxis {
             time: self.time,
             origin: self.origin,
@@ -102,18 +105,23 @@ impl Windows {
             max_train_rows: self.max_train_rows,
             gap: self.gap,
         };
-        (axis, options)
+        (axis, options, self.unit)
     }
 }
 
 impl Args {
     pub(super) fn run(self) -> Result<()> {
         let start = Instant::now();
-        let (axis, options) = self.windows.settings(self.selection_rows.unwrap_or(0));
+        let (axis, options, unit) = self.windows.settings(self.selection_rows.unwrap_or(0));
         let plan = if let Some(path) = self.config {
-            CsvTimeFolds::from_recipe(path, axis, options)?
+            CsvTimeFolds::from_recipe_with_unit(path, axis, options, unit)?
         } else {
-            CsvTimeFolds::from_csv(&self.input.context("missing --input")?, axis, options)?
+            CsvTimeFolds::from_csv_with_unit(
+                &self.input.context("missing --input")?,
+                axis,
+                options,
+                unit,
+            )?
         };
         let mut report = serde_json::to_value(plan.summary())?;
         if let (Some(id), Some(dir)) = (self.holdout, self.output) {
@@ -132,7 +140,7 @@ pub(super) struct Backtest {
     config: PathBuf,
     #[command(flatten)]
     windows: Windows,
-    /// Positive number of earlier rows to select each checkpoint.
+    /// Positive number of earlier units to select each checkpoint.
     #[arg(long)]
     selection_rows: u64,
     /// Also score the test windows with these numeric row weights.
@@ -149,8 +157,8 @@ pub(super) struct Backtest {
 #[cfg(feature = "train")]
 impl Backtest {
     pub(super) fn run(self) -> Result<()> {
-        let (axis, options) = self.windows.settings(self.selection_rows);
-        let plan = CsvTimeFolds::from_recipe(self.config, axis, options)?;
+        let (axis, options, unit) = self.windows.settings(self.selection_rows);
+        let plan = CsvTimeFolds::from_recipe_with_unit(self.config, axis, options, unit)?;
         // Keep normal Ctrl-C handling during the read-only clock scans.
         // From here on a cooperative stop can clean up staged files.
         let stop = super::interrupt_flag()?;

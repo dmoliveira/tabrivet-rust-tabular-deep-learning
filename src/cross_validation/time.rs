@@ -42,6 +42,8 @@ pub struct BacktestFold {
 /// history does not contribute to either summary.
 #[derive(Debug, Serialize)]
 pub struct BacktestReport {
+    /// `groups` counts distinct target times when lengths are measured
+    /// in timestamps. Window endpoints and metrics always use physical rows.
     pub source: Dataset,
     pub axis: TimeAxis,
     pub options: TimeSplit,
