@@ -1,6 +1,8 @@
 //! Native multi-binary recovery. Only the selected inference file is shared
 //! with the single-file training path.
 mod checkpoint;
+#[cfg(test)]
+mod tests;
 use super::*;
 use crate::storage::{self, run};
 use std::{

@@ -11,7 +11,7 @@ pub(super) enum Command {
     Train {
         config: PathBuf,
         /// New inference file, without training checkpoints.
-        #[arg(short, long, required_unless_present = "run", conflicts_with = "run")]
+        #[arg(short, long, required_unless_present = "run", conflicts_with_all = ["run", "resume", "max_batches"])]
         output: Option<PathBuf>,
         /// New or resumable directory. @run/ uses TABRIVET_RUN_ROOT.
         #[arg(long)]
