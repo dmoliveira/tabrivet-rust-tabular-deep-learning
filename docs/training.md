@@ -102,6 +102,42 @@ single 8 MiB temporary run. `multiclass` compares scoring 256 classes
 with and without curves for three selected columns. Paired timings
 alternate execution order after one warm-up pair.
 
+### What did balancing and sharing cost?
+
+These synthetic measurements used a release build on a busy Apple M5 Pro.
+Each entry gives the median of five alternating pairs after one warm-up
+pair. Peak RSS includes the whole process. Repeating one split measures
+timing variation; it tells us little about other datasets.
+
+**Planning folds from counts.** With five folds and seed 42, the first
+13% of groups had one positive and one negative. Each remaining group
+had two negatives. The gap is the difference between the largest and
+smallest validation positive counts. No training rows were materialized.
+
+| Groups / rows | Policy | Gap | Time ms (range) | Peak MiB |
+| --- | --- | ---: | ---: | ---: |
+| 500 / 1,000 | Rows | 6 | 0.136 (0.119–0.829) | 1.98 |
+| 500 / 1,000 | Classes | 0 | 0.145 (0.133–1.586) | 1.98 |
+| 65,536 / 131,072 | Rows | 63 | 40.1 (30.7–97.2) | 11.64 |
+| 65,536 / 131,072 | Classes | 2 | 43.4 (30.8–109.8) | 12.72 |
+
+**Fitting three binary outcomes.** We kept both rows for each sensor
+together, with 16,384 training and 4,096 validation rows. Of those
+validation rows, 4,096 had week-2 labels, 3,093 had week-5 labels and
+2,059 had week-9 labels. Each fit used four epochs, seed 42, one thread,
+width 32, one block and batches of 256. The shared model selected epoch
+2 on week 5. The separate models selected epochs 4, 3 and 4 respectively.
+
+| Fits | Time ms (range) | Peak MiB | Week 2 loss ↓ | Week 5 loss ↓ | Week 9 loss ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Three sequential | 739 (679–1,284) | 10.84 | .34544 | .45819 | .42771 |
+| One shared | 315 (259–336) | 10.98 | .34603 | .45724 | .42878 |
+
+Time includes feature fitting through model export. For sequential fits
+we summed times and took the largest process peak in each trial. Sharing
+saved time here. The primary loss fell slightly; both auxiliary losses
+rose slightly. See the [measurements and reproduction commands](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/pull/27#issuecomment-8136483008).
+
 ## Nonnegative amounts
 
 Set `schema.target_transform: log1p` for point regression. Supply original
