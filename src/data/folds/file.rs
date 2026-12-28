@@ -1,6 +1,8 @@
 //! Two bounded scans: count exact IDs, then route rows to one of two files.
 mod binary;
 mod linked;
+#[cfg(feature = "train")]
+mod nested;
 use super::{FoldSize, Group, GroupFolds};
 use crate::{
     Config,
@@ -360,7 +362,7 @@ impl CsvFolds {
         publish(output, holdout, self.config.as_ref(), |dir| {
             let mut train = Writer::from_path(dir.join("train.csv"))?;
             let mut validation = Writer::from_path(dir.join("validation.csv"))?;
-            self.route(holdout, &mut train, &mut validation, || Ok(()))?;
+            self.route(holdout, None, &mut train, &mut validation, || Ok(()))?;
             for out in [train, validation] {
                 out.into_inner()?.sync_all()?;
             }
@@ -371,6 +373,7 @@ impl CsvFolds {
     fn route<W: Write>(
         &self,
         holdout: usize,
+        exclude: Option<usize>,
         train: &mut Writer<W>,
         held_out: &mut Writer<W>,
         check: impl Fn() -> Result<()>,
@@ -389,7 +392,7 @@ impl CsvFolds {
             if fold == holdout {
                 write_row(held_out, fields)?;
                 held += 1;
-            } else {
+            } else if Some(fold) != exclude {
                 write_row(train, fields)?;
             }
             Ok(())
@@ -499,6 +502,19 @@ impl CsvFolds {
         output: &Path,
         check: impl Fn() -> Result<()>,
     ) -> Result<[String; 2]> {
+        self.write_split(holdout, None, output, check)
+    }
+
+    // An inner fit has two forbidden sets: its own prediction groups
+    // and the outer evaluation groups. The latter must reach neither file.
+    #[cfg(feature = "train")]
+    pub(crate) fn write_split(
+        &self,
+        holdout: usize,
+        exclude: Option<usize>,
+        output: &Path,
+        check: impl Fn() -> Result<()>,
+    ) -> Result<[String; 2]> {
         use crate::storage::DigestStream;
         fs::create_dir(output)?;
         let open = |name| -> Result<_> {
@@ -515,7 +531,7 @@ impl CsvFolds {
         };
         let mut train = open("train.csv")?;
         let mut outer = open("outer.csv")?;
-        self.route(holdout, &mut train, &mut outer, check)?;
+        self.route(holdout, exclude, &mut train, &mut outer, check)?;
         Ok([finish(train)?, finish(outer)?])
     }
 }

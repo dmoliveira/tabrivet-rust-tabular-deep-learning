@@ -8,6 +8,7 @@
 
 mod evaluation;
 mod export;
+pub mod nested;
 mod time;
 pub use crate::data::FoldPredictions;
 use evaluation::{Evaluation, Partition};
