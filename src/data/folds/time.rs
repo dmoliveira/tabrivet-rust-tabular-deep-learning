@@ -18,7 +18,20 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Sizes in **rows**, irrespective of elapsed time. By default make five
+/// Unit for every window size, gap and training cap. Returned ranges
+/// always count physical CSV records, including in timestamp mode.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum TimeUnit {
+    /// One physical record per target time. Reject equal times.
+    #[default]
+    Rows,
+    /// Keep all records with equal target times together. Each distinct
+    /// target time counts once, regardless of the number of records.
+    Timestamps,
+}
+
+/// Sizes in rows by default, or distinct times with [`TimeUnit::Timestamps`].
+/// The spacing of observations does not affect the split. By default make five
 /// two-way splits, each test covering `rows / 6` observations. Any
 /// remainder goes to the initial training prefix.
 ///
@@ -131,6 +144,7 @@ impl TimeSplit {
 /// Checked time split, including a fingerprint of the entire input.
 #[derive(Debug, Serialize)]
 pub struct TimeSummary {
+    /// `groups` counts distinct target times in timestamp mode only.
     pub input: Dataset,
     pub axis: TimeAxis,
     pub options: TimeSplit,
@@ -169,12 +183,31 @@ impl CsvTimeFolds {
     /// Read only the clock columns for planning. Validate CSV syntax, row
     /// widths and UTF-8 everywhere, including gaps and unused history.
     pub fn from_csv(path: &Path, axis: TimeAxis, options: TimeSplit) -> Result<Self> {
+        Self::from_csv_with_unit(path, axis, options, TimeUnit::Rows)
+    }
+
+    /// Choose the unit for every size in `options`. In timestamp mode
+    /// even `test_rows` and `selection_rows` count distinct target times.
+    pub fn from_csv_with_unit(
+        path: &Path,
+        axis: TimeAxis,
+        options: TimeSplit,
+        unit: TimeUnit,
+    ) -> Result<Self> {
         options.validate()?;
         let path = path
             .canonicalize()
             .with_context(|| format!("cannot open {}", path.display()))?;
-        let input = axis.inspect(&path)?;
-        let windows = options.plan(input.rows)?;
+        let input = axis.inspect(&path, unit)?;
+        let windows = if let Some(times) = input.groups {
+            let mut windows = options.plan(times).context(
+                "not enough distinct target times for train, selection, gaps and test windows",
+            )?;
+            axis.expand(&path, &input, &mut windows)?;
+            windows
+        } else {
+            options.plan(input.rows)?
+        };
         if axis.origin.is_some() {
             axis.check_boundaries(&path, &input, &windows)?;
         }
@@ -205,7 +238,17 @@ impl CsvTimeFolds {
     /// # Ok::<(), anyhow::Error>(())
     /// ```
     pub fn from_recipe(path: impl AsRef<Path>, axis: TimeAxis, options: TimeSplit) -> Result<Self> {
-        Self::from_config(&super::recipe::load(path.as_ref())?, axis, options)
+        Self::from_recipe_with_unit(path, axis, options, TimeUnit::Rows)
+    }
+
+    /// Like [`Self::from_recipe`], with an explicit unit for all lengths.
+    pub fn from_recipe_with_unit(
+        path: impl AsRef<Path>,
+        axis: TimeAxis,
+        options: TimeSplit,
+        unit: TimeUnit,
+    ) -> Result<Self> {
+        Self::from_config_with_unit(&super::recipe::load(path.as_ref())?, axis, options, unit)
     }
 
     /// Partition `data.train` only. Require an independent selection window
@@ -213,6 +256,17 @@ impl CsvTimeFolds {
     /// features, weights or labels. For ranking use [`super::CsvFolds`]
     /// instead: a time boundary could cut a query in two.
     pub fn from_config(config: &Config, axis: TimeAxis, options: TimeSplit) -> Result<Self> {
+        Self::from_config_with_unit(config, axis, options, TimeUnit::Rows)
+    }
+
+    /// Like [`Self::from_config`], with an explicit unit for all lengths.
+    /// Select [`TimeUnit::Timestamps`] for repeated, ordered target times.
+    pub fn from_config_with_unit(
+        config: &Config,
+        axis: TimeAxis,
+        options: TimeSplit,
+        unit: TimeUnit,
+    ) -> Result<Self> {
         config.validate()?;
         ensure!(
             options.selection_rows > 0,
@@ -229,7 +283,7 @@ impl CsvTimeFolds {
                 "time column {key} must be separate from targets, inputs and weights"
             );
         }
-        let mut result = Self::from_csv(&config.data.train, axis, options)?;
+        let mut result = Self::from_csv_with_unit(&config.data.train, axis, options, unit)?;
         result.config = Some(config.clone());
         Ok(result)
     }
@@ -284,7 +338,7 @@ impl CsvTimeFolds {
                 Ok(())
             })?;
             ensure!(
-                input == self.summary.input,
+                clock::same_input(&self.summary.input, &input),
                 "CSV changed since planning time folds"
             );
             for out in [train, test]

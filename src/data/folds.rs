@@ -18,7 +18,7 @@ use std::{
 };
 pub use time::{
     CsvTimeFolds, LabelAudit, LabelCounts, LabelReport, LabelWindow, TimeAxis, TimeOrder,
-    TimeSplit, TimeSummary, TimeWindow,
+    TimeSplit, TimeSummary, TimeUnit, TimeWindow,
 };
 
 /// Validation size when this fold is held out.
