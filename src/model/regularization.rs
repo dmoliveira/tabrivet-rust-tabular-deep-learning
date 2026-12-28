@@ -15,6 +15,8 @@ pub(crate) struct TrainingStep<'a> {
     pub(super) smoothing: f64,
     pub(super) class_weights: Option<&'a [f32]>,
     rows: Option<RowFactors<'a>>,
+    #[cfg(not(feature = "torch"))]
+    pub(super) cells: Option<crate::data::multi_binary::Cells<'a>>,
     pub(super) huber_delta: Option<f64>,
     dropout: Option<Dropout>,
 }
@@ -59,6 +61,8 @@ impl<'a> TrainingStep<'a> {
             smoothing: settings.label_smoothing,
             class_weights: settings.class_weights.as_deref(),
             rows: None,
+            #[cfg(not(feature = "torch"))]
+            cells: None,
             huber_delta: huber.map(|h| h.delta),
             dropout,
         }
@@ -123,7 +127,22 @@ impl<'a> TrainingStep<'a> {
     }
 
     #[cfg(not(feature = "torch"))]
+    pub(crate) fn masked(
+        settings: &'a Training,
+        completed: u64,
+        cells: crate::data::multi_binary::Cells<'a>,
+    ) -> Self {
+        Self {
+            cells: Some(cells),
+            ..Self::new(settings, completed, None)
+        }
+    }
+
+    #[cfg(not(feature = "torch"))]
     pub(super) fn shard(mut self, range: std::ops::Range<usize>) -> Self {
+        if let Some(cells) = &mut self.cells {
+            cells.shard(range.clone());
+        }
         if let Some(r) = &mut self.rows {
             r.values = &r.values[range];
         }

@@ -17,6 +17,7 @@ mod describe;
 pub(crate) mod events;
 mod folds;
 mod groups;
+pub mod multi_binary;
 mod order;
 mod piecewise;
 mod quartiles;
