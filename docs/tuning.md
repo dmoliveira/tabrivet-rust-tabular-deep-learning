@@ -304,6 +304,96 @@ file for all the scores, even with 1,024 folds.
 See [how list length affects recall](cross-validation.md#rescore-a-shorter-list)
 and [the measured file sizes, time and peak RAM](cross-validation.md#how-much-does-one-csv-cost).
 
+### Learn from predictions without exposing the test groups
+
+Suppose a second model learns to correct the first model's errors.
+A single `out-of-fold.csv` works for scoring the first model. Splitting
+that file again can give the correction model information about its test
+labels. Even a prediction for a different group can carry that information.
+
+For example, give six sensors two readings each, with labels 0 through 5.
+Hold sensors 4 and 5 out for evaluation. A predictor that averages the
+other five sensors gives sensor 0 a feature of 3. Add ten to the labels
+of sensors 4 and 5 and the feature becomes 7. **All four training features
+move by 4.** Exclude both test sensors before making the inner folds and
+the four means stay at 2, 5/3, 4/3 and 1. A refit on sensors 0–3 gives
+both test sensors 1.5.
+
+Use one directory per outer fold. This Rust example assumes `recipe`
+has a `sensor` column in both files and at least four training sensors
+left after each outer split:
+
+```rust
+use tabrivet::cross_validation::nested::{Plan, Role, Split};
+
+let split = Split {
+    outer_folds: 3, inner_folds: 4, outer_seed: 4, inner_seed: 17,
+};
+let plan = Plan::new(&recipe, Some("sensor"), split)?;
+for k in 0..split.outer_folds {
+    let outer = plan.outer(k)?;
+    let dir = std::path::PathBuf::from(format!("runs/sensors-{k}"));
+    outer.run(&dir, None)?;
+    let export = outer.verify(&dir)?;
+    for (slot, fit) in export.fits.iter().enumerate() {
+        let use_for = match fit.predictions {
+            Role::InnerTraining { .. } => "fit the correction",
+            Role::OuterEvaluation => "score the correction",
+        };
+        println!("outer {k}, CSV fold {slot}: {use_for}");
+    }
+}
+```
+
+Within each directory, join `out-of-fold.csv` to the original source by
+`source_row` (one-based). `fold` indexes `lineage.json`'s `fits` from
+zero. Train a **fresh** correction on the inner rows for that directory,
+including any preprocessing it learns. Score it once on the last slot.
+Pool only those evaluation rows across directories. Each source row then
+counts once. Pooling the inner rows across directories would expose the
+test labels again.
+
+Both levels balance physical row counts using whole groups. All labels
+must be available. Inner fits omit their prediction groups and every
+outer test group. Preprocessing uses only that fit's training rows.
+Checkpoint selection uses a fixed `data.validation` whose IDs must be
+disjoint from the entire source. For a custom learner, `outer.visit`
+streams source positions and roles; `outer.check_label` checks an ID
+before training, preprocessing or checkpoint selection.
+
+Keep both inputs immutable and use a trusted producer. `verify` rebuilds
+the assignments and checks file hashes, recipe, seeds, row order and
+membership counts and hashes. It rejects global exports and reports a
+missing record as unverified. Hashes cannot prove how an external model
+was trained. The record omits paths, raw IDs and labels. Keep it private
+along with the predictions: small sets of IDs may be guessable.
+
+Fits run sequentially. Each outer fold needs one temporary split and
+model at a time, plus the prediction spool described above. A successful
+run publishes the two files together. With three outer and four inner
+folds, the first stage needs 15 fits instead of three. To measure the cost
+and compare the `outer_sha256` values on the same synthetic inputs:
+
+```sh
+cargo run --locked --release --example diagnostic_cost -- single-stage 24576
+cargo run --locked --release --example diagnostic_cost -- nested 24576
+```
+
+For 12,288 interleaved two-row groups the outer predictions matched
+exactly. A single-stage run writes 24,576 rows. The nested run writes
+three files of that size, including the features for the second stage.
+
+| Export | Fits | Wall ms ↓ | Peak MiB ↓ |
+| --- | ---: | ---: | ---: |
+| Single stage | 3 | 323 (303–386) | 5.73 (5.56–5.89) |
+| Nested | 15 | 1,576 (1,497–1,706) | 8.05 (7.83–8.17) |
+
+Medians (ranges) of five alternating pairs after one warm-up pair on a
+busy Apple M5 Pro, macOS 26.4.1, Rust 1.100.1. One thread, two epochs,
+batch size 128, one 16-wide block and training seed 42. Time covers
+planning, fitting, prediction and export. Peak RSS covers each fresh
+process through export. The check of the outer predictions runs afterward.
+
 ### Fit all folds in Rust
 
 ```rust
