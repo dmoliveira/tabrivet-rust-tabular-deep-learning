@@ -99,6 +99,11 @@ name = "ordinal_cost"
 path = "benchmarks/native/ordinal_cost.rs"
 
 [[example]]
+name = "parquet_projection"
+path = "benchmarks/native/parquet_projection.rs"
+required-features = ["parquet"]
+
+[[example]]
 name = "decay_study"
 path = "benchmarks/native/decay.rs"
 
