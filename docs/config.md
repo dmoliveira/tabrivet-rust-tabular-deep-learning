@@ -164,6 +164,10 @@ These commands create validation splits from that source. They also
 accept the two-path template from `init` when `validation.csv` does
 not exist. `check`, `train` and `cross-validate` require both files.
 
+With `--features parquet`, `data.train` and `data.validation` can also
+point to [Parquet manifests](scale.md#read-selected-parquet-columns).
+Each manifest lists the columns and shards to read, in order.
+
 CSV files must have a header. The example below fits the schema.
 
 ```text
