@@ -1,6 +1,8 @@
 //! Global row weights for evaluation, independent of optimizer batches.
+mod binary_ap;
 mod csv;
 mod diagnostics;
+pub use binary_ap::{WeightedBinaryReport, WeightedBinaryScores};
 pub use diagnostics::{
     GroupedRegressionReport, GroupedRegressionScores, RegressionReport, RegressionScores,
 };

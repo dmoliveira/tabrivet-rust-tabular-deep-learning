@@ -219,7 +219,8 @@ pub use metrics::{
     GroupedRegressionScores, Metrics, OneVsRest, PermutationEffect, PermutationGroupEffect,
     PermutationImportance, PermutationOptions, PositiveBin, PositiveReliability, Prediction,
     PredictionColumns, PredictionCsv, PredictionCsvReport, RegressionReport, RegressionScores,
-    ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy, WeightedReport, WeightedScores,
+    ReviewAtPercent, ReviewReport, ReviewTie, TopKAccuracy, WeightedBinaryReport,
+    WeightedBinaryScores, WeightedReport, WeightedScores,
 };
 pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, ClassSession,

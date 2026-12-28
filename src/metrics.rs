@@ -32,8 +32,8 @@ use std::path::Path;
 pub(crate) use weighted::evaluate_weighted;
 pub use weighted::{
     EqualGroupReport, GroupedRegressionReport, GroupedRegressionScores, PredictionColumns,
-    PredictionCsv, PredictionCsvReport, RegressionReport, RegressionScores, WeightedReport,
-    WeightedScores,
+    PredictionCsv, PredictionCsvReport, RegressionReport, RegressionScores, WeightedBinaryReport,
+    WeightedBinaryScores, WeightedReport, WeightedScores,
 };
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
