@@ -5,7 +5,7 @@ use crate::tuning::trial_order;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use std::{
-    fs::{self, File},
+    fs::File,
     io::{BufReader, Read},
     path::{Component, Path, PathBuf},
 };
@@ -60,7 +60,7 @@ fn parent(source: &Path, root: &Path) -> Result<PathBuf> {
             );
         }
     }
-    fs::create_dir_all(&path)?;
+    storage::run::parents(&path)?;
     Ok(path)
 }
 
