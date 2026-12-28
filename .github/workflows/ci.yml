@@ -101,3 +101,9 @@ jobs:
         run: |
           cargo xtask install-lean
           cargo xtask proof
+      - name: Read alpha.2 tabular and sparse models with the inference-only CLI
+        if: runner.os == 'Linux'
+        run: |
+          # Skip large historical benchmark archives. The test pins the writer commit.
+          git fetch --no-tags --depth=1 --filter=blob:limit=200k origin refs/tags/v0.1.0-alpha.2
+          python3 -B scripts/check_model_upgrade.py -v
