@@ -10,7 +10,24 @@ permissions:
   contents: read
 
 jobs:
+  replay:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/libtorch-offset-replay'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: cargo xtask install-torch
+      - run: lscpu
+      - run: python3 -Bu scripts/torch_offset_replay.py
   cpu:
+    if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/test/libtorch-offset-replay'
     name: CPU / ${{ matrix.os }}
     strategy:
       fail-fast: false
