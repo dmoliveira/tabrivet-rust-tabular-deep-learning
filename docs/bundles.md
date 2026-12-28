@@ -124,8 +124,8 @@ only. To retrain one, keep its recipe and source data.
 The `.safetensors` extension describes a container. Other libraries can
 store different tensor names, shapes and metadata inside it. Keep the
 writer revision, a few example inputs and their expected outputs when
-upgrading. The comparison below tests two revisions of the sparse format.
-There is no general cross-release compatibility guarantee yet.
+upgrading. The [upgrade check](#test-an-older-writer) covers two v1
+models. There is no general cross-release compatibility guarantee yet.
 
 **Which hash?** `content_sha256` covers the inner model description and
 the weights. It includes the ordered mappings for sparse files and
@@ -133,6 +133,37 @@ training state for checkpoints. Outer metadata keys can change order, so
 whole-file hashes can differ for the same content. Check an independently
 trusted file hash when you need byte-for-byte identity. A checksum inside
 the file detects damage but cannot establish who made it.
+
+## Test an older writer
+
+Can the current inference-only CLI still score a model saved by
+[v0.1.0-alpha.2](https://github.com/dmoliveira/tabrivet-rust-tabular-deep-learning/commit/e292d73bce64352b92e3075601353f9adc6ab9a8)?
+Run this check from the repository root with Python 3.10 or newer:
+
+```sh
+# Only needed if the clone lacks the alpha.2 commit:
+git fetch --no-tags --depth=1 origin refs/tags/v0.1.0-alpha.2
+python3 -B scripts/check_model_upgrade.py -v
+```
+
+The test builds the writer from the pinned commit `e292d73` and the
+reader from your checkout with `--no-default-features`. The old CLI fits
+both models, saves them and makes the reference predictions. The new
+CLI reads those same files. Linux CI runs both comparisons on each PR.
+
+| Saved by alpha.2 | Four inputs for the current reader |
+| --- | --- |
+| Tabular v1 · Maintenance | A known machine type, a missing air temperature, an unseen type `Z` and a high-wear machine |
+| Sparse v1 · Reviews | Two familiar phrases, an unknown word alone and the same word added to a familiar phrase |
+
+The log records the revisions, input rows and reference predictions.
+CSV columns, row counts and predicted labels must match exactly. Each
+probability may differ by at most **0.000001** in absolute value.
+The reader must also reject a copy of each file marked version 2 with
+the corresponding error above and leave no predictions behind.
+The test removes its temporary builds and models when it finishes.
+It checks inference only. See [checkpoint recovery](training.md#checkpoint-files-and-recovery)
+for continuing training.
 
 ## Measure save and load
 
