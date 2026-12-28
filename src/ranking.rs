@@ -4,6 +4,7 @@ use anyhow::{Context, Result, ensure};
 use std::{cmp::Ordering, collections::BinaryHeap, mem};
 
 mod batch;
+mod coordinates;
 mod discovery;
 mod diversity;
 mod exposure;
@@ -319,7 +320,17 @@ fn similarity(dot: f64, scale: f64, n: f64) -> f64 {
 
 /// Coordinate storage for cosine search. Does not affect the neural network,
 /// its output head, or the original embeddings returned by the predictor.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, clap::ValueEnum, serde::Serialize)]
+#[derive(
+    Debug,
+    Default,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    clap::ValueEnum,
+    serde::Serialize,
+    serde::Deserialize,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum IndexPrecision {
     /// Keep the original float32 coordinates. Exact search with float64 dots.

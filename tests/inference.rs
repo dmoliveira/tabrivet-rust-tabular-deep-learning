@@ -24,6 +24,8 @@ mod ensemble;
 mod fold_export;
 #[path = "inference/label_audit.rs"]
 mod label_audit;
+#[path = "inference/neighbor_support.rs"]
+mod neighbor_support;
 #[path = "inference/piecewise.rs"]
 mod piecewise;
 #[cfg(not(feature = "torch"))]

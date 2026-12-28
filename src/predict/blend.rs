@@ -1,4 +1,5 @@
 //! Reuse the same hidden row for the output head and a labeled cosine lookup.
+mod file;
 mod report;
 mod support;
 #[cfg(test)]
