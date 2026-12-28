@@ -263,11 +263,11 @@ fits Expanding and checks the rescored RMSE against the saved result.
 cargo run --locked --release --example backtest
 ```
 
-- **Sizes count rows.** `folds` accepts 2–1,024 and defaults to 5.
+- **Sizes count rows by default.** `folds` accepts 2–1,024 and defaults to 5.
   `test_rows` defaults to `rows / (folds + 1)` rounded down. The initial
   training prefix gets any remainder. Uneven sampling means equal row
   counts can span different lengths of time.
-- **Use one ordered series.** `--time` must increase strictly.
+- **Use one ordered series.** `--time` must increase strictly in row mode.
   Fixed-width text sorts by UTF-8 bytes. Use a single time zone and
   format such as `YYYY-MM-DD HH:MM:SS`. For signed 64-bit counters use
   `--time-order integer` or `axis.order = TimeOrder::Integer` on a
@@ -285,6 +285,51 @@ Run `cargo doc --no-deps --lib --open` for `data::TimeWindow`,
 `data::TimeSummary` and the `CsvTimeFolds::from_csv` alternative.
 If you already have a `Config` in memory, pass it to
 `CsvTimeFolds::from_config(&config, axis, options)`.
+
+## Several readings at the same time
+
+Suppose several sensors report together. To keep every reading at a
+given target time on the same side of each boundary, use
+`--unit timestamps` with `time-folds` or `backtest`. Every length,
+including the gap and the options ending in `-rows`, now counts
+**distinct target times**. A missing day consumes no space in a gap.
+
+```sh
+cargo tabrivet time-folds --input sensors.csv --time t --origin o \
+  --time-order integer --unit timestamps --folds 2 --test-rows 1 \
+  --selection-rows 1 --gap 1 --max-train-rows 2
+```
+
+For example, take target times `1, 1, 2, 3, 3, 4, 5, 6, 6, 7, 8, 8, 8`
+and forecast each reading two ticks earlier (`o = t − 2`). The first
+selection label arrives at 5, just in time for the forecast at 5 for
+target 7. The same gap protects the choice of checkpoint from late
+training labels.
+
+| Fold | Train at | Skip | Select at | Skip | Test at | Test records |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 0 | 2, 3 | 4 | 5 | 6 | 7 | 1 |
+| 1 | 3, 4 | 5 | 6 | 7 | 8 | 3 |
+
+Omit `--max-train-rows` to expand each history back to time 1.
+The input must already be in nondecreasing time order. With integer
+ordering, `08`, `+8` and `8` all belong to the same timestamp.
+The planner needs enough distinct times for at least one training
+timestamp after reserving selection, gaps and all the tests.
+
+In Rust, pass `TimeUnit::Timestamps` as the final argument to
+`CsvTimeFolds::from_csv_with_unit`, `from_recipe_with_unit` or
+`from_config_with_unit`. The preview records `input.groups = 8` and
+the backtest records `source.groups = 8`. Window ranges still count
+physical records from zero, so the two tests are `9..10` and `10..13`.
+The planner scans the clock again to map boundaries, retaining only
+the cuts. `score-folds` checks those cuts against the original CSV.
+
+**Which error should you report?** Suppose the first test has an error
+of 3 and the next three errors are 1 each. The two window RMSEs are
+3 and 1. `equal_fold.rmse` gives each window the same weight and returns
+2. `pooled.rmse` gives each reading the same weight and returns
+√((9 + 1 + 1 + 1) / 4) ≈ **1.732**.
 
 ## Which history worked better?
 
