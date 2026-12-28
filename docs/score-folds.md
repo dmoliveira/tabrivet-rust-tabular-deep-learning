@@ -129,6 +129,63 @@ or [score-ranking](rank-map.md).
 
 </details>
 
+## Compare repeated grouped forecasts
+
+Suppose eight items have **16 readings**. You fit a reference recipe and
+three alternatives on the same four group folds, with three different
+splits. Each recipe produces 48 forecasts. How many items improved?
+
+Use `tabrivet::data::repeated` with complete grouped regression exports.
+Declare all recipes and repeat IDs up front. Each directory must contain
+`report.json` and `out-of-fold.csv`. Here the two recipes used split seeds
+42 and 83. Repeat IDs 0 and 1 are yours to assign, independent of the
+training seed.
+
+```rust,ignore
+use tabrivet::data::repeated::{Export, Plan};
+let plan = Plan {
+    group: "item", target: "y", reference: "base",
+    candidates: &["wide"], repeats: &[0, 1],
+};
+let files = [
+    ("base", 0, "base-42"), ("wide", 0, "wide-42"),
+    ("base", 1, "base-83"), ("wide", 1, "wide-83"),
+].map(|(model, repeat, dir)| Export {
+    model, repeat, run: dir.as_ref(), target: "y",
+});
+let result = plan.compare("train.csv", &files)?;
+for (id, item) in &result.items {
+    println!("{id}: {} readings, gain {}", item.readings, item.gains["wide"]);
+}
+```
+
+**Positive gain means lower absolute error.** First average each reading’s
+absolute errors over repeats. Subtract each candidate’s average from the
+reference’s. Average the resulting gains within each item. Adding copies
+of the same repeats leaves the eight item gains unchanged.
+
+For example, let items a through h have 1, 3, 2, 4, 1, 1, 2 and 2 readings.
+Suppose a candidate loses one unit on c, d and e and gains one elsewhere.
+
+| Question | Field | Gain |
+| --- | --- | ---: |
+| What changed for a typical item? | `mean_per_item` | (5 − 3) / 8 = **0.25** |
+| What changed for a typical reading? | `mean_per_reading` | (9 − 7) / 16 = **0.125** |
+
+Check `source.rows`, `forecasts_per_model`, `items.len()` and `repeats`
+before using the paired gains. The reader verifies the source and forecast
+hashes, one prediction per source record, every held-out partition and
+each group’s assignment against the named reference for that repeat.
+The forecast records can arrive in any order **covered by their report’s
+checksum**. Reordering a CSV after publication invalidates that checksum.
+Chronological test windows and partial exports are excluded.
+
+Supply `Export.target` from each frozen recipe. Older reports omit the
+target name; the reader checks your declarations against the plan and
+any recorded target. Use trusted reports. Matching forecasts cannot show
+which labels were available during fitting. Check the
+[training exclusions](tuning.md) separately.
+
 ## Time, RAM and file sizes
 
 Rescoring **5,040 Expanding forecasts** took a median **5.33 ms** through

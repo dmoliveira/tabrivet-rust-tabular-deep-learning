@@ -1,6 +1,7 @@
 //! Reuse the ordinary CSV scorers. The extra checks apply only to a
 //! completed run, never implicitly to an external predictions file.
 mod check;
+pub mod repeated;
 pub(super) use check::Check;
 
 use super::AlignedCsv;
@@ -192,6 +193,15 @@ impl FoldExport {
     /// part of scoring, so even a later change to either file is detected.
     pub fn open(run: impl AsRef<Path>) -> Result<Self> {
         let run = run.as_ref();
+        let report: Report = Self::read_report(run)?;
+        report.validate()?;
+        Ok(Self {
+            path: run.join(CSV),
+            report,
+        })
+    }
+
+    fn read_report<T: serde::de::DeserializeOwned>(run: &Path) -> Result<T> {
         let file = File::open(run.join("report.json")).context("cannot open fold report.json")?;
         let meta = file.metadata()?;
         ensure!(
@@ -199,14 +209,10 @@ impl FoldExport {
             "expected a regular fold report of at most 16 MiB"
         );
         let mut reader = BufReader::new(file.take(REPORT_LIMIT + 1));
-        let report: Report = serde_json::from_reader(&mut reader)
+        let report = serde_json::from_reader(&mut reader)
             .context("invalid fold report: use a completed run with --out-of-fold")?;
         ensure!(reader.get_ref().limit() > 0, "oversized fold report");
-        report.validate()?;
-        Ok(Self {
-            path: run.join(CSV),
-            report,
-        })
+        Ok(report)
     }
 
     /// Identity of the entire original training file, including history.
