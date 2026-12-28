@@ -245,6 +245,50 @@ rare group, so **2/11 = 18.18%** remains visible even at 21.
 These are diagnostic examples. Choose the actual minimum using validation
 ranking quality.
 
+## Check the training vocabulary budget
+
+```sh
+cargo tabrivet describe examples/shelf/recommend.yaml --vocabulary
+```
+
+The 40 training rows use **9 of 4,096 exact levels** and **43 of
+262,144 key bytes**. The report lists inputs in schema order.
+
+| Input | Exact levels | UTF-8 key bytes | Levels below count 2 | Missing rows |
+| --- | ---: | ---: | ---: | ---: |
+| reader | 3 | 9 | 0 | 0 |
+| topic | 3 | 17 | 0 | 0 |
+| format | 3 | 17 | 1 | 0 |
+
+The allowance is shared by exact columns. It counts each distinct,
+trimmed key once, **before** `min_frequency` combines rare levels.
+With hashing, the report shows configured and occupied buckets, how
+many occupied buckets are below the cutoff, and missing rows. Different
+strings in one bucket count together and consume no exact key budget.
+Total configured buckets across columns share a separate limit of 4,096.
+
+Only `data.train` is read. Use the recipe for the actual training slice
+when checking a fold. If a key would exceed either allowance, the command
+exits with an error and prints a JSON `partial` report. `row` and `feature`
+locate the first rejected cell. `attempted` includes the rejected key;
+`partial.exact` includes only accepted cells, including earlier features
+in schema order on that row. `partial.rows` counts complete data records,
+excluding the header. The largest contributors are listed separately
+by levels and by bytes. The report contains no category values.
+
+If `dock` is an appropriate input to hash, set a bucket count explicitly
+in the recipe and rerun the check:
+
+```yaml
+schema:
+  hash_buckets: {dock: 256}
+```
+
+Check [the effect on validation scores](hash-buckets.md#compare-the-same-pairs)
+before adopting the change. In Rust, use
+`data::vocabulary_csv(&schema, train_path)` and downcast an overflow error
+to `data::VocabularyBudgetExceeded` for the same partial report.
+
 ## Plot category shift
 
 ```sh

@@ -324,6 +324,9 @@ cargo run --locked --example hash_buckets
 codes with `--infer`. Repeat `--hash-buckets COLUMN=COUNT` for other
 columns. Each has its own block. Choose positive counts totaling at most
 4,096. In TOML use `hash_buckets = { sku = 256 }` under `[schema]`.
+Use [`describe --vocabulary`](analysis.md#check-the-training-vocabulary-budget)
+to see which exact columns use the shared level and key-byte limits before
+you choose a hash width.
 
 **In Rust**, send the original strings to the fitted model. Ada and Mei
 both land in bucket 1 and get the same score for a printed science book.
