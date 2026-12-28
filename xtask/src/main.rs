@@ -200,6 +200,8 @@ enum Experiment {
     },
     /// Time warm hybrid requests for 1, 4 and 16 shoppers unseen by the graph.
     Requests(compare::requests::Args),
+    /// Offer four-shopper requests on a fixed schedule and measure queues and drops.
+    RequestQueue(compare::requests::queue::Args),
     /// Compare two release hybrid indexes on the same Retail-full validation requests.
     RequestSpeed(compare::requests::speed::Args),
     /// Compare dense and CSR prediction and embedding with the lesson 10 classifier.
@@ -554,6 +556,7 @@ fn experiment(command: Experiment) -> Result<()> {
         Experiment::Hybrid { directory } => candidates::run(&directory, candidates::Job::Hybrid),
         Experiment::Index { directory } => candidates::run(&directory, candidates::Job::Index),
         Experiment::Requests(args) => compare::requests::run(args),
+        Experiment::RequestQueue(args) => compare::requests::queue::run(args),
         Experiment::RequestSpeed(args) => compare::requests::speed::run(args),
         Experiment::SparseInputs(args) => compare::sparse_inputs::run(args),
         Experiment::EmbeddingReuse(args) => compare::sparse_inputs::reuse::run(args),

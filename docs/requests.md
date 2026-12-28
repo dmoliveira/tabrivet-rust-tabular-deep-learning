@@ -47,6 +47,92 @@ votes](hybrid.md) and copy the lists. This measures local Rust search
 on an Apple M5 Pro. Budget separately for waiting to fill a batch,
 network traffic, preparing inputs and [neural reranking](candidates.md#time-the-ranking-step).
 
+## When the next request arrives before you finish
+
+The stopwatch above starts at search. A customer also waits for a caller
+to become free. To measure that wait, send one four-shopper request every
+100 µs, even when the previous request is still running. Allow eight
+waiting requests. If the queue is full, drop the new request and count
+it as a deadline miss.
+
+- **One caller:** give a single request all four search threads.
+- **Four callers:** let each caller search its own batch on one thread.
+
+Both use the same read-only index and one extra producer thread. The
+producer spins to the next scheduled time and attempts admission without
+blocking. It keeps the original schedule if it falls behind. Each worker
+checks the serial answers for a complete cycle of prepared batches, warms
+the chosen method, then checks every completed list against independent
+matrix products. Checking starts after the finish timestamp and can delay
+the next dispatch. A drop has no returned list.
+
+### Read the clocks
+
+The trace records the scheduled time, the actual submission attempt,
+dispatch and completion. **Submit delay** is the first interval, including
+any time the producer spent off CPU. **Queue time** runs from the attempt
+to dispatch, including admission and wake-up. Together they form **wait**.
+**Service** runs from dispatch through copying the last list. End-to-end
+time is wait plus service for the same request. Percentiles of separate
+intervals need not add up.
+
+### Did 99% finish within 100 µs?
+
+**No on the 2,877-product catalog.** Neither arrangement reached the
+target in any of 12 rounds at 10,000 offered requests/s. In the last
+round, four callers completed all 12,552 requests and still missed
+3,166 deadlines. Queue time at p99 was 43.6 µs, service was 148.8 µs
+and end-to-end time was 172.0 µs.
+
+Here is the last of three series on that catalog, in execution order.
+Each row is a fresh process with 32 passes over the incoming shoppers.
+Every round offers **12,552 requests per arrangement**. A finish exactly
+at 100 µs counts as on time. Misses include both drops and late finishes.
+The three end-to-end percentiles use completed requests only, in µs.
+Completed requests/s uses the full arrival window plus any time needed
+to drain it. Peak MiB covers the whole worker, including preparation.
+
+| Round | Callers | Done/s | Drops | Late | Misses | p50 | p95 | p99 | Peak MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 9,998.4 | 2 | 3,161 | 3,163 | 79.1 | 178.3 | 354.6 | 23.62 |
+| 1 | 4 | 4,395.2 | 7,026 | 5,366 | 12,392 | 268.0 | 5,606.0 | 23,831.0 | 22.92 |
+| 2 | 4 | 10,000.0 | 0 | 4,015 | 4,015 | 86.4 | 147.5 | 191.0 | 23.91 |
+| 2 | 1 | 9,964.9 | 44 | 3,749 | 3,793 | 81.5 | 212.3 | 680.9 | 23.14 |
+| 3 | 1 | 4,845.1 | 6,335 | 5,316 | 11,651 | 493.6 | 4,847.1 | 22,487.5 | 23.95 |
+| 3 | 4 | 9,996.0 | 5 | 7,931 | 7,936 | 110.5 | 195.0 | 277.0 | 23.11 |
+| 4 | 4 | 10,000.0 | 0 | 3,166 | 3,166 | 82.3 | 135.5 | 172.0 | 22.89 |
+| 4 | 1 | 9,992.0 | 10 | 2,847 | 2,857 | 77.2 | 160.4 | 524.5 | 26.30 |
+
+[Download all 48 process summaries (CSV)](assets/request-queue.csv),
+including submission, queue, wait and service p99 for both catalogs.
+On 128 products each process offered **11,680** requests. Four callers
+met the deadline target in four of 12 rounds; one caller met it in none.
+Across 581,568 arrivals, the worker checked every shortlist in the
+**457,186** completed four-shopper requests. All IDs and scores matched.
+
+**The host was shared.** On this 18-core Apple M5 Pro (macOS 26.4.1,
+Rust 1.100.1), one-minute load averages at the start of the three
+series were 139, 43 and 22. Even in the last series, the producer’s
+submission delay reached 81.9 **milliseconds** at p99 in round one with
+four callers. These runs show how to account for contention. Repeat the
+test under your own arrival rate and CPU load before choosing a caller
+count or promising a deadline.
+
+### Repeat or rescore
+
+```sh
+cargo xtask request-queue --interval-us 100 --capacity 8 --deadline-us 100
+cargo xtask request-queue data/shopping/retail-full --interval-us 100 --capacity 8
+cargo xtask request-queue --from-run runs/request-queue.YOUR_RUN --deadline-us 75
+```
+
+Use `cargo xtask retail --all-items` first for the larger catalog.
+`--output` accepts a new directory with an existing parent. Keep
+`study.json` beside `arrivals.jsonl.gz`. Replay checks the trace digest,
+catalog and query identities, round order, timing and coverage. It needs
+neither the original CSVs nor another worker run. The summary tests run
+offline with `cargo test -p xtask compare::requests::queue`.
+
 ## One shopper at a time
 
 Use [one session per caller](indexing.md#one-shopper-at-a-time) when

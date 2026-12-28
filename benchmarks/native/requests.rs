@@ -2,6 +2,8 @@
 //! one duration per request, and the worker verifies every returned score.
 #[path = "../../examples/retail/checksum.rs"]
 mod checksum;
+#[path = "requests/queue.rs"]
+mod queue;
 #[path = "../../examples/retail/mod.rs"]
 mod retail;
 
@@ -38,6 +40,12 @@ struct Args {
     batch: usize,
     #[arg(long, value_enum)]
     method: Method,
+    /// Offer four-shopper batches at fixed intervals independently of completions.
+    #[arg(long, requires = "capacity", value_parser = clap::value_parser!(u32).range(1..=1000))]
+    interval_us: Option<u32>,
+    /// Waiting requests, excluding callers currently searching.
+    #[arg(long, requires = "interval_us", value_parser = clap::value_parser!(u32).range(1..=4096))]
+    capacity: Option<u32>,
 }
 
 #[derive(Serialize)]
@@ -121,6 +129,8 @@ fn main() -> Result<()> {
         data,
         batch,
         method,
+        interval_us,
+        capacity,
     } = Args::parse();
     ensure!(matches!(batch, 1 | 4 | 16), "use batches of 1, 4 or 16");
     let threads = if matches!(method, Method::Parallel) {
@@ -162,7 +172,29 @@ fn main() -> Result<()> {
     drop(reference_rows);
     drop(past);
     drop(log);
-    let index = HybridIndex::new(text, graph, BYTES)?.with_threads(threads)?;
+    let index = HybridIndex::new(text, graph, BYTES)?;
+    if let (Some(interval), Some(capacity)) = (interval_us, capacity) {
+        ensure!(
+            batch == 4 && !matches!(method, Method::Session),
+            "use serial or parallel batches of four"
+        );
+        #[derive(Serialize)]
+        struct Queued {
+            report: Value,
+            trace: queue::Trace,
+            #[serde(flatten)]
+            memory: ProcessMemory,
+        }
+        let trace = queue::measure(index, &queries, &expected, threads, interval, capacity)?;
+        let trial = Queued {
+            report,
+            trace,
+            memory: ProcessMemory::capture(),
+        };
+        serde_json::to_writer(io::stdout().lock(), &trial)?;
+        return Ok(());
+    }
+    let index = index.with_threads(threads)?;
     let ns = measure(&index, &queries, &expected, method, batch)?;
     let trial = Trial {
         report,
