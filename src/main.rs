@@ -394,7 +394,7 @@ enum Training {
     /// Start a new run with a YAML or TOML config.
     Train {
         config: PathBuf,
-        /// New output directory for model, checkpoints and logs.
+        /// New directory for model, checkpoints and logs. @run/ uses TABRIVET_RUN_ROOT.
         #[arg(long)]
         run: PathBuf,
         /// Fine-tune compatible weights and preprocessing with a fresh optimizer.
@@ -425,7 +425,7 @@ enum Training {
         /// Pause after completing this many additional fits, without choosing a winner.
         #[arg(long)]
         max_fits: Option<usize>,
-        /// Search directory. Must be new unless --resume is specified.
+        /// Search directory. @run/ uses TABRIVET_RUN_ROOT. Must be new unless --resume is specified.
         #[arg(long, required_unless_present = "dry_run")]
         run: Option<PathBuf>,
     },
@@ -459,6 +459,7 @@ enum Training {
     },
     /// Continue a run using its saved optimizer, data order and counters.
     Resume {
+        /// Existing run directory. @run/ uses TABRIVET_RUN_ROOT.
         run: PathBuf,
         /// Extend the total epoch limit.
         #[arg(long)]

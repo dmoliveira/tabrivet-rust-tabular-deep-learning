@@ -59,12 +59,59 @@ recipe. The marker works for tabular and text recipes, fold inputs,
 as `predict` and `evaluate`. In Rust, `Config::load`
 resolves recipe inputs; for a separate file use
 `tabrivet::config::dataset_path("@data/bike/test.csv")?`.
-Output paths such as `--run` and `--output` are literal. A run's saved
-config contains resolved paths for recovery, so share the original recipe.
+The dataset root leaves output paths alone. A run's saved config contains
+resolved input paths for recovery, so share the original recipe.
 
 If the drive moves, change the setting before reading the recipe again.
 A missing root fails early. `@data/` requires the setting and rejects `..`.
 Use `./@data/` for a literal folder named `@data` beside a recipe.
+
+### Keep runs on a separate drive
+
+Point `TABRIVET_RUN_ROOT` at an **existing, writable, absolute directory**
+on the mounted drive. Use a directory that disappears when the drive is
+offline. Check the mount before starting or resuming. TabRivet cannot tell
+whether an empty directory already present at startup is the intended drive.
+
+```sh
+export TABRIVET_RUN_ROOT="/path/to/Training Runs"
+cargo tabrivet train examples/iris/multiclass.toml --run '@run/iris/first' --max-steps 7
+cargo tabrivet resume '@run/iris/first'
+
+cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/members.yaml \
+  --run '@run/cars/search' --max-fits 1
+cargo tabrivet tune examples/cars/classifier.yaml --grid examples/cars/members.yaml \
+  --run '@run/cars/search' --resume
+```
+
+In PowerShell use `$env:TABRIVET_RUN_ROOT = 'E:\Training Runs'`.
+The first command writes under `iris/first` on that drive. The search
+keeps its plan, fits and winner together under `cars/search`. The Rust
+`train::train`, `train::resume`, `fit` and `Grid` training methods accept
+the same marker for the run directory. Reports give resolved paths.
+
+Only a leading `@run/` in these run arguments selects the drive.
+`runs/iris`, absolute paths and `./@run/iris` remain literal, even if
+the setting is invalid. Other paths, including `--output`, `--from`
+and the source of `--extend-from`, stay literal. Use `/` between UTF-8
+names. Avoid `..`, links below the root, colons, backslashes, single
+quotes, control characters and names ending in a space or dot.
+
+**If a write fails**, restore the original volume and inputs first. Use
+`resume` for a fit with a committed checkpoint or `tune --resume` on the
+search directory with the original recipe, grid and trial count. Leave
+`latest.safetensors` and `previous.safetensors` together. When there is
+no complete checkpoint for a started fit, preserve the failed directory
+for inspection and start a new run under another name.
+
+TabRivet probes writability and holds directory handles for the invocation.
+It checks their identities again after syncing a temporary checkpoint,
+before renaming it. A missing root or changed directory stops the write.
+These checks cover ordinary disconnects and replacements between operations.
+They cannot prevent a simultaneous mount change inside a filesystem call.
+Before relying on a network volume, test locking from two clients, atomic
+rename, stable file identities, sync and recovery after reconnecting with a
+disposable run. A stalled filesystem call can still delay an error.
 
 ### Suggest inputs from CSV
 
