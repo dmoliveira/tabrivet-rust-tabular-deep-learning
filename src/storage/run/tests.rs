@@ -4,6 +4,24 @@ use crate::storage;
 #[cfg(unix)]
 use std::io::Write;
 
+#[cfg(unix)]
+#[test]
+fn writer_scope_releases_the_lock_with_an_inherited_descriptor_open() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let run = temp.path().join("run");
+    let first = lock(&run, true)?;
+    // A dup and a fork inherit the same open file description.
+    let inherited = first.0.try_clone()?;
+    assert!(lock(&run, false).is_err());
+    drop(first);
+    let second = lock(&run, false)?;
+    drop(inherited);
+    assert!(lock(&run, false).is_err());
+    drop(second);
+    lock(&run, false)?;
+    Ok(())
+}
+
 #[test]
 fn a_lost_parent_is_never_recreated_during_a_search() -> Result<()> {
     let temp = tempfile::tempdir()?;

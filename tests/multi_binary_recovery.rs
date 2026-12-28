@@ -183,6 +183,7 @@ fn invalid_resume_leaves_even_a_damaged_run_untouched() -> Result<()> {
         .open(dir.join("run.lock"))?;
     lock.try_lock()?;
     assert!(train_run(&recipe, &dir, options(true, None)).is_err());
+    lock.unlock()?;
     drop(lock);
     assert_eq!(snapshot(&dir)?, prior);
     let full = train_run(&recipe, &root.join("control"), Default::default())?;
