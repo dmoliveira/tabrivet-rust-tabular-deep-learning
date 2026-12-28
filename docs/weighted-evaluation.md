@@ -237,6 +237,43 @@ Keep logits and probabilities in separate accumulators. Memory is
 constant for a number and proportional to class count for a classifier.
 Run `cargo doc --no-deps --lib` for signatures and more examples.
 
+### Weighted binary average precision
+
+Use `WeightedBinaryScores` when the ranking itself needs row weights. It
+returns the same weighted log loss, accuracy and macro F1, plus
+non-interpolated **average precision ↑** for class 1. Pass probabilities
+as `f64`, so distinct scores do not merge merely because they round to
+the same `f32`.
+
+```rust,ignore
+use tabrivet::WeightedBinaryScores;
+
+let mut mail = WeightedBinaryScores::new();
+mail.push_probabilities(1, &[0.2, 0.8], 0.5)?;
+mail.push_probabilities(0, &[0.2, 0.8], 1.5)?;
+mail.push_probabilities(1, &[0.7, 0.3], 1.0)?;
+let report = mail.finish()?;
+assert!((report.average_precision.unwrap() - 5. / 12.).abs() < 1e-12);
+assert_eq!(report.positive_weight, 1.5);
+assert_eq!(report.weighted.metrics.rows(), 3);
+```
+
+The tied 0.8 scores enter together: precision is 1/4 at that threshold.
+At 0.3 it is 1/2. Their gains in positive weight are 0.5 and 1.0, giving
+`(0.5 × 1/4 + 1.0 × 1/2) / 1.5 = 5/12`. Zero-weight rows count as
+physical rows but do not enter the ranking. A valid stream with no
+positive-class weight has `average_precision = None`; all-zero weights
+are still an error. As with `WeightedScores`, weights are zero or in
+`[1e-6, 1e6]`. AP divides nonzero weights by their maximum before
+accumulation; the common scale does not change the result.
+
+This opt-in accumulator keeps one score and weight per nonzero-weight
+row, then sorts them: space is linear in those rows and sorting is
+`O(rows log rows)`. The ordinary `WeightedScores` path remains
+constant-space for a fixed class count. Weights describe the evaluation
+population; evaluate on held-out groups if the goal is performance on new
+groups.
+
 ## Which seed wins?
 
 Two Spambase classifiers see the same **875 validation messages**.
