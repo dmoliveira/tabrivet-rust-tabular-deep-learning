@@ -1,5 +1,6 @@
 //! Each method × batch combination runs in its own fresh process.
 //! All timings cover complete requests; aggregate rates use search time.
+pub(crate) mod queue;
 pub(crate) mod speed;
 
 use super::{digest, document, report::median, stats};
