@@ -10,8 +10,18 @@ pub(super) enum Command {
     #[cfg(all(feature = "train", not(feature = "torch")))]
     Train {
         config: PathBuf,
-        #[arg(short, long)]
-        output: PathBuf,
+        /// New inference file, without training checkpoints.
+        #[arg(short, long, required_unless_present = "run", conflicts_with = "run")]
+        output: Option<PathBuf>,
+        /// New or resumable directory. @run/ uses TABRIVET_RUN_ROOT.
+        #[arg(long)]
+        run: Option<PathBuf>,
+        /// Continue with the identical recipe and input data.
+        #[arg(long, requires = "run")]
+        resume: bool,
+        /// Pause after this many additional physical batches, including skips.
+        #[arg(long, requires = "run")]
+        max_batches: Option<u64>,
     },
     /// Write ordered class-1 probabilities to a new CSV.
     Predict {
@@ -37,9 +47,29 @@ impl Command {
     pub(super) fn run(self) -> Result<()> {
         match self {
             #[cfg(all(feature = "train", not(feature = "torch")))]
-            Self::Train { config, output } => {
-                use tabrivet::data::multi_binary::{Recipe, train};
-                print_json(&train(&Recipe::load(&config)?, &output)?)
+            Self::Train {
+                config,
+                output,
+                run,
+                resume,
+                max_batches,
+            } => {
+                use tabrivet::data::multi_binary::{Recipe, RunOptions, train, train_run};
+                let recipe = Recipe::load(&config)?;
+                if let Some(path) = run {
+                    let stop = super::interrupt_flag()?;
+                    let options = RunOptions {
+                        resume,
+                        max_batches,
+                        interrupt: Some(&stop),
+                    };
+                    print_json(&train_run(&recipe, &path, options)?)
+                } else {
+                    print_json(&train(
+                        &recipe,
+                        &output.ok_or_else(|| anyhow::anyhow!("missing output"))?,
+                    )?)
+                }
             }
             Self::Predict {
                 model,
