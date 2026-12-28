@@ -83,8 +83,31 @@ pub struct Epoch {
 pub struct Fit {
     pub model: Classifier,
     pub history: Vec<Epoch>,
-    /// One-based; earliest minimum wins.
+    /// One-based. Ordinary fits keep the earliest minimum validation loss;
+    /// balanced-accuracy fits keep the earliest maximum mean recall.
     pub best_epoch: usize,
+}
+
+/// Opt-in checkpoint selection by the mean of the validation class recalls.
+#[cfg(feature = "train")]
+#[derive(Clone, Copy, Debug)]
+pub struct BalancedAccuracy(Config);
+
+/// The unchanged fit history and one balanced accuracy per completed epoch.
+#[cfg(feature = "train")]
+#[derive(Debug)]
+pub struct BalancedFit {
+    pub fit: Fit,
+    /// Unweighted mean recall across all configured classes. Larger is better.
+    /// Entries correspond to [`Fit::history`], in epoch order.
+    pub validation_balanced_accuracy: Vec<f64>,
+}
+
+#[cfg(feature = "train")]
+#[derive(Clone, Copy)]
+enum Selection {
+    Loss,
+    BalancedAccuracy,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -187,6 +210,12 @@ impl Config {
         }
     }
 
+    /// Select the checkpoint with the highest validation balanced accuracy.
+    /// This does not change the training loss, row order, or random seed.
+    pub fn with_balanced_accuracy(self) -> BalancedAccuracy {
+        BalancedAccuracy(self)
+    }
+
     /// Provide disjoint train and validation splits. Empty rows use biases only.
     pub fn fit(
         self,
@@ -194,7 +223,8 @@ impl Config {
         validation: (&CsrMatrix, &[usize]),
         max_bytes: usize,
     ) -> Result<Fit> {
-        self.fit_rows(train, validation, max_bytes)
+        self.fit_rows(train, validation, max_bytes, Selection::Loss)
+            .map(|(fit, _)| fit)
     }
 
     /// Fit on dense rows without constructing a sparse copy. The same
@@ -217,7 +247,8 @@ impl Config {
         validation: (&DenseMatrix, &[usize]),
         max_bytes: usize,
     ) -> Result<Fit> {
-        self.fit_rows(train, validation, max_bytes)
+        self.fit_rows(train, validation, max_bytes, Selection::Loss)
+            .map(|(fit, _)| fit)
     }
 
     fn fit_rows<M: Rows>(
@@ -225,12 +256,18 @@ impl Config {
         train: (&M, &[usize]),
         validation: (&M, &[usize]),
         max_bytes: usize,
-    ) -> Result<Fit> {
+        selection: Selection,
+    ) -> Result<(Fit, Vec<f64>)> {
         let (x, y) = train;
         let (valid, labels) = validation;
         let (rows, features) = x.shape();
         let shape = self.shape(features);
-        let bytes = self.fit_bytes(rows, features)?;
+        let balanced = matches!(selection, Selection::BalancedAccuracy);
+        let bytes = if balanced {
+            self.with_balanced_accuracy().fit_bytes(rows, features)?
+        } else {
+            self.fit_bytes(rows, features)?
+        };
         ensure!(bytes <= max_bytes, "fit requires {bytes} bytes");
         ensure!(valid.shape().1 == features, "validation width mismatch");
         for (matrix, targets) in [train, validation] {
@@ -242,6 +279,25 @@ impl Config {
                 targets.iter().all(|&t| t < self.classes),
                 "class index out of range"
             );
+        }
+
+        let mut support = if balanced {
+            buffer(self.classes, 0usize)?
+        } else {
+            Vec::new()
+        };
+        let mut hits = if balanced {
+            buffer(self.classes, 0usize)?
+        } else {
+            Vec::new()
+        };
+        if balanced {
+            for &label in labels {
+                support[label] += 1;
+            }
+            if let Some(missing) = support.iter().position(|&count| count == 0) {
+                anyhow::bail!("validation class {missing} has no rows");
+            }
         }
 
         let n = shape.parameter_count()?;
@@ -268,7 +324,11 @@ impl Config {
         rng.set_word_pos(0);
         let mut squares = buffer(n, 0.01f32)?;
         let mut best = buffer(n, 0.)?;
-        let mut best_loss = f64::INFINITY;
+        let mut best_score = if balanced {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        };
         let mut best_epoch = 0;
         let mut order = buffer(rows, 0usize)?;
         for (i, index) in order.iter_mut().enumerate() {
@@ -276,6 +336,10 @@ impl Config {
         }
         let mut history = Vec::new();
         history.try_reserve_exact(self.epochs)?;
+        let mut balanced_history = Vec::new();
+        if balanced {
+            balanced_history.try_reserve_exact(self.epochs)?;
+        }
         let mut work = Scratch::new(shape)?;
         for epoch in 1..=self.epochs {
             order.shuffle(&mut rng);
@@ -294,9 +358,15 @@ impl Config {
                 })?;
             }
             let mut validation_loss = 0.;
+            hits.fill(0);
             for (i, &label) in labels.iter().enumerate() {
                 model.forward(valid.active(i)?, &mut work)?;
                 validation_loss += softmax(&mut work.output, label);
+                if balanced
+                    && first_max(work.output.iter().map(|&probability| probability as f32)) == label
+                {
+                    hits[label] += 1;
+                }
             }
             online_loss /= rows as f64;
             validation_loss /= labels.len() as f64;
@@ -305,17 +375,83 @@ impl Config {
                 online_loss,
                 validation_loss,
             });
-            if validation_loss < best_loss {
-                best_loss = validation_loss;
+            let score = if balanced {
+                let score = hits
+                    .iter()
+                    .zip(&support)
+                    .map(|(&correct, &total)| correct as f64 / total as f64)
+                    .sum::<f64>()
+                    / self.classes as f64;
+                balanced_history.push(score);
+                score
+            } else {
+                validation_loss
+            };
+            let improved = if balanced {
+                score > best_score
+            } else {
+                score < best_score
+            };
+            if improved {
+                best_score = score;
                 best_epoch = epoch;
                 best.copy_from_slice(&model.weights);
             }
         }
         model.weights = best;
-        Ok(Fit {
-            model,
-            history,
-            best_epoch,
+        Ok((
+            Fit {
+                model,
+                history,
+                best_epoch,
+            },
+            balanced_history,
+        ))
+    }
+}
+
+#[cfg(feature = "train")]
+impl BalancedAccuracy {
+    /// Include the original training buffers, two class-count arrays and
+    /// one additional `f64` history value per epoch.
+    pub fn fit_bytes(self, rows: usize, features: usize) -> Result<usize> {
+        let counts = product(self.0.classes, 2 * size_of::<usize>())?;
+        let history = product(self.0.epochs, size_of::<f64>())?;
+        sum(self.0.fit_bytes(rows, features)?, sum(counts, history)?)
+    }
+
+    /// Fit CSR rows and restore the earliest epoch with the largest mean
+    /// recall. Every configured class must occur in the full validation
+    /// split. Class ties use the smallest ID after rounding the predicted
+    /// probabilities to `f32`, as in [`Classifier::class`].
+    pub fn fit(
+        self,
+        train: (&CsrMatrix, &[usize]),
+        validation: (&CsrMatrix, &[usize]),
+        max_bytes: usize,
+    ) -> Result<BalancedFit> {
+        let (fit, validation_balanced_accuracy) =
+            self.0
+                .fit_rows(train, validation, max_bytes, Selection::BalancedAccuracy)?;
+        Ok(BalancedFit {
+            fit,
+            validation_balanced_accuracy,
+        })
+    }
+
+    /// Fit dense rows using the same budget and selection as [`Self::fit`].
+    pub fn fit_dense(
+        self,
+        train: (&DenseMatrix, &[usize]),
+        validation: (&DenseMatrix, &[usize]),
+        max_bytes: usize,
+    ) -> Result<BalancedFit> {
+        let (fit, validation_balanced_accuracy) =
+            self.0
+                .fit_rows(train, validation, max_bytes, Selection::BalancedAccuracy)?;
+        Ok(BalancedFit {
+            fit,
+            validation_balanced_accuracy,
         })
     }
 }
@@ -366,6 +502,18 @@ fn softmax(scores: &mut [f64], target: usize) -> f64 {
     gap + tail.ln_1p()
 }
 
+fn first_max(mut scores: impl Iterator<Item = f32>) -> usize {
+    let mut best = 0;
+    let mut value = scores.next().expect("classifier has at least two classes");
+    for (i, candidate) in scores.enumerate() {
+        if candidate > value {
+            best = i + 1;
+            value = candidate;
+        }
+    }
+    best
+}
+
 #[cfg(feature = "train")]
 fn loss_gradient(scores: &mut [f64], target: usize) -> f64 {
     let loss = softmax(scores, target);
@@ -395,6 +543,16 @@ pub struct Classifier {
 impl Classifier {
     pub fn shape(&self) -> Shape {
         self.shape
+    }
+
+    /// Choose the largest finite value in a probability or score row.
+    /// Ties, including signed zeros, go to the smallest class ID.
+    pub fn class(&self, scores: &[f32]) -> Result<usize> {
+        ensure!(
+            scores.len() == self.shape.classes && scores.iter().all(|x| x.is_finite()),
+            "expected one finite score per class"
+        );
+        Ok(first_max(scores.iter().copied()))
     }
 
     /// Row-major `[features, D], [D]`, then (ReLU only) `[D, classes],
