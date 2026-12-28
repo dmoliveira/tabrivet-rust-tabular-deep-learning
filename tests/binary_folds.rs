@@ -117,3 +117,136 @@ fn csv_matches_counts_and_checks_the_input_before_publication() -> Result<()> {
     assert!(split.plan.write(0, &tmp.path().join("changed")).is_err());
     Ok(())
 }
+#[test]
+fn balanced_support_across_seeds_orders_and_pools() -> anyhow::Result<()> {
+    use tabrivet::data::{BinaryBalance, ClassCounts};
+    let pools = [1, 4].map(|n| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(n)
+            .build()
+            .unwrap()
+    });
+    let counts = |i: usize| (i, if i < 65 { [1, 1] } else { [2, 0] });
+    let mut extremes = (usize::MAX, 0);
+    for seed in 0..64 {
+        let original = GroupFolds::from_binary_counts((0..500).map(counts), 5, seed)?;
+        assert_eq!(
+            original,
+            GroupFolds::from_binary_counts_with(
+                (0..500).map(counts),
+                5,
+                seed,
+                BinaryBalance::Rows
+            )?
+        );
+        for side in &original.coverage {
+            let n = side.validation.positive as usize;
+            extremes = (extremes.0.min(n), extremes.1.max(n));
+        }
+        let plan = pools[0].install(|| {
+            GroupFolds::from_binary_counts_with(
+                (0..500).map(counts),
+                5,
+                seed,
+                BinaryBalance::Classes,
+            )
+        })?;
+        assert_eq!(
+            plan,
+            pools[1].install(|| GroupFolds::from_binary_counts_with(
+                (0..500).rev().map(counts),
+                5,
+                seed,
+                BinaryBalance::Classes
+            ))?
+        );
+        assert_eq!(original.plan.sizes(), plan.plan.sizes());
+        let mut seen = [false; 500];
+        let mut actual = [[0u64; 2]; 5];
+        for (&i, fold) in plan.plan.assignments() {
+            assert!(!std::mem::replace(&mut seen[i], true));
+            for (total, n) in actual[fold].iter_mut().zip(counts(i).1) {
+                *total += n;
+            }
+        }
+        assert!(seen.into_iter().all(|x| x));
+        assert_eq!(plan.class_spread(), ClassCounts::default());
+        for (pair, side) in actual.into_iter().zip(plan.coverage) {
+            assert_eq!(pair, [187, 13]);
+            assert_eq!(
+                side.validation,
+                ClassCounts {
+                    negative: 187,
+                    positive: 13
+                }
+            );
+            assert_eq!(side.validation.rows(), 200);
+            assert_eq!(side.validation.pairs(), 2431);
+            assert_eq!(
+                side.train,
+                ClassCounts {
+                    negative: 748,
+                    positive: 52
+                }
+            );
+            assert_eq!(side.train.rows(), 800);
+            assert_eq!(side.train.pairs(), 748 * 52);
+        }
+    }
+    assert_eq!(extremes, (4, 23));
+    Ok(())
+}
+
+#[test]
+fn class_refinement_keeps_coverage_and_reports_residuals() -> anyhow::Result<()> {
+    use tabrivet::data::BinaryBalance::Classes;
+    let plan = |v: Vec<[u64; 2]>| {
+        GroupFolds::from_binary_counts_with(v.into_iter().enumerate(), 5, 42, Classes)
+    };
+    assert_eq!(plan(vec![[1, 1]; 5])?.class_spread().positive, 0);
+    let bad = plan(vec![[1, 1], [1, 1], [1, 1], [1, 1], [2, 0]]).unwrap_err();
+    assert!(
+        bad.to_string()
+            .contains("only 4 positive-bearing groups for 5 folds")
+    );
+    let n = (u64::MAX - 9) / 2;
+    let uneven = plan(vec![[n, n], [1, 1], [1, 1], [1, 1], [1, 1], [1, 0]])?;
+    assert_eq!(uneven.class_spread().positive, n - 1);
+    assert!(
+        uneven
+            .coverage
+            .iter()
+            .all(|s| s.train.auc_defined() && s.validation.auc_defined())
+    );
+    assert_eq!(uneven.coverage[0].validation.pairs(), u128::from(n).pow(2));
+    assert!(plan(vec![[u64::MAX, 1]]).is_err());
+    assert!(plan(vec![[u64::MAX, 0], [0, 1]]).is_err());
+    assert!(
+        GroupFolds::from_binary_counts_with([(1, [1, 1]); 5], 5, 0, Classes)
+            .unwrap_err()
+            .to_string()
+            .contains("duplicate")
+    );
+    let tmp = tempfile::tempdir()?;
+    let file = tmp.path().join("rows.csv");
+    let mut csv = String::from("id,y\n");
+    for i in (0..500).rev() {
+        csv.push_str(&format!("{i:03},0\n{i:03},{}\n", usize::from(i < 65)));
+    }
+    std::fs::write(&file, csv)?;
+    let from_csv = CsvFolds::from_binary_csv_with(&file, "id", "y", 5, 42, Classes)?;
+    let from_counts = plan(
+        (0..500)
+            .map(|i| if i < 65 { [1, 1] } else { [2, 0] })
+            .collect(),
+    )?;
+    assert_eq!(from_csv.coverage, from_counts.coverage);
+    assert_eq!(from_csv.plan.binary_coverage("y")?, from_counts.coverage);
+    for (i, k) in from_counts.plan.assignments() {
+        assert_eq!(
+            from_csv.plan.plan().fold(format!("{i:03}").as_str()),
+            Some(k)
+        );
+    }
+    Ok(())
+}

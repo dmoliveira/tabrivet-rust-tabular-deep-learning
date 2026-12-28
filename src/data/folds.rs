@@ -8,7 +8,7 @@ mod time;
 use anyhow::{Context, Result, ensure};
 pub(crate) use file::GroupCounts;
 pub(super) use file::write_row;
-pub use file::{BinaryCoverage, BinaryPlan, ClassCounts, CsvFolds, FoldSummary};
+pub use file::{BinaryBalance, BinaryCoverage, BinaryPlan, ClassCounts, CsvFolds, FoldSummary};
 pub use file::{LinkAudit, LinkedPlan, MissingLink};
 use serde::Serialize;
 use std::{

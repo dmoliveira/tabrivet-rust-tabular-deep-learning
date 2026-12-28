@@ -2,6 +2,16 @@ use super::*;
 use crate::data::folds::tie;
 use std::{cmp::Reverse, collections::BinaryHeap};
 
+/// Policy for the groups left after securing both classes in every fold.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum BinaryBalance {
+    /// Preserve the original seeded, lightest-fold assignment.
+    #[default]
+    Rows,
+    /// Reassign equal-size groups to reduce variation in class support.
+    Classes,
+}
+
 /// Binary label support, counting physical rows.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 pub struct ClassCounts {
@@ -19,6 +29,16 @@ impl ClassCounts {
     pub fn auc_defined(self) -> bool {
         self.negative > 0 && self.positive > 0
     }
+
+    /// Physical rows on this side of the split.
+    pub fn rows(self) -> u128 {
+        u128::from(self.negative) + u128::from(self.positive)
+    }
+
+    /// Positive-negative pairs available for ROC AUC, including score ties.
+    pub fn pairs(self) -> u128 {
+        u128::from(self.negative) * u128::from(self.positive)
+    }
 }
 
 /// Support on both sides of a group split.
@@ -33,6 +53,79 @@ pub struct BinaryCoverage {
 pub struct BinaryPlan<P> {
     pub plan: P,
     pub coverage: Vec<BinaryCoverage>,
+}
+
+impl<P> BinaryPlan<P> {
+    /// Largest minus smallest holdout count, separately for each class.
+    pub fn class_spread(&self) -> ClassCounts {
+        let spread = |count: fn(ClassCounts) -> u64| {
+            let values = self.coverage.iter().map(|side| count(side.validation));
+            values.clone().max().unwrap_or(0) - values.min().unwrap_or(0)
+        };
+        ClassCounts {
+            negative: spread(|c| c.negative),
+            positive: spread(|c| c.positive),
+        }
+    }
+}
+
+// Each movable group has a slot of exactly its size. Coverage carriers never
+// enter these buckets. Lay down positives largest first, at each step choosing
+// the smallest (positive - negative) assuming all unfilled slots are negative.
+// Keep a bucket only if it reduces the joint sum of squared class counts.
+// This fits u128: even the square of the checked grand total fits.
+fn refine<K>(
+    order: &[(Reverse<u64>, u64, K, ClassCounts)],
+    movable: &mut [usize],
+    targets: &mut [Option<usize>],
+    held: &mut [ClassCounts],
+) {
+    let cost = |c: ClassCounts| u128::from(c.negative).pow(2) + u128::from(c.positive).pow(2);
+    for indices in movable.chunk_by_mut(|&a, &b| order[a].0 == order[b].0) {
+        if indices.len() < 2 {
+            continue;
+        }
+        let mut slots = BTreeMap::new();
+        for &i in indices.iter() {
+            let fold = targets[i].unwrap();
+            let (left, proposed) = slots.entry(fold).or_insert((0usize, held[fold]));
+            *left += 1;
+            proposed.positive -= order[i].3.positive;
+            proposed.negative += order[i].3.positive;
+        }
+        if slots.len() == 1 {
+            continue;
+        }
+        indices.sort_unstable_by_key(|&i| (Reverse(order[i].3.positive), i));
+        let priority =
+            |fold, c: ClassCounts| Reverse((i128::from(c.positive) - i128::from(c.negative), fold));
+        let mut queue: BinaryHeap<_> = slots
+            .iter()
+            .map(|(&fold, &(_, c))| priority(fold, c))
+            .collect();
+        let mut candidate = Vec::with_capacity(indices.len());
+        for &i in indices.iter() {
+            let Reverse((_, fold)) = queue.pop().unwrap();
+            let (left, proposed) = slots.get_mut(&fold).unwrap();
+            proposed.negative -= order[i].3.positive;
+            proposed.positive += order[i].3.positive;
+            *left -= 1;
+            if *left > 0 {
+                queue.push(priority(fold, *proposed));
+            }
+            candidate.push(fold);
+        }
+        let before: u128 = slots.keys().map(|&i| cost(held[i])).sum();
+        let after: u128 = slots.values().map(|&(_, c)| cost(c)).sum();
+        if after < before {
+            for (fold, (_, counts)) in slots {
+                held[fold] = counts;
+            }
+            for (&i, fold) in indices.iter().zip(candidate) {
+                targets[i] = Some(fold);
+            }
+        }
+    }
 }
 
 fn coverage(held: Vec<ClassCounts>) -> Vec<BinaryCoverage> {
@@ -59,6 +152,18 @@ impl<K: Ord> GroupFolds<K> {
         counts: impl IntoIterator<Item = (K, [u64; 2])>,
         folds: usize,
         seed: u64,
+    ) -> Result<BinaryPlan<Self>> {
+        Self::from_binary_counts_with(counts, folds, seed, BinaryBalance::Rows)
+    }
+
+    /// Choose a post-coverage balance policy. `Classes` keeps each fold's
+    /// exact row and group totals. It is a heuristic; inspect the resulting
+    /// [`BinaryPlan::class_spread`] even when coverage is feasible.
+    pub fn from_binary_counts_with(
+        counts: impl IntoIterator<Item = (K, [u64; 2])>,
+        folds: usize,
+        seed: u64,
+        balance: BinaryBalance,
     ) -> Result<BinaryPlan<Self>> {
         ensure!(folds >= 2, "expected at least two folds");
         let mut groups = BTreeMap::new();
@@ -128,16 +233,26 @@ impl<K: Ord> GroupFolds<K> {
             .enumerate()
             .map(|(i, s)| Reverse((s.rows, i)))
             .collect();
-        let mut groups = BTreeMap::new();
-        for (slot, (Reverse(rows), _, id, counts)) in targets.into_iter().zip(order) {
-            let fold = slot.unwrap_or_else(|| {
+        let mut movable = Vec::new();
+        for (index, (slot, (Reverse(rows), _, _, counts))) in
+            targets.iter_mut().zip(&order).enumerate()
+        {
+            if slot.is_none() {
                 let mut lightest = queue.peek_mut().unwrap();
                 let Reverse((load, i)) = *lightest;
                 sizes[i].rows = load + rows;
                 *lightest = Reverse((sizes[i].rows, i));
-                held[i].add(counts);
-                i
-            });
+                held[i].add(*counts);
+                *slot = Some(i);
+                if balance == BinaryBalance::Classes {
+                    movable.push(index);
+                }
+            }
+        }
+        refine(&order, &mut movable, &mut targets, &mut held);
+        let mut groups = BTreeMap::new();
+        for (slot, (Reverse(rows), _, id, _)) in targets.into_iter().zip(order) {
+            let fold = slot.expect("all groups assigned");
             sizes[fold].groups += 1;
             groups.insert(id, Group { rows, fold });
         }
@@ -169,6 +284,19 @@ impl CsvFolds {
         folds: usize,
         seed: u64,
     ) -> Result<BinaryPlan<Self>> {
+        Self::from_binary_csv_with(path, group, target, folds, seed, BinaryBalance::Rows)
+    }
+
+    /// One CSV scan, with the same policy and diagnostics as
+    /// [`GroupFolds::from_binary_counts_with`].
+    pub fn from_binary_csv_with(
+        path: &Path,
+        group: &str,
+        target: &str,
+        folds: usize,
+        seed: u64,
+        balance: BinaryBalance,
+    ) -> Result<BinaryPlan<Self>> {
         ensure!((2..=1024).contains(&folds), "expected 2 to 1024 folds");
         let path = path.canonicalize()?;
         let (mut rows, cols) = Rows::columns(&path, group, &[target])?;
@@ -194,7 +322,8 @@ impl CsvFolds {
             groups: Some(counts.len() as u64),
             sha256: rows.decoder.into_sha256()?,
         };
-        let BinaryPlan { plan, coverage } = GroupFolds::from_binary_counts(counts, folds, seed)?;
+        let BinaryPlan { plan, coverage } =
+            GroupFolds::from_binary_counts_with(counts, folds, seed, balance)?;
         Ok(BinaryPlan {
             plan: Self {
                 path,

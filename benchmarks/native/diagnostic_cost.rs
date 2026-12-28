@@ -8,7 +8,7 @@ use std::{
 };
 use tabrivet::{
     ClassificationScores, Config, ProcessMemory, Schema, Task,
-    data::{CsvFolds, MissingLink},
+    data::{BinaryBalance, CsvFolds, GroupFolds, MissingLink},
 };
 
 fn timed<T>(mut f: impl FnMut() -> Result<T>) -> Result<(T, f64)> {
@@ -44,6 +44,28 @@ fn main() -> Result<()> {
     let file = tmp.path().join("input.csv");
     println!("{mode} n={n}");
     match mode.as_str() {
+        "rows" | "classes" => {
+            let policy = if mode == "classes" {
+                BinaryBalance::Classes
+            } else {
+                BinaryBalance::Rows
+            };
+            let (result, ms) = timed(|| {
+                GroupFolds::from_binary_counts_with(
+                    (0..n).map(|i| (i, if i % 100 < 13 { [1, 1] } else { [2, 0] })),
+                    5,
+                    42,
+                    policy,
+                )
+            })?;
+            let sizes = result.plan.sizes();
+            println!(
+                "groups={} rows={} plan_ms={ms:.3} positive_gap={}",
+                sizes.iter().map(|s| s.groups).sum::<usize>(),
+                sizes.iter().map(|s| s.rows).sum::<u64>(),
+                result.class_spread().positive
+            );
+        }
         "validation" => {
             let train = tmp.path().join("fit.csv");
             fs::write(&train, "x,y\n0,0\n1,0\n2,0\n3,1\n")?;
@@ -150,7 +172,7 @@ fn main() -> Result<()> {
             })?;
             println!("keys={keys} bytes={bytes} plan_ms={ms:.3}");
         }
-        _ => anyhow::bail!("choose validation, sort, multiclass, single or linked"),
+        _ => anyhow::bail!("choose rows, classes, validation, sort, multiclass, single or linked"),
     }
     println!("peak_mib={:?}", ProcessMemory::capture().peak_rss_mib);
     Ok(())
