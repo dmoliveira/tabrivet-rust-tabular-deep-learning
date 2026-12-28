@@ -1,4 +1,4 @@
-use super::{NeighborClassifier, data, metrics};
+use super::{NeighborClassifier, ReferenceSupport, data, metrics};
 use anyhow::{Result, ensure};
 use serde::Serialize;
 use std::path::Path;
@@ -15,7 +15,7 @@ pub struct NeighborMetrics {
     /// Mean negative natural log probability of the true class. `None`
     /// means infinite loss: at least one correct class had zero support.
     pub log_loss: Option<f64>,
-    /// With votes alone, rows where no neighbor had the correct label.
+    /// Rows where the rule assigns exactly zero mass to the true label.
     pub zero_support: u64,
 }
 
@@ -95,6 +95,43 @@ pub(super) fn loss(network: f64, weight: f64, votes: u32, k: usize) -> Option<f6
     Some((a.min(b) - (-(a - b).abs()).exp().ln_1p()).max(0.))
 }
 
+// For a represented truth, q = P(represented) × blend(P(truth | represented), votes).
+// Work in log space even if the entire represented mass underflows in softmax.
+pub(super) fn partial_loss(
+    raw: &[f32],
+    actual: usize,
+    support: &ReferenceSupport,
+    direct: f64,
+    weight: f64,
+    votes: u32,
+    k: usize,
+) -> Option<f64> {
+    if !support.flags()[actual] || support.represented() == 1 {
+        return Some(direct);
+    }
+    let mut peaks = [f64::NEG_INFINITY; 2];
+    for (&z, &seen) in raw.iter().zip(support.flags()) {
+        let i = usize::from(seen);
+        peaks[i] = peaks[i].max(f64::from(z));
+    }
+    let mut tails = [0.; 2];
+    let mut skipped = [false; 2];
+    for (&z, &seen) in raw.iter().zip(support.flags()) {
+        let i = usize::from(seen);
+        let delta = f64::from(z) - peaks[i];
+        if delta == 0. && !skipped[i] {
+            skipped[i] = true;
+        } else {
+            tails[i] += delta.exp();
+        }
+    }
+    let [outside, inside] = tails.map(f64::ln_1p);
+    let log_odds = peaks[0] - peaks[1] + outside - inside;
+    let mass_loss = log_odds.max(0.) + (-log_odds.abs()).exp().ln_1p();
+    let conditional = peaks[1] - f64::from(raw[actual]) + inside;
+    loss(conditional, weight, votes, k).map(|v| mass_loss + v)
+}
+
 impl NeighborClassifier<'_> {
     /// Compare both predictions on a labeled CSV in one pass. A byte-for-byte
     /// copy of a CSV reference is rejected. Check split independence yourself:
@@ -107,6 +144,7 @@ impl NeighborClassifier<'_> {
         let mut blended = Totals::default();
         let (mut changed, mut helped, mut hurt) = (0, 0, 0);
         let mut searched = 0;
+        let support = self.partial_support();
         let split = data::scan_batches(
             input,
             &self.model.profile,
@@ -123,12 +161,20 @@ impl NeighborClassifier<'_> {
                         Some(direct)
                     } else {
                         searched += 1;
-                        loss(
-                            direct,
-                            self.options.weight,
-                            scores.counts[actual],
-                            scores.neighbors,
-                        )
+                        let votes = scores.counts[actual];
+                        if let Some(s) = support {
+                            partial_loss(
+                                raw,
+                                actual,
+                                s,
+                                direct,
+                                self.options.weight,
+                                votes,
+                                scores.neighbors,
+                            )
+                        } else {
+                            loss(direct, self.options.weight, votes, scores.neighbors)
+                        }
                     };
                     network.add(actual, best, &scores.network, Some(direct));
                     blended.add(actual, scores.prediction, &scores.blended, mixed);

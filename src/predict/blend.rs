@@ -1,5 +1,7 @@
 //! Reuse the same hidden row for the output head and a labeled cosine lookup.
+mod file;
 mod report;
+mod support;
 #[cfg(test)]
 mod tests;
 
@@ -10,6 +12,7 @@ use crate::IndexPrecision;
 use anyhow::{Result, ensure};
 pub use report::{NeighborComparison, NeighborMetrics};
 use std::path::Path;
+pub use support::ReferenceSupport;
 
 /// Settings for [`Predictor::neighbor_classifier`]. The default gives the
 /// network and a vote from the closest three training rows equal weight.
@@ -53,15 +56,18 @@ fn check_rule(k: usize, weight: f64) -> Result<()> {
 /// A binary or multiclass predictor with a reusable training index. Search
 /// is exact unless you explicitly request [`IndexPrecision::Int8`].
 ///
-/// For each class, return `(1 − weight) × network probability + weight ×
+/// By default, return `(1 − weight) × network probability + weight ×
 /// fraction of neighbors with that label`. Every selected row has one
 /// vote, including repeated rows and negative cosines. Earlier reference
 /// rows win cosine ties. Smaller class IDs win tied probabilities. At
 /// weight zero the original logit order is preserved and search is skipped.
+/// Use [`Self::preserve_unrepresented`] for an incompletely labeled reference.
 pub struct NeighborClassifier<'a> {
     model: &'a Predictor,
     index: ranking::CosineIndex,
     labels: Vec<u8>,
+    support: ReferenceSupport,
+    preserve: bool,
     source: Option<String>,
     options: NeighborOptions,
     search_below: Option<f64>,
@@ -141,6 +147,8 @@ impl Predictor {
         Ok(NeighborClassifier {
             model: self,
             index: builder.finish(labels.len())?,
+            support: ReferenceSupport::new(self.profile.schema.classes.unwrap_or(2), &labels)?,
+            preserve: false,
             labels,
             source: Some(source.sha256),
             options,
@@ -182,9 +190,10 @@ impl Predictor {
         );
         let classes = self.profile.schema.classes.unwrap_or(2);
         ensure!(
-            rows == labels.len() && labels.iter().all(|&y| usize::from(y) < classes),
+            rows == labels.len(),
             "expected one valid class ID per reference row"
         );
+        let support = ReferenceSupport::new(classes, &labels)?;
         let bytes = precision.row_bytes(width)? + size_of::<u8>();
         ensure!(
             rows <= options.max_index_bytes / bytes,
@@ -194,6 +203,8 @@ impl Predictor {
         Ok(NeighborClassifier {
             model: self,
             index: ranking::CosineIndex::from_batch(vectors, pool, precision)?,
+            support,
+            preserve: false,
             labels,
             source: None,
             options,
@@ -231,7 +242,14 @@ impl Scores {
         }
     }
 
-    fn update(&mut self, logits: &[f32], labels: &[u8], hits: &[(usize, f64)], weight: f64) {
+    fn update(
+        &mut self,
+        logits: &[f32],
+        labels: &[u8],
+        hits: &[(usize, f64)],
+        weight: f64,
+        support: Option<&ReferenceSupport>,
+    ) {
         self.network.clear();
         let sum;
         (self.network_class, _, sum, self.tail) =
@@ -249,13 +267,21 @@ impl Scores {
         for &(id, _) in hits {
             self.counts[usize::from(labels[id])] += 1;
         }
-        self.prediction = 0;
-        for (i, &p) in self.network.iter().enumerate() {
-            self.blended[i] = blend(p, self.counts[i], hits.len(), weight);
-            if self.blended[i] > self.blended[self.prediction] {
-                self.prediction = i;
-            }
+        if support.is_some_and(|s| s.represented() == 1) {
+            // The sole represented class gets all of its original mass back.
+            // Keep the logit winner even if probabilities round to a tie.
+            self.blended.copy_from_slice(&self.network);
+            self.prediction = self.network_class;
+            return;
         }
+        self.prediction = support::mix(
+            &self.network,
+            &self.counts,
+            hits.len(),
+            weight,
+            support,
+            &mut self.blended,
+        );
     }
 }
 
@@ -278,6 +304,24 @@ impl NeighborClassifier<'_> {
         &self.labels
     }
 
+    /// Class presence across the entire reference, independent of k and
+    /// any confidence routing. Derived from the labels once at construction.
+    pub fn reference_support(&self) -> &ReferenceSupport {
+        &self.support
+    }
+
+    /// Keep network probabilities of classes missing from the reference.
+    /// Redistribute only the represented mass. A represented class with no
+    /// hits still participates. Complete references use the original rule.
+    pub fn preserve_unrepresented(mut self) -> Self {
+        self.preserve = true;
+        self
+    }
+
+    fn partial_support(&self) -> Option<&ReferenceSupport> {
+        (self.preserve && !self.support.complete()).then_some(&self.support)
+    }
+
     /// SHA-256 of the bytes read from the reference CSV, or `None` for
     /// an index built directly from embeddings.
     pub fn reference_sha256(&self) -> Option<&str> {
@@ -293,7 +337,7 @@ impl NeighborClassifier<'_> {
     /// Logical bytes: `4 × width + 9` per float32 reference row, or
     /// `width + 9` with [`IndexPrecision::Int8`], including its
     /// float64 norm and one-byte label. Excludes spare capacity, the
-    /// predictor, workers, search scratch and query buffers.
+    /// predictor, class flags, workers, search scratch and query buffers.
     pub fn index_bytes(&self) -> usize {
         self.index.storage_bytes() + self.labels.len()
     }
@@ -347,9 +391,10 @@ impl NeighborClassifier<'_> {
         let raw = self.model.score_embeddings(vectors)?;
         let width = self.model.profile.schema.outputs();
         let mut scores = Scores::new(width.max(2));
+        let support = self.partial_support();
         let mut score = |i: usize, hits: &[(usize, f64)]| {
             let logits = &raw[i * width..(i + 1) * width];
-            scores.update(logits, &self.labels, hits, self.options.weight);
+            scores.update(logits, &self.labels, hits, self.options.weight, support);
             emit(i, logits, &scores)
         };
         if self.options.weight == 0. {

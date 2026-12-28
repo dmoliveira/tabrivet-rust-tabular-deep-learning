@@ -287,12 +287,89 @@ In Rust, use `classifier.with_search_below(0.95)?`. A cutoff of zero
 skips all lookups. Omit the cutoff to search even when the network
 probability rounds to exactly one.
 
+### When the reference has never seen a class
+
+Suppose a site labeled A and B but never collected labels for C. The
+network gives a query probabilities `[0.20, 0.30, 0.50]`. Its three nearest
+neighbors vote A, A, B. With `--weight 0.6` the ordinary blend gives
+`[0.48, 0.32, 0.20]`, so A wins.
+
+Add `--preserve-unrepresented` to `classify-neighbors` to keep C at 0.50.
+Only 0.50 remains for A and B. The votes redistribute 60% of that mass:
+A gets `0.4 × 0.20 + 0.6 × 0.50 × 2/3 = 0.28`, B gets 0.22, and C wins.
+The CLI then reports `reference_support: [true, true, false]` and
+`represented_classes: 2`. Even a single C label anywhere in the index,
+including outside the nearest three, restores the ordinary blend here.
+
+The rule leaves unrepresented probabilities unchanged even at weight 1.
+One represented class or zero mass among represented classes leaves the
+whole distribution unchanged. For a filtered set of hits in Rust, pass
+the **full** label list to `ReferenceSupport::new` and the filtered counts
+to `blend`. All-zero counts return the network probabilities. A vote for
+a class absent from the reference is an error. The classifier derives its
+flags from the labels and accepts no separate mask.
+
+```rust,ignore
+use tabrivet::NeighborOptions;
+
+let options = NeighborOptions { weight: 0.6, ..Default::default() };
+let site = model.neighbor_classifier("site.csv".as_ref(), options)?
+    .preserve_unrepresented();
+let path = "site.safetensors".as_ref();
+site.save_index(path)?;
+let restored = model.load_neighbor_index(path, options)?;
+assert_eq!(site.reference_support(), restored.reference_support());
+```
+
+Keep this file private: it contains training embeddings and labels.
+The loader checks the model identity, dimensions, byte budget and checksum,
+then rebuilds the class flags from the saved labels. The index keeps its
+precision, support policy, confidence cutoff and any reference CSV digest.
+Supply the query settings, including `k` and weight, when loading. Saved
+indexes have a 256 MiB logical limit. The checksum detects accidental
+damage; use a trusted source.
+
+Check which classes **can occur** at a new site. Reserving probability
+for an impossible outcome can make predictions worse. Keep the ordinary
+default unless validation on held-out sites supports the change.
+
+#### A held-out site check
+
+On a synthetic three-class site, keeping C’s probability lowered log loss
+when C went unlabeled. The network alone still did better (0.6704).
+At another site where C could never occur, keeping its probability
+**raised** loss. The ordinary rule remains the default.
+
+| Reference / query | Vote rule | Log loss ↓ | AUC for A / B / C ↑ | Time ms | Peak MiB |
+| --- | --- | ---: | --- | ---: | ---: |
+| A B C / A B C | Ordinary | 0.7649 | .889 / .871 / .832 | 10.24 | 9.05 |
+| A B C / A B C | Preserve | 0.7649 | .889 / .871 / .832 | 8.08 | 9.03 |
+| A B / A B C | Ordinary | 0.9140 | .879 / .863 / .865 | 7.57 | 9.11 |
+| A B / A B C | Preserve | 0.7002 | .895 / .884 / .865 | 6.23 | 8.95 |
+| A B / A B | Ordinary | 0.5632 | .895 / .895 / — | 7.56 | 8.95 |
+| A B / A B | Preserve | 0.8131 | .882 / .875 / — | 6.09 | 8.95 |
+
+Run `python3 benchmarks/neighbor_support.py` after building the release
+CLI. Eight sites supply training rows, a ninth selects the model, and a
+tenth supplies 256 references per class. The first four rows above use
+the same 1,536 queries from site 11. We removed just the C references
+for the second pair. Site 12 has 768 A and 768 B queries, so C’s AUC is
+undefined. With complete coverage the two prediction CSVs matched byte
+for byte.
+
+These are medians from five alternating pairs after one warm-up pair on
+a busy Apple M5 Pro. Each process loaded the model, indexed the reference
+and compared all queries using exact cosine, one thread, batches of 256,
+three neighbors and weight 0.6. Even the identical complete-coverage
+calculations ranged from 7.96 to 15.82 ms. The timings do not establish
+a speed advantage.
+
 ### Save predictions or reuse the index
 
 Replace `--compare` with `-o runs/letters/blended.csv` to write the
 winning class and every class probability. Input labels are optional.
 The same command works for binary classifiers. `--weight 0` keeps the
-network’s answer; `--weight 1` uses only the votes. Each selected row
+network’s answer; `--weight 1` uses only the votes by default. Each selected row
 votes once, regardless of distance. The search takes at most the number
 of rows available. Earlier training rows break [cosine ties](embeddings.md#find-similar-rows);
 smaller class IDs break tied vote probabilities.

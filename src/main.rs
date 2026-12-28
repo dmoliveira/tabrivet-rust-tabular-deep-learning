@@ -199,6 +199,9 @@ struct ClassifyNeighbors {
     /// Search only when the network's top probability is below this value (0–1).
     #[arg(long)]
     search_below: Option<f64>,
+    /// Keep network mass for classes missing from the entire reference.
+    #[arg(long)]
+    preserve_unrepresented: bool,
     /// Logical limit for reference embeddings, norms and labels, in MiB.
     #[arg(long, default_value_t = 256)]
     max_index_mib: usize,
@@ -233,6 +236,9 @@ impl ClassifyNeighbors {
         if let Some(cutoff) = self.search_below {
             classifier = classifier.with_search_below(cutoff)?;
         }
+        if self.preserve_unrepresented {
+            classifier = classifier.preserve_unrepresented();
+        }
         let mut result = if let Some(output) = self.output {
             let rows = classifier.predict_csv(&s.input, &output)?;
             json!({ "rows": rows, "output": output })
@@ -248,6 +254,11 @@ impl ClassifyNeighbors {
         result["effective_neighbors"] = json!(options.k.min(classifier.reference_rows()));
         result["weight"] = json!(options.weight);
         result["search_below"] = json!(self.search_below);
+        if self.preserve_unrepresented {
+            result["preserve_unrepresented"] = json!(true);
+            result["reference_support"] = json!(classifier.reference_support().flags());
+            result["represented_classes"] = json!(classifier.reference_support().represented());
+        }
         print_measured(result, start)
     }
 }

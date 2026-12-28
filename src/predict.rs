@@ -15,7 +15,9 @@ mod threshold;
 mod transform;
 mod units;
 pub use benchmark::Benchmark;
-pub use blend::{NeighborClassifier, NeighborComparison, NeighborMetrics, NeighborOptions};
+pub use blend::{
+    NeighborClassifier, NeighborComparison, NeighborMetrics, NeighborOptions, ReferenceSupport,
+};
 pub use calibration::{Calibrated, Calibration, Coverage, Region};
 pub use ensemble::Ensemble;
 #[cfg(feature = "train")]

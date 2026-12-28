@@ -224,8 +224,8 @@ pub use predict::{
     Benchmark, BinaryDecision, BinaryThreshold, Calibrated, Calibration, ClassScore, ClassSession,
     Coverage, DecisionMetrics, DecisionReport, Ensemble, EnsembleRankSession, ErrorCosts,
     NeighborClassifier, NeighborComparison, NeighborMetrics, NeighborOptions, Predictor,
-    RankSession, RankedRow, Region, RetrievalOptions, RetrievalReport, Row, Temperature,
-    TemperatureFit, TemperatureScaled, Thresholded,
+    RankSession, RankedRow, ReferenceSupport, Region, RetrievalOptions, RetrievalReport, Row,
+    Temperature, TemperatureFit, TemperatureScaled, Thresholded,
 };
 pub use ranking::{
     ExposureAtK, IndexPrecision, RankingAtK, RankingCsv, RankingCsvReport, RankingReport,
