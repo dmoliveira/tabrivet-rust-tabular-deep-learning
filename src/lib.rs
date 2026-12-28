@@ -189,6 +189,7 @@ pub mod metrics;
 mod model;
 mod order;
 mod predict;
+pub mod pu;
 pub mod ranking;
 mod stopping;
 mod storage;

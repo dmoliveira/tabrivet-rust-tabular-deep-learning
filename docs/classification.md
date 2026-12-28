@@ -620,3 +620,24 @@ It holds **1,048,576 rows**, or **524,288** when grouping `f64`
 probabilities. [Check temporary disk space](groups.md#when-does-a-report-need-disk)
 for larger files. Standard `evaluate` and training use the smaller
 summary without sorting; validation still selects the lowest log loss.
+## Positive and unlabeled samples
+
+`tabrivet::pu` provides a CPU loss and logit gradients for two independent
+samples. `Source::Positive` must represent the positive class, and
+`Source::Population` the entire population, including its positives. Supply
+the population positive rate from the sampling design. The observed fraction
+of certified rows in a batch is generally a different quantity.
+
+Each worker pushes its logits and sources into `Sums::default()`. Merge the
+sums in a fixed order, call `finish(prior)` once and send the returned `Risk`
+to every worker. For logistic losses `L+ = softplus(−z)` and `L− = softplus(z)`,
+the correction is `B = mean_population(L−) − prior × mean_positive(L−)`.
+The reported loss adds `max(0, B)` to `prior × mean_positive(L+)`.
+`Risk::gradient` includes the separate sample denominators. At zero the
+correction contributes no gradient. Clipping each shard separately can
+change both the value and the training direction.
+
+Each logical minibatch needs both sources; individual workers can receive
+just one. This [non-negative risk](https://arxiv.org/abs/1703.00593)
+primitive leaves the ordinary binary trainer unchanged. It omits the paper's
+separate corrective update. Use fully labeled examples for validation.
