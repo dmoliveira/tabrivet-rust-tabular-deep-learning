@@ -148,6 +148,42 @@ a row buffer, and `embed` returns the hidden activations (raw logits for
 logistic regression). Training uses the default `train` feature. Loading
 and prediction work with `--no-default-features`.
 
+### Select an epoch by balanced accuracy
+
+Log loss gives every validation row equal weight. If each class matters
+equally, you can instead select the epoch with the largest **unweighted
+mean of class recalls**. Continuing the example above:
+
+```rust,ignore
+let selection = config.with_balanced_accuracy();
+let required = selection.fit_bytes(x.shape().0, x.shape().1)?;
+let chosen = selection.fit((&x, &[0, 0, 1, 1]), (&valid, &[0, 1]), required)?;
+let epoch = chosen.fit.best_epoch; // one-based; earliest maximum wins
+let mean_recall = chosen.validation_balanced_accuracy[epoch - 1];
+println!("Selected epoch {epoch}: balanced accuracy {mean_recall:.3}");
+```
+
+For dense matrices use `selection.fit_dense`. The validation split must
+contain at least one row of every configured class. Classes may appear in
+any row order. Each epoch's ordinary log loss remains in
+`chosen.fit.history`, while `validation_balanced_accuracy` holds the
+corresponding values to **maximize**. Training still uses the same loss,
+row order, and seed. `selection.fit_bytes` also counts two class-sized
+integer arrays and one extra `f64` per epoch; it does not collect an
+observations-by-classes prediction matrix.
+
+For example, suppose three classes have 80, 22 and 4 validation rows.
+An epoch that gets 80, 12 and 4 right has balanced accuracy
+`(1 + 12/22 + 1) / 3 = 0.848485`. A later epoch may improve log loss
+while getting 80, 22 and 0 right: ordinary accuracy rises from `0.905660`
+to `0.962264`, but balanced accuracy falls to `0.666667`.
+
+Class decisions use the returned `f32` probabilities; ties go to the
+smallest class ID, as in `chosen.fit.model.class(probabilities)?`.
+Selecting an epoch on validation data is not an independent estimate of
+generalization. Evaluate the selected model on a later, untouched set of
+groups or prompts.
+
 ```rust,ignore
 use tabrivet::matrix::classifier::Classifier;
 use std::path::Path;
