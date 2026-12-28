@@ -224,6 +224,7 @@ impl Grid {
 
     /// Run a search in one or more sessions. `max_fits` counts only fits
     /// finished in this invocation. Only a complete search selects a winner.
+    /// `@run/name` uses the existing absolute `TABRIVET_RUN_ROOT` directory.
     ///
     /// ```no_run
     /// use tabrivet::{Config, Grid, TuningOptions, TuningOutcome};
@@ -244,7 +245,7 @@ impl Grid {
         path: &Path,
         options: TuningOptions<'_>,
     ) -> Result<TuningOutcome> {
-        self.execute(base, path, options, None)
+        storage::run::within(path, true, |path| self.execute(base, path, options, None))
     }
 
     /// Grow a **completed** sampled search into a new, independent directory.
@@ -277,7 +278,9 @@ impl Grid {
         options: TuningOptions<'_>,
     ) -> Result<TuningOutcome> {
         ensure!(!options.resume, "use resume or extend_from, not both");
-        self.execute(base, path, options, Some(source))
+        storage::run::within(path, true, |path| {
+            self.execute(base, path, options, Some(source))
+        })
     }
 
     fn execute(

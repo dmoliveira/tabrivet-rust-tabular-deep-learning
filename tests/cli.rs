@@ -18,6 +18,8 @@ mod cross_validation;
 mod ensemble;
 #[path = "cli/grouped.rs"]
 mod grouped;
+#[path = "cli/run_root.rs"]
+mod run_root;
 #[path = "cli/search.rs"]
 mod search;
 #[path = "cli/search_extension.rs"]

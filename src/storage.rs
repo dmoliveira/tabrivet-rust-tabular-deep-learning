@@ -5,6 +5,9 @@ use std::io::{Read, Write};
 use std::path::Path;
 use tempfile::NamedTempFile;
 
+#[cfg(feature = "train")]
+pub(crate) mod run;
+
 /// Hash exactly the bytes read or accepted by the destination, including
 /// short reads and writes. Buffer *outside* this wrapper for large transfers.
 #[derive(Clone)]
@@ -65,6 +68,21 @@ pub(crate) fn atomic<T>(
     replace: bool,
     write: impl FnOnce(&mut File) -> Result<T>,
 ) -> Result<T> {
+    #[cfg(feature = "train")]
+    if run::active() {
+        return write_atomic(path, replace, write)
+            .with_context(|| format!("cannot publish {}", path.display()));
+    }
+    write_atomic(path, replace, write)
+}
+
+fn write_atomic<T>(
+    path: &Path,
+    replace: bool,
+    write: impl FnOnce(&mut File) -> Result<T>,
+) -> Result<T> {
+    #[cfg(feature = "train")]
+    run::file(path)?;
     let dir = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -81,6 +99,8 @@ pub(crate) fn atomic<T>(
     let result = write(tmp.as_file_mut())?;
     tmp.as_file_mut().flush()?;
     tmp.as_file().sync_all()?;
+    #[cfg(feature = "train")]
+    run::file(path)?;
     if replace {
         tmp.persist(path)?;
     } else {

@@ -241,11 +241,12 @@ fn local(root: &Path) -> Result<()> {
 impl Directory<'_> {
     fn create(root: &Path, identity: &Identity, staged: Option<(&Path, &[Trial])>) -> Result<Self> {
         if let Some(parent) = root.parent() {
-            fs::create_dir_all(parent)?;
+            storage::run::parents(parent)?;
         }
         // Reserve a new name instead of renaming over a competing directory.
         fs::create_dir(root)
             .with_context(|| format!("choose a new tuning directory: {}", root.display()))?;
+        storage::run::directory(root)?;
         let lock = File::options()
             .read(true)
             .write(true)
@@ -255,6 +256,7 @@ impl Directory<'_> {
         if let Some((stage, trials)) = staged {
             for trial in trials {
                 let key = format!("trial-{:03}", trial.number);
+                storage::run::directory(root)?;
                 fs::rename(stage.join(&key), root.join(key))?;
             }
         }
@@ -292,6 +294,7 @@ impl<'a> Search<'a> {
             identity.imported_trials = Some(fits / plan.seeds.len());
             (Directory::Import(old), fits)
         } else if options.resume {
+            storage::run::directory(root)?;
             local(root)?;
             let lock = File::options()
                 .read(true)
@@ -418,7 +421,7 @@ impl<'a> Search<'a> {
                         inputs,
                     };
                     let to = old.stage.path().join(&name);
-                    fs::create_dir_all(&to)?;
+                    storage::run::parents(&to)?;
                     let (r, buffers, huber) =
                         self.reuse(&old.source.join(&name), config, from, Some(&to))?;
                     File::create_new(to.join("run.lock"))?;
