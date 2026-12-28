@@ -33,6 +33,38 @@ fn value(pred: &Prediction) -> f64 {
     *prediction
 }
 
+// Compare by name: the direct correction and offset fits have different
+// schemas and source hashes. Include AdamW moments and the selected weights.
+fn same_tensors(expected: &Path, actual: &Path) -> Result<()> {
+    let a = fs::read(expected)?;
+    let b = fs::read(actual)?;
+    let a = safetensors::SafeTensors::deserialize(&a)?;
+    let b = safetensors::SafeTensors::deserialize(&b)?;
+    assert_eq!(a.len(), b.len());
+    let mut names = a.names();
+    names.sort_unstable();
+    for name in names {
+        let left = a.tensor(name)?;
+        let right = b.tensor(name)?;
+        assert_eq!(left.dtype(), safetensors::Dtype::F32, "{name}");
+        assert_eq!(left.dtype(), right.dtype(), "{name}");
+        assert_eq!(left.shape(), right.shape(), "{name}");
+        let left = left.data().as_chunks::<4>().0;
+        let right = right.data().as_chunks::<4>().0;
+        for (index, (&x, &y)) in left.iter().zip(right).enumerate() {
+            assert!(
+                x == y,
+                "{} vs {}: {name}[{index}] differs: {:?} vs {:?}",
+                expected.display(),
+                actual.display(),
+                f32::from_le_bytes(x),
+                f32::from_le_bytes(y)
+            );
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn shuffled_training_and_streaming_reconstruct_the_original_target() -> Result<()> {
     let tmp = tempfile::tempdir()?;
@@ -59,6 +91,16 @@ fn shuffled_training_and_streaming_reconstruct_the_original_target() -> Result<(
         },
     )?;
     let report = train::resume(&dir, None, Options::default())?;
+    let continuous = train::train(&c, &p.join("continuous"), None, Options::default())?;
+    assert_eq!(report.updates, 9);
+    same_tensors(&continuous.checkpoint, &report.checkpoint)?;
+    assert_eq!(continuous.best, report.best);
+    assert_eq!(continuous.last, report.last);
+    same_tensors(&baseline.checkpoint, &continuous.checkpoint)?;
+    assert_eq!(
+        baseline.best.as_ref().unwrap().epoch,
+        report.best.as_ref().unwrap().epoch
+    );
     let m = Predictor::load(&report.best_model.unwrap(), Backend::Cpu)?;
     let d = Predictor::load(&baseline.best_model.unwrap(), Backend::Cpu)?;
     assert_eq!(m.profile().target, d.profile().target);
@@ -68,18 +110,26 @@ fn shuffled_training_and_streaming_reconstruct_the_original_target() -> Result<(
     let offsets = [10., 20., 30., 40.];
     let input = std::array::from_fn::<_, 4, _>(|i| (rows[i], offsets[i]));
     let result = m.predict_with_offsets(&input)?;
+    // Isolate row pairing and reconstruction from training and checkpoint
+    // selection. Keep the batch shape identical for both predictions.
+    let zero = m.predict_with_offsets(&input.map(|(row, _)| (row, 0.)))?;
     let corrections = d.predict_batch(&x)?;
     let mut wrong = input;
     wrong.reverse();
     let reordered = m.predict_with_offsets(&wrong)?;
     for i in 0..4 {
+        let reconstructed = offsets[i] + value(&zero[i]);
+        assert_eq!(value(&result[i]), reconstructed);
+        assert_eq!(value(&reordered[3 - i]), reconstructed);
+        let single = value(&m.predict_with_offset(rows[i], offsets[i])?);
+        assert_eq!(
+            single,
+            offsets[i] + value(&m.predict_with_offset(rows[i], 0.)?)
+        );
         let estimate = offsets[i] + value(&corrections[i]);
         assert_eq!(value(&result[i]), estimate);
         assert_eq!(value(&reordered[3 - i]), estimate);
-        assert_eq!(
-            value(&m.predict_with_offset(rows[i], offsets[i])?),
-            offsets[i] + value(&d.predict(&x[i])?)
-        );
+        assert_eq!(single, offsets[i] + value(&d.predict(&x[i])?));
         assert_ne!(
             value(&m.predict_with_offset(rows[i], offsets[3 - i])?),
             estimate
