@@ -787,6 +787,76 @@ For a reproducible cost comparison, build `cargo build --release --locked
 holds out entire sensors, compares three sequential single-target fits
 to a shared fit and checks the selected losses against the exported CSVs.
 
+## From ordered thresholds to class probabilities
+
+Suppose a parcel weighs **0, 1, 3 or 7** units. Predict the chance that
+it weighs more than 0, more than 1 and more than 3, in that order.
+A parcel over 3 must also be over 1. Independent binary predictions can
+break that rule. Subtracting 0.8 from 0.2 would assign a probability of
+−0.6 to weight 3.
+
+| Weights | P(>0), P(>1), P(>3) | Masses at 0, 1, 3, 7 | Mean |
+| --- | --- | --- | ---: |
+| Raw scores | 0.9, 0.2, 0.8 | 0.1, 0.7, −0.6, 0.8 | 4.5 |
+| Equal | 0.9, 0.5, 0.5 | 0.1, 0.4, 0, 0.5 | 3.9 |
+| Level gaps (1, 2, 4) | 0.9, 0.6, 0.6 | 0.1, 0.3, 0, 0.6 | 4.5 |
+
+`tabrivet::ordinal` pools adjacent violations until the probabilities
+are nonincreasing. Here the gap-weighted average is
+`(2 × 0.2 + 4 × 0.8) / 6 = 0.6`. Subtract adjacent entries of
+`[1, 0.9, 0.6, 0.6, 0]` to get the class masses. The mean equals the
+lowest level plus the sum of each gap times its exceedance probability.
+Pooling with those gaps preserves the sum, up to floating-point rounding.
+The raw row’s 4.5 is only a formal sum because one mass is negative.
+
+```rust
+use tabrivet::ordinal::{Scale, Weighting};
+let scale = Scale {
+    exceedance_columns: vec!["p_gt0".into(), "p_gt1".into(), "p_gt3".into()],
+    levels: vec![0., 1., 3., 7.],
+    weighting: Weighting::Gaps,
+};
+// Pass the actual prediction CSV header to bind.
+let decoder = scale.bind(&["p_gt0", "p_gt1", "p_gt3"])?;
+let row = decoder.decode(&[0.9, 0.2, 0.8])?;
+assert_eq!(row.raw[1], 0.2);
+assert_eq!(row.masses[2], 0.);
+assert!((row.mean - 4.5).abs() < 1e-12);
+```
+
+Save `Scale` as JSON alongside the model. Reload and bind it to the
+exported columns before decoding. The order is strict and every event
+means **greater than**. The levels must increase with finite positive gaps
+and a finite total span. `decode` and `decode_batch` reject missing
+scores, NaNs and values outside [0, 1]. Keep an incomplete row unscored.
+Use `Weighting::Equal` when only rank matters. The standalone decoder
+also accepts scores from other models; the shared binary trainer still
+supports up to 16 outputs.
+
+This projection enforces order. It cannot establish calibration or
+unbiasedness. Fit any calibration inside the training folds and evaluate
+on held-out labels. Keep unrelated binary outcomes independent.
+
+### Cost per decoded row
+
+One CPU thread on a shared Apple M5 Pro, Rust 1.100.1, release build.
+Each process checks 65,536 synthetic rows against their original
+gap-weighted means before timing seven passes. The table gives the median
+and range across 21 passes in three fresh processes. Timing includes
+validation of each score, pooling, output allocation and disposal.
+It excludes header checks, model inference and file I/O.
+
+| Thresholds | Median ns/row ↓ | Range |
+| ---: | ---: | ---: |
+| 4 | 99.7 | 80.3–108.0 |
+| 16 | 330.7 | 263.5–353.2 |
+| 64 | 1,287.5 | 1,195.6–1,314.0 |
+
+```sh
+cargo test --locked --no-default-features --test ordinal
+cargo run --locked --release --no-default-features --example ordinal_cost
+```
+
 ## Positive and unlabeled samples
 
 `tabrivet::pu` provides a CPU loss and logit gradients for two independent

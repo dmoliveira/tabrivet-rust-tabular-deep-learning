@@ -188,6 +188,7 @@ mod memory;
 pub mod metrics;
 mod model;
 mod order;
+pub mod ordinal;
 mod predict;
 pub mod pu;
 pub mod ranking;

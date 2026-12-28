@@ -94,6 +94,10 @@ name = "requests"
 path = "benchmarks/native/requests.rs"
 
 [[example]]
+name = "ordinal_cost"
+path = "benchmarks/native/ordinal_cost.rs"
+
+[[example]]
 name = "decay_study"
 path = "benchmarks/native/decay.rs"
 
