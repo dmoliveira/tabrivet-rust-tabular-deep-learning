@@ -3,6 +3,7 @@
 mod history;
 mod inbox;
 mod live;
+mod navigation;
 mod postings;
 mod results;
 
@@ -1142,7 +1143,7 @@ fn published(base: &str, pages: &BTreeMap<String, String>) -> Result<()> {
             }
         }
     }
-    paths.push("sitemap.xml".into());
+    paths.extend(["sitemap.xml".into(), navigation::SCRIPT.into()]);
     let checked = paths.len();
     // Share the HTTPS pool, keeping at most six responses in flight. Read
     // each asset only when needed and stop assigning work on the first error.
@@ -1202,6 +1203,7 @@ pub fn build(verify_published: bool) -> Result<()> {
         "expected an HTTPS Pages URL"
     );
     super::run(Command::new(super::install::mdbook()?).arg("build"))?;
+    navigation::prepare(Path::new("book"))?;
     fs::copy("theme/favicon.svg", "book/assets/mark.svg")?;
     results::publish(Path::new("book/benchmarks"))?;
     let mut sitemap = String::from(
@@ -1223,6 +1225,7 @@ pub fn build(verify_published: bool) -> Result<()> {
         let name = format!("{slug}.html");
         let path = Path::new("book").join(&name);
         let mut html = fs::read_to_string(&path).with_context(|| name.clone())?;
+        navigation::update(&mut html).with_context(|| name.clone())?;
         let url = format!("{base}/{}", if slug == "index" { "" } else { &name });
         let lang = slug.strip_prefix("start-");
         let tags = head(
@@ -1344,11 +1347,16 @@ pub fn build(verify_published: bool) -> Result<()> {
     );
     writeln!(sitemap, "  <url><loc>{base}/benchmarks/</loc></url>")?;
     let error = Path::new("book/404.html");
-    let html = fs::read_to_string(error)?.replace(
+    let mut html = fs::read_to_string(error)?.replace(
         "</title>",
         "</title>\n<meta name=\"robots\" content=\"noindex\">",
     );
+    navigation::update(&mut html)?;
     fs::write(error, html)?;
+    let print = Path::new("book/print.html");
+    let mut html = fs::read_to_string(print)?;
+    navigation::update(&mut html)?;
+    fs::write(print, html)?;
     if !base.is_empty() {
         sitemap.push_str("</urlset>\n");
         fs::write("book/sitemap.xml", sitemap)?;
