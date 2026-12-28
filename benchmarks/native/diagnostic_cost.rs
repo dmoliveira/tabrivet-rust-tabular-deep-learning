@@ -1,4 +1,7 @@
 //! Synthetic timing probes. One process per workload for independent RSS.
+#[path = "diagnostic_cost/nested.rs"]
+mod nested;
+
 use anyhow::{Result, ensure};
 use std::{
     fs::{self, File},
@@ -44,6 +47,7 @@ fn main() -> Result<()> {
     let file = tmp.path().join("input.csv");
     println!("{mode} n={n}");
     match mode.as_str() {
+        "single-stage" | "nested" => return nested::measure(tmp.path(), n, mode == "nested"),
         "rows" | "classes" => {
             let policy = if mode == "classes" {
                 BinaryBalance::Classes
@@ -172,7 +176,9 @@ fn main() -> Result<()> {
             })?;
             println!("keys={keys} bytes={bytes} plan_ms={ms:.3}");
         }
-        _ => anyhow::bail!("choose rows, classes, validation, sort, multiclass, single or linked"),
+        _ => anyhow::bail!(
+            "choose rows, classes, validation, sort, multiclass, single, linked, single-stage or nested"
+        ),
     }
     println!("peak_mib={:?}", ProcessMemory::capture().peak_rss_mib);
     Ok(())
