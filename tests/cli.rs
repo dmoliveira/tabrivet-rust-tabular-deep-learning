@@ -947,6 +947,64 @@ fn describe_keeps_training_references_when_comparing_unlabeled_inputs() -> Resul
 }
 
 #[test]
+fn vocabulary_cli_checks_training_alone_and_prints_a_partial_report_on_overflow() -> Result<()> {
+    use std::fmt::Write;
+    let dir = tempfile::tempdir()?;
+    let root = dir.path();
+    fs::write(
+        root.join("recipe.yaml"),
+        "version: 1\ndata: {train: source.csv, validation: missing.csv}\nschema: {task: binary, target: y, categorical: [lane, dock], min_frequency: 3}\n",
+    )?;
+    let mut train = String::from("lane,dock,y\n");
+    for i in 0..2048 {
+        writeln!(&mut train, "L{i:05},D{i:05},{}", i % 2)?;
+    }
+    let path = root.join("source.csv");
+    fs::write(&path, &train)?;
+    let args = ["describe", "recipe.yaml", "--vocabulary"];
+    let summary = run(root, &args)?;
+    check_peak_ram(&summary);
+    assert_eq!(summary["exact"]["levels"], 4096);
+    assert_eq!(summary["columns"][1]["below_min_frequency"], 2048);
+    assert_eq!(summary["columns"][1]["encoding"], "exact");
+    assert!(summary.get("comparison").is_none());
+    let err = exec(
+        root,
+        &[
+            "describe",
+            "recipe.yaml",
+            "--vocabulary",
+            "--compare",
+            "source.csv",
+        ],
+    )?;
+    assert!(!err.status.success());
+    assert!(String::from_utf8_lossy(&err.stderr).contains("cannot be used with"));
+    assert!(err.stdout.is_empty());
+
+    // The next row after the over-budget key has invalid fields; it must
+    // never be examined by the vocabulary report.
+    train.push_str(",sensitive-token,0\ninvalid,tail,bad-label\n");
+    fs::write(path, train)?;
+    let out = exec(root, &args)?;
+    assert!(!out.status.success());
+    let partial: Value = serde_json::from_slice(&out.stdout)?;
+    assert_eq!(partial["feature"], "dock");
+    assert_eq!(partial["row"], 2049);
+    assert_eq!(partial["exceeded"], "levels");
+    assert_eq!(partial["attempted"]["levels"], 4097);
+    assert_eq!(partial["partial"]["exact"]["levels"], 4096);
+    assert_eq!(partial["partial"]["columns"][0]["missing_rows"], 1);
+    assert_eq!(partial["largest_by_levels"][0]["name"], "lane");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("schema.hash_buckets") && stderr.contains("\"dock\": 256"));
+    assert!(!stderr.contains("sensitive-token"));
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("sensitive-token"));
+    assert_eq!(fs::read_dir(root)?.count(), 2);
+    Ok(())
+}
+
+#[test]
 fn category_shift_includes_rare_swaps_and_escapes_user_labels() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let p = dir.path();
