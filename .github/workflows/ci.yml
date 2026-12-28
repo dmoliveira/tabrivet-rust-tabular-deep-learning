@@ -25,7 +25,7 @@ jobs:
       - run: rustup toolchain install 1.100.1 --profile minimal
       - run: cargo xtask install-torch
       - run: lscpu
-      - run: python3 -Bu scripts/torch_offset_replay.py
+      - run: python3 -Bu scripts/torch_cpu_probe.py
   cpu:
     if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/test/libtorch-offset-replay'
     name: CPU / ${{ matrix.os }}
