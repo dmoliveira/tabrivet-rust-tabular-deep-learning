@@ -1,5 +1,8 @@
 use super::*;
 
+mod shared;
+pub use shared::SharedLinkAudit;
+
 /// Policy for empty secondary IDs. The primary ID is always required.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MissingLink {
