@@ -15,7 +15,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 pub use binary::{BinaryBalance, BinaryCoverage, BinaryPlan, ClassCounts};
 use csv::Writer;
-pub use linked::{LinkAudit, LinkedPlan, MissingLink};
+pub use linked::{LinkAudit, LinkedPlan, MissingLink, SharedLinkAudit};
 use serde::Serialize;
 use std::{
     collections::BTreeMap,

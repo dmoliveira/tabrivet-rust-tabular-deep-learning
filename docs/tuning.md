@@ -521,6 +521,34 @@ count primary groups. The linked index accepts 262,144 distinct keys and
 report both totals. Repeated rows increase component size without adding
 edges to storage.
 
+Sometimes the same entity can appear under different column names. For
+routes `10→20`, `20→30`, `30→40`, `50→60`, `60→70` and `80→90`, the
+destination of one row can be the source of another. The default
+column-by-column namespaces do not link those roles.
+
+```rust,ignore
+use tabrivet::data::{CsvFolds, MissingLink};
+
+let spaces: &[&[&str]] = &[&["src", "dst"]];
+let old = CsvFolds::from_linked_csv(path, "src", &["dst"], MissingLink::Reject, 4, 17)?;
+let exposure = old.plan.audit_shared_links(spaces, MissingLink::Reject)?;
+assert_eq!((exposure[0].distinct, exposure[0].divided, exposure[0].affected_rows), (9, 3, 5));
+
+let linked = CsvFolds::from_linked_csv_with_spaces(
+    path, "src", spaces, MissingLink::Reject, 3, 17,
+)?;
+assert_eq!((linked.components, linked.largest_component), (3, 3));
+assert_eq!(linked.plan.audit_shared_links(spaces, MissingLink::Reject)?[0].divided, 0);
+```
+
+The shared audit counts a row once per key space even if several divided
+IDs appear in it. It reports aggregate counts, not IDs, and checks the
+source fingerprint in both scans. The planner and audit apply the same
+key-count and byte limits across spaces. Each inner slice is one shared
+namespace; separate slices stay independent even if values match. Include
+the primary column only when it belongs to that namespace. Empty secondary
+cells follow `MissingLink`, while the primary remains required.
+
 To compare process peak memory, build the
 [synthetic probes](training.md#measure-validation-costs) and run
 `target/release/examples/diagnostic_cost single 65536` and

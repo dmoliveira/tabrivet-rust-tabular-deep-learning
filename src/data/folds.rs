@@ -8,7 +8,7 @@ use anyhow::{Context, Result, ensure};
 pub(crate) use file::GroupCounts;
 pub(super) use file::write_row;
 pub use file::{BinaryBalance, BinaryCoverage, BinaryPlan, ClassCounts, CsvFolds, FoldSummary};
-pub use file::{LinkAudit, LinkedPlan, MissingLink};
+pub use file::{LinkAudit, LinkedPlan, MissingLink, SharedLinkAudit};
 use serde::Serialize;
 use std::{
     borrow::Borrow,
