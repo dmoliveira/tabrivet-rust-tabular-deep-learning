@@ -102,6 +102,50 @@ The largest margin wins. Ties go to the smaller class ID. Margins are
 not probabilities. For CSR inputs use `fit_classifier_sparse` and
 `decision_function_sparse`. [Compare the four classification tasks](bench-atlas.md#when-does-ridge-win).
 
+### Normalize complete groups before ridge
+
+When every measurement from an offline machine cycle is available,
+`normalize_complete_groups` can remove a persistent per-machine offset
+without adding the machine ID as a feature. It computes each column's
+median and median absolute deviation in Float64, divides by the scaled
+deviation with a floor, then clips. Optional recentering subtracts the
+mean **after** clipping and does not clip a second time.
+Without recentering, rounding to Float32 is adjusted inward if necessary
+to keep the requested clip bound.
+
+```rust
+use tabrivet::matrix::{CompleteGroupRobust, DenseMatrix, ridge::Config};
+
+let options = CompleteGroupRobust {
+    mad_scale: 1.4826, scale_floor: 0.1, clip: 2., recenter: true,
+};
+let train = DenseMatrix::from_flat(1, vec![1., 3., 5., 101., 103., 105.])?;
+let train_groups = [7_i64, 7, 7, 4, 4, 4];
+let train_budget = train.complete_group_robust_bytes(&train_groups)?;
+let train = train.normalize_complete_groups(&train_groups, options, train_budget)?;
+
+// This is a separately collected, complete validation group.
+let validation = DenseMatrix::from_flat(1, vec![201., 203., 205.])?;
+let validation_groups = [12_i64, 12, 12];
+let validation_budget = validation.complete_group_robust_bytes(&validation_groups)?;
+let validation = validation.normalize_complete_groups(&validation_groups, options, validation_budget)?;
+let config = Config::new(1.);
+let fit = config.fit_classifier(&train, &[0, 0, 1, 0, 0, 1], 2, config.classifier_bytes(1, 2)?)?;
+let margins = fit.model.decision_function(&validation, 3 * 2 * size_of::<f64>())?;
+assert_eq!(margins.len(), 6);
+# Ok::<(), anyhow::Error>(())
+```
+
+The byte estimate counts the output, one `(group key, row index)` per
+row and reusable Float64 scratch for all rows. It excludes the borrowed
+input, spare capacity, allocator overhead and stack. No matrix is cloned
+per group. A group must be complete **within its own split**: a later row
+can change all its results. Do not mix training and validation groups or
+use an arbitrary minibatch as a fitted transform. Normalize a query batch
+only when it is independently collected and genuinely complete; a single
+future row needs a separately fitted calibration method. Labels are not
+used. Centering sparse rows has different semantics and is not provided.
+
 ### Train directly on sparse rows
 
 Does a message describe food or furniture? Give class `0` to food and
