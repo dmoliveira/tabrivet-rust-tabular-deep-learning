@@ -54,6 +54,50 @@ Both sequences also have the same minimum and maximum. The summaries
 lose sample order. Change `stride` from `1` to `4` in the first
 exercise to see this with a full window. [How SignalStats works](features.md#summarize-a-signal-window).
 
+## Build windows across chunks
+
+The UCI inputs above already contain complete windows. For a different
+ordered event stream split across files, a gap-aware window can preserve
+real neighbors at a file boundary without joining across a missing tick,
+missing value or session change. This synthetic example counts two
+training transitions; the gap and missing value create no extra pair.
+
+```rust
+use tabrivet::features::{GapWindows, Transitions};
+
+let mut windows = GapWindows::new(2, size_of::<usize>())?;
+let mut counts = Transitions::new(3)?;
+let chunks: [&[(u64, u64, Option<usize>)]; 2] = [
+    &[(1, 1, Some(0)), (1, 2, Some(1))],
+    &[(1, 3, Some(0)), (1, 5, Some(2)), (1, 6, None), (1, 7, Some(1))],
+];
+for chunk in chunks {
+    windows.extend(chunk.iter().copied(), |mut pair| {
+        let first = *pair.next().expect("a complete pair");
+        let second = *pair.next().expect("a complete pair");
+        counts.observe(first, second)
+    })?;
+}
+assert_eq!(counts.counts(0)?, [0, 1, 0]);
+assert_eq!(counts.counts(1)?, [1, 0, 0]);
+windows.reset(); // Before a different split or unrelated stream.
+# Ok::<(), anyhow::Error>(())
+```
+
+Session IDs must be in nondecreasing order, with strictly increasing `u64` ticks
+within each session. Empty chunks do nothing; a window of width one emits
+each valid row. The byte limit covers `width − 1` carried values, excluding
+input, inline state, allocator overhead, spare capacity and any heap owned
+by session keys or values. A callback receives a borrowed iterator and need
+not copy the window. Ordering errors and callback failures require an explicit reset.
+For a borrowed slice, `gap_window_ends` yields end indices without a carry
+buffer; consume it fully to validate the entire slice.
+
+Reset at every fold or train/validation boundary, even if the session and
+tick keys repeat. Keep the validation consumer separate: do not add its
+events to training counts. Map a missing or invalid measurement to `None`
+before building windows; a present NaN is not implicitly treated as missing.
+
 ## Keep each person in one split
 
 Consecutive windows overlap by **64 of 128 samples**. A random split
