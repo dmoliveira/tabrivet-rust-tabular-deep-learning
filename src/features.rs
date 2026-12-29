@@ -4,6 +4,7 @@
 //! window with [`SignalStats`] or fit text features on a reference collection
 //! and reuse them on new rows. Choose [`BinaryVocabulary`] for presence
 //! indicators or [`Tfidf`] for length-normalized weighted counts.
+//! [`GapWindows`] carries only contiguous valid events across chunk boundaries.
 //!
 //! ```
 //! use tabrivet::features::Tfidf;
@@ -23,6 +24,7 @@ mod signal;
 mod suffix;
 mod transitions;
 mod vocabulary;
+mod windows;
 use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 pub use associations::{Association, AssociationSummary, Associations};
@@ -36,6 +38,7 @@ pub use suffix::{SuffixBuilder, SuffixMatch, SuffixModel, SuffixSource};
 pub use transitions::Transitions;
 pub(crate) use vocabulary::{BinaryRow, lowercase};
 pub use vocabulary::{BinaryVocabulary, TextFeatures, VocabularyLimits};
+pub use windows::{GapWindow, GapWindowEnds, GapWindows, gap_window_ends};
 
 /// A bounded, deterministic term frequency × inverse document frequency encoder.
 /// Split on non-alphanumeric characters and lowercase each Unicode word.
