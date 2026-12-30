@@ -1,10 +1,12 @@
 //! Deterministic splits by exact group IDs or by time.
+mod crossed;
 mod file;
 #[cfg(test)]
 mod tests;
 mod time;
 
 use anyhow::{Context, Result, ensure};
+pub use crossed::{CrossedRole, CrossedSplit, CrossedSummary};
 pub(crate) use file::GroupCounts;
 pub(super) use file::write_row;
 pub use file::{BinaryBalance, BinaryCoverage, BinaryPlan, ClassCounts, CsvFolds, FoldSummary};

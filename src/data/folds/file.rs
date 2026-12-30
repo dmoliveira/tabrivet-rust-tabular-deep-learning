@@ -1,5 +1,6 @@
 //! Two bounded scans: count exact IDs, then route rows to one of two files.
 mod binary;
+mod crossed;
 mod linked;
 #[cfg(feature = "train")]
 mod nested;
