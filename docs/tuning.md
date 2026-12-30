@@ -569,6 +569,62 @@ is at most the size of the largest group. For forecasting, [use
 `time-folds`](time-folds.md) to keep both selection and evaluation
 after training and check when the labels arrive.
 
+### Hold out two independent group axes
+
+To test a new depot under a new family of conditions, holding out only
+the `(depot, family)` pair is not enough: both individual groups may
+still appear in training. Plan each axis independently, then inspect
+one pair of held-out folds. No target values are needed.
+
+```rust
+use tabrivet::data::{CrossedRole, CrossedSplit, GroupFolds};
+
+let rows = [
+    ("A", "X"), ("A", "X"), ("A", "Y"),
+    ("B", "X"), ("B", "Y"), ("B", "Z"),
+    ("C", "Y"), ("C", "Z"), ("C", "Z"),
+];
+let left = GroupFolds::from_counts(
+    [("A".to_owned(), 3), ("B".to_owned(), 3), ("C".to_owned(), 3)], 3, 42,
+)?;
+let right = GroupFolds::from_counts(
+    [("X".to_owned(), 3), ("Y".to_owned(), 3), ("Z".to_owned(), 3)], 3, 42,
+)?;
+let budget = CrossedSplit::bytes(rows.len(), 3, 3)?;
+let split = CrossedSplit::from_rows(
+    &left, &right, left.fold("B").unwrap(), right.fold("Y").unwrap(), &rows, budget,
+)?;
+let s = split.summary();
+assert_eq!([s.train_rows, s.left_only_rows, s.right_only_rows, s.both_rows], [4, 2, 2, 1]);
+assert_eq!(split.roles().filter(|role| *role == CrossedRole::Both).count(), 1);
+# Ok::<(), anyhow::Error>(())
+```
+
+Here only `BY` tests both unseen groups. `BX` and `BZ` hold out the depot
+only; `AY` and `CY` hold out the family only. Exclude those one-axis
+rows from the joint score or report them separately. Holding out A and Z
+produces an empty joint test set; its count is zero rather than being
+filled with different rows.
+
+An unheld group is not automatically familiar. If both `AX` rows are
+removed and B and Y are held out, A in `AY` has no training support.
+Neither does X in `BX`. The summary reports unsupported groups and
+their affected one-axis rows on each axis.
+
+The generic helper checks every key and per-group row count, but group
+plans do not identify individual rows: callers must align the two keys.
+Matching counts alone cannot prove the pairings. For CSVs, create two
+`CsvFolds::from_csv` plans for distinct columns of the same path, then
+call `left.crossed(&right, left_fold, right_fold, budget)`. It rejects
+empty IDs and checks the source fingerprint on both scans. Values with
+the same spelling on different axes remain in separate namespaces.
+
+`CrossedSplit::bytes` budgets logical role and group-audit buffers for
+one fold pair. It excludes the input, fitted plans, allocator overhead,
+spare capacity, stack/inline state and CSV decoder. No feature rows or
+all-fold copies are created. Fit preprocessing only on the rows marked
+`Train`.
+
 ## Design your own grid
 
 Start with two or three values for **one** parameter and the same seeds.
