@@ -25,6 +25,7 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 | Unordered `(row, column, weight)` triples | `CsrMatrix::from_triplets(rows, columns, entries)` sums duplicates and removes zeros. |
 | A stream of rows with increasing column IDs | `CsrMatrix::from_sorted_rows(columns, rows)` skips the global sort. Use an empty row for no events. |
 | Existing CSR buffers | `CsrMatrix::from_csr_parts(columns, offsets, pairs)` checks and takes ownership of sorted rows without copying. `csr_parts()` borrows both slices. |
+| CSR counts with too many possible columns | [`CsrFrequencyFilter`](#keep-common-csr-count-columns) learns common columns on training rows and reuses them on queries. |
 | Fallible rows or a fixed byte budget | `CsrBuilder::new(columns, budget)?` appends [one row at a time](#read-one-row-at-a-time). |
 | Purchase days and shopper IDs | [`PurchaseHistory::window`](retail.md#export-a-purchase-window) returns aligned IDs, earlier counts and binary labels. Use `counts_before` to skip the labels. |
 | Learned product embeddings | `model.embed_batch(&rows)` returns a `DenseMatrix`. [Reuse it for predictions](embedding-reuse.md) before normalizing. Keep one model and a consistent product order. |
@@ -57,6 +58,56 @@ uses the bundled Online Retail data. It finds **21 products** in shopper
 rows) stores row offsets and sorted pairs of column IDs and values.
 Indices start at zero. An absent sparse value means **zero**. If missing
 and zero differ, model that distinction explicitly.
+
+### Keep common CSR count columns
+
+When counts are already in CSR—hashed buckets, products or sensors—you
+can fit the column selection on training rows and reuse it for every
+query batch. This example includes an empty training row.
+
+```rust
+use tabrivet::features::{CsrCountWeight, CsrFrequencyFilter};
+use tabrivet::matrix::CsrMatrix;
+
+let train = CsrMatrix::from_csr_parts(
+    6, vec![0, 3, 6, 9, 9],
+    vec![(0, 1.), (2, 9.), (4, 1.),
+         (0, 4.), (2, 1.), (3, 1.),
+         (0, 1.), (1, 2.), (3, 8.)],
+)?;
+let query = CsrMatrix::from_csr_parts(
+    6, vec![0, 4, 5, 6],
+    vec![(0, 4.), (2, 1.), (3, 9.), (5, 1.), (3, 1.), (5, 1.)],
+)?;
+let budget = CsrFrequencyFilter::fit_bytes(train.csr_parts().1.len(), 2)?;
+let filter = CsrFrequencyFilter::fit(&train, 2, 2, budget)?;
+assert_eq!(filter.columns().collect::<Vec<_>>(), [(0, 3), (2, 2)]);
+let counts = filter.transform(&query, CsrCountWeight::Counts, 1024)?;
+assert_eq!(counts.csr_parts().0, [0, 2, 2, 2]);
+let weighted = filter.transform(&query, CsrCountWeight::SqrtIdf, 1024)?;
+assert!((weighted.row(0)?[0].1 - 0.8741046).abs() < 1e-6);
+assert!((weighted.row(0)?[1].1 - 0.48573777).abs() < 1e-6);
+# Ok::<(), anyhow::Error>(())
+```
+
+Training document frequencies are `[3, 1, 2, 2, 1, 0]`. Columns 2 and 3
+tie for the second slot, so the lower ID wins. Counting the query rows
+as training data instead changes the retained IDs to `[0, 3]`. The fitted
+filter never learns from a query; a discarded column and another query’s
+arrival cannot change an existing projection.
+
+`SqrtIdf` uses `sqrt(count × (1 + ln((N + 1)/(df + 1))))`, then L2
+normalizes each row in Float64 before rounding to Float32. Unknown
+columns are discarded, and empty projected rows keep their offsets.
+Both modes reject negative or non-finite counts. The query width must
+match training.
+
+`fit_bytes` is a conservative logical peak for sorting stored coordinates,
+selecting columns and retaining the model. It scales with stored nonzeros
+and the cap, not the possible input width. The transform budget separately
+covers output offsets and pairs. These budgets exclude the input,
+allocator overhead, spare capacity and inline/stack state. A zero cap,
+zero minimum frequency or fit that retains no columns is an error.
 
 ### Train directly on dense rows
 
