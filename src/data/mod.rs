@@ -62,10 +62,10 @@ pub use describe::{
 };
 pub(crate) use folds::GroupCounts;
 pub use folds::{
-    BinaryBalance, BinaryCoverage, BinaryPlan, ClassCounts, CsvFolds, CsvTimeFolds, FoldSize,
-    FoldSummary, GroupFolds, LabelAudit, LabelCounts, LabelReport, LabelWindow, LinkAudit,
-    LinkedPlan, MissingLink, SharedLinkAudit, TimeAxis, TimeOrder, TimeSplit, TimeSummary,
-    TimeUnit, TimeWindow,
+    BinaryBalance, BinaryCoverage, BinaryPlan, ClassCounts, CrossedRole, CrossedSplit,
+    CrossedSummary, CsvFolds, CsvTimeFolds, FoldSize, FoldSummary, GroupFolds, LabelAudit,
+    LabelCounts, LabelReport, LabelWindow, LinkAudit, LinkedPlan, MissingLink, SharedLinkAudit,
+    TimeAxis, TimeOrder, TimeSplit, TimeSummary, TimeUnit, TimeWindow,
 };
 pub(crate) use groups::{GroupBatch, GroupIndex, grouped_batches};
 pub use order::BatchPreview;
