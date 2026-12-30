@@ -5,6 +5,7 @@
 //! and reuse them on new rows. Choose [`BinaryVocabulary`] for presence
 //! indicators or [`Tfidf`] for length-normalized weighted counts.
 //! [`GapWindows`] carries only contiguous valid events across chunk boundaries.
+//! [`CsrFrequencyFilter`] fits sparse count columns on training rows only.
 //!
 //! ```
 //! use tabrivet::features::Tfidf;
@@ -18,6 +19,7 @@
 
 mod associations;
 mod bm25;
+mod csr_frequency;
 mod history;
 mod prior;
 mod signal;
@@ -29,6 +31,7 @@ use crate::matrix::CsrMatrix;
 use anyhow::{Result, ensure};
 pub use associations::{Association, AssociationSummary, Associations};
 pub use bm25::Bm25Params;
+pub use csr_frequency::{CsrCountWeight, CsrFrequencyFilter};
 pub use history::History;
 pub use prior::{PriorEvents, PriorSummary};
 pub use signal::SignalStats;
